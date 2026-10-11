@@ -15,8 +15,8 @@ import { DqgQueueToolbar, type QueueFilters } from './dqg-queue-toolbar'
 
 const EMPTY_ROWS: DqgTransaction[] = []
 
-export function DqgQueueTable() {
-  const [filters, setFilters] = useState<QueueFilters>({})
+export function DqgQueueTable({ initialBranchId }: { initialBranchId?: string }) {
+  const [filters, setFilters] = useState<QueueFilters>({ branchId: initialBranchId })
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 10,

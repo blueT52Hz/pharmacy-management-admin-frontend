@@ -1,0 +1,46 @@
+import { Building2 } from 'lucide-react'
+import type { DqgChainAccount } from '@/api/contract'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import { formatDateTime } from '@/features/dqg-queue/components/dqg-queue-columns'
+
+type Props = {
+  account: DqgChainAccount
+  /** Có = hiện nút đổi mật khẩu (cần dqg:connect + branch:access_all). */
+  onChangePassword?: () => void
+}
+
+/** Tài khoản cơ sở chính: một tài khoản đẩy dữ liệu cho mọi chi nhánh thành viên (spec tr.24). */
+export function DqgChainAccountCard({ account, onChangePassword }: Props) {
+  return (
+    <Card>
+      <CardHeader className='flex flex-row items-start justify-between gap-2'>
+        <div className='space-y-1'>
+          <CardTitle className='flex items-center gap-2 text-base'>
+            <Building2 className='size-4' /> Tài khoản cơ sở chính (chuỗi)
+          </CardTitle>
+          <CardDescription>
+            Dùng chung cho {account.branchCount} chi nhánh kiểu chuỗi nhà thuốc
+          </CardDescription>
+        </div>
+        {onChangePassword && (
+          <Button size='sm' variant='outline' onClick={onChangePassword}>
+            Đổi mật khẩu
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent className='text-sm'>
+        <span className='font-mono'>{account.usernameMasked}</span>
+        <span className='text-muted-foreground'>
+          {' '}· kết nối lúc {formatDateTime(account.connectedAt)}
+        </span>
+      </CardContent>
+    </Card>
+  )
+}

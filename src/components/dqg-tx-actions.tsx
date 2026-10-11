@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
   DQG_TX_STATUS_LABELS,
@@ -27,6 +28,8 @@ export function DqgTxActions({ tx, onViewDetail }: Props) {
   const send = useSendDqgTransaction()
   const check = useCheckDqgTransaction()
   const [confirmResend, setConfirmResend] = useState(false)
+  const navigate = useNavigate()
+  const goToConnections = () => navigate({ to: '/dqg-connections' })
 
   const doCheck = () =>
     check.mutate(tx.id, {
@@ -42,7 +45,7 @@ export function DqgTxActions({ tx, onViewDetail }: Props) {
       },
       onError: (e) => {
         setConfirmResend(false)
-        reportDqgError(e, 'Không gửi được chứng từ')
+        reportDqgError(e, 'Không gửi được chứng từ', { onGoToConnections: goToConnections })
       },
     })
 

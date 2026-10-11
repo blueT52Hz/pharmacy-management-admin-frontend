@@ -17,6 +17,7 @@ import { apiError } from '@/mocks/lib/crud-handlers'
 import { paginate } from '@/mocks/lib/paginate'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
+import { dqgConnectionHandlers } from './dqg-connection-handlers'
 import { dqgMappingHandlers } from './dqg-mapping-handlers'
 import { canWriteDqg, currentMode, DISABLED, FORBIDDEN_WRITE } from './dqg-shared'
 
@@ -76,6 +77,7 @@ function runAction(
 
 export const dqgHandlers = [
   ...dqgMappingHandlers,
+  ...dqgConnectionHandlers,
   http.get('/api/integrations/dqg/status', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth

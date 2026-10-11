@@ -36,6 +36,7 @@ import { Route as AuthenticatedDrugInteractionsIndexRouteImport } from './routes
 import { Route as AuthenticatedDrugCategoriesIndexRouteImport } from './routes/_authenticated/drug-categories/index'
 import { Route as AuthenticatedDqgQueueIndexRouteImport } from './routes/_authenticated/dqg-queue/index'
 import { Route as AuthenticatedDqgMappingIndexRouteImport } from './routes/_authenticated/dqg-mapping/index'
+import { Route as AuthenticatedDqgConnectionsIndexRouteImport } from './routes/_authenticated/dqg-connections/index'
 import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated/customers/index'
 import { Route as AuthenticatedAuditLogsIndexRouteImport } from './routes/_authenticated/audit-logs/index'
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
@@ -190,6 +191,12 @@ const AuthenticatedDqgMappingIndexRoute =
     path: '/dqg-mapping/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedDqgConnectionsIndexRoute =
+  AuthenticatedDqgConnectionsIndexRouteImport.update({
+    id: '/dqg-connections/',
+    path: '/dqg-connections/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCustomersIndexRoute =
   AuthenticatedCustomersIndexRouteImport.update({
     id: '/customers/',
@@ -251,6 +258,7 @@ export interface FileRoutesByFullPath {
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
   '/customers/': typeof AuthenticatedCustomersIndexRoute
+  '/dqg-connections/': typeof AuthenticatedDqgConnectionsIndexRoute
   '/dqg-mapping/': typeof AuthenticatedDqgMappingIndexRoute
   '/dqg-queue/': typeof AuthenticatedDqgQueueIndexRoute
   '/drug-categories/': typeof AuthenticatedDrugCategoriesIndexRoute
@@ -285,6 +293,7 @@ export interface FileRoutesByTo {
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/audit-logs': typeof AuthenticatedAuditLogsIndexRoute
   '/customers': typeof AuthenticatedCustomersIndexRoute
+  '/dqg-connections': typeof AuthenticatedDqgConnectionsIndexRoute
   '/dqg-mapping': typeof AuthenticatedDqgMappingIndexRoute
   '/dqg-queue': typeof AuthenticatedDqgQueueIndexRoute
   '/drug-categories': typeof AuthenticatedDrugCategoriesIndexRoute
@@ -322,6 +331,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/_authenticated/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
   '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
+  '/_authenticated/dqg-connections/': typeof AuthenticatedDqgConnectionsIndexRoute
   '/_authenticated/dqg-mapping/': typeof AuthenticatedDqgMappingIndexRoute
   '/_authenticated/dqg-queue/': typeof AuthenticatedDqgQueueIndexRoute
   '/_authenticated/drug-categories/': typeof AuthenticatedDrugCategoriesIndexRoute
@@ -359,6 +369,7 @@ export interface FileRouteTypes {
     | '/settings/notifications'
     | '/audit-logs/'
     | '/customers/'
+    | '/dqg-connections/'
     | '/dqg-mapping/'
     | '/dqg-queue/'
     | '/drug-categories/'
@@ -393,6 +404,7 @@ export interface FileRouteTypes {
     | '/settings/notifications'
     | '/audit-logs'
     | '/customers'
+    | '/dqg-connections'
     | '/dqg-mapping'
     | '/dqg-queue'
     | '/drug-categories'
@@ -429,6 +441,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/notifications'
     | '/_authenticated/audit-logs/'
     | '/_authenticated/customers/'
+    | '/_authenticated/dqg-connections/'
     | '/_authenticated/dqg-mapping/'
     | '/_authenticated/dqg-queue/'
     | '/_authenticated/drug-categories/'
@@ -650,6 +663,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDqgMappingIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/dqg-connections/': {
+      id: '/_authenticated/dqg-connections/'
+      path: '/dqg-connections'
+      fullPath: '/dqg-connections/'
+      preLoaderRoute: typeof AuthenticatedDqgConnectionsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/customers/': {
       id: '/_authenticated/customers/'
       path: '/customers'
@@ -731,6 +751,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
   AuthenticatedAuditLogsIndexRoute: typeof AuthenticatedAuditLogsIndexRoute
   AuthenticatedCustomersIndexRoute: typeof AuthenticatedCustomersIndexRoute
+  AuthenticatedDqgConnectionsIndexRoute: typeof AuthenticatedDqgConnectionsIndexRoute
   AuthenticatedDqgMappingIndexRoute: typeof AuthenticatedDqgMappingIndexRoute
   AuthenticatedDqgQueueIndexRoute: typeof AuthenticatedDqgQueueIndexRoute
   AuthenticatedDrugCategoriesIndexRoute: typeof AuthenticatedDrugCategoriesIndexRoute
@@ -754,6 +775,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
   AuthenticatedAuditLogsIndexRoute: AuthenticatedAuditLogsIndexRoute,
   AuthenticatedCustomersIndexRoute: AuthenticatedCustomersIndexRoute,
+  AuthenticatedDqgConnectionsIndexRoute: AuthenticatedDqgConnectionsIndexRoute,
   AuthenticatedDqgMappingIndexRoute: AuthenticatedDqgMappingIndexRoute,
   AuthenticatedDqgQueueIndexRoute: AuthenticatedDqgQueueIndexRoute,
   AuthenticatedDrugCategoriesIndexRoute: AuthenticatedDrugCategoriesIndexRoute,

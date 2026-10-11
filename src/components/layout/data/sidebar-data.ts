@@ -2,7 +2,7 @@ import {
   LayoutDashboard, Pill, PackagePlus, ShoppingCart,
   Boxes, ArrowLeftRight, ClipboardCheck, BarChart3, Settings,
   FolderTree, Truck, Users, ReceiptText, ScrollText, ShieldAlert,
-  Link2, RefreshCw, UserCog, ShieldCheck,
+  Link2, RefreshCw, UserCog, ShieldCheck, PlugZap,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -39,6 +39,7 @@ export const sidebarData: SidebarData = {
     {
       title: 'Liên thông',
       items: [
+        { title: 'Kết nối CSDL Dược', url: '/dqg-connections', icon: PlugZap, permission: 'dqg:view' },
         { title: 'Ghép mã thuốc', url: '/dqg-mapping', icon: Link2, permission: 'dqg:view' },
         { title: 'Nhật ký liên thông', url: '/dqg-queue', icon: RefreshCw, permission: 'dqg:view' },
       ],

@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 
 const STATUS_CLASS: Record<DqgTxStatus, string> = {
   not_sent: 'text-muted-foreground',
+  skipped: 'border-dashed text-muted-foreground',
   accepted: 'border-blue-500/60 text-blue-700 dark:text-blue-400',
   processing: 'border-amber-500/60 text-amber-700 dark:text-amber-400',
   completed: 'border-green-500/60 text-green-700 dark:text-green-400',

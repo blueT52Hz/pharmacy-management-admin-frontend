@@ -6,6 +6,7 @@ import { formatDateTime } from './dqg-queue-columns'
 /** Mức đã đạt của từng trạng thái: chưa gửi → tiếp nhận → đang xử lý → kết thúc. */
 const REACHED: Record<DqgTxStatus, number> = {
   not_sent: 0,
+  skipped: 0,
   accepted: 1,
   processing: 2,
   completed: 3,
@@ -14,6 +15,7 @@ const REACHED: Record<DqgTxStatus, number> = {
 }
 
 const END_LABEL: Partial<Record<DqgTxStatus, string>> = {
+  skipped: 'Ngoài phạm vi liên thông',
   completed: 'Hoàn tất',
   rejected: 'Bị từ chối',
   error: 'Lỗi hệ thống',

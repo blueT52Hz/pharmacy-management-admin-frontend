@@ -1,4 +1,5 @@
 import {
+  DQG_ERROR_BRANCH_NOT_CONNECTED,
   DQG_TX_STATUS_LABELS,
   type DqgDocType,
   type DqgTransaction,
@@ -135,6 +136,13 @@ export function sendTransaction(txId: string, now = Date.now()): TransitionResul
   const rec = find(txId)
   if (!rec) return { ok: false, code: 'NOT_FOUND', error: 'Không tìm thấy bản ghi liên thông' }
 
+  if (rec.status === 'skipped') {
+    return {
+      ok: false,
+      code: 'OUT_OF_SCOPE',
+      error: 'Chứng từ phát sinh trước khi chi nhánh kết nối CSDL Dược: không thuộc phạm vi liên thông và không gửi bổ sung được.',
+    }
+  }
   if (!SENDABLE.includes(rec.status)) {
     return {
       ok: false,
@@ -143,7 +151,28 @@ export function sendTransaction(txId: string, now = Date.now()): TransitionResul
     }
   }
 
-  const resolved = resolveDraft(rec.docType, rec.draft)
+  // Chi nhánh phải kết nối tài khoản CSDL Dược (spec Q2). Chuỗi phải đủ mã chi nhánh + GCN.
+  const conn = store.dqgConnections.find((c) => c.branchId === rec.branchId)
+  if (!conn) {
+    return {
+      ok: false,
+      code: DQG_ERROR_BRANCH_NOT_CONNECTED,
+      error: 'Chi nhánh chưa kết nối tài khoản CSDL Dược. Hãy kết nối ở màn hình Kết nối CSDL Dược rồi gửi.',
+    }
+  }
+  if (conn.connectionType === 'chain' && (!conn.storeId || !conn.practiceLicenseCode)) {
+    return {
+      ok: false,
+      code: DQG_ERROR_BRANCH_NOT_CONNECTED,
+      error: 'Chi nhánh thuộc chuỗi nhưng thiếu mã chi nhánh hoặc số GCN trên CSDL Dược. Hãy sửa thiết lập kết nối.',
+    }
+  }
+  const chain =
+    conn.connectionType === 'chain' && conn.storeId && conn.practiceLicenseCode
+      ? { storeId: conn.storeId, practiceLicenseCode: conn.practiceLicenseCode }
+      : undefined
+
+  const resolved = resolveDraft(rec.docType, rec.draft, chain)
   if (!resolved.ok) return resolved
 
   rec.sendAttempts += 1
@@ -162,7 +191,7 @@ export function sendTransaction(txId: string, now = Date.now()): TransitionResul
 export function checkTransactionStatus(txId: string, now = Date.now()): TransitionResult {
   const rec = find(txId)
   if (!rec) return { ok: false, code: 'NOT_FOUND', error: 'Không tìm thấy bản ghi liên thông' }
-  if (rec.status === 'not_sent') {
+  if (rec.status === 'not_sent' || rec.status === 'skipped') {
     return { ok: false, code: 'NOT_SENT', error: 'Chứng từ chưa được gửi, chưa có gì để tra trạng thái' }
   }
   refreshStatus(rec, now)

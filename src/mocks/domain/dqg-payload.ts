@@ -31,12 +31,28 @@ export interface DqgWirePayload {
   reason?: string
   reference_number: string
   note?: string
+  /** Chỉ chuỗi nhà thuốc. stock-taking: tr.35 mục 2. */
+  store_id?: string
+  /** Chỉ chuỗi nhà thuốc. stock-in tr.24, stock-out tr.30, stock-taking tr.36. */
+  practice_license_code?: string
   items: DqgWireItem[]
 }
 
 export type ResolveDraftResult =
   | { ok: true; payload: DqgWirePayload }
   | { ok: false; code: string; error: string; details?: unknown }
+
+/** Thông tin chi nhánh thành viên khi dùng tài khoản cơ sở chính đẩy dữ liệu. */
+export interface DqgChainContext {
+  storeId: string
+  practiceLicenseCode: string
+}
+
+/** Trường chuỗi theo loại phiếu: chỉ phiếu kiểm kho có `store_id`. */
+const chainFields = (docType: DqgDocType, c: DqgChainContext) =>
+  docType === 'stock_taking'
+    ? { store_id: c.storeId, practice_license_code: c.practiceLicenseCode }
+    : { practice_license_code: c.practiceLicenseCode }
 
 /**
  * Độ dài tối đa của `batch_no`: phiếu XUẤT chỉ 20 ký tự, nhập và kiểm kho 50
@@ -58,7 +74,11 @@ const round2 = (n: number) => Math.round(n * 100) / 100
  * cụ thể (và đơn vị nếu chỉ thiếu mã đơn vị), để người dùng biết phải ghép gì.
  * Gửi thuốc chưa ghép là gửi dữ liệu sai lên hệ thống quốc gia — không có API sửa.
  */
-export function resolveDraft(docType: DqgDocType, draft: DqgDraft): ResolveDraftResult {
+export function resolveDraft(
+  docType: DqgDocType,
+  draft: DqgDraft,
+  chain?: DqgChainContext
+): ResolveDraftResult {
   const unmapped: DqgUnmappedItem[] = []
   const invalid: string[] = []
   const items: DqgWireItem[] = []
@@ -126,6 +146,9 @@ export function resolveDraft(docType: DqgDocType, draft: DqgDraft): ResolveDraft
   if (draft.referenceNumber.length > REFERENCE_MAX) {
     invalid.push(`Mã chứng từ "${draft.referenceNumber}" dài quá ${REFERENCE_MAX} ký tự`)
   }
+  if (chain && (chain.storeId.length > 50 || chain.practiceLicenseCode.length > 50)) {
+    invalid.push('Mã chi nhánh hoặc số GCN dài quá 50 ký tự')
+  }
   if (invalid.length > 0) {
     return { ok: false, code: 'INVALID_PAYLOAD', error: invalid.join('. '), details: invalid }
   }
@@ -137,6 +160,7 @@ export function resolveDraft(docType: DqgDocType, draft: DqgDraft): ResolveDraft
       ...(draft.reason ? { reason: draft.reason } : {}),
       reference_number: draft.referenceNumber,
       ...(draft.note ? { note: draft.note.slice(0, NOTE_MAX) } : {}),
+      ...(chain ? chainFields(docType, chain) : {}),
       items,
     },
   }

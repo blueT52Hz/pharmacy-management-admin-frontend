@@ -1,4 +1,4 @@
-import type { DqgTransaction } from '@/api/contract'
+import type { DqgConnectionType, DqgTransaction } from '@/api/contract'
 
 /**
  * Kiểu nội bộ của mô phỏng liên thông DQG (không đi qua contract).
@@ -29,8 +29,8 @@ export interface DqgDraftItem {
 export interface DqgDraft {
   /** Datetime theo spec: YYYY-MM-DDThh:mm:ss, giờ Hà Nội. */
   transactionDate: string
-  /** `reason` của spec. Phiếu kiểm kê không có. */
-  reason?: 'supplier' | 'sale-retail'
+  /** `reason` của spec. Phiếu kiểm kê không có. `opening-balance` = nhập tồn đầu kỳ (tr.42). */
+  reason?: 'supplier' | 'sale-retail' | 'opening-balance'
   referenceNumber: string
   note?: string
   items: DqgDraftItem[]
@@ -41,4 +41,31 @@ export interface DqgTransactionRecord extends DqgTransaction {
   draft: DqgDraft
   /** Số lần đã gửi (gửi lại tăng lên). Dùng để tính trạng thái tiền định. */
   sendAttempts: number
+}
+
+/** Token DQG mô phỏng: chỉ "backend" giữ, không bao giờ trả về frontend. */
+export interface DqgAccessToken {
+  accessToken: string
+  expiresAt: string
+}
+
+/** Tài khoản cơ sở chính, dùng chung cho mọi chi nhánh kiểu chuỗi. */
+export interface DqgChainAccountRecord {
+  username: string
+  /** Mật khẩu ĐÃ Base64 — đúng dạng gửi /auth/login. Backend thật phải mã hoá khi lưu. */
+  passwordB64: string
+  token: DqgAccessToken
+  connectedAt: string
+}
+
+/** Kết nối của một chi nhánh. retail/wholesale giữ credential riêng; chain dùng tài khoản chính. */
+export interface DqgConnectionRecord {
+  branchId: string
+  connectionType: DqgConnectionType
+  username?: string
+  passwordB64?: string
+  token?: DqgAccessToken
+  storeId?: string
+  practiceLicenseCode?: string
+  connectedAt: string
 }

@@ -1,0 +1,142 @@
+import { http, HttpResponse } from 'msw'
+import {
+  connectDqgBranchSchema,
+  DQG_CONNECTION_TYPE_LABELS,
+  updateDqgChainPasswordSchema,
+  type DqgConnectionList,
+  type Session,
+} from '@/api/contract'
+import { can, canAccessBranch, visibleBranchIds } from '@/lib/authz'
+import { recordAudit } from '@/mocks/domain/audit'
+import {
+  chainAccountDto,
+  connectBranch,
+  disconnectBranch,
+  toConnectionDto,
+  updateChainPassword,
+} from '@/mocks/domain/dqg-connection'
+import { countUnmappedDrugs } from '@/mocks/domain/dqg-mapping'
+import { apiError } from '@/mocks/lib/crud-handlers'
+import { DQG_SANDBOX_ACCOUNTS } from '@/mocks/seed/dqg-connections'
+import { store } from '@/mocks/store'
+import { requireAuth } from './auth'
+import { canConnectDqg, currentMode, DISABLED, FORBIDDEN_CONNECT } from './dqg-shared'
+
+/**
+ * Kết nối tài khoản CSDL Dược theo chi nhánh. Xem: `dqg:view`. Ghi: `dqg:connect`
+ * + quyền với chi nhánh. Audit KHÔNG chứa mật khẩu.
+ */
+
+const BASE = '/api/integrations/dqg/connections'
+
+/** Đăng nhập + `dqg:connect` + chế độ không tắt. */
+function guardWrite(request: Request) {
+  const auth = requireAuth(request)
+  if (auth instanceof Response) return auth
+  if (!canConnectDqg(auth.session)) return FORBIDDEN_CONNECT()
+  if (currentMode() === 'disabled') return DISABLED()
+  return auth
+}
+
+function guardBranch(session: Session, branchId: string) {
+  if (!store.branches.some((b) => b.id === branchId)) {
+    return apiError(404, 'NOT_FOUND', 'Không tìm thấy chi nhánh')
+  }
+  if (!canAccessBranch(session, branchId)) {
+    return apiError(403, 'FORBIDDEN', 'Bạn không có quyền với chi nhánh này')
+  }
+  return null
+}
+
+const branchNameOf = (id: string) => store.branches.find((b) => b.id === id)?.name ?? id
+
+export const dqgConnectionHandlers = [
+  http.get(BASE, ({ request }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'dqg:view')) {
+      return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem kết nối CSDL Dược')
+    }
+
+    const unmapped = countUnmappedDrugs()
+    const active = store.branches.filter((b) => b.isActive).map((b) => b.id)
+    const body: DqgConnectionList = {
+      items: visibleBranchIds(auth.session, active).map((id) => toConnectionDto(id, unmapped)),
+      chainAccount: chainAccountDto(),
+      unmappedDrugCount: unmapped,
+      // Chỉ mô phỏng: tài khoản sandbox MẪU để người xem demo thử. Backend thật không có.
+      demoAccounts:
+        currentMode() === 'simulated' ? DQG_SANDBOX_ACCOUNTS.map((a) => ({ ...a })) : undefined,
+    }
+    return HttpResponse.json(body)
+  }),
+
+  // Khai báo TRƯỚC `/:branchId` cho dễ đọc (khác method nên không đè nhau).
+  http.put(`${BASE}/chain-account`, async ({ request }) => {
+    const auth = guardWrite(request)
+    if (auth instanceof Response) return auth
+    // Ảnh hưởng mọi chi nhánh chuỗi → cần quyền mọi chi nhánh.
+    if (!can(auth.session, 'branch:access_all')) {
+      return apiError(403, 'FORBIDDEN', 'Cần quyền truy cập mọi chi nhánh để đổi tài khoản cơ sở chính')
+    }
+    const parsed = updateDqgChainPasswordSchema.safeParse(await request.json())
+    if (!parsed.success) {
+      return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
+    }
+    const r = updateChainPassword(parsed.data.password)
+    if (!r.ok) return apiError(r.status, r.code, r.error)
+
+    recordAudit({
+      actor: auth.user, action: 'update', entityType: 'dqg_connection',
+      entityId: 'chain-account', entityLabel: 'Tài khoản cơ sở chính CSDL Dược',
+      summary: 'Đổi mật khẩu',
+    })
+    return HttpResponse.json(chainAccountDto())
+  }),
+
+  http.post(`${BASE}/:branchId`, async ({ request, params }) => {
+    const auth = guardWrite(request)
+    if (auth instanceof Response) return auth
+    const branchId = String(params.branchId)
+    const denied = guardBranch(auth.session, branchId)
+    if (denied) return denied
+
+    const parsed = connectDqgBranchSchema.safeParse(await request.json())
+    if (!parsed.success) {
+      return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
+    }
+    const r = connectBranch(branchId, parsed.data)
+    if (!r.ok) return apiError(r.status, r.code, r.error)
+
+    recordAudit({
+      actor: auth.user,
+      action: r.isNew ? 'create' : 'update',
+      entityType: 'dqg_connection',
+      entityId: branchId,
+      entityLabel: `Kết nối CSDL Dược · ${branchNameOf(branchId)}`,
+      summary: r.isNew
+        ? `Kết nối (${DQG_CONNECTION_TYPE_LABELS[parsed.data.connectionType]})`
+        : 'Sửa thiết lập kết nối',
+      branchId,
+    })
+    return HttpResponse.json(r.result)
+  }),
+
+  http.delete(`${BASE}/:branchId`, ({ request, params }) => {
+    const auth = guardWrite(request)
+    if (auth instanceof Response) return auth
+    const branchId = String(params.branchId)
+    const denied = guardBranch(auth.session, branchId)
+    if (denied) return denied
+
+    if (!disconnectBranch(branchId)) {
+      return apiError(409, 'NOT_CONNECTED', 'Chi nhánh chưa kết nối CSDL Dược')
+    }
+    recordAudit({
+      actor: auth.user, action: 'delete', entityType: 'dqg_connection',
+      entityId: branchId, entityLabel: `Kết nối CSDL Dược · ${branchNameOf(branchId)}`,
+      summary: 'Huỷ kết nối', branchId,
+    })
+    return new HttpResponse(null, { status: 204 })
+  }),
+]

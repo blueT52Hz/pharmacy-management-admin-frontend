@@ -7,7 +7,7 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { DqgModeBanner } from './components/dqg-mode-banner'
 import { DqgQueueTable } from './components/dqg-queue-table'
 
-export function DqgQueue() {
+export function DqgQueue({ initialBranchId }: { initialBranchId?: string }) {
   return (
     <>
       <Header fixed>
@@ -26,7 +26,8 @@ export function DqgQueue() {
           </p>
         </div>
         <DqgModeBanner />
-        <DqgQueueTable />
+        {/* key: đổi branchId trên URL thì khởi tạo lại bộ lọc. */}
+        <DqgQueueTable key={initialBranchId ?? 'all'} initialBranchId={initialBranchId} />
       </Main>
     </>
   )

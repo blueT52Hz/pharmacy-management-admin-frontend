@@ -28,10 +28,10 @@ import { api } from '@/api/client'
  */
 
 const BASE = '/integrations/dqg'
-const KEY_STATUS = ['dqg-status']
+export const KEY_STATUS = ['dqg-status']
 const KEY_MAPPINGS = ['dqg-mappings']
 const KEY_NATIONAL = ['dqg-national']
-const KEY_TRANSACTIONS = ['dqg-transactions']
+export const KEY_TRANSACTIONS = ['dqg-transactions']
 
 const transactionPageSchema = paginatedSchema(dqgTransactionSchema)
 const mappingListSchema = z.array(dqgMappingRowSchema)

@@ -6,8 +6,13 @@ import type {
   StockCount, StockCountLine, StockTransfer, StockTransferLine,
   Supplier, Unit, User,
 } from '@/api/contract'
-import type { DqgTransactionRecord } from './domain/dqg-types'
+import type {
+  DqgChainAccountRecord,
+  DqgConnectionRecord,
+  DqgTransactionRecord,
+} from './domain/dqg-types'
 import { seedBranches } from './seed/branches'
+import { seedDqgConnections } from './seed/dqg-connections'
 import { seedCustomers } from './seed/customers'
 import { seedDrugCategories } from './seed/drug-categories'
 import { seedDqgNationalDrugs, seedDqgNationalUnits } from './seed/dqg-master-data'
@@ -59,6 +64,12 @@ export interface MockStore {
   dqgTransactions: DqgTransactionRecord[]
   /** Lần đồng bộ danh mục quốc gia gần nhất. */
   dqgMasterDataSyncedAt: string | undefined
+  /** Kết nối CSDL Dược theo chi nhánh. Credential chỉ sống ở "backend". */
+  dqgConnections: DqgConnectionRecord[]
+  /** Tài khoản cơ sở chính cho các chi nhánh kiểu chuỗi. */
+  dqgChainAccount: DqgChainAccountRecord | undefined
+  /** username → mốc đăng nhập DQG sai (ms), để mô phỏng 429. */
+  dqgLoginFailures: Record<string, number[]>
 }
 
 export const store: MockStore = {
@@ -74,6 +85,7 @@ export const store: MockStore = {
   interactionPairs: [],
   dqgNationalDrugs: [], dqgNationalUnits: [],
   dqgTransactions: [], dqgMasterDataSyncedAt: undefined,
+  dqgConnections: [], dqgChainAccount: undefined, dqgLoginFailures: {},
 }
 
 export function resetStore(): void {
@@ -113,6 +125,10 @@ export function resetStore(): void {
   // Không seed chứng từ liên thông: bản ghi sinh ra khi xác nhận chứng từ.
   store.dqgTransactions = []
   store.dqgMasterDataSyncedAt = new Date().toISOString()
+  const dqgSeed = seedDqgConnections()
+  store.dqgConnections = dqgSeed.connections
+  store.dqgChainAccount = dqgSeed.chainAccount
+  store.dqgLoginFailures = {}
 }
 
 resetStore()

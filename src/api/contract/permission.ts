@@ -57,6 +57,7 @@ export const PERMISSIONS = [
   { code: 'audit_log:view', label: 'Xem nhật ký thao tác' },
   { code: 'dqg:view', label: 'Xem ghép mã & nhật ký liên thông' },
   { code: 'dqg:write', label: 'Ghép mã, gửi liên thông, xem payload' },
+  { code: 'dqg:connect', label: 'Kết nối / huỷ kết nối tài khoản CSDL Dược' },
   { code: 'branch:access_all', label: 'Truy cập mọi chi nhánh' },
   { code: 'user:view', label: 'Xem người dùng' },
   { code: 'user:create', label: 'Thêm người dùng' },

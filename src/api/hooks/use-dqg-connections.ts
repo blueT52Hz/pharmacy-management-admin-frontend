@@ -1,0 +1,67 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  dqgChainAccountSchema,
+  dqgConnectionListSchema,
+  dqgConnectResultSchema,
+  type ConnectDqgBranchInput,
+  type DqgConnectionList,
+} from '@/api/contract'
+import { api } from '@/api/client'
+import { KEY_STATUS, KEY_TRANSACTIONS } from './use-dqg'
+
+/** Kết nối tài khoản CSDL Dược theo chi nhánh. Mật khẩu chỉ đi một chiều. */
+
+const BASE = '/integrations/dqg/connections'
+const KEY_CONNECTIONS = ['dqg-connections']
+
+/** main.tsx có mutations.onError toàn cục bật toast; caller tự xử lý nên tắt. */
+const handledByCaller = () => {}
+
+export function useDqgConnections() {
+  return useQuery<DqgConnectionList>({
+    queryKey: KEY_CONNECTIONS,
+    queryFn: async () => dqgConnectionListSchema.parse((await api.get(BASE)).data),
+  })
+}
+
+/** Kết nối đổi trạng thái giao dịch (skipped, tồn đầu kỳ) → làm mới cả hàng đợi. */
+function useInvalidateConnections() {
+  const qc = useQueryClient()
+  return () =>
+    Promise.all(
+      [KEY_CONNECTIONS, KEY_STATUS, KEY_TRANSACTIONS].map((queryKey) =>
+        qc.invalidateQueries({ queryKey })
+      )
+    )
+}
+
+export function useConnectDqgBranch() {
+  const invalidate = useInvalidateConnections()
+  return useMutation({
+    mutationFn: async (v: { branchId: string; input: ConnectDqgBranchInput }) =>
+      dqgConnectResultSchema.parse((await api.post(`${BASE}/${v.branchId}`, v.input)).data),
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+export function useDisconnectDqgBranch() {
+  const invalidate = useInvalidateConnections()
+  return useMutation({
+    mutationFn: async (branchId: string) => {
+      await api.delete(`${BASE}/${branchId}`)
+    },
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+export function useUpdateDqgChainPassword() {
+  const invalidate = useInvalidateConnections()
+  return useMutation({
+    mutationFn: async (password: string) =>
+      dqgChainAccountSchema.parse((await api.put(`${BASE}/chain-account`, { password })).data),
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}

@@ -21,16 +21,18 @@ export const DQG_MODE_LABELS: Record<DqgMode, string> = {
 
 /**
  * Trạng thái giao dịch. Các giá trị `accepted`/`processing`/`completed`/
- * `error`/`rejected` lấy NGUYÊN VĂN từ spec v1.1 tr.41 (mục 6.2). `not_sent` là
- * trạng thái nội bộ của ta, không thuộc spec DQG.
+ * `error`/`rejected` lấy NGUYÊN VĂN từ spec v1.1 tr.41 (mục 6.2). `not_sent` và
+ * `skipped` là trạng thái nội bộ của ta, không thuộc spec DQG.
+ * `skipped`: chứng từ phát sinh trước khi chi nhánh kết nối — không gửi, không gửi bổ sung.
  */
 export const dqgTxStatusSchema = z.enum([
-  'not_sent', 'accepted', 'processing', 'completed', 'error', 'rejected',
+  'not_sent', 'skipped', 'accepted', 'processing', 'completed', 'error', 'rejected',
 ])
 export type DqgTxStatus = z.infer<typeof dqgTxStatusSchema>
 
 export const DQG_TX_STATUS_LABELS: Record<DqgTxStatus, string> = {
   not_sent: 'Chưa gửi',
+  skipped: 'Ngoài phạm vi liên thông',
   accepted: 'Đã tiếp nhận',
   processing: 'Đang xử lý',
   completed: 'Hoàn tất',

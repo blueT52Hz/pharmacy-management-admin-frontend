@@ -1,0 +1,194 @@
+import { useMemo, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
+import {
+  connectDqgBranchSchema,
+  DQG_CONNECTION_TYPE_LABELS,
+  dqgConnectionTypeSchema,
+  type ConnectDqgBranchInput,
+  type DqgBranchConnection,
+  type DqgChainAccount,
+  type DqgConnectResult,
+} from '@/api/contract'
+import { useConnectDqgBranch } from '@/api/hooks/use-dqg-connections'
+import { getApiError } from '@/lib/get-api-error'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { DqgChainBranchFields, DqgCredentialFields } from './dqg-connect-form-fields'
+
+const REGISTER_URL = 'https://csdlduoc.com.vn/'
+
+type Props = {
+  row: DqgBranchConnection
+  chainAccount?: DqgChainAccount
+  onOpenChange: (open: boolean) => void
+  onConnected: (result: DqgConnectResult) => void
+}
+
+/**
+ * Kết nối mới hoặc sửa thiết lập. Loại kết nối đặt ĐẦU vì quyết định các trường
+ * dưới. Lỗi server (sai mật khẩu, 429...) hiện TRONG dialog, không đóng.
+ */
+export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected }: Props) {
+  const isNew = row.status === 'not_connected'
+  const connect = useConnectDqgBranch()
+  const [serverError, setServerError] = useState<string>()
+
+  // username/password bắt buộc hay không phụ thuộc trạng thái server → refine riêng ở form.
+  const schema = useMemo(
+    () =>
+      connectDqgBranchSchema.superRefine((v, ctx) => {
+        const needCreds =
+          v.connectionType === 'chain'
+            ? !chainAccount
+            : isNew || row.connectionType !== v.connectionType
+        if (needCreds && !v.username) {
+          ctx.addIssue({ code: 'custom', path: ['username'], message: 'Nhập tên đăng nhập (mã số thuế)' })
+        }
+        if (needCreds && !v.password) {
+          ctx.addIssue({ code: 'custom', path: ['password'], message: 'Nhập mật khẩu' })
+        }
+      }),
+    [chainAccount, isNew, row.connectionType]
+  )
+
+  const form = useForm<ConnectDqgBranchInput>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      connectionType: row.connectionType ?? (chainAccount ? 'chain' : 'retail'),
+      username: '',
+      password: '',
+      storeId: row.storeId ?? '',
+      practiceLicenseCode: row.practiceLicenseCode ?? '',
+      pushOpeningBalance: true,
+    },
+  })
+  const type = form.watch('connectionType')
+  const pushOpening = form.watch('pushOpeningBalance')
+
+  const onSubmit = (input: ConnectDqgBranchInput) => {
+    setServerError(undefined)
+    connect.mutate(
+      { branchId: row.branchId, input },
+      {
+        onSuccess: (result) => {
+          if (isNew) return onConnected(result)
+          toast.success('Đã lưu thiết lập kết nối')
+          onOpenChange(false)
+        },
+        onError: (e) =>
+          setServerError(getApiError(e)?.message ?? 'Không kết nối được, vui lòng thử lại'),
+      }
+    )
+  }
+
+  return (
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent className='sm:max-w-lg'>
+        <DialogHeader className='text-start'>
+          <DialogTitle>{isNew ? 'Kết nối CSDL Dược' : 'Sửa thiết lập kết nối'}</DialogTitle>
+          <DialogDescription>Chi nhánh: {row.branchName}</DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form id='dqg-connect-form' onSubmit={form.handleSubmit(onSubmit)} className='space-y-4'>
+            <FormField
+              control={form.control}
+              name='connectionType'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Loại kết nối</FormLabel>
+                  <FormControl>
+                    <RadioGroup value={field.value} onValueChange={field.onChange}>
+                      {dqgConnectionTypeSchema.options.map((t) => (
+                        <label key={t} className='flex items-center gap-2 text-sm'>
+                          <RadioGroupItem value={t} /> {DQG_CONNECTION_TYPE_LABELS[t]}
+                        </label>
+                      ))}
+                    </RadioGroup>
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            {type === 'chain' && chainAccount ? (
+              <p className='bg-muted rounded-md p-3 text-sm'>
+                Dùng tài khoản cơ sở chính:{' '}
+                <span className='font-mono'>{chainAccount.usernameMasked}</span>
+              </p>
+            ) : (
+              <DqgCredentialFields form={form} isEdit={!isNew && row.connectionType === type} />
+            )}
+
+            {type === 'chain' && <DqgChainBranchFields form={form} />}
+
+            <p className='text-sm'>
+              Bạn chưa có tài khoản?{' '}
+              <a
+                href={REGISTER_URL}
+                target='_blank'
+                rel='noreferrer'
+                className='text-primary underline-offset-4 hover:underline'
+              >
+                Đăng ký
+              </a>
+            </p>
+
+            {isNew && (
+              <FormField
+                control={form.control}
+                name='pushOpeningBalance'
+                render={({ field }) => (
+                  <FormItem className='flex items-start gap-2 space-y-0'>
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={(v) => field.onChange(v === true)}
+                      />
+                    </FormControl>
+                    <FormLabel className='font-normal'>
+                      Tài khoản CSDL Dược chưa có tồn đầu kỳ — đẩy tồn kho hiện tại lên làm
+                      tồn đầu kỳ
+                    </FormLabel>
+                  </FormItem>
+                )}
+              />
+            )}
+            {isNew && !pushOpening && (
+              <Alert className='border-amber-500/60 bg-amber-500/10'>
+                <AlertDescription>
+                  Bạn cần tự kiểm kho / bù trừ để cân bằng dữ liệu tồn giữa hai bên.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {serverError && (
+              <Alert variant='destructive'>
+                <AlertDescription>{serverError}</AlertDescription>
+              </Alert>
+            )}
+          </form>
+        </Form>
+        <DialogFooter className='gap-2'>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>
+            Huỷ
+          </Button>
+          <Button form='dqg-connect-form' type='submit' disabled={connect.isPending}>
+            {connect.isPending ? 'Đang kết nối...' : isNew ? 'Kết nối' : 'Lưu'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

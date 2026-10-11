@@ -12,7 +12,7 @@ import type { DqgDraft, DqgDraftItem } from './dqg-types'
 const HANOI_OFFSET_MS = 7 * 60 * 60 * 1000
 
 /** Instant ISO (UTC) → datetime của spec: YYYY-MM-DDThh:mm:ss, giờ Hà Nội (tr.41). */
-const toDqgDateTime = (iso: string): string =>
+export const toDqgDateTime = (iso: string): string =>
   new Date(Date.parse(iso) + HANOI_OFFSET_MS).toISOString().slice(0, 19)
 
 /**
