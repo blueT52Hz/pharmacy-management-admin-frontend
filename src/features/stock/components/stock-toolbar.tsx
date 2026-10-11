@@ -1,0 +1,63 @@
+import { Cross2Icon } from '@radix-ui/react-icons'
+import { type Table } from '@tanstack/react-table'
+import type { StockRow } from '@/api/contract'
+import { EXPIRY_LABELS, type ExpiryStatus } from '@/lib/expiry'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { DataTableFacetedFilter } from '@/components/data-table/faceted-filter'
+import { DataTableViewOptions } from '@/components/data-table/view-options'
+
+const EXPIRY_OPTIONS = (Object.keys(EXPIRY_LABELS) as ExpiryStatus[]).map(
+  (value) => ({ value, label: EXPIRY_LABELS[value] })
+)
+
+/** Ba mức cảnh báo: sắp đến hạn, cận hạn, cận hạn nghiêm trọng. */
+const NEAR_EXPIRY: ExpiryStatus[] = ['info', 'warning', 'critical']
+
+export function StockToolbar({ table }: { table: Table<StockRow> }) {
+  const globalFilter = (table.getState().globalFilter as string) ?? ''
+  const isFiltered =
+    table.getState().columnFilters.length > 0 || globalFilter !== ''
+
+  return (
+    <div className='flex items-center justify-between'>
+      <div className='flex flex-1 flex-col-reverse items-start gap-y-2 sm:flex-row sm:items-center sm:space-x-2'>
+        <Input
+          placeholder='Tìm theo tên thuốc, mã thuốc, số lô...'
+          value={globalFilter}
+          onChange={(e) => table.setGlobalFilter(e.target.value)}
+          className='h-8 w-full sm:w-72'
+        />
+        <DataTableFacetedFilter
+          column={table.getColumn('expiryStatus')}
+          title='Hạn dùng'
+          options={EXPIRY_OPTIONS}
+        />
+        <Button
+          variant='outline'
+          size='sm'
+          className='h-8'
+          onClick={() =>
+            table.getColumn('expiryStatus')?.setFilterValue(NEAR_EXPIRY)
+          }
+        >
+          Chỉ hiện cận hạn
+        </Button>
+        {isFiltered && (
+          <Button
+            variant='ghost'
+            onClick={() => {
+              table.resetColumnFilters()
+              table.setGlobalFilter('')
+            }}
+            className='h-8 px-2 lg:px-3'
+          >
+            Bỏ lọc
+            <Cross2Icon className='ms-2 h-4 w-4' />
+          </Button>
+        )}
+      </div>
+      <DataTableViewOptions table={table} />
+    </div>
+  )
+}

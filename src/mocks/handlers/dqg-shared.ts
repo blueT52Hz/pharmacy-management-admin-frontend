@@ -1,0 +1,19 @@
+import { dqgModeSchema, type DqgMode, type Session } from '@/api/contract'
+import { can } from '@/lib/authz'
+import { apiError } from '@/mocks/lib/crud-handlers'
+
+/** Dùng chung cho các handler /api/integrations/dqg/*. */
+
+export const canWriteDqg = (s: Session) => can(s, 'dqg:write')
+
+export const FORBIDDEN_WRITE = () =>
+  apiError(403, 'FORBIDDEN', 'Chỉ quản lý hoặc chủ nhà thuốc được thao tác liên thông CSDL Dược Quốc gia')
+
+/** Chế độ adapter: env của "backend" (ở đây là biến Vite), mặc định mô phỏng. */
+export function currentMode(): DqgMode {
+  const parsed = dqgModeSchema.safeParse(import.meta.env.VITE_DQG_MODE)
+  return parsed.success ? parsed.data : 'simulated'
+}
+
+export const DISABLED = () =>
+  apiError(409, 'DQG_DISABLED', 'Liên thông CSDL Dược Quốc gia đang tắt')

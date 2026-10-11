@@ -1,0 +1,70 @@
+import { type Column, type ColumnDef } from '@tanstack/react-table'
+import type { StockTransferDetail } from '@/api/contract'
+import { formatIsoDate } from '@/lib/format-display'
+import { DataTableColumnHeader } from '@/components/data-table'
+import { TransferRowActions } from './transfer-row-actions'
+import { TransferStatusBadge } from './transfer-status-badge'
+
+export type TransferDirection = 'outgoing' | 'incoming'
+
+const header =
+  (title: string) =>
+  ({ column }: { column: Column<StockTransferDetail, unknown> }) => (
+    <DataTableColumnHeader column={column} title={title} />
+  )
+
+/**
+ * Cột "đối tác" là chi nhánh NHẬN ở tab chuyển đi, chi nhánh GỬI ở tab chuyển đến.
+ * `partnerName` tra tên theo id vì danh sách phiếu chỉ có id.
+ */
+export function createTransfersColumns(
+  direction: TransferDirection,
+  partnerName: (id: string) => string
+): ColumnDef<StockTransferDetail>[] {
+  const partnerId = (t: StockTransferDetail) =>
+    direction === 'outgoing' ? t.toBranchId : t.fromBranchId
+
+  return [
+    {
+      accessorKey: 'code',
+      header: header('Mã phiếu'),
+      cell: ({ row }) => <span className='font-mono text-sm'>{row.original.code}</span>,
+      enableHiding: false,
+    },
+    {
+      accessorKey: 'requestedAt',
+      header: header('Ngày tạo'),
+      cell: ({ row }) => formatIsoDate(row.original.requestedAt.slice(0, 10)),
+    },
+    {
+      id: 'partner',
+      accessorFn: (t) => partnerName(partnerId(t)),
+      header: header(direction === 'outgoing' ? 'Chi nhánh nhận' : 'Chi nhánh gửi'),
+    },
+    {
+      id: 'lineCount',
+      accessorFn: (t) => t.lines.length,
+      header: header('Số dòng'),
+      enableSorting: false,
+    },
+    {
+      id: 'totalQty',
+      accessorFn: (t) => t.lines.reduce((sum, l) => sum + l.qtyInBase, 0),
+      header: header('Tổng số lượng'),
+      cell: ({ getValue }) => (getValue<number>()).toLocaleString('vi-VN'),
+    },
+    {
+      id: 'status',
+      accessorFn: (t) => t.status,
+      header: header('Trạng thái'),
+      cell: ({ row }) => <TransferStatusBadge status={row.original.status} />,
+      enableSorting: false,
+    },
+    {
+      id: 'actions',
+      cell: ({ row }) => (
+        <TransferRowActions transfer={row.original} direction={direction} />
+      ),
+    },
+  ]
+}

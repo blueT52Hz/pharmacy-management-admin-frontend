@@ -1,0 +1,49 @@
+import { type LinkProps } from '@tanstack/react-router'
+import type { PermissionCode } from '@/api/contract'
+
+type User = {
+  name: string
+  email: string
+  avatar: string
+}
+
+type Team = {
+  name: string
+  logo: React.ElementType
+  plan: string
+}
+
+type BaseNavItem = {
+  /** Cần quyền này mới thấy mục. Bỏ trống = ai đăng nhập cũng thấy. */
+  permission?: PermissionCode
+  /** Màn hình nghiệp vụ không gắn quyền cụ thể: ẩn với superadmin (chỉ quản trị). */
+  operational?: boolean
+  title: string
+  badge?: string
+  icon?: React.ElementType
+}
+
+type NavLink = BaseNavItem & {
+  url: LinkProps['to'] | (string & {})
+  items?: never
+}
+
+type NavCollapsible = BaseNavItem & {
+  items: (BaseNavItem & { url: LinkProps['to'] | (string & {}) })[]
+  url?: never
+}
+
+type NavItem = NavCollapsible | NavLink
+
+type NavGroup = {
+  title: string
+  items: NavItem[]
+}
+
+type SidebarData = {
+  user: User
+  teams: Team[]
+  navGroups: NavGroup[]
+}
+
+export type { SidebarData, NavGroup, NavItem, NavCollapsible, NavLink }

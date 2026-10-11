@@ -1,0 +1,84 @@
+import { useEffect, useMemo, useState } from 'react'
+import type {
+  CheckInteractionsRequest,
+  InteractionWarning,
+  PatientContext,
+} from '@/api/contract'
+import { useCheckInteractions } from '@/api/hooks/use-interactions'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
+
+export type InteractionCheck = {
+  /**
+   * empty: giỏ trống · checking: chưa có kết quả cho giỏ HIỆN TẠI (đang đợi
+   * debounce hoặc đang gọi) · ready: có kết quả · failed: API lỗi.
+   */
+  status: 'empty' | 'checking' | 'ready' | 'failed'
+  warnings: InteractionWarning[]
+  majors: InteractionWarning[]
+  /** Khoá của lần kiểm tra này — dùng để gắn xác nhận thủ công vào đúng giỏ. */
+  key: string
+}
+
+type Outcome = { key: string; warnings?: InteractionWarning[]; failed?: boolean }
+
+const DEBOUNCE_MS = 500
+
+/** Chỉ gửi những trường đã nhập thật — không gửi trường rỗng/false. */
+function compactPatient(p: PatientContext): PatientContext | undefined {
+  const out: PatientContext = {}
+  if (p.ageYears !== undefined) out.ageYears = p.ageYears
+  if (p.isPregnant) out.isPregnant = true
+  if (p.allergies && p.allergies.length > 0) out.allergies = p.allergies
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+/**
+ * Kiểm tra tương tác cho giỏ: debounce 500ms, chỉ gọi khi giỏ có ≥1 thuốc.
+ *
+ * Kết quả chỉ được coi là "ready" khi nó thuộc về đúng giỏ + bối cảnh hiện tại;
+ * nếu không, trạng thái là "checking" — tránh để kết quả của giỏ cũ mở khoá
+ * thanh toán cho giỏ mới trong lúc đang đợi.
+ */
+export function useInteractionCheck(
+  drugIds: string[],
+  patient: PatientContext
+): InteractionCheck {
+  const check = useCheckInteractions()
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+
+  const request = useMemo<CheckInteractionsRequest | null>(() => {
+    const ids = [...new Set(drugIds)].sort()
+    if (ids.length === 0) return null
+    return { drugIds: ids, patient: compactPatient(patient) }
+  }, [drugIds, patient])
+
+  // Serialize để debounce so sánh theo giá trị, không theo identity của object.
+  const key = request ? JSON.stringify(request) : ''
+  const debouncedKey = useDebouncedValue(key, DEBOUNCE_MS)
+
+  useEffect(() => {
+    if (!debouncedKey) return
+    const req = JSON.parse(debouncedKey) as CheckInteractionsRequest
+    // Callback của mutate chỉ chạy cho lần gọi MỚI NHẤT, nên phản hồi về muộn
+    // của giỏ cũ không ghi đè kết quả giỏ mới.
+    check.mutate(req, {
+      onSuccess: (data) => setOutcome({ key: debouncedKey, warnings: data.warnings }),
+      onError: () => setOutcome({ key: debouncedKey, failed: true }),
+    })
+    // `check.mutate` ổn định; chỉ chạy lại khi nội dung yêu cầu đổi.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedKey])
+
+  if (!key) return { status: 'empty', warnings: [], majors: [], key }
+  if (!outcome || outcome.key !== key) {
+    return { status: 'checking', warnings: [], majors: [], key }
+  }
+  if (outcome.failed) return { status: 'failed', warnings: [], majors: [], key }
+  const warnings = outcome.warnings ?? []
+  return {
+    status: 'ready',
+    warnings,
+    majors: warnings.filter((w) => w.severity === 'major'),
+    key,
+  }
+}

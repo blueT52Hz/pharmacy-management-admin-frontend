@@ -1,0 +1,210 @@
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
+import type {
+  CreateGoodsReceiptInput,
+  GoodsReceiptWithLines,
+} from '@/api/contract'
+import { useBranches } from '@/api/hooks/use-branches'
+import { useDrugs } from '@/api/hooks/use-drugs'
+import {
+  useCreateGoodsReceipt,
+  useUpdateGoodsReceipt,
+} from '@/api/hooks/use-goods-receipts'
+import { useSuppliers } from '@/api/hooks/use-suppliers'
+import { useUnits } from '@/api/hooks/use-units'
+import { getApiError } from '@/lib/get-api-error'
+import { useBranchStore } from '@/stores/branch-store'
+import { Button } from '@/components/ui/button'
+import { DqgStatusBlock } from '@/components/dqg-status-block'
+import { Form } from '@/components/ui/form'
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
+import { GoodsReceiptHeaderFields } from './goods-receipt-header-fields'
+import { GoodsReceiptLineEditor } from './goods-receipt-line-editor'
+import {
+  emptyLine,
+  headerDefaults,
+  headerSchema,
+  lineIssue,
+  type HeaderValues,
+  type LineDraft,
+} from './goods-receipt-line-rules'
+
+type Props = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Có = sửa (hoặc xem nếu readOnly); không có = tạo mới. */
+  currentRow?: GoodsReceiptWithLines
+  /** Xem chi tiết: phiếu đã xác nhận/huỷ không sửa được. */
+  readOnly?: boolean
+  /** Gọi sau khi lưu nháp thành công để hỏi "Xác nhận phiếu luôn?". */
+  onSaved: (receipt: GoodsReceiptWithLines) => void
+}
+
+const toDraft = (r: GoodsReceiptWithLines): LineDraft[] =>
+  r.lines.map((l) => ({
+    drugId: l.drugId,
+    unitId: l.unitId,
+    qty: l.qty,
+    unitCost: l.unitCost,
+    lotNumber: l.lotNumber,
+    mfgDate: l.mfgDate,
+    expDate: l.expDate,
+  }))
+
+export function GoodsReceiptFormDrawer({
+  open,
+  onOpenChange,
+  currentRow,
+  readOnly,
+  onSaved,
+}: Props) {
+  const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
+  // Tạo mới: chi nhánh đang chọn. Sửa/xem: giữ chi nhánh của phiếu.
+  const branchId = currentRow?.branchId ?? selectedBranchId ?? ''
+
+  const { data: branches = [] } = useBranches()
+  const { data: suppliers = [] } = useSuppliers()
+  const { data: drugPage } = useDrugs({ page: 1, pageSize: 200 })
+  const { data: units = [] } = useUnits()
+  const createReceipt = useCreateGoodsReceipt()
+  const updateReceipt = useUpdateGoodsReceipt()
+
+  const form = useForm<HeaderValues>({
+    resolver: zodResolver(headerSchema),
+    defaultValues: currentRow
+      ? {
+          branchId: currentRow.branchId,
+          supplierId: currentRow.supplierId,
+          invoiceNo: currentRow.invoiceNo ?? '',
+          receiptDate: currentRow.receiptDate,
+          note: currentRow.note ?? '',
+        }
+      : headerDefaults(branchId),
+  })
+  const [lines, setLines] = useState<LineDraft[]>(
+    currentRow ? toDraft(currentRow) : [emptyLine()]
+  )
+  const [submitted, setSubmitted] = useState(false)
+
+  const allDrugs = drugPage?.items ?? []
+  // Thuốc ngừng kinh doanh không nhập thêm được, trừ khi phiếu này đã có sẵn.
+  const usedDrugIds = new Set(lines.map((l) => l.drugId))
+  const drugs = allDrugs.filter(
+    (d) => d.status === 'active' || usedDrugIds.has(d.id)
+  )
+  const supplierOptions = suppliers.filter(
+    (s) => s.isActive || s.id === currentRow?.supplierId
+  )
+  const branchName = branches.find((b) => b.id === branchId)?.name ?? ''
+
+  const reset = () => {
+    form.reset()
+    setLines(currentRow ? toDraft(currentRow) : [emptyLine()])
+    setSubmitted(false)
+  }
+
+  const onSubmit = async (header: HeaderValues) => {
+    setSubmitted(true)
+    const badIndex = lines.findIndex((l) => lineIssue(l) !== null)
+    if (badIndex >= 0) {
+      toast.error(`Dòng ${badIndex + 1}: ${lineIssue(lines[badIndex])}`)
+      return
+    }
+    const input: CreateGoodsReceiptInput = {
+      ...header,
+      branchId,
+      invoiceNo: header.invoiceNo?.trim() || undefined,
+      note: header.note?.trim() || undefined,
+      lines,
+    }
+    try {
+      const saved = currentRow
+        ? await updateReceipt.mutateAsync({ id: currentRow.id, input })
+        : await createReceipt.mutateAsync(input)
+      toast.success(`Đã lưu phiếu nháp ${saved.code}`)
+      reset()
+      onSaved(saved)
+    } catch (error) {
+      toast.error(getApiError(error)?.message ?? 'Đã có lỗi xảy ra!')
+    }
+  }
+
+  const isPending = createReceipt.isPending || updateReceipt.isPending
+  const title = readOnly
+    ? `Phiếu nhập ${currentRow?.code ?? ''}`
+    : currentRow
+      ? `Sửa phiếu nhập ${currentRow.code}`
+      : 'Tạo phiếu nhập'
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(v) => {
+        onOpenChange(v)
+        reset()
+      }}
+    >
+      <SheetContent className='flex w-full flex-col sm:max-w-3xl'>
+        <SheetHeader className='text-start'>
+          <SheetTitle>{title}</SheetTitle>
+          <SheetDescription>
+            {readOnly
+              ? 'Phiếu đã xác nhận hoặc đã huỷ chỉ để xem, không sửa được.'
+              : 'Phiếu được lưu ở trạng thái nháp. Chỉ khi xác nhận hàng mới được cộng vào tồn kho.'}
+          </SheetDescription>
+        </SheetHeader>
+        <Form {...form}>
+          <form
+            id='goods-receipt-form'
+            onSubmit={form.handleSubmit(onSubmit, () => setSubmitted(true))}
+            className='flex-1 space-y-5 overflow-y-auto px-4'
+          >
+            <GoodsReceiptHeaderFields
+              form={form}
+              branchName={branchName}
+              suppliers={supplierOptions}
+              disabled={readOnly}
+            />
+            <GoodsReceiptLineEditor
+              value={lines}
+              onChange={setLines}
+              drugs={drugs}
+              units={units}
+              showAllErrors={submitted}
+              disabled={readOnly}
+            />
+          </form>
+        </Form>
+        {readOnly && currentRow && (
+          <div className='px-4'>
+            <DqgStatusBlock docType='stock_in' docId={currentRow.id} />
+          </div>
+        )}
+        <SheetFooter className='gap-2'>
+          <SheetClose asChild>
+            <Button variant='outline'>Đóng</Button>
+          </SheetClose>
+          {!readOnly && (
+            <Button
+              form='goods-receipt-form'
+              type='submit'
+              disabled={isPending || !branchId}
+            >
+              Lưu nháp
+            </Button>
+          )}
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  )
+}

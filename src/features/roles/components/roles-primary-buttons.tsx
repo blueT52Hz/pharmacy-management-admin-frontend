@@ -1,0 +1,17 @@
+import { Plus } from 'lucide-react'
+import { useCan } from '@/hooks/use-can'
+import { Button } from '@/components/ui/button'
+import { useRolesContext } from './roles-provider'
+
+export function RolesPrimaryButtons() {
+  const { setOpen } = useRolesContext()
+  const canCreate = useCan('role:create')
+
+  if (!canCreate) return null
+
+  return (
+    <Button className='space-x-1' onClick={() => setOpen('create')}>
+      <span>Thêm vai trò</span> <Plus size={18} />
+    </Button>
+  )
+}

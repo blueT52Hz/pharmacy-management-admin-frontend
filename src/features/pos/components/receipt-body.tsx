@@ -1,0 +1,88 @@
+import {
+  PAYMENT_METHOD_LABELS,
+  type SalesOrderDetail,
+} from '@/api/contract'
+import { formatMoney } from '@/lib/format-display'
+
+export type ReceiptBodyProps = {
+  order: SalesOrderDetail
+  branchName?: string
+  branchAddress?: string
+  customerName?: string
+  sellerName?: string
+  drugName: (drugId: string) => string
+  unitName: (unitId: string) => string
+}
+
+const formatDateTime = (iso: string) =>
+  new Date(iso).toLocaleString('vi-VN', { hour12: false })
+
+/**
+ * Nội dung hoá đơn khổ hẹp (giấy in nhiệt 80mm). Dùng chữ đơn sắc, không phụ
+ * thuộc theme: bản in phải đọc được dù app đang ở chế độ tối.
+ */
+export function ReceiptBody({
+  order,
+  branchName,
+  branchAddress,
+  customerName,
+  sellerName,
+  drugName,
+  unitName,
+}: ReceiptBodyProps) {
+  return (
+    <div
+      className='mx-auto w-[80mm] bg-white p-3 font-mono text-[12px] leading-snug text-black'
+      data-testid='receipt'
+    >
+      <div className='text-center'>
+        <div className='text-sm font-bold uppercase'>Nhà thuốc</div>
+        {branchName && <div>{branchName}</div>}
+        {branchAddress && <div>{branchAddress}</div>}
+        <div className='mt-2 font-bold'>HOÁ ĐƠN BÁN HÀNG</div>
+      </div>
+
+      <div className='mt-2 space-y-0.5 border-t border-dashed border-black pt-2'>
+        <div>Số: {order.code}</div>
+        <div>Ngày: {formatDateTime(order.soldAt)}</div>
+        {sellerName && <div>Người bán: {sellerName}</div>}
+        <div>Khách: {customerName ?? 'Khách lẻ'}</div>
+        {order.status === 'voided' && (
+          <div className='font-bold'>*** HOÁ ĐƠN ĐÃ HUỶ ***</div>
+        )}
+      </div>
+
+      <div className='mt-2 space-y-1.5 border-t border-dashed border-black pt-2'>
+        {order.lines.map((l) => (
+          <div key={l.id}>
+            <div className='font-bold'>{drugName(l.drugId)}</div>
+            <div className='flex justify-between'>
+              <span>
+                {l.qty} {unitName(l.unitId).toLowerCase()} x {formatMoney(l.unitPrice)}
+              </span>
+              <span>{formatMoney(l.lineAmount)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className='mt-2 space-y-0.5 border-t border-dashed border-black pt-2'>
+        <div className='flex justify-between'>
+          <span>Tạm tính</span>
+          <span>{formatMoney(order.subtotal)}</span>
+        </div>
+        <div className='flex justify-between'>
+          <span>Giảm giá</span>
+          <span>- {formatMoney(order.discount)}</span>
+        </div>
+        <div className='flex justify-between text-sm font-bold'>
+          <span>TỔNG CỘNG</span>
+          <span>{formatMoney(order.total)}</span>
+        </div>
+        <div>Thanh toán: {PAYMENT_METHOD_LABELS[order.paymentMethod]}</div>
+      </div>
+
+      <div className='mt-3 text-center'>Cảm ơn quý khách!</div>
+    </div>
+  )
+}

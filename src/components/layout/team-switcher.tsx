@@ -1,0 +1,111 @@
+import { useEffect } from 'react'
+import { ChevronsUpDown, Store } from 'lucide-react'
+import { useBranches } from '@/api/hooks/use-branches'
+import { resolveSelectedBranch, useBranchStore } from '@/stores/branch-store'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from '@/components/ui/sidebar'
+
+/** Chọn chi nhánh đang làm việc. Danh sách đã được server lọc theo quyền. */
+export function TeamSwitcher() {
+  const { isMobile } = useSidebar()
+  const { data: branches = [] } = useBranches()
+  const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
+  const selectBranch = useBranchStore((s) => s.selectBranch)
+
+  // Tự chọn chi nhánh đầu tiên khi chưa chọn, hoặc khi chi nhánh đang chọn
+  // không còn nằm trong danh sách (đổi tài khoản trong cùng phiên).
+  useEffect(() => {
+    const next = resolveSelectedBranch(
+      selectedBranchId,
+      branches.map((b) => b.id)
+    )
+    if (next && next !== selectedBranchId) selectBranch(next)
+  }, [branches, selectedBranchId, selectBranch])
+
+  const active = branches.find((b) => b.id === selectedBranchId) ?? branches[0]
+  if (!active) return null
+
+  const label = (
+    <>
+      <div className='flex aspect-square size-9 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground'>
+        <Store className='size-5' />
+      </div>
+      <div className='grid flex-1 text-start text-sm leading-tight'>
+        <span className='truncate font-semibold'>{active.name}</span>
+        <span className='truncate text-xs'>{active.code}</span>
+      </div>
+    </>
+  )
+
+  // Một chi nhánh: nhãn tĩnh, không cần menu chọn.
+  if (branches.length <= 1) {
+    return (
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            size='lg'
+            className='cursor-default hover:bg-transparent'
+            data-testid='branch-label'
+          >
+            {label}
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    )
+  }
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton
+              size='lg'
+              className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
+              data-testid='branch-switcher'
+            >
+              {label}
+              <ChevronsUpDown className='ms-auto' />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            className='w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg'
+            align='start'
+            side={isMobile ? 'bottom' : 'right'}
+            sideOffset={4}
+          >
+            <DropdownMenuLabel className='text-xs text-muted-foreground'>
+              Chi nhánh
+            </DropdownMenuLabel>
+            {branches.map((branch) => (
+              <DropdownMenuItem
+                key={branch.id}
+                onClick={() => selectBranch(branch.id)}
+                className='gap-2 p-2'
+                data-testid='branch-option'
+              >
+                <div className='flex size-6 items-center justify-center rounded-sm border'>
+                  <Store className='size-4 shrink-0' />
+                </div>
+                {branch.name}
+                <DropdownMenuShortcut>{branch.code}</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )
+}

@@ -1,0 +1,175 @@
+import { useState } from 'react'
+import { toast } from 'sonner'
+import type { CreateStockTransferInput, StockTransferDetail } from '@/api/contract'
+import { useBranches } from '@/api/hooks/use-branches'
+import { useDrugs } from '@/api/hooks/use-drugs'
+import {
+  useCreateStockTransfer,
+  useUpdateStockTransfer,
+} from '@/api/hooks/use-stock-transfers'
+import { getApiError } from '@/lib/get-api-error'
+import { useBranchStore } from '@/stores/branch-store'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
+import { Textarea } from '@/components/ui/textarea'
+import { TransferLineEditor } from './transfer-line-editor'
+import { emptyLine, lineIssue, type LineDraft } from './transfer-line-rules'
+
+type Props = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Có = sửa nháp; không có = tạo mới. */
+  currentRow?: StockTransferDetail
+  /** Gọi sau khi lưu nháp để hỏi "Gửi duyệt luôn?". */
+  onSaved: (transfer: StockTransferDetail) => void
+}
+
+const toDraft = (t: StockTransferDetail): LineDraft[] =>
+  t.lines.map((l) => ({ drugId: l.drugId, lotId: l.lotId, qtyInBase: l.qtyInBase }))
+
+export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: Props) {
+  const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
+  // Chi nhánh gửi chỉ đọc: tạo mới lấy chi nhánh đang chọn, sửa giữ chi nhánh của phiếu.
+  const fromBranchId = currentRow?.fromBranchId ?? selectedBranchId ?? ''
+
+  const { data: branches = [] } = useBranches()
+  const { data: drugPage } = useDrugs({ page: 1, pageSize: 200 })
+  const createTransfer = useCreateStockTransfer()
+  const updateTransfer = useUpdateStockTransfer()
+
+  const [toBranchId, setToBranchId] = useState(currentRow?.toBranchId ?? '')
+  const [note, setNote] = useState(currentRow?.note ?? '')
+  const [lines, setLines] = useState<LineDraft[]>(
+    currentRow ? toDraft(currentRow) : [emptyLine()]
+  )
+  const [submitted, setSubmitted] = useState(false)
+
+  const drugs = (drugPage?.items ?? []).filter(
+    (d) => d.status === 'active' || lines.some((l) => l.drugId === d.id)
+  )
+  const fromName = branches.find((b) => b.id === fromBranchId)?.name ?? ''
+  // Loại chi nhánh gửi: không chuyển về chính mình.
+  const receivers = branches.filter((b) => b.id !== fromBranchId)
+
+  const reset = () => {
+    setToBranchId(currentRow?.toBranchId ?? '')
+    setNote(currentRow?.note ?? '')
+    setLines(currentRow ? toDraft(currentRow) : [emptyLine()])
+    setSubmitted(false)
+  }
+
+  const handleSave = async () => {
+    setSubmitted(true)
+    if (!toBranchId) {
+      toast.error('Chưa chọn chi nhánh nhận')
+      return
+    }
+    const badIndex = lines.findIndex((l) => lineIssue(l) !== null)
+    if (badIndex >= 0) {
+      toast.error(`Dòng ${badIndex + 1}: ${lineIssue(lines[badIndex])}`)
+      return
+    }
+    const input: CreateStockTransferInput = {
+      fromBranchId,
+      toBranchId,
+      note: note.trim() || undefined,
+      lines,
+    }
+    try {
+      const saved = currentRow
+        ? await updateTransfer.mutateAsync({ id: currentRow.id, input })
+        : await createTransfer.mutateAsync(input)
+      toast.success(`Đã lưu phiếu nháp ${saved.code}`)
+      reset()
+      onSaved(saved)
+    } catch (error) {
+      // EXPIRED_LOT, INSUFFICIENT_STOCK...: message chỉ rõ dòng/lô nên hiện nguyên văn.
+      toast.error(getApiError(error)?.message ?? 'Đã có lỗi xảy ra!')
+    }
+  }
+
+  const isPending = createTransfer.isPending || updateTransfer.isPending
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(v) => {
+        onOpenChange(v)
+        reset()
+      }}
+    >
+      <SheetContent className='flex w-full flex-col sm:max-w-3xl'>
+        <SheetHeader className='text-start'>
+          <SheetTitle>
+            {currentRow ? `Sửa phiếu ${currentRow.code}` : 'Tạo phiếu điều chuyển'}
+          </SheetTitle>
+          <SheetDescription>
+            Phiếu lưu ở trạng thái nháp. Hàng chỉ bị trừ khỏi kho gửi khi phiếu được duyệt.
+          </SheetDescription>
+        </SheetHeader>
+
+        <div className='flex-1 space-y-5 overflow-y-auto px-4'>
+          <div className='grid gap-4 sm:grid-cols-2'>
+            <div className='space-y-2'>
+              <Label>Chi nhánh gửi</Label>
+              <Input value={fromName} readOnly disabled />
+            </div>
+            <div className='space-y-2'>
+              <Label>Chi nhánh nhận *</Label>
+              <Select value={toBranchId} onValueChange={setToBranchId}>
+                <SelectTrigger className='w-full' aria-invalid={submitted && !toBranchId}>
+                  <SelectValue placeholder='Chọn chi nhánh nhận' />
+                </SelectTrigger>
+                <SelectContent>
+                  {receivers.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className='space-y-2 sm:col-span-2'>
+              <Label>Ghi chú</Label>
+              <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+            </div>
+          </div>
+
+          <TransferLineEditor
+            value={lines}
+            onChange={setLines}
+            fromBranchId={fromBranchId}
+            drugs={drugs}
+            showAllErrors={submitted}
+          />
+        </div>
+
+        <SheetFooter className='gap-2'>
+          <SheetClose asChild>
+            <Button variant='outline'>Đóng</Button>
+          </SheetClose>
+          <Button onClick={handleSave} disabled={isPending || !fromBranchId}>
+            Lưu nháp
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  )
+}

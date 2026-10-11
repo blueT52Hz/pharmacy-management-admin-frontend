@@ -1,0 +1,212 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { z } from 'zod'
+import {
+  dqgMappingRowSchema,
+  dqgMappingSuggestionSchema,
+  dqgNationalDrugSchema,
+  dqgNationalUnitSchema,
+  dqgStatusSummarySchema,
+  dqgSyncResultSchema,
+  dqgTransactionSchema,
+  paginatedSchema,
+  type DqgDocType,
+  type DqgMappingRow,
+  type DqgMappingSuggestion,
+  type DqgNationalDrug,
+  type DqgNationalUnit,
+  type DqgStatusSummary,
+  type DqgSyncResult,
+  type DqgTransaction,
+  type DqgTxStatus,
+  type SaveMappingInput,
+} from '@/api/contract'
+import { api } from '@/api/client'
+
+/**
+ * Hooks liên thông CSDL Dược Quốc gia. Mọi call đi qua /api/integrations/dqg/*
+ * của backend mình — KHÔNG BAO GIỜ gọi trực tiếp csdlduoc.com.vn.
+ */
+
+const BASE = '/integrations/dqg'
+const KEY_STATUS = ['dqg-status']
+const KEY_MAPPINGS = ['dqg-mappings']
+const KEY_NATIONAL = ['dqg-national']
+const KEY_TRANSACTIONS = ['dqg-transactions']
+
+const transactionPageSchema = paginatedSchema(dqgTransactionSchema)
+const mappingListSchema = z.array(dqgMappingRowSchema)
+const suggestionListSchema = z.array(dqgMappingSuggestionSchema)
+const nationalDrugListSchema = z.array(dqgNationalDrugSchema)
+const nationalUnitListSchema = z.array(dqgNationalUnitSchema)
+
+/** main.tsx có mutations.onError toàn cục bật toast; caller tự xử lý nên tắt. */
+const handledByCaller = () => {}
+
+/** Chu kỳ tra lại danh sách khi còn bản ghi đang chờ DQG xử lý. */
+const POLL_INTERVAL_MS = 10_000
+
+const isPending = (s: DqgTxStatus) => s === 'accepted' || s === 'processing'
+
+export function useDqgStatus() {
+  return useQuery<DqgStatusSummary>({
+    queryKey: KEY_STATUS,
+    queryFn: async () =>
+      dqgStatusSummarySchema.parse((await api.get(`${BASE}/status`)).data),
+  })
+}
+
+export interface UseDqgMappingsParams {
+  q?: string
+  onlyUnmapped?: boolean
+}
+
+export function useDqgMappings(params: UseDqgMappingsParams) {
+  return useQuery<DqgMappingRow[]>({
+    queryKey: [...KEY_MAPPINGS, 'list', params],
+    queryFn: async () =>
+      mappingListSchema.parse((await api.get(`${BASE}/mappings`, { params })).data),
+  })
+}
+
+/** Gợi ý ghép mã (so khớp chuỗi, không AI). Chỉ chạy khi đã chọn thuốc. */
+export function useDqgSuggestions(drugId: string | undefined) {
+  return useQuery<DqgMappingSuggestion[]>({
+    queryKey: [...KEY_MAPPINGS, 'suggestions', drugId],
+    enabled: Boolean(drugId),
+    queryFn: async () =>
+      suggestionListSchema.parse(
+        (await api.get(`${BASE}/mappings/${drugId}/suggestions`)).data
+      ),
+  })
+}
+
+/** Tìm tay trong toàn bộ danh mục thuốc quốc gia khi gợi ý không có cái đúng. */
+export function useDqgNationalDrugs(q: string) {
+  return useQuery<DqgNationalDrug[]>({
+    queryKey: [...KEY_NATIONAL, 'drugs', q],
+    queryFn: async () =>
+      nationalDrugListSchema.parse(
+        (await api.get(`${BASE}/national-drugs`, { params: { q } })).data
+      ),
+  })
+}
+
+export function useDqgNationalUnits() {
+  return useQuery<DqgNationalUnit[]>({
+    queryKey: [...KEY_NATIONAL, 'units'],
+    queryFn: async () =>
+      nationalUnitListSchema.parse((await api.get(`${BASE}/national-units`)).data),
+  })
+}
+
+/** Ghép mã đổi số thuốc chưa ghép → làm mới danh sách ghép mã, trạng thái tổng và danh mục thuốc. */
+export function useSaveDqgMapping() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: SaveMappingInput) =>
+      dqgMappingRowSchema.parse((await api.put(`${BASE}/mappings`, input)).data),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: KEY_MAPPINGS }),
+        qc.invalidateQueries({ queryKey: KEY_STATUS }),
+        qc.invalidateQueries({ queryKey: ['drugs'] }),
+      ]),
+    onError: handledByCaller,
+  })
+}
+
+export function useSyncMasterData() {
+  const qc = useQueryClient()
+  return useMutation<DqgSyncResult>({
+    mutationFn: async () =>
+      dqgSyncResultSchema.parse((await api.post(`${BASE}/master-data/sync`)).data),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: KEY_NATIONAL }),
+        qc.invalidateQueries({ queryKey: KEY_MAPPINGS }),
+        qc.invalidateQueries({ queryKey: KEY_STATUS }),
+      ]),
+    onError: handledByCaller,
+  })
+}
+
+export interface UseDqgTransactionsParams {
+  status?: DqgTxStatus
+  docType?: DqgDocType
+  /** Tìm bản ghi liên thông của đúng một chứng từ (dùng cho khối trạng thái trên chứng từ). */
+  docId?: string
+  branchId?: string
+  page?: number
+  pageSize?: number
+}
+
+/**
+ * `pollWhilePending`: tra lại mỗi 10s, nhưng CHỈ khi danh sách còn bản ghi
+ * `accepted`/`processing`. Kết thúc hết (hoặc chưa có gì) thì dừng, không poll
+ * vô hạn. `refetchIntervalInBackground: false` để dừng cả khi tab bị ẩn.
+ */
+export function useDqgTransactions(
+  params: UseDqgTransactionsParams,
+  options: { pollWhilePending?: boolean } = {}
+) {
+  return useQuery({
+    queryKey: [...KEY_TRANSACTIONS, 'list', params],
+    queryFn: async () =>
+      transactionPageSchema.parse(
+        (await api.get(`${BASE}/transactions`, { params })).data
+      ),
+    refetchInterval: (query) =>
+      options.pollWhilePending &&
+      query.state.data?.items.some((t) => isPending(t.status))
+        ? POLL_INTERVAL_MS
+        : false,
+    refetchIntervalInBackground: false,
+  })
+}
+
+export function useDqgTransaction(id: string | undefined) {
+  return useQuery<DqgTransaction>({
+    queryKey: [...KEY_TRANSACTIONS, 'detail', id],
+    enabled: Boolean(id),
+    queryFn: async () =>
+      dqgTransactionSchema.parse((await api.get(`${BASE}/transactions/${id}`)).data),
+  })
+}
+
+/** Gửi / tra trạng thái đổi bản ghi và số liệu tổng (chờ, bị từ chối). */
+function useInvalidateTransactions() {
+  const qc = useQueryClient()
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: KEY_TRANSACTIONS }),
+      qc.invalidateQueries({ queryKey: KEY_STATUS }),
+    ])
+}
+
+/**
+ * Gửi lên DQG. Lỗi UNMAPPED_DRUGS (kèm tên thuốc ở `details`) do caller hiển thị.
+ * Một chứng từ gửi đúng một lần: UI chỉ cho gọi khi `not_sent` hoặc `rejected`.
+ */
+export function useSendDqgTransaction() {
+  const invalidate = useInvalidateTransactions()
+  return useMutation({
+    mutationFn: async (id: string) =>
+      dqgTransactionSchema.parse(
+        (await api.post(`${BASE}/transactions/${id}/send`)).data
+      ),
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+export function useCheckDqgTransaction() {
+  const invalidate = useInvalidateTransactions()
+  return useMutation({
+    mutationFn: async (id: string) =>
+      dqgTransactionSchema.parse(
+        (await api.post(`${BASE}/transactions/${id}/check`)).data
+      ),
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}

@@ -1,0 +1,85 @@
+import { type Column, type ColumnDef } from '@tanstack/react-table'
+import type { DqgMappingRow } from '@/api/contract'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { DataTableColumnHeader } from '@/components/data-table'
+
+const header =
+  (title: string) =>
+  ({ column }: { column: Column<DqgMappingRow, unknown> }) => (
+    <DataTableColumnHeader column={column} title={title} />
+  )
+
+/** `onOpen` mở sheet ghép mã; `canEdit` = false thì nút chỉ để xem. */
+export function dqgMappingColumns(
+  onOpen: (row: DqgMappingRow) => void,
+  canEdit: boolean
+): ColumnDef<DqgMappingRow>[] {
+  return [
+    {
+      accessorKey: 'drugCode',
+      header: header('Mã thuốc'),
+      cell: ({ row }) => <span className='tabular-nums'>{row.original.drugCode}</span>,
+      enableHiding: false,
+    },
+    {
+      accessorKey: 'drugName',
+      header: header('Tên thuốc'),
+      cell: ({ row }) => (
+        <div className='flex flex-col'>
+          <span className='font-medium'>{row.original.drugName}</span>
+          <span className='text-muted-foreground text-xs'>
+            {row.original.genericName} {row.original.strength}
+          </span>
+        </div>
+      ),
+    },
+    {
+      accessorKey: 'registrationNumber',
+      header: header('Số đăng ký'),
+      cell: ({ row }) => row.original.registrationNumber || '—',
+      enableSorting: false,
+    },
+    {
+      id: 'nationalDrugId',
+      header: 'Mã quốc gia',
+      cell: ({ row }) =>
+        row.original.nationalDrugId ? (
+          <code className='bg-muted rounded px-1.5 py-0.5 text-xs'>
+            {row.original.nationalDrugId}
+          </code>
+        ) : (
+          <Badge variant='outline' className='border-amber-500/60 text-amber-700 dark:text-amber-400'>
+            Chưa ghép
+          </Badge>
+        ),
+      enableSorting: false,
+    },
+    {
+      id: 'unitsMapped',
+      header: 'Đơn vị đã ghép',
+      cell: ({ row }) => {
+        const units = row.original.units
+        const done = units.filter((u) => u.nationalUnitId).length
+        return (
+          <span className={done < units.length ? 'text-amber-700 dark:text-amber-400' : ''}>
+            {done}/{units.length}
+          </span>
+        )
+      },
+      enableSorting: false,
+    },
+    {
+      id: 'actions',
+      cell: ({ row }) => (
+        <Button
+          size='sm'
+          variant={row.original.isFullyMapped ? 'outline' : 'default'}
+          onClick={() => onOpen(row.original)}
+        >
+          {!canEdit ? 'Xem' : row.original.isFullyMapped ? 'Sửa' : 'Ghép mã'}
+        </Button>
+      ),
+    },
+  ]
+}

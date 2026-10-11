@@ -1,0 +1,30 @@
+import type { AuditAction } from '@/api/contract'
+
+/**
+ * Nhãn tiếng Việt cho `entityType` của nhật ký. Chuỗi gốc do handler ghi
+ * (xem mocks/handlers), nên bảng này phải khớp; loại lạ hiện nguyên chuỗi.
+ */
+export const ENTITY_TYPE_LABELS: Record<string, string> = {
+  drug: 'Thuốc',
+  drug_category: 'Nhóm thuốc',
+  supplier: 'Nhà cung cấp',
+  customer: 'Khách hàng',
+  goods_receipt: 'Phiếu nhập',
+  sales_order: 'Hoá đơn',
+  stock_transfer: 'Phiếu điều chuyển',
+  stock_count: 'Phiếu kiểm kê',
+  user: 'Người dùng',
+  role: 'Vai trò',
+}
+
+export const entityTypeLabel = (t: string) => ENTITY_TYPE_LABELS[t] ?? t
+
+/** Màu badge theo hành động: xoá/ngừng dùng nổi bật, tạo mới nhẹ nhàng. */
+export const AUDIT_ACTION_BADGE_CLASS: Record<AuditAction, string> = {
+  create: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:text-emerald-400',
+  update: 'bg-blue-500/10 text-blue-700 border-blue-500/20 dark:text-blue-400',
+  status_change: 'bg-amber-500/15 text-amber-700 border-amber-500/30 dark:text-amber-400',
+  override: 'bg-destructive/10 text-destructive border-destructive/20',
+  deactivate: 'bg-muted text-muted-foreground',
+  delete: 'bg-destructive/10 text-destructive border-destructive/20',
+}

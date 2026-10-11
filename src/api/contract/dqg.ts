@@ -1,0 +1,169 @@
+import { z } from 'zod'
+import { idSchema } from './common'
+
+/**
+ * Liên thông CSDL Dược Quốc gia (QĐ 522, đặc tả API v1.1).
+ * Map field với API gốc: docs/dqg-field-mapping.md.
+ *
+ * Adapter thật nằm ở BACKEND. Frontend chỉ gọi /api/integrations/dqg/*, không
+ * bao giờ gọi trực tiếp csdlduoc.com.vn và không giữ credential nào.
+ */
+
+/** Chế độ adapter, do env BACKEND quyết định. Frontend chỉ đọc để hiện badge. */
+export const dqgModeSchema = z.enum(['disabled', 'simulated', 'live'])
+export type DqgMode = z.infer<typeof dqgModeSchema>
+
+export const DQG_MODE_LABELS: Record<DqgMode, string> = {
+  disabled: 'Đã tắt',
+  simulated: 'Mô phỏng',
+  live: 'Kết nối thật',
+}
+
+/**
+ * Trạng thái giao dịch. Các giá trị `accepted`/`processing`/`completed`/
+ * `error`/`rejected` lấy NGUYÊN VĂN từ spec v1.1 tr.41 (mục 6.2). `not_sent` là
+ * trạng thái nội bộ của ta, không thuộc spec DQG.
+ */
+export const dqgTxStatusSchema = z.enum([
+  'not_sent', 'accepted', 'processing', 'completed', 'error', 'rejected',
+])
+export type DqgTxStatus = z.infer<typeof dqgTxStatusSchema>
+
+export const DQG_TX_STATUS_LABELS: Record<DqgTxStatus, string> = {
+  not_sent: 'Chưa gửi',
+  accepted: 'Đã tiếp nhận',
+  processing: 'Đang xử lý',
+  completed: 'Hoàn tất',
+  error: 'Lỗi hệ thống',
+  rejected: 'Bị từ chối',
+}
+
+/** Loại chứng từ nội bộ. Ứng với stock-in / stock-out / stock-taking của spec. */
+export const dqgDocTypeSchema = z.enum(['stock_in', 'stock_out', 'stock_taking'])
+export type DqgDocType = z.infer<typeof dqgDocTypeSchema>
+
+export const DQG_DOC_TYPE_LABELS: Record<DqgDocType, string> = {
+  stock_in: 'Phiếu nhập kho',
+  stock_out: 'Phiếu xuất kho',
+  stock_taking: 'Phiếu kiểm kê',
+}
+
+/** Mã lỗi khi gửi chứng từ còn thuốc/đơn vị chưa ghép mã quốc gia. */
+export const DQG_ERROR_UNMAPPED_DRUGS = 'UNMAPPED_DRUGS'
+
+/** Chi tiết kèm lỗi UNMAPPED_DRUGS: chỉ rõ thuốc nào, thiếu mã thuốc hay mã đơn vị. */
+export const dqgUnmappedItemSchema = z.object({
+  drugId: idSchema,
+  drugName: z.string(),
+  missing: z.enum(['drug', 'unit']),
+  /** Có khi missing = 'unit'. */
+  unitName: z.string().optional(),
+})
+export type DqgUnmappedItem = z.infer<typeof dqgUnmappedItemSchema>
+
+/** Một bản ghi trong hàng đợi liên thông. */
+export const dqgTransactionSchema = z.object({
+  id: idSchema,
+  docType: dqgDocTypeSchema,
+  /** Mã chứng từ nội bộ, ví dụ PN20261002-001. */
+  docCode: z.string().min(1),
+  docId: idSchema,
+  branchId: idSchema,
+  status: dqgTxStatusSchema,
+  /** Mã giao dịch do DQG trả về (`transaction_id`). Rỗng khi chưa gửi. */
+  transactionId: z.string().optional(),
+  sentAt: z.string().optional(),
+  lastCheckedAt: z.string().optional(),
+  checkCount: z.number().int().nonnegative(),
+  /** Thông điệp lỗi từ DQG (`messages` của API trạng thái), nếu có. */
+  messages: z.array(z.string()),
+  /** Ảnh chụp payload đã gửi — chỉ manager/owner xem được; vai khác nhận undefined. */
+  payloadSnapshot: z.unknown().optional(),
+})
+export type DqgTransaction = z.infer<typeof dqgTransactionSchema>
+
+/** Thuốc trong danh mục quốc gia (phản chiếu một phần GET /master/drugs, spec tr.18-19). */
+export const dqgNationalDrugSchema = z.object({
+  /** `id` — mã định danh thuốc của DQG. */
+  nationalDrugId: z.string(),
+  name: z.string(),
+  /** `registration_number`. */
+  registrationNumber: z.string(),
+  /** `active_pharmaceutical_ingredient`. */
+  activeIngredient: z.string(),
+  strength: z.string(),
+  /** `manufacturer.name`. Cần để phân biệt hai bản ghi trùng tên. */
+  manufacturerName: z.string().optional(),
+})
+export type DqgNationalDrug = z.infer<typeof dqgNationalDrugSchema>
+
+/** Đơn vị tính quốc gia (GET /master/units, spec tr.10). */
+export const dqgNationalUnitSchema = z.object({
+  nationalUnitId: z.string(),
+  name: z.string(),
+})
+export type DqgNationalUnit = z.infer<typeof dqgNationalUnitSchema>
+
+/** Trạng thái ghép mã của một thuốc. */
+export const dqgMappingRowSchema = z.object({
+  drugId: idSchema,
+  drugCode: z.string(),
+  drugName: z.string(),
+  genericName: z.string(),
+  strength: z.string(),
+  registrationNumber: z.string(),
+  nationalDrugId: z.string().optional(),
+  /** Các đơn vị của thuốc và mã quốc gia tương ứng. */
+  units: z.array(
+    z.object({
+      unitId: idSchema,
+      unitName: z.string(),
+      factor: z.number().int(),
+      nationalUnitId: z.string().optional(),
+    })
+  ),
+  isFullyMapped: z.boolean(),
+})
+export type DqgMappingRow = z.infer<typeof dqgMappingRowSchema>
+
+/** Gợi ý ghép mã, sinh bằng so khớp chuỗi — KHÔNG dùng AI. */
+export const dqgMappingSuggestionSchema = z.object({
+  nationalDrugId: z.string(),
+  nationalName: z.string(),
+  nationalRegistrationNumber: z.string(),
+  nationalManufacturer: z.string().optional(),
+  /** 0..1. Khớp số đăng ký cho điểm cao nhất. */
+  score: z.number().min(0).max(1),
+  /** Vì sao gợi ý, hiện cho người dùng. */
+  matchedOn: z.string(),
+})
+export type DqgMappingSuggestion = z.infer<typeof dqgMappingSuggestionSchema>
+
+export const saveMappingSchema = z.object({
+  drugId: idSchema,
+  nationalDrugId: z.string().min(1, 'Thiếu mã thuốc quốc gia'),
+  units: z.array(
+    z.object({
+      unitId: idSchema,
+      nationalUnitId: z.string().min(1, 'Thiếu mã đơn vị quốc gia'),
+    })
+  ),
+})
+export type SaveMappingInput = z.infer<typeof saveMappingSchema>
+
+export const dqgStatusSummarySchema = z.object({
+  mode: dqgModeSchema,
+  unmappedDrugCount: z.number().int().nonnegative(),
+  pendingCount: z.number().int().nonnegative(),
+  rejectedCount: z.number().int().nonnegative(),
+  masterDataSyncedAt: z.string().optional(),
+})
+export type DqgStatusSummary = z.infer<typeof dqgStatusSummarySchema>
+
+/** Kết quả nút "Đồng bộ danh mục". */
+export const dqgSyncResultSchema = z.object({
+  syncedAt: z.string(),
+  drugCount: z.number().int().nonnegative(),
+  unitCount: z.number().int().nonnegative(),
+})
+export type DqgSyncResult = z.infer<typeof dqgSyncResultSchema>

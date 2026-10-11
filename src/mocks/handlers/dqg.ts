@@ -1,0 +1,152 @@
+import { http, HttpResponse } from 'msw'
+import {
+  DQG_TX_STATUS_LABELS,
+  type DqgStatusSummary,
+} from '@/api/contract'
+import { canAccessBranch, visibleBranchIds } from '@/lib/authz'
+import { recordAudit } from '@/mocks/domain/audit'
+import { countUnmappedDrugs } from '@/mocks/domain/dqg-mapping'
+import {
+  checkTransactionStatus,
+  refreshStatus,
+  sendTransaction,
+  toTransactionDto,
+  type TransitionResult,
+} from '@/mocks/domain/dqg-transaction'
+import { apiError } from '@/mocks/lib/crud-handlers'
+import { paginate } from '@/mocks/lib/paginate'
+import { store } from '@/mocks/store'
+import { requireAuth } from './auth'
+import { dqgMappingHandlers } from './dqg-mapping-handlers'
+import { canWriteDqg, currentMode, DISABLED, FORBIDDEN_WRITE } from './dqg-shared'
+
+/**
+ * `/api/integrations/dqg/*` — contract mà backend thật sẽ expose. Frontend chỉ
+ * biết các đường dẫn này, KHÔNG BAO GIỜ gọi csdlduoc.com.vn.
+ *
+ * Xem mọi thứ: mọi vai đã đăng nhập (trong phạm vi chi nhánh được xem).
+ * GHI (lưu ghép mã, gửi, tra trạng thái, đồng bộ danh mục): chỉ manager/owner.
+ * `payloadSnapshot` chứa giá và thuốc kiểm soát: chỉ manager/owner, vai khác nhận undefined.
+ */
+
+/** Lỗi domain → HTTP. Lỗi dữ liệu của chính chứng từ là 422, lỗi trạng thái là 409. */
+function failureResponse(f: Extract<TransitionResult, { ok: false }>) {
+  const status =
+    f.code === 'NOT_FOUND' ? 404
+    : f.code === 'UNMAPPED_DRUGS' || f.code === 'INVALID_PAYLOAD' ? 422
+    : 409
+  return apiError(status, f.code, f.error, f.details)
+}
+
+/** Gửi / tra trạng thái: kiểm quyền ghi, chi nhánh, chế độ; chạy; ghi audit khi đổi. */
+function runAction(
+  request: Request,
+  id: string,
+  run: (txId: string) => TransitionResult,
+  audit: boolean
+) {
+  const auth = requireAuth(request)
+  if (auth instanceof Response) return auth
+  if (!canWriteDqg(auth.session)) return FORBIDDEN_WRITE()
+
+  const rec = store.dqgTransactions.find((t) => t.id === id)
+  if (!rec) return apiError(404, 'NOT_FOUND', 'Không tìm thấy bản ghi liên thông')
+  if (!canAccessBranch(auth.session, rec.branchId)) {
+    return apiError(403, 'FORBIDDEN', 'Bạn không có quyền với chi nhánh này')
+  }
+  if (currentMode() === 'disabled') return DISABLED()
+
+  const before = rec.status
+  const result = run(id)
+  if (!result.ok) return failureResponse(result)
+
+  if (audit) {
+    recordAudit({
+      actor: auth.user,
+      action: 'status_change',
+      entityType: 'dqg_transaction',
+      entityId: rec.id,
+      entityLabel: `Liên thông ${rec.docCode}`,
+      summary: `${DQG_TX_STATUS_LABELS[before]} → ${DQG_TX_STATUS_LABELS[rec.status]}`,
+      branchId: rec.branchId,
+    })
+  }
+  return HttpResponse.json(toTransactionDto(rec, true))
+}
+
+export const dqgHandlers = [
+  ...dqgMappingHandlers,
+  http.get('/api/integrations/dqg/status', ({ request }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+
+    const allowed = visibleBranchIds(auth.session, store.branches.map((b) => b.id))
+    const visible = store.dqgTransactions.filter((t) => allowed.includes(t.branchId))
+    visible.forEach((t) => refreshStatus(t))
+
+    const summary: DqgStatusSummary = {
+      mode: currentMode(),
+      unmappedDrugCount: countUnmappedDrugs(),
+      // "Cần chú ý": chưa gửi hoặc đang chờ DQG xử lý.
+      pendingCount: visible.filter((t) =>
+        ['not_sent', 'accepted', 'processing'].includes(t.status)
+      ).length,
+      rejectedCount: visible.filter((t) => t.status === 'rejected').length,
+      masterDataSyncedAt: store.dqgMasterDataSyncedAt,
+    }
+    return HttpResponse.json(summary)
+  }),
+
+  http.get('/api/integrations/dqg/transactions', ({ request }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+
+    const url = new URL(request.url)
+    const status = url.searchParams.get('status')
+    const docType = url.searchParams.get('docType')
+    const docId = url.searchParams.get('docId')
+    const branchId = url.searchParams.get('branchId')
+    const page = Math.max(1, Number(url.searchParams.get('page')) || 1)
+    const pageSize = Math.min(100, Math.max(1, Number(url.searchParams.get('pageSize')) || 20))
+
+    if (branchId && !canAccessBranch(auth.session, branchId)) {
+      return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem chi nhánh này')
+    }
+    const allowed = visibleBranchIds(auth.session, store.branches.map((b) => b.id))
+
+    const matched = store.dqgTransactions
+      .filter((t) => (branchId ? t.branchId === branchId : allowed.includes(t.branchId)))
+      .filter((t) => !docType || t.docType === docType)
+      .filter((t) => !docId || t.docId === docId)
+    // Trạng thái đổi theo thời gian: làm mới trước khi lọc theo `status`.
+    matched.forEach((t) => refreshStatus(t))
+
+    const includePayload = canWriteDqg(auth.session)
+    const sorted = matched
+      .filter((t) => !status || t.status === status)
+      .reverse() // mới tạo trước
+      .map((t) => toTransactionDto(t, includePayload))
+    return HttpResponse.json(paginate(sorted, page, pageSize))
+  }),
+
+  http.get('/api/integrations/dqg/transactions/:id', ({ request, params }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+
+    const rec = store.dqgTransactions.find((t) => t.id === params.id)
+    if (!rec) return apiError(404, 'NOT_FOUND', 'Không tìm thấy bản ghi liên thông')
+    if (!canAccessBranch(auth.session, rec.branchId)) {
+      return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem chi nhánh này')
+    }
+    refreshStatus(rec)
+    return HttpResponse.json(toTransactionDto(rec, canWriteDqg(auth.session)))
+  }),
+
+  http.post('/api/integrations/dqg/transactions/:id/send', ({ request, params }) =>
+    runAction(request, String(params.id), (id) => sendTransaction(id), true)
+  ),
+
+  http.post('/api/integrations/dqg/transactions/:id/check', ({ request, params }) =>
+    runAction(request, String(params.id), (id) => checkTransactionStatus(id), false)
+  ),
+]

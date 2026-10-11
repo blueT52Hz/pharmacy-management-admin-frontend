@@ -1,0 +1,198 @@
+import { useState } from 'react'
+import { toast } from 'sonner'
+import type { StockTransferDetail } from '@/api/contract'
+import { useReceiveTransfer } from '@/api/hooks/use-stock-transfers'
+import { formatIsoDate } from '@/lib/format-display'
+import { getApiError } from '@/lib/get-api-error'
+import { ExpiryBadge } from '@/components/expiry-badge'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { useTransferLineInfo } from './use-transfer-line-info'
+
+type Props = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  transfer: StockTransferDetail
+}
+
+type Entry = { qty: string; reason: string }
+
+/** Lỗi của một dòng; null nếu hợp lệ. Cùng luật với domain receiveTransfer. */
+function rowError(sent: number, entry: Entry): string | null {
+  if (entry.qty.trim() === '') return 'Nhập số thực nhận'
+  const qty = Number(entry.qty)
+  if (!Number.isInteger(qty) || qty < 0) return 'Số nhận phải là số nguyên không âm'
+  if (qty > sent) return `Không thể nhận nhiều hơn số đã xuất (${sent.toLocaleString('vi-VN')})`
+  if (qty !== sent && !entry.reason.trim()) return 'Nhận lệch thì phải nhập lý do'
+  return null
+}
+
+/**
+ * Nhận hàng: số thực nhận mặc định = số đã xuất; lý do chỉ bật khi lệch.
+ * Dựng state từ transfer lúc mở — caller đặt key theo phiếu để dialog dựng lại.
+ */
+export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
+  const receive = useReceiveTransfer()
+  const info = useTransferLineInfo()
+
+  const initial = (): Record<string, Entry> =>
+    Object.fromEntries(
+      transfer.lines.map((l) => [l.id, { qty: String(l.qtyInBase), reason: '' }])
+    )
+  const [entries, setEntries] = useState<Record<string, Entry>>(initial)
+
+  const patch = (lineId: string, next: Partial<Entry>) =>
+    setEntries((prev) => ({ ...prev, [lineId]: { ...prev[lineId], ...next } }))
+
+  const errors = transfer.lines.map((l) => rowError(l.qtyInBase, entries[l.id]))
+  const hasError = errors.some((e) => e !== null)
+
+  // Tóm tắt lệch để người nhận không vô tình xác nhận mà không để ý.
+  const shortLines = transfer.lines.filter((l) => {
+    const qty = Number(entries[l.id].qty)
+    return Number.isInteger(qty) && qty >= 0 && qty < l.qtyInBase
+  })
+  const totalShort = shortLines.reduce(
+    (sum, l) => sum + (l.qtyInBase - Number(entries[l.id].qty)),
+    0
+  )
+
+  const handleReceive = async () => {
+    try {
+      await receive.mutateAsync({
+        id: transfer.id,
+        input: {
+          lines: transfer.lines.map((l) => {
+            const e = entries[l.id]
+            const qty = Number(e.qty)
+            return {
+              lineId: l.id,
+              qtyReceived: qty,
+              varianceReason: qty !== l.qtyInBase ? e.reason.trim() : undefined,
+            }
+          }),
+        },
+      })
+      toast.success(`Đã nhận hàng phiếu ${transfer.code}`)
+      onOpenChange(false)
+    } catch (error) {
+      // VARIANCE_REASON_REQUIRED, RECEIVED_TOO_MUCH, INVALID_TRANSITION...
+      toast.error(getApiError(error)?.message ?? 'Đã có lỗi xảy ra!')
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className='sm:max-w-4xl'>
+        <DialogHeader className='text-start'>
+          <DialogTitle>Nhận hàng phiếu {transfer.code}</DialogTitle>
+          <DialogDescription>
+            Nhập số thực nhận của từng dòng. Kho chỉ được cộng đúng số thực nhận;
+            nhận lệch phải ghi lý do.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className='flex justify-end'>
+          <Button
+            variant='outline'
+            size='sm'
+            onClick={() => setEntries(initial())}
+          >
+            Nhận tất cả đúng số
+          </Button>
+        </div>
+
+        <div className='max-h-[50vh] overflow-auto'>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Thuốc</TableHead>
+                <TableHead>Số lô</TableHead>
+                <TableHead>HSD</TableHead>
+                <TableHead className='text-end'>Đã xuất</TableHead>
+                <TableHead className='w-32'>Thực nhận</TableHead>
+                <TableHead className='min-w-56'>Lý do lệch</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {transfer.lines.map((l, i) => {
+                const meta = info(l)
+                const entry = entries[l.id]
+                const variance = entry.qty.trim() !== '' && Number(entry.qty) !== l.qtyInBase
+                return (
+                  <TableRow key={l.id} className='align-top'>
+                    <TableCell className='font-medium'>{meta.drugName}</TableCell>
+                    <TableCell>{meta.lotNumber}</TableCell>
+                    <TableCell>
+                      <div className='space-y-1'>
+                        <div>{meta.expDate ? formatIsoDate(meta.expDate) : '—'}</div>
+                        {meta.expDate && <ExpiryBadge expDate={meta.expDate} />}
+                      </div>
+                    </TableCell>
+                    <TableCell className='text-end'>
+                      {l.qtyInBase.toLocaleString('vi-VN')}
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type='number'
+                        min={0}
+                        max={l.qtyInBase}
+                        step={1}
+                        value={entry.qty}
+                        aria-invalid={!!errors[i]}
+                        onChange={(e) => patch(l.id, { qty: e.target.value })}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        placeholder={variance ? 'Ví dụ: vỡ khi vận chuyển' : 'Không lệch'}
+                        value={entry.reason}
+                        disabled={!variance}
+                        onChange={(e) => patch(l.id, { reason: e.target.value })}
+                      />
+                      {errors[i] && (
+                        <p className='text-destructive mt-1 text-xs'>{errors[i]}</p>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </div>
+
+        {shortLines.length > 0 && (
+          <div className='rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300'>
+            Có {shortLines.length} dòng nhận thiếu, tổng hụt{' '}
+            {totalShort.toLocaleString('vi-VN')} đơn vị.
+          </div>
+        )}
+
+        <DialogFooter>
+          <Button variant='outline' onClick={() => onOpenChange(false)} disabled={receive.isPending}>
+            Đóng
+          </Button>
+          <Button onClick={handleReceive} disabled={hasError || receive.isPending}>
+            Xác nhận nhận hàng
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
