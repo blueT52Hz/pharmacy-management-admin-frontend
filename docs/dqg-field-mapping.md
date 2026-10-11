@@ -249,5 +249,24 @@ Cách kiểm = việc cần làm khi có sandbox (hoặc hỏi Trung tâm Thông
 | 25 | Hoá đơn **bị huỷ sau khi đã tạo/gửi liên thông** (tồn được trả về): DQG không có API huỷ | Phiếu xuất đã `completed` sẽ lệch với tồn thật. Plan 10 chưa xử lý, chỉ ghi nhận | Quy trình bù bằng phiếu nhập `return` hoặc huỷ trên cổng — cần hỏi |
 | 26 | Quy mô đồng bộ danh mục: `page_size` tối đa 50 (tr.9-10, 17); có lọc `last_update_from/to` (tr.17-18) | Danh mục quốc gia lớn → đồng bộ toàn bộ chậm; nên đồng bộ gia tăng. Mô phỏng chỉ là nút bấm | Đếm `total` trên sandbox |
 | 27 | Mã `drug_id`/`unit_id` cho phiếu có bắt buộc `unit_id` nằm trong `packagings[]` của thuốc đó không (tr.19) | Mục 8 cuối. Mô phỏng cho chọn tự do | Gửi thử một `unit_id` ngoài `packagings[]` |
+| 28 | `store_id` của chi nhánh chuỗi do cơ sở tự đặt hay DQG cấp; có API tra không | Mục 12. Mô phỏng để người dùng tự nhập | Hỏi TTYQG / kiểm trên sandbox |
+| 29 | Phiếu `opening-balance` có cần `practice_license_code` khi là chuỗi không; có cần `price` không | Mục 12. Mô phỏng gửi như phiếu nhập thường (có `practice_license_code`, không `price`) | Gửi thử trên sandbox |
+| 30 | Ngưỡng 429 của `/auth/login` và giá trị `expires_in` thật | Mô phỏng giả định 5 lần sai / 60s và 3600s | Ghi nhận trên sandbox |
 
-Tổng cộng **27 điểm chưa xác minh**. Số thứ tự #1-#27 là số dùng trong các ô **[GIẢ ĐỊNH #n]** ở các mục trên và trong comment code.
+Tổng cộng **30 điểm chưa xác minh**. Số thứ tự #1-#30 là số dùng trong các ô **[GIẢ ĐỊNH #n]** ở các mục trên và trong comment code.
+
+## 12. Chuỗi nhà thuốc và liên kết tài khoản (2026-10-12)
+
+Spec: `docs/superpowers/specs/2026-10-12-dqg-branch-connection-design.md` (thư mục `do-an/`).
+
+Dùng tài khoản cơ sở chính đẩy dữ liệu cho chi nhánh thành viên — chỉ thêm trường trong payload, `/auth/login` không đổi:
+
+| Chứng từ | Trường thêm | Trang spec v1.1 |
+|---|---|---|
+| stock-in | `practice_license_code` | tr.24 mục 9 |
+| stock-out | `practice_license_code` | tr.30 mục 9 |
+| stock-taking | `store_id`, `practice_license_code` | tr.35 mục 2, tr.36 mục 5 |
+
+Tồn đầu kỳ khi kết nối: `stock-in` `reason = opening-balance` (tr.42), đơn vị gốc, không `price`. **[GIẢ ĐỊNH #28-#30]**
+
+Chi nhánh chưa kết nối → không gửi được (`BRANCH_NOT_CONNECTED`). Chứng từ `not_sent` tồn tại lúc kết nối → `skipped` ("Ngoài phạm vi liên thông"), không gửi bổ sung — theo hướng dẫn KiotViet.
