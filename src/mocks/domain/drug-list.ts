@@ -8,6 +8,7 @@ import { getDrugCost } from './drug-cost'
 import {
   matchesAdvancedSearch, matchesCreatedRange, matchesCustomStock, matchesLocations,
 } from './drug-list-extra-filters'
+import { stockoutDate } from './drug-stockout-forecast'
 import { onHandByDrug } from './stock'
 
 export interface DrugFilterParams {
@@ -96,11 +97,13 @@ export function filterDrugs(drugs: Drug[], f: DrugFilterParams): Drug[] {
 /** Gắn quy đổi + tồn + giá vốn của chi nhánh đang chọn. Không có chi nhánh → 0. */
 export function toDrugListItem(d: Drug, branchId: string | null): DrugListItem {
   const cost = branchId ? getDrugCost(branchId, d.id) : undefined
+  const qtyOnHand = branchId ? onHandByDrug(branchId, d.id) : 0
   return {
     ...d,
     conversions: store.drugUnitConversions.filter((c) => c.drugId === d.id),
-    qtyOnHand: branchId ? onHandByDrug(branchId, d.id) : 0,
+    qtyOnHand,
     avgCost: cost?.avgCost ?? 0,
     lastPurchaseCost: cost?.lastPurchaseCost ?? 0,
+    stockoutDate: branchId ? stockoutDate(branchId, d.id, qtyOnHand) : null,
   }
 }

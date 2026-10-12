@@ -38,7 +38,7 @@ export const drugImageColumn: ColumnDef<DrugListItem> = {
   meta: { label: 'Hình ảnh', className: 'w-14' },
 }
 
-/** Cột Spec A2. barcode/shortName/locations/weight ẩn mặc định; createdAt hiện mặc định. */
+/** Cột Spec A2. barcode/locations/weight ẩn mặc định; shortName/createdAt/stockoutDate hiện mặc định (như KiotViet). */
 export const drugsExtraColumns: ColumnDef<DrugListItem>[] = [
   {
     id: 'barcode',
@@ -77,5 +77,17 @@ export const drugsExtraColumns: ColumnDef<DrugListItem>[] = [
     cell: ({ row }) => <span className='tabular-nums text-sm'>{formatDateTime(row.original.createdAt)}</span>,
     enableSorting: false,
     meta: { label: 'Thời gian tạo' },
+  },
+  {
+    id: 'stockoutDate',
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Dự kiến hết hàng' />,
+    cell: ({ row }) => {
+      const { stockoutDate, qtyOnHand } = row.original
+      if (qtyOnHand <= 0) return <span className='text-destructive text-sm'>Đã hết</span>
+      // Chỉ lấy phần ngày "dd/MM/yyyy"; không có lượng bán trong 30 ngày → không ước lượng được.
+      return <span className='tabular-nums text-sm'>{stockoutDate ? formatDateTime(stockoutDate).slice(0, 10) : '—'}</span>
+    },
+    enableSorting: false,
+    meta: { label: 'Dự kiến hết hàng' },
   },
 ]

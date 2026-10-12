@@ -176,5 +176,10 @@ export const drugListItemSchema = drugWithUnitsSchema.extend({
   qtyOnHand: z.number().int(),
   avgCost: z.number().nonnegative(),
   lastPurchaseCost: z.number().nonnegative(),
+  /**
+   * Ngày dự kiến hết hàng (ISO) = hôm nay + tồn / lượng bán TB mỗi ngày (30 ngày gần nhất).
+   * null khi đã hết tồn hoặc không bán được gì trong kỳ (không ước lượng được).
+   */
+  stockoutDate: z.string().nullable(),
 })
 export type DrugListItem = z.infer<typeof drugListItemSchema>
