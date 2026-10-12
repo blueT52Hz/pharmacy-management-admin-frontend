@@ -12,7 +12,10 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
-import { nationalDrugsColumns as columns } from './national-drugs-columns'
+import { DataTableViewOptions } from '@/components/data-table/view-options'
+import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
+import { NATIONAL_DRUGS_DEFAULT_HIDDEN_COLUMNS, nationalDrugsColumns as columns } from './national-drugs-columns'
+import { NationalDrugsExportButton } from './national-drugs-export-button'
 
 const route = getRouteApi('/_authenticated/national-drugs/')
 
@@ -29,6 +32,10 @@ export function NationalDrugsTable() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
   const field: NationalSearchField = search.searchField ?? 'name'
+  const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility(
+    'national-drugs-columns',
+    NATIONAL_DRUGS_DEFAULT_HIDDEN_COLUMNS,
+  )
 
   const { globalFilter, onGlobalFilterChange, pagination, onPaginationChange, ensurePageInRange } = useTableUrlState({
     search,
@@ -65,7 +72,8 @@ export function NationalDrugsTable() {
     // Lọc và phân trang do handler làm, không làm ở client.
     manualPagination: true,
     manualFiltering: true,
-    state: { globalFilter, pagination },
+    state: { columnVisibility, globalFilter, pagination },
+    onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
     onPaginationChange,
     onGlobalFilterChange,
@@ -74,6 +82,8 @@ export function NationalDrugsTable() {
   useEffect(() => {
     ensurePageInRange(pageCount)
   }, [pageCount, ensurePageInRange])
+
+  const visibleCount = table.getVisibleLeafColumns().length
 
   return (
     <div className='flex min-w-0 flex-1 flex-col gap-4'>
@@ -99,14 +109,19 @@ export function NationalDrugsTable() {
             className='h-full border-0 shadow-none focus-visible:ring-0'
           />
         </div>
+        <div className='ms-auto flex flex-wrap items-center gap-2'>
+          <NationalDrugsExportButton query={{ q: globalFilter ?? '', searchField: field }} />
+          <DataTableViewOptions table={table} />
+        </div>
       </div>
       <div className='overflow-x-auto rounded-md border'>
         <Table className='min-w-xl'>
-          <TableHeader>
+          {/* Nền mờ + chữ phụ cho tiêu đề → tách rõ khỏi dữ liệu mà không cần kẻ đậm. */}
+          <TableHeader className='bg-muted/50'>
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
+              <TableRow key={headerGroup.id} className='hover:bg-transparent'>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} colSpan={header.colSpan}>
+                  <TableHead key={header.id} colSpan={header.colSpan} className='text-muted-foreground h-10 text-xs font-semibold'>
                     {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                   </TableHead>
                 ))}
@@ -117,7 +132,7 @@ export function NationalDrugsTable() {
             {isLoading ? (
               Array.from({ length: pagination.pageSize }).map((_, i) => (
                 <TableRow key={`skeleton-${i}`}>
-                  <TableCell colSpan={columns.length}><Skeleton className='h-8 w-full' /></TableCell>
+                  <TableCell colSpan={visibleCount}><Skeleton className='h-8 w-full' /></TableCell>
                 </TableRow>
               ))
             ) : table.getRowModel().rows.length ? (
@@ -130,7 +145,7 @@ export function NationalDrugsTable() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className='h-24 text-center'>
+                <TableCell colSpan={visibleCount} className='h-24 text-center'>
                   Không tìm thấy thuốc trong danh mục quốc gia
                 </TableCell>
               </TableRow>
