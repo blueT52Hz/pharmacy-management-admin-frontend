@@ -42,6 +42,8 @@ import { Route as AuthenticatedDqgMappingIndexRouteImport } from './routes/_auth
 import { Route as AuthenticatedDqgConnectionsIndexRouteImport } from './routes/_authenticated/dqg-connections/index'
 import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated/customers/index'
 import { Route as AuthenticatedAuditLogsIndexRouteImport } from './routes/_authenticated/audit-logs/index'
+import { Route as AuthenticatedStockCountsNewRouteImport } from './routes/_authenticated/stock-counts/new'
+import { Route as AuthenticatedStockCountsIdRouteImport } from './routes/_authenticated/stock-counts/$id'
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
 import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
@@ -231,6 +233,18 @@ const AuthenticatedAuditLogsIndexRoute =
     path: '/audit-logs/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedStockCountsNewRoute =
+  AuthenticatedStockCountsNewRouteImport.update({
+    id: '/stock-counts/new',
+    path: '/stock-counts/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStockCountsIdRoute =
+  AuthenticatedStockCountsIdRouteImport.update({
+    id: '/stock-counts/$id',
+    path: '/stock-counts/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSettingsNotificationsRoute =
   AuthenticatedSettingsNotificationsRouteImport.update({
     id: '/notifications',
@@ -285,6 +299,8 @@ export interface FileRoutesByFullPath {
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
+  '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
   '/customers/': typeof AuthenticatedCustomersIndexRoute
   '/dqg-connections/': typeof AuthenticatedDqgConnectionsIndexRoute
@@ -324,6 +340,8 @@ export interface FileRoutesByTo {
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
+  '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/audit-logs': typeof AuthenticatedAuditLogsIndexRoute
   '/customers': typeof AuthenticatedCustomersIndexRoute
   '/dqg-connections': typeof AuthenticatedDqgConnectionsIndexRoute
@@ -366,6 +384,8 @@ export interface FileRoutesById {
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/_authenticated/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
+  '/_authenticated/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/_authenticated/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
   '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
   '/_authenticated/dqg-connections/': typeof AuthenticatedDqgConnectionsIndexRoute
@@ -408,6 +428,8 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/display'
     | '/settings/notifications'
+    | '/stock-counts/$id'
+    | '/stock-counts/new'
     | '/audit-logs/'
     | '/customers/'
     | '/dqg-connections/'
@@ -447,6 +469,8 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/display'
     | '/settings/notifications'
+    | '/stock-counts/$id'
+    | '/stock-counts/new'
     | '/audit-logs'
     | '/customers'
     | '/dqg-connections'
@@ -488,6 +512,8 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/display'
     | '/_authenticated/settings/notifications'
+    | '/_authenticated/stock-counts/$id'
+    | '/_authenticated/stock-counts/new'
     | '/_authenticated/audit-logs/'
     | '/_authenticated/customers/'
     | '/_authenticated/dqg-connections/'
@@ -757,6 +783,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAuditLogsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/stock-counts/new': {
+      id: '/_authenticated/stock-counts/new'
+      path: '/stock-counts/new'
+      fullPath: '/stock-counts/new'
+      preLoaderRoute: typeof AuthenticatedStockCountsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/stock-counts/$id': {
+      id: '/_authenticated/stock-counts/$id'
+      path: '/stock-counts/$id'
+      fullPath: '/stock-counts/$id'
+      preLoaderRoute: typeof AuthenticatedStockCountsIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings/notifications': {
       id: '/_authenticated/settings/notifications'
       path: '/notifications'
@@ -830,6 +870,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedComingSoonFeatureRoute: typeof AuthenticatedComingSoonFeatureRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
+  AuthenticatedStockCountsIdRoute: typeof AuthenticatedStockCountsIdRoute
+  AuthenticatedStockCountsNewRoute: typeof AuthenticatedStockCountsNewRoute
   AuthenticatedAuditLogsIndexRoute: typeof AuthenticatedAuditLogsIndexRoute
   AuthenticatedCustomersIndexRoute: typeof AuthenticatedCustomersIndexRoute
   AuthenticatedDqgConnectionsIndexRoute: typeof AuthenticatedDqgConnectionsIndexRoute
@@ -858,6 +900,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedComingSoonFeatureRoute: AuthenticatedComingSoonFeatureRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
+  AuthenticatedStockCountsIdRoute: AuthenticatedStockCountsIdRoute,
+  AuthenticatedStockCountsNewRoute: AuthenticatedStockCountsNewRoute,
   AuthenticatedAuditLogsIndexRoute: AuthenticatedAuditLogsIndexRoute,
   AuthenticatedCustomersIndexRoute: AuthenticatedCustomersIndexRoute,
   AuthenticatedDqgConnectionsIndexRoute: AuthenticatedDqgConnectionsIndexRoute,

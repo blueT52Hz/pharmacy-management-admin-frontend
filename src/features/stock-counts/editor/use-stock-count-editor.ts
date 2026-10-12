@@ -1,0 +1,162 @@
+import { useMemo, useState } from 'react'
+import type {
+  CreateStockCountInput,
+  StockCountDetail,
+  UpdateStockCountInput,
+} from '@/api/contract'
+import { useStock } from '@/api/hooks/use-stock'
+import { EMPTY_DRAFT, parseCounted, type EditorLine, type LotDraft } from './count-editor-groups'
+
+const pad = (n: number) => String(n).padStart(2, '0')
+/** ISO → giá trị ô datetime-local (giờ máy). */
+export const toLocalInput = (iso: string) => {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+const savedDraftOf = (l: StockCountDetail['lines'][number]): LotDraft => ({
+  counted: l.countedQty === null ? '' : String(l.countedQty),
+  reason: l.reason ?? '',
+})
+const sameDraft = (a: LotDraft, b: LotDraft) => a.counted.trim() === b.counted.trim() && a.reason.trim() === b.reason.trim()
+const toInput = (lotId: string, d: LotDraft) => ({
+  lotId,
+  countedQty: parseCounted(d.counted),
+  reason: d.reason.trim() || undefined,
+})
+
+export type RecentItem = { drugId: string; drugName: string }
+
+/**
+ * Bản nháp phía client của trang kiểm kho (phiếu mới hoặc phiếu tạm đã lưu).
+ *
+ * - `added`: thuốc thêm mới chưa lưu. Thuốc đã bỏ rồi thêm lại cũng vào đây (và vẫn nằm trong
+ *   `removed`) → khi lưu server bỏ dòng cũ, chụp tồn MỚI; số đếm cũ của nó bị xoá.
+ * - `drafts`: số đếm / lý do đang gõ theo lotId; thiếu = lấy theo bản server.
+ */
+export function useStockCountEditor(count: StockCountDetail | undefined, branchId: string | null) {
+  const { data: stockRows = [] } = useStock({ branchId })
+  const [added, setAdded] = useState<string[]>([])
+  const [removed, setRemoved] = useState<string[]>([])
+  const [drafts, setDrafts] = useState<Record<string, LotDraft>>({})
+  const [note, setNote] = useState<string | null>(null)
+  const [countDate, setCountDate] = useState<string | null>(null)
+  const [recent, setRecent] = useState<RecentItem[]>([])
+  // Giờ mở trang — phiếu mới lấy làm thời gian kiểm mặc định.
+  const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
+
+  const serverLines = count?.lines ?? []
+  const savedByLot = useMemo(() => new Map(serverLines.map((l) => [l.lotId, savedDraftOf(l)])), [serverLines])
+  const addedSet = new Set(added)
+  const removedSet = new Set(removed)
+
+  /** Lô còn hàng của một thuốc tại chi nhánh (thuốc vừa thêm). */
+  const stockLinesOf = (drugId: string): EditorLine[] =>
+    stockRows
+      .filter((r) => r.drugId === drugId && r.qtyOnHand > 0)
+      .map((r) => ({
+        lotId: r.lot.id, drugId, drugCode: r.drugCode, drugName: r.drugName, unitName: r.baseUnitName,
+        lotNumber: r.lot.lotNumber, expDate: r.lot.expDate, systemQty: r.qtyOnHand, unitCost: null,
+      }))
+
+  const lines: EditorLine[] = [
+    ...serverLines.filter((l) => !removedSet.has(l.drugId)),
+    ...added.flatMap(stockLinesOf),
+  ]
+  const drugIds = new Set(lines.map((l) => l.drugId))
+  const isServerLot = (l: EditorLine) => !addedSet.has(l.drugId) && savedByLot.has(l.lotId)
+
+  const draftOf = (lotId: string): LotDraft => drafts[lotId] ?? savedByLot.get(lotId) ?? EMPTY_DRAFT
+  const clearDrafts = (drugId: string) =>
+    setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([lotId]) => !lines.some((l) => l.lotId === lotId && l.drugId === drugId))))
+
+  const touch = (drugId: string) => {
+    const name = lines.find((l) => l.drugId === drugId)?.drugName ?? stockRows.find((r) => r.drugId === drugId)?.drugName
+    if (!name) return
+    setRecent((r) => [{ drugId, drugName: name }, ...r.filter((x) => x.drugId !== drugId)].slice(0, 20))
+  }
+
+  /** Thêm thuốc; bỏ qua thuốc đã có. Trả số đã thêm và tên thuốc hết tồn (không thêm được). */
+  const addDrugs = (ids: string[]) => {
+    const fresh: string[] = []
+    const noStock: string[] = []
+    for (const id of new Set(ids)) {
+      if (drugIds.has(id)) continue
+      if (stockLinesOf(id).length === 0) {
+        noStock.push(id)
+        continue
+      }
+      fresh.push(id)
+    }
+    if (fresh.length) {
+      setAdded((a) => [...a, ...fresh])
+      // Thuốc server đã bỏ rồi thêm lại: số đếm cũ không còn nghĩa (sẽ chụp tồn lại).
+      setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([lotId]) => !serverLines.some((l) => l.lotId === lotId && fresh.includes(l.drugId)))))
+      setRecent((r) => [
+        ...fresh.map((id) => ({ drugId: id, drugName: stockRows.find((x) => x.drugId === id)?.drugName ?? id })).reverse(),
+        ...r.filter((x) => !fresh.includes(x.drugId)),
+      ].slice(0, 20))
+    }
+    return { added: fresh.length, noStock }
+  }
+
+  const removeDrug = (drugId: string) => {
+    clearDrafts(drugId)
+    if (addedSet.has(drugId)) setAdded((a) => a.filter((x) => x !== drugId))
+    else setRemoved((r) => (r.includes(drugId) ? r : [...r, drugId]))
+    setRecent((r) => r.filter((x) => x.drugId !== drugId))
+  }
+
+  const setLot = (lotId: string, patch: Partial<LotDraft>) => {
+    setDrafts((d) => ({ ...d, [lotId]: { ...draftOf(lotId), ...(d[lotId] ?? {}), ...patch } }))
+    const drugId = lines.find((l) => l.lotId === lotId)?.drugId
+    if (drugId) touch(drugId)
+  }
+
+  const serverNote = count?.note ?? ''
+  const serverDate = count ? toLocalInput(count.countDate) : openedAt
+  const noteValue = note ?? serverNote
+  const dateValue = countDate ?? serverDate
+
+  /** Lô có số khác bản server (lô server) hoặc đã gõ gì đó (lô thuốc mới). */
+  const changedLots = lines.filter((l) => {
+    const d = draftOf(l.lotId)
+    return isServerLot(l) ? !sameDraft(d, savedByLot.get(l.lotId)!) : d.counted.trim() !== '' || d.reason.trim() !== ''
+  })
+
+  const dirty =
+    added.length > 0 || removed.length > 0 || changedLots.length > 0 ||
+    noteValue.trim() !== serverNote.trim() || dateValue !== serverDate
+
+  const toCreateInput = (forBranch: string): CreateStockCountInput => ({
+    branchId: forBranch,
+    countDate: new Date(dateValue).toISOString(),
+    note: noteValue.trim() || undefined,
+    drugIds: added,
+    lines: changedLots.map((l) => toInput(l.lotId, draftOf(l.lotId))),
+  })
+
+  const toUpdateInput = (): UpdateStockCountInput => ({
+    removeDrugIds: removed.length ? removed : undefined,
+    addDrugIds: added.length ? added : undefined,
+    lines: changedLots.length ? changedLots.map((l) => toInput(l.lotId, draftOf(l.lotId))) : undefined,
+    note: noteValue.trim() !== serverNote.trim() ? noteValue : undefined,
+    countDate: dateValue !== serverDate ? new Date(dateValue).toISOString() : undefined,
+  })
+
+  /** Sau khi lưu: bản server mới là chuẩn, bỏ mọi thay đổi cục bộ (giữ "Kiểm gần đây"). */
+  const resetLocal = () => {
+    setAdded([])
+    setRemoved([])
+    setDrafts({})
+    setNote(null)
+    setCountDate(null)
+  }
+
+  return {
+    lines, draftOf, addDrugs, removeDrug, setLot, hasDrug: (id: string) => drugIds.has(id),
+    note: noteValue, setNote, countDate: dateValue, setCountDate,
+    recent, dirty, toCreateInput, toUpdateInput, resetLocal,
+  }
+}
+export type StockCountEditor = ReturnType<typeof useStockCountEditor>
