@@ -17,7 +17,8 @@ export function Overview() {
   const { data: inTransit = [] } = useInTransitStock(branchId)
   const { data: transfers = [] } = useStockTransfers({ branchId })
   const { data: receipts = [] } = useGoodsReceipts({ branchId, status: 'draft' })
-  const { data: counts = [] } = useStockCounts({ branchId })
+  // Chỉ cần tổng số phiếu tạm → pageSize 1, đọc total.
+  const { data: draftCounts } = useStockCounts({ branchId, statuses: ['draft'], page: 1, pageSize: 1 })
 
   const statuses = stock.map((r) => expiryStatus(r.lot.expDate))
   const expired = statuses.filter((s) => s === 'expired').length
@@ -36,7 +37,7 @@ export function Overview() {
         t.status === 'pending' ||
         (t.status === 'in_transit' && t.toBranchId === branchId)
     ).length +
-    counts.filter((c) => c.status === 'draft' || c.status === 'counting').length
+    (draftCounts?.total ?? 0)
 
   return (
     <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>

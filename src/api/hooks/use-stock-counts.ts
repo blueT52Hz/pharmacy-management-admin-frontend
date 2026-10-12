@@ -3,110 +3,136 @@ import { z } from 'zod'
 import {
   countCompletionWarningSchema,
   stockCountDetailSchema,
+  stockCountPageSchema,
   type CountCompletionWarning,
   type CreateStockCountInput,
   type StockCountDetail,
   type StockCountStatus,
-  type UpdateCountLinesInput,
+  type StockCountSummary,
+  type UpdateStockCountInput,
 } from '@/api/contract'
 import { api } from '@/api/client'
 
 const KEY = ['stock-counts']
-const listSchema = z.array(stockCountDetailSchema)
+const detailKey = (id: string | undefined) => [...KEY, 'detail', id]
 
-export interface UseStockCountsParams {
-  branchId: string | null | undefined
-  status?: StockCountStatus
+export interface StockCountsParams {
+  branchId?: string | null
+  code?: string
+  /** YYYY-MM-DD, theo ngày local của thời gian kiểm. */
+  from?: string
+  to?: string
+  statuses?: StockCountStatus[]
+  createdBy?: string[]
+  page?: number
+  pageSize?: number
 }
 
-export function useStockCounts(params: UseStockCountsParams) {
-  return useQuery<StockCountDetail[]>({
-    // branchId nằm trong key: đổi chi nhánh không được thấy phiếu của chi nhánh cũ.
-    queryKey: [...KEY, params.branchId, params],
+/** Mảng → chuỗi phân tách dấu phẩy; axios bỏ qua undefined. */
+const toQuery = ({ statuses, createdBy, branchId, ...rest }: StockCountsParams) => ({
+  ...rest,
+  branchId: branchId ?? undefined,
+  statuses: statuses?.length ? statuses.join(',') : undefined,
+  createdBy: createdBy?.length ? createdBy.join(',') : undefined,
+})
+
+export function useStockCounts(params: StockCountsParams) {
+  return useQuery({
+    // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
+    queryKey: [...KEY, 'list', params],
     enabled: Boolean(params.branchId),
+    placeholderData: (prev) => prev,
     queryFn: async () =>
-      listSchema.parse((await api.get('/stock-counts', { params })).data),
+      stockCountPageSchema.parse((await api.get('/stock-counts', { params: toQuery(params) })).data),
   })
+}
+
+/** Toàn bộ phiếu khớp bộ lọc — cho Xuất file. */
+export async function fetchAllStockCounts(params: StockCountsParams): Promise<StockCountSummary[]> {
+  const { data } = await api.get('/stock-counts', {
+    params: { ...toQuery(params), page: 1, pageSize: 100_000 },
+  })
+  return stockCountPageSchema.parse(data).items
 }
 
 export function useStockCount(id: string | undefined) {
   return useQuery<StockCountDetail>({
-    queryKey: [...KEY, 'detail', id],
+    queryKey: detailKey(id),
     enabled: Boolean(id),
     queryFn: async () =>
       stockCountDetailSchema.parse((await api.get(`/stock-counts/${id}`)).data),
   })
 }
 
+/** Người dùng cho bộ lọc "Người tạo" — không cần quyền user:view. */
+export function useStockCountCreators() {
+  return useQuery({
+    queryKey: [...KEY, 'creators'],
+    staleTime: 5 * 60_000,
+    queryFn: async () =>
+      z
+        .array(z.object({ id: z.string(), fullName: z.string() }))
+        .parse((await api.get('/stock-counts/creators')).data),
+  })
+}
+
 /**
- * Cảnh báo lô mới / lô đã đổi tồn — chỉ có nghĩa khi phiếu đang kiểm.
+ * Cảnh báo lô mới / lô đã đổi tồn trước khi hoàn thành.
  * Luôn lấy lại khi mở: tồn đổi từ nơi khác (bán, nhập) mà không đi qua phiếu.
  */
-export function useCountWarnings(
-  id: string | undefined,
-  status: StockCountStatus | undefined
-) {
+export function useCountWarnings(id: string | undefined, enabled: boolean) {
   return useQuery<CountCompletionWarning>({
     queryKey: [...KEY, 'warnings', id],
-    enabled: Boolean(id) && status === 'counting',
+    enabled: Boolean(id) && enabled,
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: async () =>
-      countCompletionWarningSchema.parse(
-        (await api.get(`/stock-counts/${id}/warnings`)).data
-      ),
+      countCompletionWarningSchema.parse((await api.get(`/stock-counts/${id}/warnings`)).data),
   })
 }
 
 /** main.tsx có mutations.onError toàn cục bật toast; caller tự xử lý nên tắt. */
 const handledByCaller = () => {}
 
-/** Chỉ đổi phiếu, không đụng tồn (tạo, bắt đầu, nhập số đếm, huỷ). */
-function useInvalidateCounts() {
+/** Ghi phiếu vào cache chi tiết (trang không nháy) rồi làm mới danh sách. */
+function useStoreCount() {
   const qc = useQueryClient()
-  return () => qc.invalidateQueries({ queryKey: KEY })
+  return (saved: StockCountDetail) => {
+    qc.setQueryData(detailKey(saved.id), saved)
+    return qc.invalidateQueries({ queryKey: [...KEY, 'list'] })
+  }
 }
 
 export function useCreateStockCount() {
-  const invalidate = useInvalidateCounts()
+  const store = useStoreCount()
   return useMutation({
     mutationFn: async (input: CreateStockCountInput) =>
       stockCountDetailSchema.parse((await api.post('/stock-counts', input)).data),
-    onSuccess: invalidate,
+    onSuccess: store,
     onError: handledByCaller,
   })
 }
 
-export function useStartStockCount() {
-  const invalidate = useInvalidateCounts()
+export function useUpdateStockCount() {
+  const store = useStoreCount()
   return useMutation({
-    mutationFn: async (id: string) =>
-      stockCountDetailSchema.parse((await api.post(`/stock-counts/${id}/start`)).data),
-    onSuccess: invalidate,
+    mutationFn: async ({ id, input }: { id: string; input: UpdateStockCountInput }) =>
+      stockCountDetailSchema.parse((await api.put(`/stock-counts/${id}`, input)).data),
+    onSuccess: store,
     onError: handledByCaller,
   })
 }
 
-/** Nhập số đếm chưa đụng tồn → chỉ làm mới phiếu. */
-export function useUpdateCountLines() {
-  const invalidate = useInvalidateCounts()
-  return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: UpdateCountLinesInput }) =>
-      stockCountDetailSchema.parse((await api.put(`/stock-counts/${id}/lines`, input)).data),
-    onSuccess: invalidate,
-    onError: handledByCaller,
-  })
-}
-
-/** Hoàn tất sinh điều chỉnh → làm mới cả phiếu VÀ tồn kho. */
+/** Hoàn thành sinh điều chỉnh → làm mới cả phiếu VÀ tồn kho. */
 export function useCompleteStockCount() {
   const qc = useQueryClient()
+  const store = useStoreCount()
   return useMutation({
     mutationFn: async (id: string) =>
       stockCountDetailSchema.parse((await api.post(`/stock-counts/${id}/complete`)).data),
-    onSuccess: () =>
+    onSuccess: (saved) =>
       Promise.all([
-        qc.invalidateQueries({ queryKey: ['stock-counts'] }),
+        store(saved),
         qc.invalidateQueries({ queryKey: ['stock'] }),
         qc.invalidateQueries({ queryKey: ['drugs'] }),
         qc.invalidateQueries({ queryKey: ['drug-detail'] }),
@@ -116,11 +142,11 @@ export function useCompleteStockCount() {
 }
 
 export function useCancelStockCount() {
-  const invalidate = useInvalidateCounts()
+  const store = useStoreCount()
   return useMutation({
     mutationFn: async (id: string) =>
       stockCountDetailSchema.parse((await api.post(`/stock-counts/${id}/cancel`)).data),
-    onSuccess: invalidate,
+    onSuccess: store,
     onError: handledByCaller,
   })
 }
