@@ -7,6 +7,7 @@ import { z } from 'zod'
 export const PERMISSION_MODULES = [
   { key: 'drug', label: 'Thuốc' },
   { key: 'drug_category', label: 'Nhóm thuốc' },
+  { key: 'price', label: 'Thiết lập giá' },
   { key: 'supplier', label: 'Nhà cung cấp' },
   { key: 'customer', label: 'Khách hàng' },
   { key: 'goods_receipt', label: 'Nhập kho' },
@@ -32,6 +33,7 @@ export const PERMISSIONS = [
   { code: 'drug_category:create', label: 'Thêm nhóm thuốc' },
   { code: 'drug_category:update', label: 'Sửa nhóm thuốc' },
   { code: 'drug_category:delete', label: 'Xoá nhóm thuốc' },
+  { code: 'price:update', label: 'Sửa giá bán, tạo / sửa / xoá bảng giá' },
   { code: 'supplier:view', label: 'Xem nhà cung cấp' },
   { code: 'supplier:create', label: 'Thêm nhà cung cấp' },
   { code: 'supplier:update', label: 'Sửa nhà cung cấp' },

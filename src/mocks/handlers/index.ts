@@ -10,6 +10,7 @@ import { drugHandlers } from './drugs'
 import { goodsReceiptHandlers } from './goods-receipts'
 import { lotHandlers } from './lots'
 import { nationalDrugHandlers } from './national-drugs'
+import { priceBookHandlers } from './price-books'
 import { reportHandlers } from './reports'
 import { locationHandlers, routeHandlers } from './routes-and-locations'
 import { roleHandlers } from './roles'
@@ -30,6 +31,7 @@ export const handlers: RequestHandler[] = [
   ...locationHandlers,
   ...drugHandlers,
   ...nationalDrugHandlers,
+  ...priceBookHandlers,
   ...supplierHandlers,
   ...customerHandlers,
   ...lotHandlers,

@@ -1,6 +1,6 @@
 import type {
   AdministrationRoute, AuditLog, Branch, Customer, DqgNationalDrug, DqgNationalUnit, Drug,
-  DrugCategory, DrugCost, DrugUnitConversion,
+  DrugCategory, DrugCost, DrugUnitConversion, PriceBook, PriceBookItem,
   GoodsReceipt, GoodsReceiptLine, Lot, StockLevel, StockMovement,
   SalesOrder, SalesOrderAllocation, SalesOrderLine,
   StockCount, StockCountLine, StockTransfer, StockTransferLine,
@@ -23,6 +23,7 @@ import { seedRoutes } from './seed/routes'
 import { seedDrugCosts } from './seed/drug-costs'
 import { seedDrugs } from './seed/drugs'
 import { seedGoods } from './seed/goods'
+import { seedPriceBooks } from './seed/price-books'
 import { seedRoles, type StoredRole } from './seed/roles'
 import { seedInteractionPairs, type InteractionPair } from './seed/drug-interactions'
 import { seedStock } from './seed/stock'
@@ -52,6 +53,9 @@ export interface MockStore {
   drugUnitConversions: DrugUnitConversion[]
   /** Giá vốn bình quân theo (chi nhánh, hàng). Chỉ sửa qua applyPurchaseCost(). */
   drugCosts: DrugCost[]
+  /** Bảng giá riêng (không có itemCount — tính lúc trả API). Bảng giá chung = conversions[].sellPrice. */
+  priceBooks: Omit<PriceBook, 'itemCount'>[]
+  priceBookItems: PriceBookItem[]
   suppliers: Supplier[]
   customers: Customer[]
   lots: Lot[]
@@ -87,6 +91,7 @@ export interface MockStore {
 export const store: MockStore = {
   branches: [], users: [], roles: [], passwords: {}, units: [],
   drugCategories: [], routes: [], locations: [], drugs: [], drugUnitConversions: [], drugCosts: [],
+  priceBooks: [], priceBookItems: [],
   suppliers: [], customers: [],
   lots: [], stockLevels: [], stockMovements: [],
   goodsReceipts: [], goodsReceiptLines: [],
@@ -138,6 +143,10 @@ export function resetStore(): void {
   store.dqgNationalDrugs = seedDqgNationalDrugs(store.drugs.filter((d) => d.type === 'drug'))
   linkSeedDrugsToNational(store.drugs, store.dqgNationalDrugs, ['d-001', 'd-002', 'd-003', 'd-004'])
   store.drugCosts = seedDrugCosts(store.drugs, store.drugUnitConversions, store.stockLevels)
+  // Sau giá vốn: bảng "Giá sỉ" tính từ giá vốn.
+  const priceSeed = seedPriceBooks(store.drugs, store.drugUnitConversions, store.drugCosts)
+  store.priceBooks = priceSeed.books
+  store.priceBookItems = priceSeed.items
   store.dqgNationalUnits = seedDqgNationalUnits()
   // Không seed chứng từ liên thông: bản ghi sinh ra khi xác nhận chứng từ.
   store.dqgTransactions = []
