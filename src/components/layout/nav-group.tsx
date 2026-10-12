@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+import { useState } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import {
@@ -18,7 +18,6 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { useAuthStore } from '@/stores/auth-store'
-import { Badge } from '../ui/badge'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,6 +33,7 @@ import {
   type NavGroup as NavGroupProps,
 } from './types'
 import { filterNavItemsByPermission } from './nav-permission-filter'
+import { NavItemLabel, NavSubGroupLabel, startsNewGroup } from './nav-item-label'
 
 export function NavGroup({ title, items }: NavGroupProps) {
   const { state, isMobile } = useSidebar()
@@ -41,6 +41,13 @@ export function NavGroup({ title, items }: NavGroupProps) {
   const session = useAuthStore((s) => s.auth.session)
   // Lọc theo quyền: mục không đủ quyền thì ẩn; nhóm rỗng thì ẩn cả nhóm.
   const visibleItems = filterNavItemsByPermission(items, session)
+  // Kiểu accordion như menu KiotViet: mỗi lúc chỉ mở một menu xổ, mặc định mở
+  // menu chứa trang hiện tại — tránh sidebar dài gấp mấy lần màn hình.
+  const [openTitle, setOpenTitle] = useState<string | null>(
+    () =>
+      visibleItems.find((i) => i.items && checkIsActive(href, i, true))
+        ?.title ?? null
+  )
   if (visibleItems.length === 0) return null
   return (
     <SidebarGroup>
@@ -57,15 +64,19 @@ export function NavGroup({ title, items }: NavGroupProps) {
               <SidebarMenuCollapsedDropdown key={key} item={item} href={href} />
             )
 
-          return <SidebarMenuCollapsible key={key} item={item} href={href} />
+          return (
+            <SidebarMenuCollapsible
+              key={key}
+              item={item}
+              href={href}
+              open={openTitle === item.title}
+              onOpenChange={(open) => setOpenTitle(open ? item.title : null)}
+            />
+          )
         })}
       </SidebarMenu>
     </SidebarGroup>
   )
-}
-
-function NavBadge({ children }: { children: ReactNode }) {
-  return <Badge className='rounded-full px-1 py-0 text-xs'>{children}</Badge>
 }
 
 function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
@@ -75,12 +86,11 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
       <SidebarMenuButton
         asChild
         isActive={checkIsActive(href, item)}
-        tooltip={item.title}
+        tooltip={item.comingSoon ? `${item.title} (Sắp có)` : item.title}
       >
         <Link to={item.url} onClick={() => setOpenMobile(false)}>
           {item.icon && <item.icon />}
-          <span>{item.title}</span>
-          {item.badge && <NavBadge>{item.badge}</NavBadge>}
+          <NavItemLabel item={item} />
         </Link>
       </SidebarMenuButton>
     </SidebarMenuItem>
@@ -90,42 +100,56 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
 function SidebarMenuCollapsible({
   item,
   href,
+  open,
+  onOpenChange,
 }: {
   item: NavCollapsible
   href: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) {
   const { setOpenMobile } = useSidebar()
   return (
     <Collapsible
       asChild
-      defaultOpen={checkIsActive(href, item, true)}
+      open={open}
+      onOpenChange={onOpenChange}
       className='group/collapsible'
     >
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
-          <SidebarMenuButton tooltip={item.title}>
+          <SidebarMenuButton
+            tooltip={item.title}
+            isActive={!open && checkIsActive(href, item, true)}
+          >
             {item.icon && <item.icon />}
             <span>{item.title}</span>
-            {item.badge && <NavBadge>{item.badge}</NavBadge>}
             <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 rtl:rotate-180' />
           </SidebarMenuButton>
         </CollapsibleTrigger>
         <CollapsibleContent className='CollapsibleContent'>
-          <SidebarMenuSub>
-            {item.items.map((subItem) => (
-              <SidebarMenuSubItem key={subItem.title}>
+          {/* Bỏ lề phải mặc định (mx-3.5 + px-2.5) để tên mục con không bị xuống dòng. */}
+          <SidebarMenuSub className='me-0 gap-0.5 pe-0 pt-1 pb-1.5'>
+            {item.items.map((subItem, i) => [
+              startsNewGroup(item.items, i) && (
+                <NavSubGroupLabel
+                  key={`group-${subItem.group}`}
+                  label={subItem.group}
+                  first={i === 0}
+                />
+              ),
+              <SidebarMenuSubItem key={`${subItem.title}-${subItem.url}`}>
                 <SidebarMenuSubButton
                   asChild
                   isActive={checkIsActive(href, subItem)}
                 >
                   <Link to={subItem.url} onClick={() => setOpenMobile(false)}>
                     {subItem.icon && <subItem.icon />}
-                    <span>{subItem.title}</span>
-                    {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
+                    <NavItemLabel item={subItem} />
                   </Link>
                 </SidebarMenuSubButton>
-              </SidebarMenuSubItem>
-            ))}
+              </SidebarMenuSubItem>,
+            ])}
           </SidebarMenuSub>
         </CollapsibleContent>
       </SidebarMenuItem>
@@ -150,29 +174,31 @@ function SidebarMenuCollapsedDropdown({
           >
             {item.icon && <item.icon />}
             <span>{item.title}</span>
-            {item.badge && <NavBadge>{item.badge}</NavBadge>}
-            <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90' />
+            <ChevronRight className='ms-auto' />
           </SidebarMenuButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent side='right' align='start' sideOffset={4}>
-          <DropdownMenuLabel>
-            {item.title} {item.badge ? `(${item.badge})` : ''}
-          </DropdownMenuLabel>
+        <DropdownMenuContent side='right' align='start' sideOffset={4} className='w-56'>
+          <DropdownMenuLabel>{item.title}</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {item.items.map((sub) => (
+          {item.items.map((sub, i) => [
+            startsNewGroup(item.items, i) && (
+              <DropdownMenuLabel
+                key={`group-${sub.group}`}
+                className='text-xs font-medium text-muted-foreground'
+              >
+                {sub.group}
+              </DropdownMenuLabel>
+            ),
             <DropdownMenuItem key={`${sub.title}-${sub.url}`} asChild>
               <Link
                 to={sub.url}
-                className={`${checkIsActive(href, sub) ? 'bg-secondary' : ''}`}
+                className={checkIsActive(href, sub) ? 'bg-secondary' : ''}
               >
                 {sub.icon && <sub.icon />}
-                <span className='max-w-52 text-wrap'>{sub.title}</span>
-                {sub.badge && (
-                  <span className='ms-auto text-xs'>{sub.badge}</span>
-                )}
+                <NavItemLabel item={sub} />
               </Link>
-            </DropdownMenuItem>
-          ))}
+            </DropdownMenuItem>,
+          ])}
         </DropdownMenuContent>
       </DropdownMenu>
     </SidebarMenuItem>
@@ -180,10 +206,11 @@ function SidebarMenuCollapsedDropdown({
 }
 
 function checkIsActive(href: string, item: NavItem, mainNav = false) {
+  const path = href.split('?')[0]
   return (
     href === item.url || // /endpint?search=param
-    href.split('?')[0] === item.url || // endpoint
-    !!item?.items?.filter((i) => i.url === href).length || // if child nav is active
+    path === item.url || // endpoint
+    !!item?.items?.some((i) => i.url === href || i.url === path) || // if child nav is active
     (mainNav &&
       href.split('/')[1] !== '' &&
       href.split('/')[1] === item?.url?.split('/')[1])

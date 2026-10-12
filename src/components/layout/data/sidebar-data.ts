@@ -1,39 +1,107 @@
 import {
-  LayoutDashboard, Pill, PackagePlus, ShoppingCart,
-  Boxes, ArrowLeftRight, ClipboardCheck, BarChart3, Settings,
-  FolderTree, Truck, Users, ReceiptText, ScrollText, ShieldAlert,
-  Link2, RefreshCw, UserCog, ShieldCheck, PlugZap,
+  LayoutDashboard, Pill, ShoppingCart, Package, Truck, ReceiptText, Users,
+  Stethoscope, IdCard, Wallet, BarChart3, Landmark, PlugZap, Link2, RefreshCw,
+  ScrollText, Settings,
 } from 'lucide-react'
-import { type SidebarData } from '../types'
+import { type NavSubItem, type SidebarData } from '../types'
+
+/**
+ * Mục có trong menu KiotViet nhưng app chưa xây dựng: trỏ tới trang giữ chỗ
+ * `/coming-soon/<slug>`, hiện mờ kèm icon "Sắp có". `operational` để superadmin
+ * (chỉ quản trị) không thấy các mục nghiệp vụ này.
+ */
+function soon(title: string, slug: string, group?: string): NavSubItem {
+  return { title, url: `/coming-soon/${slug}`, group, comingSoon: true, operational: true }
+}
 
 export const sidebarData: SidebarData = {
   user: { name: '', email: '', avatar: '' },
   // Giữ đúng 1 entry để team-switcher không vỡ ở runtime (nó đọc teams[0]).
   // Task 8 thay switcher này bằng branch switcher lấy dữ liệu từ API.
   teams: [{ name: 'Nhà thuốc', logo: Pill, plan: 'Hệ thống quản lý' }],
-  // Mục có `permission` chỉ hiện khi session có quyền đó (lọc ở nav-permission-filter).
-  // NavGroup tự ẩn nhóm khi mọi mục bị lọc hết.
+  // Bố cục theo menu header KiotViet: menu chính → nhóm con (`group`) → mục.
+  // Mục có `permission` chỉ hiện khi session có quyền đó (lọc ở nav-permission-filter,
+  // lọc cả mục con). NavGroup tự ẩn nhóm khi mọi mục bị lọc hết.
   navGroups: [
     {
-      title: 'Vận hành',
+      title: 'Quản lý',
       items: [
         { title: 'Tổng quan', url: '/', icon: LayoutDashboard, operational: true },
         { title: 'Bán hàng', url: '/pos', icon: ShoppingCart, permission: 'sales_order:sell' },
-        { title: 'Hoá đơn', url: '/sales-orders', icon: ReceiptText, permission: 'sales_order:view' },
-        { title: 'Nhập kho', url: '/goods-receipts', icon: PackagePlus, permission: 'goods_receipt:view' },
-        { title: 'Tồn kho', url: '/stock', icon: Boxes, permission: 'stock:view' },
-        { title: 'Điều chuyển', url: '/stock-transfers', icon: ArrowLeftRight, permission: 'stock_transfer:view' },
-        { title: 'Kiểm kê', url: '/stock-counts', icon: ClipboardCheck, permission: 'stock_count:view' },
-        { title: 'Phân tích thuốc', url: '/drug-interactions', icon: ShieldAlert, operational: true },
-      ],
-    },
-    {
-      title: 'Danh mục',
-      items: [
-        { title: 'Thuốc', url: '/drugs', icon: Pill, permission: 'drug:view' },
-        { title: 'Nhóm thuốc', url: '/drug-categories', icon: FolderTree, permission: 'drug_category:view' },
-        { title: 'Nhà cung cấp', url: '/suppliers', icon: Truck, permission: 'supplier:view' },
+        {
+          title: 'Hàng hóa',
+          icon: Package,
+          items: [
+            { title: 'Danh sách hàng hóa', url: '/products', group: 'Hàng hóa', permission: 'drug:view' },
+            { title: 'Danh sách thuốc', url: '/national-drugs', group: 'Hàng hóa', permission: 'drug:view' },
+            { title: 'Nhóm hàng', url: '/drug-categories', group: 'Hàng hóa', permission: 'drug_category:view' },
+            soon('Thiết lập giá', 'price-book', 'Hàng hóa'),
+            { title: 'Phân tích thuốc', url: '/drug-interactions', group: 'Hàng hóa', operational: true },
+            { title: 'Tồn kho', url: '/stock', group: 'Kho hàng', permission: 'stock:view' },
+            { title: 'Kiểm kho', url: '/stock-counts', group: 'Kho hàng', permission: 'stock_count:view' },
+            { title: 'Điều chuyển', url: '/stock-transfers', group: 'Kho hàng', permission: 'stock_transfer:view' },
+            soon('Xuất dùng nội bộ', 'internal-use', 'Kho hàng'),
+            soon('Xuất hủy', 'damage-items', 'Kho hàng'),
+          ],
+        },
+        {
+          title: 'Mua hàng',
+          icon: Truck,
+          items: [
+            { title: 'Nhà cung cấp', url: '/suppliers', group: 'Nhà cung cấp', permission: 'supplier:view' },
+            soon('Hóa đơn đầu vào', 'purchase-einvoices', 'Nhà cung cấp'),
+            { title: 'Nhập hàng', url: '/goods-receipts', group: 'Mua hàng', permission: 'goods_receipt:view' },
+            soon('Trả hàng nhập', 'purchase-returns', 'Mua hàng'),
+          ],
+        },
+        {
+          title: 'Đơn hàng',
+          icon: ReceiptText,
+          items: [
+            soon('Đặt hàng', 'orders', 'Đơn hàng'),
+            { title: 'Hóa đơn', url: '/sales-orders', group: 'Đơn hàng', permission: 'sales_order:view' },
+            soon('Trả hàng', 'returns', 'Đơn hàng'),
+          ],
+        },
         { title: 'Khách hàng', url: '/customers', icon: Users, permission: 'customer:view' },
+        {
+          title: 'Bác sĩ',
+          icon: Stethoscope,
+          items: [soon('Bác sĩ', 'doctors'), soon('Đơn thuốc mẫu', 'sample-prescriptions')],
+        },
+        {
+          title: 'Nhân viên',
+          icon: IdCard,
+          items: [
+            { title: 'Danh sách nhân viên', url: '/users', permission: 'user:view' },
+            soon('Lịch làm việc', 'work-schedule'),
+            soon('Bảng chấm công', 'timesheet'),
+            soon('Bảng lương', 'paysheet'),
+            soon('Bảng hoa hồng', 'commission'),
+            { title: 'Vai trò & quyền', url: '/roles', permission: 'role:view' },
+          ],
+        },
+        { title: 'Sổ quỹ', url: '/coming-soon/cash-flow', icon: Wallet, comingSoon: true, operational: true },
+        {
+          title: 'Báo cáo',
+          icon: BarChart3,
+          items: [
+            soon('Kinh doanh', 'sale-analysis', 'Phân tích'),
+            soon('Hàng hóa', 'product-analysis', 'Phân tích'),
+            soon('Khách hàng', 'customer-analysis', 'Phân tích'),
+            soon('Hiệu quả', 'finance-analysis', 'Phân tích'),
+            { title: 'Doanh thu & tồn kho', url: '/reports', group: 'Báo cáo', permission: 'report:view' },
+            soon('Cuối ngày', 'end-of-day-report', 'Báo cáo'),
+            soon('Nhà cung cấp', 'supplier-report', 'Báo cáo'),
+            soon('Nhân viên', 'user-report', 'Báo cáo'),
+            soon('Tài chính', 'financial-report', 'Báo cáo'),
+          ],
+        },
+        {
+          title: 'Thuế & Kế toán',
+          icon: Landmark,
+          items: [soon('Thuế & Kế toán', 'tax-declaration'), soon('Hóa đơn điện tử', 'e-invoices')],
+        },
       ],
     },
     {
@@ -47,10 +115,7 @@ export const sidebarData: SidebarData = {
     {
       title: 'Hệ thống',
       items: [
-        { title: 'Báo cáo', url: '/reports', icon: BarChart3, permission: 'report:view' },
         { title: 'Nhật ký', url: '/audit-logs', icon: ScrollText, permission: 'audit_log:view' },
-        { title: 'Người dùng', url: '/users', icon: UserCog, permission: 'user:view' },
-        { title: 'Vai trò & quyền', url: '/roles', icon: ShieldCheck, permission: 'role:view' },
         // PHẢI là nhóm có sub-items: search-provider.test.tsx có test
         // click option 'Cài đặt Tài khoản' để kiểm tra nav lồng nhau.
         {

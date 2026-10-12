@@ -20,6 +20,8 @@ type BaseNavItem = {
   operational?: boolean
   title: string
   badge?: string
+  /** Mục chưa xây dựng (trỏ tới trang giữ chỗ) — hiện mờ kèm icon "Sắp có". */
+  comingSoon?: boolean
   icon?: React.ElementType
 }
 
@@ -28,8 +30,14 @@ type NavLink = BaseNavItem & {
   items?: never
 }
 
+type NavSubItem = BaseNavItem & {
+  url: LinkProps['to'] | (string & {})
+  /** Nhãn nhóm con (vd "Kho hàng") — các mục liền kề cùng group hiện dưới một nhãn. */
+  group?: string
+}
+
 type NavCollapsible = BaseNavItem & {
-  items: (BaseNavItem & { url: LinkProps['to'] | (string & {}) })[]
+  items: NavSubItem[]
   url?: never
 }
 
@@ -46,4 +54,11 @@ type SidebarData = {
   navGroups: NavGroup[]
 }
 
-export type { SidebarData, NavGroup, NavItem, NavCollapsible, NavLink }
+export type {
+  SidebarData,
+  NavGroup,
+  NavItem,
+  NavCollapsible,
+  NavLink,
+  NavSubItem,
+}

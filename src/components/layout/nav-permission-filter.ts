@@ -1,18 +1,28 @@
 import type { Session } from '@/api/contract'
 import { can } from '@/lib/authz'
-import type { NavItem } from './types'
+import type { NavItem, NavSubItem } from './types'
+
+type Filterable = Pick<NavSubItem, 'permission' | 'operational'>
+
+function isVisible(item: Filterable, session: Session | null) {
+  if (item.operational && session?.isSuperAdmin) return false
+  return !item.permission || can(session, item.permission)
+}
 
 /**
  * Giữ mục menu mà session hiện tại được thấy. Chặn ở handler/route là bắt buộc
  * nhưng chưa đủ: để mục menu dẫn tới trang 403 là trải nghiệm tệ.
  * Chưa có session thì ẩn mục có giới hạn. Superadmin không thấy mục nghiệp vụ.
+ * Mục xổ xuống được lọc cả mục con; hết mục con thì ẩn luôn mục cha.
  */
 export function filterNavItemsByPermission(
   items: NavItem[],
   session: Session | null
 ): NavItem[] {
-  return items.filter((item) => {
-    if (item.operational && session?.isSuperAdmin) return false
-    return !item.permission || can(session, item.permission)
+  return items.flatMap((item): NavItem[] => {
+    if (!isVisible(item, session)) return []
+    if (!item.items) return [item]
+    const subItems = item.items.filter((sub) => isVisible(sub, session))
+    return subItems.length ? [{ ...item, items: subItems }] : []
   })
 }
