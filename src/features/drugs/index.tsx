@@ -27,7 +27,8 @@ export function Drugs() {
       </Header>
 
       {/* fixed: trang không cuộn — chỉ thân bảng và cột lọc cuộn bên trong (giống KiotViet). */}
-      <Main fixed className='gap-4'>
+      {/* Padding gọn hơn mặc định (py-6, px tới 8) để dành chỗ cho bảng. */}
+      <Main fixed className='gap-3 px-3 py-3 @3xl/content:px-4 @5xl/content:px-4'>
         <div>
           <h2 className='text-2xl font-bold tracking-tight'>Danh sách hàng hóa</h2>
           <p className='text-muted-foreground'>
