@@ -27,7 +27,7 @@ export const PERMISSIONS = [
   { code: 'drug:view', label: 'Xem thuốc' },
   { code: 'drug:create', label: 'Thêm thuốc' },
   { code: 'drug:update', label: 'Sửa thuốc' },
-  { code: 'drug:delete', label: 'Ngừng kinh doanh thuốc' },
+  { code: 'drug:delete', label: 'Xóa / ngừng kinh doanh hàng hóa' },
   { code: 'drug_category:view', label: 'Xem nhóm thuốc' },
   { code: 'drug_category:create', label: 'Thêm nhóm thuốc' },
   { code: 'drug_category:update', label: 'Sửa nhóm thuốc' },

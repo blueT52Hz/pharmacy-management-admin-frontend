@@ -5,6 +5,7 @@ import {
   dosageFormSchema, drugSearchFieldSchema, drugStatusSchema, drugTypeSchema,
   stockFilterSchema, stockOpSchema,
 } from './drug-enums'
+import { drugSortKeySchema, sortDirSchema } from './drug-list-actions'
 
 /**
  * Một mức đơn vị của thuốc. factor = số đơn vị GỐC mà mức này chứa.
@@ -71,6 +72,8 @@ export const drugSchema = z.object({
   status: drugStatusSchema,
   /** Mã thuốc quốc gia. Ghi khi tạo từ DQG hoặc qua màn Ghép mã. */
   nationalDrugId: z.string().optional(),
+  /** Đánh dấu sao ở Danh sách hàng hóa; chỉ đổi qua POST /drugs/:id/favourite. */
+  isFavourite: z.boolean().optional(),
   /** ISO, server ghi lúc tạo; PUT không đổi. */
   createdAt: z.string().min(1, 'Thiếu thời gian tạo'),
 })
@@ -162,6 +165,9 @@ export const drugListQuerySchema = z.object({
   trackLots: z.boolean().optional(),
   /** Chi nhánh để tính tồn/giá vốn mỗi dòng. */
   branchId: idSchema.optional(),
+  /** Không có = thứ tự mặc định (hàng tạo trước đứng trước). */
+  sortBy: drugSortKeySchema.optional(),
+  sortDir: sortDirSchema.optional(),
 })
 export type DrugListQuery = z.infer<typeof drugListQuerySchema>
 

@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  drugListItemSchema, drugWithUnitsSchema, paginatedSchema,
-  type CreateDrugInput, type DrugListQuery, type UpdateDrugInput,
+  drugBulkResultSchema, drugListItemSchema, drugListSummarySchema, drugWithUnitsSchema, paginatedSchema,
+  type CreateDrugInput, type DrugBulkAction, type DrugListQuery, type UpdateDrugInput,
 } from '@/api/contract'
 import { api } from '@/api/client'
 
-const drugPageSchema = paginatedSchema(drugListItemSchema)
+// summary optional: các màn khác cũng gọi /drugs và không cần dòng tổng.
+const drugPageSchema = paginatedSchema(drugListItemSchema).extend({ summary: drugListSummarySchema.optional() })
 
 export interface UseDrugsParams extends DrugListQuery {
   page?: number
@@ -93,6 +94,48 @@ export function useUpdateDrug() {
   return useMutation({
     mutationFn: async ({ id, input }: { id: string; input: UpdateDrugInput }) =>
       drugWithUnitsSchema.parse((await api.put(`/drugs/${id}`, input)).data),
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+/** Tải TOÀN BỘ kết quả lọc (bỏ phân trang) — dùng cho "Xuất file". */
+export async function fetchAllDrugs(params: UseDrugsParams) {
+  const { data } = await api.get('/drugs', {
+    params: toRequestParams({ ...params, page: 1, pageSize: 100_000 }),
+  })
+  return drugPageSchema.parse(data).items
+}
+
+/** Bấm sao: chỉ làm mới danh sách (sao có thể đang dùng để sắp xếp). */
+export function useToggleFavourite() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, isFavourite }: { id: string; isFavourite: boolean }) => {
+      await api.post(`/drugs/${id}/favourite`, { isFavourite })
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['drugs'] }),
+  })
+}
+
+/** Thao tác hàng loạt; trả về số làm được + danh sách hàng bị từ chối. */
+export function useBulkDrugAction() {
+  const invalidate = useInvalidateDrugs()
+  return useMutation({
+    mutationFn: async (input: DrugBulkAction) =>
+      drugBulkResultSchema.parse((await api.post('/drugs/bulk', input)).data),
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+/** Xoá cứng — server trả 409 DRUG_IN_USE nếu hàng đã có phát sinh. */
+export function useDeleteDrug() {
+  const invalidate = useInvalidateDrugs()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/drugs/${id}`)
+    },
     onSuccess: invalidate,
     onError: handledByCaller,
   })

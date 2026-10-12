@@ -1,4 +1,5 @@
 import { DrugsDeactivateDialog } from './drugs-deactivate-dialog'
+import { DrugsDeleteDialog } from './drugs-delete-dialog'
 import { DrugsMutateDrawer } from './drugs-mutate-drawer'
 import { useDrugsContext } from './drugs-provider'
 
@@ -50,6 +51,16 @@ export function DrugsDialogs() {
             open={open === 'deactivate'}
             onOpenChange={() => {
               setOpen('deactivate')
+              clearRowLater()
+            }}
+            currentRow={currentRow}
+          />
+
+          <DrugsDeleteDialog
+            key={`drug-delete-${currentRow.id}`}
+            open={open === 'delete'}
+            onOpenChange={() => {
+              setOpen('delete')
               clearRowLater()
             }}
             currentRow={currentRow}

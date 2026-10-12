@@ -4,7 +4,7 @@ import type {
 } from '@/api/contract'
 import useDialogState from '@/hooks/use-dialog-state'
 
-type DrugsDialogType = 'create' | 'update' | 'deactivate' | 'activate'
+type DrugsDialogType = 'create' | 'update' | 'deactivate' | 'activate' | 'delete'
 
 type DrugsContextType = {
   open: DrugsDialogType | null

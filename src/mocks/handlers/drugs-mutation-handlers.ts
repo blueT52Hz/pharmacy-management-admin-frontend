@@ -130,7 +130,9 @@ export const drugMutationHandlers = [
     // openingStock chỉ có nghĩa lúc tạo — bỏ qua khi sửa.
     const { conversions, openingStock: _ignored, nationalDrugId: _keep, ...rest } = input
     const oldName = existing.name
-    store.drugs[index] = { ...rest, id, nationalDrugId: existing.nationalDrugId, createdAt: existing.createdAt }
+    store.drugs[index] = {
+      ...rest, id, nationalDrugId: existing.nationalDrugId, isFavourite: existing.isFavourite, createdAt: existing.createdAt,
+    }
     recordAudit({
       actor: auth.user, action: 'update', entityType: 'drug', entityId: id,
       // Nhãn ghi tên LÚC XẢY RA (tên mới); lần đổi tên được nêu rõ trong summary.

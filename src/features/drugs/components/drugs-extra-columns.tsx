@@ -4,6 +4,8 @@ import type { DrugListItem } from '@/api/contract'
 import { useLocations } from '@/api/hooks/use-locations'
 import { formatDateTime } from '@/lib/format-display'
 import { DataTableColumnHeader } from '@/components/data-table'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SortHeader } from './drugs-control-columns'
 
 function LocationsCell({ ids }: { ids: string[] }) {
   const { data: locations } = useLocations()
@@ -11,14 +13,21 @@ function LocationsCell({ ids }: { ids: string[] }) {
   return <span>{ids.map((id) => locations?.find((l) => l.id === id)?.name ?? '?').join(', ')}</span>
 }
 
-/** Ảnh đầu tiên; không có ảnh → icon. Cột đầu bảng, hiện mặc định. */
+/** Ảnh đầu tiên; không có ảnh → icon. Rê chuột vào ảnh thì phóng to (như KiotViet). */
 export const drugImageColumn: ColumnDef<DrugListItem> = {
   id: 'image',
   header: () => <span className='sr-only'>Hình ảnh</span>,
   cell: ({ row }) => {
     const src = row.original.images[0]
     return src ? (
-      <img src={src} alt={row.original.name} className='size-10 rounded object-cover' />
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <img src={src} alt={row.original.name} className='size-10 rounded object-cover' />
+        </TooltipTrigger>
+        <TooltipContent side='right' className='bg-popover border p-1 [&>span]:hidden'>
+          <img src={src} alt='' className='size-56 rounded object-contain' />
+        </TooltipContent>
+      </Tooltip>
     ) : (
       <div className='bg-muted text-muted-foreground flex size-10 items-center justify-center rounded'>
         <Package className='size-4' />
@@ -40,7 +49,7 @@ export const drugsExtraColumns: ColumnDef<DrugListItem>[] = [
   },
   {
     id: 'shortName',
-    header: ({ column }) => <DataTableColumnHeader column={column} title='Tên viết tắt' />,
+    header: () => <SortHeader title='Tên viết tắt' sortKey='shortName' />,
     cell: ({ row }) => <span>{row.original.shortName || '—'}</span>,
     enableSorting: false,
     meta: { label: 'Tên viết tắt' },
@@ -64,7 +73,7 @@ export const drugsExtraColumns: ColumnDef<DrugListItem>[] = [
   },
   {
     id: 'createdAt',
-    header: ({ column }) => <DataTableColumnHeader column={column} title='Thời gian tạo' />,
+    header: () => <SortHeader title='Thời gian tạo' sortKey='createdAt' />,
     cell: ({ row }) => <span className='tabular-nums text-sm'>{formatDateTime(row.original.createdAt)}</span>,
     enableSorting: false,
     meta: { label: 'Thời gian tạo' },

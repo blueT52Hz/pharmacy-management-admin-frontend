@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { type Table } from '@tanstack/react-table'
 import {
   DRUG_SEARCH_FIELD_LABELS, type DrugListItem, type DrugSearchField,
@@ -15,7 +15,11 @@ import { useProductsSearch } from './use-products-search'
  * Ô tìm theo trường (Mã-tên / SĐK / Hoạt chất / Hãng) + nút Bộ lọc (màn hẹp) + chọn cột.
  * Ô tìm debounce 300ms vì mỗi lần gõ đều đổi URL và gọi lại API.
  */
-export function DrugsToolbar({ table }: { table: Table<DrugListItem> }) {
+export function DrugsToolbar({ table, actions }: {
+  table: Table<DrugListItem>
+  /** Nút bên phải: Xuất file, hoặc thanh thao tác hàng loạt khi đã chọn hàng. */
+  actions?: ReactNode
+}) {
   const { search, patch } = useProductsSearch()
   const [value, setValue] = useState((table.getState().globalFilter as string) ?? '')
   const debounced = useDebouncedValue(value, 300)
@@ -52,7 +56,10 @@ export function DrugsToolbar({ table }: { table: Table<DrugListItem> }) {
           className='h-full border-0 shadow-none focus-visible:ring-0' />
       </div>
       <ProductsAdvancedSearchPopover />
-      <DataTableViewOptions table={table} />
+      <div className='ms-auto flex flex-wrap items-center gap-2'>
+        {actions}
+        <DataTableViewOptions table={table} />
+      </div>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
-  dosageFormSchema, drugSearchFieldSchema, drugStatusSchema, drugTypeSchema, stockFilterSchema, stockOpSchema,
+  dosageFormSchema, drugSearchFieldSchema, drugSortKeySchema, drugStatusSchema, drugTypeSchema,
+  sortDirSchema, stockFilterSchema, stockOpSchema,
 } from '@/api/contract'
 
 /** Search params của /products. Key phải khớp chỗ đọc ở products-filter-panel và drugs-table. */
@@ -31,6 +32,9 @@ export const productsSearchSchema = z.object({
   qGeneric: z.string().optional(),
   qManufacturer: z.string().optional(),
   qNote: z.string().optional(),
+  /** Bấm tiêu đề cột: tăng → giảm → bỏ sắp xếp (như KiotViet). */
+  sortBy: drugSortKeySchema.optional(),
+  sortDir: sortDirSchema.optional(),
   rx: z.enum(['true', 'false']).optional(),
   lots: z.enum(['true', 'false']).optional(),
   /** nationalDrugId từ màn Danh sách thuốc: tự mở drawer tạo thuốc điền sẵn từ DQG. */

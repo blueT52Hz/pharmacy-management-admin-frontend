@@ -1,5 +1,6 @@
 import { getRouteApi } from '@tanstack/react-router'
 import { DRUG_ADVANCED_SEARCH_KEYS, type DrugAdvancedSearchKey } from '@/api/contract'
+import type { UseDrugsParams } from '@/api/hooks/use-drugs'
 import type { ProductsSearch } from '../products-search'
 
 const route = getRouteApi('/_authenticated/products/')
@@ -12,6 +13,37 @@ export function advancedSearchParams(search: ProductsSearch): Partial<Record<Dru
     if (v) out[k] = v
   }
   return out
+}
+
+/**
+ * Tham số gọi /drugs (trừ phân trang) từ URL — dùng chung cho bảng và "Xuất file"
+ * để file xuất ra đúng bằng những gì đang lọc/sắp xếp.
+ */
+export function productsQueryParams(
+  search: ProductsSearch, q: string, branchId: string | null
+): Omit<UseDrugsParams, 'page' | 'pageSize'> {
+  return {
+    q: q || undefined,
+    searchField: search.searchField,
+    categoryIds: search.categoryIds,
+    dosageForms: search.dosageForms,
+    // Không có statuses trên URL = chỉ hàng đang kinh doanh (mặc định KiotViet).
+    statuses: search.statuses ?? ['active'],
+    types: search.types,
+    supplierIds: search.supplierIds,
+    stockFilter: search.stock,
+    stockOp: search.stock === 'custom' ? (search.stockOp ?? 'lt') : undefined,
+    stockValue: search.stock === 'custom' ? search.stockValue : undefined,
+    createdFrom: search.createdFrom,
+    createdTo: search.createdTo,
+    locationIds: search.locationIds,
+    ...advancedSearchParams(search),
+    isPrescriptionOnly: search.rx === undefined ? undefined : search.rx === 'true',
+    trackLots: search.lots === undefined ? undefined : search.lots === 'true',
+    branchId: branchId ?? undefined,
+    sortBy: search.sortBy,
+    sortDir: search.sortBy ? (search.sortDir ?? 'asc') : undefined,
+  }
 }
 
 /** Đọc/ghi bộ lọc trên URL. Mọi thay đổi lọc đưa về trang 1. */

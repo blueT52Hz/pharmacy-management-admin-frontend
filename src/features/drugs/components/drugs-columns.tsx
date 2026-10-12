@@ -5,6 +5,7 @@ import { formatMoney } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { DataTableColumnHeader } from '@/components/data-table'
+import { drugFavouriteColumn, drugSelectColumn, SortHeader } from './drugs-control-columns'
 import { drugImageColumn, drugsExtraColumns } from './drugs-extra-columns'
 import { drugsOptionalColumns } from './drugs-optional-columns'
 
@@ -31,7 +32,7 @@ function baseSellPrice(d: DrugListItem): number | undefined {
 const baseColumns: ColumnDef<DrugListItem>[] = [
   {
     accessorKey: 'code',
-    header: ({ column }) => <DataTableColumnHeader column={column} title='Mã hàng' />,
+    header: () => <SortHeader title='Mã hàng' sortKey='code' />,
     cell: ({ row }) => <div className='font-mono text-sm'>{row.original.code}</div>,
     enableSorting: false,
     enableHiding: false,
@@ -39,7 +40,7 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
   },
   {
     accessorKey: 'name',
-    header: ({ column }) => <DataTableColumnHeader column={column} title='Tên hàng' />,
+    header: () => <SortHeader title='Tên hàng' sortKey='name' />,
     cell: ({ row }) => {
       const d = row.original
       // Hàng thường không có hoạt chất/hàm lượng → bỏ dòng phụ thay vì in " · ".
@@ -69,7 +70,7 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
   },
   {
     id: 'price',
-    header: ({ column }) => <DataTableColumnHeader column={column} title='Giá bán' />,
+    header: () => <SortHeader title='Giá bán' sortKey='price' align='end' />,
     cell: ({ row }) => {
       const price = baseSellPrice(row.original)
       return <span className='tabular-nums'>{price === undefined ? '—' : formatMoney(price)}</span>
@@ -79,14 +80,14 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
   },
   {
     accessorKey: 'avgCost',
-    header: ({ column }) => <DataTableColumnHeader column={column} title='Giá vốn' />,
+    header: () => <SortHeader title='Giá vốn' sortKey='avgCost' align='end' />,
     cell: ({ row }) => <span className='tabular-nums'>{formatMoney(row.original.avgCost)}</span>,
     enableSorting: false,
     meta: { label: 'Giá vốn', className: 'text-end' },
   },
   {
     accessorKey: 'qtyOnHand',
-    header: ({ column }) => <DataTableColumnHeader column={column} title='Tồn kho' />,
+    header: () => <SortHeader title='Tồn kho' sortKey='qtyOnHand' align='end' />,
     cell: ({ row }) => {
       const d = row.original
       return (
@@ -114,7 +115,10 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
   },
 ]
 
-/** Thao tác (sửa, ngừng KD...) nằm trong dòng mở rộng — không còn cột menu. */
+/**
+ * Thứ tự như KiotViet: checkbox, sao, ảnh, rồi các cột dữ liệu.
+ * Thao tác từng hàng nằm trong dòng mở rộng; thao tác hàng loạt hiện khi tick checkbox.
+ */
 export const drugsColumns: ColumnDef<DrugListItem>[] = [
-  drugImageColumn, ...baseColumns, ...drugsOptionalColumns, ...drugsExtraColumns,
+  drugSelectColumn, drugFavouriteColumn, drugImageColumn, ...baseColumns, ...drugsOptionalColumns, ...drugsExtraColumns,
 ]

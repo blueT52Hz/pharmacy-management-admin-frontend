@@ -1,11 +1,12 @@
 import { http, HttpResponse } from 'msw'
 import {
-  DRUG_ADVANCED_SEARCH_KEYS,
-  type DrugAdvancedSearchKey, type DrugBranchStockRow, type DrugLotRow, type DrugSearchField,
+  DRUG_ADVANCED_SEARCH_KEYS, drugSortKeySchema,
+  type DrugAdvancedSearchKey, type DrugListSummary, type DrugBranchStockRow, type DrugLotRow, type DrugSearchField,
   type StockFilter, type StockOp,
 } from '@/api/contract'
 import { canAccessBranch, visibleBranchIds } from '@/lib/authz'
 import { filterDrugs, toDrugListItem } from '@/mocks/domain/drug-list'
+import { sortDrugListItems } from '@/mocks/domain/drug-list-sort'
 import { buildMovementRows } from '@/mocks/domain/drug-movements'
 import { onHandByDrug } from '@/mocks/domain/stock'
 import { apiError } from '@/mocks/lib/crud-handlers'
@@ -51,12 +52,17 @@ export const drugQueryHandlers = [
       trackLots: url.searchParams.get('trackLots'),
       branchId: scopedBranch,
     })
+    // Tính tồn/giá trước rồi mới sort, vì sort được theo Giá vốn/Tồn kho của chi nhánh.
+    const sortBy = drugSortKeySchema.safeParse(url.searchParams.get('sortBy')).data ?? null
+    const sortDir = url.searchParams.get('sortDir') === 'desc' ? 'desc' : 'asc'
+    const items = sortDrugListItems(filtered.map((d) => toDrugListItem(d, scopedBranch)), sortBy, sortDir)
     const page = paginate(
-      filtered,
+      items,
       Number(url.searchParams.get('page') ?? 1),
       Number(url.searchParams.get('pageSize') ?? 10)
     )
-    return HttpResponse.json({ ...page, items: page.items.map((d) => toDrugListItem(d, scopedBranch)) })
+    const summary: DrugListSummary = { qtyOnHand: items.reduce((s, d) => s + d.qtyOnHand, 0) }
+    return HttpResponse.json({ ...page, summary })
   }),
 
   http.get('/api/drugs/:id', ({ request, params }) => {

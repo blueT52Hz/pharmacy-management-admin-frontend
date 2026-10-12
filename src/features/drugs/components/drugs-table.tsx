@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
-import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table'
+import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import type { DrugListItem } from '@/api/contract'
 import { useDrugs } from '@/api/hooks/use-drugs'
 import { cn } from '@/lib/utils'
@@ -12,11 +12,13 @@ import {
 } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
 import { DrugDetailPanel } from './drug-detail-panel'
+import { DrugsBulkActions } from './drugs-bulk-actions'
 import { DEFAULT_HIDDEN_COLUMNS, drugsColumns as columns } from './drugs-columns'
+import { DrugsExportAllButton, DrugsSummaryRow } from './drugs-table-summary-and-export'
 import { DrugsToolbar } from './drugs-toolbar'
 import { ProductsFilterPanel } from './products-filter-panel'
 import { usePersistedColumnVisibility } from './use-persisted-column-visibility'
-import { advancedSearchParams, useProductsSearch } from './use-products-search'
+import { productsQueryParams, useProductsSearch } from './use-products-search'
 
 const route = getRouteApi('/_authenticated/products/')
 
@@ -29,6 +31,9 @@ export function DrugsTable() {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('products-columns', DEFAULT_HIDDEN_COLUMNS)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  // Dữ liệu hàng đã chọn, kể cả ở trang khác — để thao tác hàng loạt/xuất file sau khi chuyển trang.
+  const [seen, setSeen] = useState<Record<string, DrugListItem>>({})
 
   const { globalFilter, onGlobalFilterChange, pagination, onPaginationChange, ensurePageInRange } = useTableUrlState({
     search,
@@ -37,32 +42,21 @@ export function DrugsTable() {
     globalFilter: { enabled: true, key: 'filter', trim: true },
   })
 
+  const queryParams = productsQueryParams(search, globalFilter ?? '', branchId)
   const { data, isLoading } = useDrugs({
     // pageIndex đếm từ 0, API đếm từ 1 — cộng 1 ở đúng một chỗ này.
     page: pagination.pageIndex + 1,
     pageSize: pagination.pageSize,
-    q: globalFilter || undefined,
-    searchField: search.searchField,
-    categoryIds: search.categoryIds,
-    dosageForms: search.dosageForms,
-    // Không có statuses trên URL = chỉ hàng đang kinh doanh (mặc định KiotViet).
-    statuses: search.statuses ?? ['active'],
-    types: search.types,
-    supplierIds: search.supplierIds,
-    stockFilter: search.stock,
-    stockOp: search.stock === 'custom' ? (search.stockOp ?? 'lt') : undefined,
-    stockValue: search.stock === 'custom' ? search.stockValue : undefined,
-    createdFrom: search.createdFrom,
-    createdTo: search.createdTo,
-    locationIds: search.locationIds,
-    ...advancedSearchParams(search),
-    isPrescriptionOnly: search.rx === undefined ? undefined : search.rx === 'true',
-    trackLots: search.lots === undefined ? undefined : search.lots === 'true',
-    branchId: branchId ?? undefined,
+    ...queryParams,
   })
 
   const total = data?.total ?? 0
   const pageCount = Math.ceil(total / pagination.pageSize)
+
+  useEffect(() => {
+    const items = data?.items
+    if (items?.length) setSeen((prev) => ({ ...prev, ...Object.fromEntries(items.map((d) => [d.id, d])) }))
+  }, [data])
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -73,12 +67,15 @@ export function DrugsTable() {
     // Lọc và phân trang do handler làm, không làm ở client.
     manualPagination: true,
     manualFiltering: true,
-    state: { columnVisibility, globalFilter, pagination },
+    state: { columnVisibility, globalFilter, pagination, rowSelection },
     onColumnVisibilityChange: setColumnVisibility,
+    onRowSelectionChange: setRowSelection,
     getCoreRowModel: getCoreRowModel(),
     onPaginationChange,
     onGlobalFilterChange,
   })
+  const selected = Object.keys(rowSelection).filter((id) => rowSelection[id] && seen[id]).map((id) => seen[id])
+  const clearSelection = () => setRowSelection({})
 
   // Đổi lọc làm số trang giảm → trang hiện tại có thể vượt quá, đẩy về trang 1.
   useEffect(() => {
@@ -94,7 +91,14 @@ export function DrugsTable() {
     <div className='flex flex-1 gap-4'>
       <ProductsFilterPanel />
       <div className={cn('max-sm:has-[div[role="toolbar"]]:mb-16', 'flex min-w-0 flex-1 flex-col gap-4')}>
-        <DrugsToolbar table={table} />
+        <DrugsToolbar
+          table={table}
+          actions={
+            selected.length > 0
+              ? <DrugsBulkActions selected={selected} onClear={clearSelection} />
+              : <DrugsExportAllButton params={queryParams} />
+          }
+        />
         <div className='overflow-x-auto rounded-md border'>
           <Table className='min-w-xl'>
             <TableHeader>
@@ -113,6 +117,9 @@ export function DrugsTable() {
               ))}
             </TableHeader>
             <TableBody>
+              {!isLoading && data?.summary && total > 0 && (
+                <DrugsSummaryRow columns={table.getVisibleLeafColumns()} summary={data.summary} />
+              )}
               {isLoading ? (
                 // Số dòng skeleton = pageSize để bảng không nhảy chiều cao.
                 Array.from({ length: pagination.pageSize }).map((_, i) => (
@@ -129,7 +136,7 @@ export function DrugsTable() {
                     <Fragment key={row.id}>
                       <TableRow
                         className='cursor-pointer'
-                        data-state={expanded ? 'selected' : undefined}
+                        data-state={expanded || row.getIsSelected() ? 'selected' : undefined}
                         onClick={() => setExpandedId(expanded ? null : row.original.id)}
                       >
                         {row.getVisibleCells().map((cell) => (
