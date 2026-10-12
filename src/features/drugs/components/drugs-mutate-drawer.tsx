@@ -14,18 +14,27 @@ import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 import {
-  Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle,
-} from '@/components/ui/sheet'
+  Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { collectConversionErrors, mapDrugApiError, tabOfErrors, type DrugFormTab } from './drug-form-errors'
 import { DrugFormDescriptionTab } from './drug-form-description-tab'
-import { DrugFormExtraFields } from './drug-form-extra-fields'
-import { DrugFormFields } from './drug-form-fields'
-import { DrugFormHiddenErrors } from './drug-form-inputs'
-import { DrugFormNationalFields, applyNationalDrug } from './drug-form-national-fields'
-import { DrugFormUnitsSection } from './drug-form-units-section'
+import { DrugFormInfoTab } from './drug-form-info-tab'
+import { applyNationalDrug } from './drug-form-national-fields'
 import { createDefaults, toFormValues, withBaseUnitRow } from './drug-form-values'
-import { GoodsFormStockFields } from './goods-form-stock-fields'
+import { UNDERLINE_TAB, UNDERLINE_TAB_LIST } from './underline-tabs-classes'
+
+/**
+ * Kích thước đo từ form Tạo thuốc của KiotViet: nhãn 12px chữ thường cách ô 4px,
+ * ô nhập/chọn cao 32px bo 8px. Áp cho mọi ô trong form thay vì sửa từng component dùng chung.
+ */
+const KV_FORM_DENSITY = [
+  '[&_[data-slot=form-label]]:text-xs [&_[data-slot=form-label]]:leading-4 [&_[data-slot=form-label]]:font-normal [&_[data-slot=form-item]]:gap-1',
+  // Input trong FormControl mang data-slot='form-control' nên chọn theo thẻ input.
+  '[&_input]:h-8! [&_input]:rounded-[8px]',
+  '[&_[data-slot=select-trigger]]:h-8! [&_[data-slot=select-trigger]]:rounded-[8px]',
+  '[&_button[role=combobox]]:h-8! [&_button[role=combobox]]:rounded-[8px]',
+].join(' ')
 
 type Props = {
   open: boolean
@@ -50,6 +59,8 @@ export function DrugsMutateDrawer({
   // Lỗi bộ quy đổi do server trả (INVALID_CONVERSIONS), hiện ở khối editor.
   const [serverConvErrors, setServerConvErrors] = useState<string[]>([])
   const [tab, setTab] = useState<DrugFormTab>('info')
+  // Nút nào bấm submit: "Lưu & Tạo thêm" giữ modal mở.
+  const saveAndNew = useRef(false)
 
   // Cùng một schema cho cả tạo và sửa: tạo thì status mặc định 'active'.
   const form = useForm<UpdateDrugInput>({
@@ -90,9 +101,14 @@ export function DrugsMutateDrawer({
       if (currentRow) await updateDrug.mutateAsync({ id: currentRow.id, input: data })
       else await createDrug.mutateAsync(data)
       toast.success(data.type === 'drug' ? 'Đã lưu thuốc' : 'Đã lưu hàng hóa')
+      setTab('info') // đóng sau khi lưu không đi qua onOpenChange của Dialog → tự đưa tab về Thông tin
+      if (saveAndNew.current) {
+        // "Lưu & Tạo thêm": giữ modal mở, form trống cùng loại hàng.
+        form.reset(createDefaults(data.type))
+        return
+      }
       onOpenChange(false)
       form.reset()
-      setTab('info') // đóng sau khi lưu không đi qua onOpenChange của Sheet → tự đưa tab về Thông tin
     } catch (error) {
       const apiError = getApiError(error)
       // Mọi ô nhận lỗi server đều ở tab Thông tin.
@@ -110,8 +126,9 @@ export function DrugsMutateDrawer({
   const isDrug = type === 'drug'
   const noun = isDrug ? 'thuốc' : 'hàng hóa'
 
+  // Modal giữa màn hình như KiotViet: đầu/cuối cố định, chỉ thân form cuộn.
   return (
-    <Sheet
+    <Dialog
       open={open}
       onOpenChange={(v) => {
         onOpenChange(v)
@@ -120,81 +137,75 @@ export function DrugsMutateDrawer({
         setTab('info')
       }}
     >
-      <SheetContent className='flex flex-col sm:max-w-3xl'>
-        <SheetHeader className='text-start'>
-          <SheetTitle>{isUpdate ? `Sửa ${noun}` : `Thêm ${noun}`}</SheetTitle>
-          <SheetDescription>
-            {isUpdate
-              ? `Cập nhật thông tin ${noun} và bộ đơn vị quy đổi. `
-              : `Nhập thông tin ${noun} mới và cấu hình đơn vị quy đổi. `}
-            Bấm Lưu khi hoàn tất.
-          </SheetDescription>
-        </SheetHeader>
+      <DialogContent
+        className='flex max-h-[96svh] flex-col gap-0 rounded-xl p-0 sm:max-w-[1200px]'
+        // Bấm nhầm ra ngoài không được làm mất cả form đang nhập.
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <DialogHeader className='px-6 pt-5 pb-3 text-start'>
+          <DialogTitle>{isUpdate ? `Sửa ${noun}` : `Thêm ${noun}`}</DialogTitle>
+          <DialogDescription className='sr-only'>
+            {isUpdate ? `Cập nhật thông tin ${noun} và bộ đơn vị quy đổi.` : `Nhập thông tin ${noun} mới.`}
+          </DialogDescription>
+        </DialogHeader>
         <Form {...form}>
           <form
             id='drugs-form'
             onSubmit={form.handleSubmit(onSubmit, (errors) => setTab(tabOfErrors(errors)))}
-            className='flex-1 overflow-y-auto px-4'
+            className={`min-h-0 flex-1 overflow-y-auto px-6 pb-4 ${KV_FORM_DENSITY}`}
           >
-            <Tabs value={tab} onValueChange={(v) => setTab(v as DrugFormTab)}>
-              <TabsList>
-                <TabsTrigger value='info'>Thông tin</TabsTrigger>
-                <TabsTrigger value='description'>
+            <Tabs value={tab} onValueChange={(v) => setTab(v as DrugFormTab)} className='gap-4'>
+              {/* Dính đầu vùng cuộn để luôn chuyển tab được. */}
+              <TabsList className={`${UNDERLINE_TAB_LIST} bg-background sticky top-0 z-10`}>
+                <TabsTrigger value='info' className={UNDERLINE_TAB}>Thông tin</TabsTrigger>
+                <TabsTrigger value='description' className={UNDERLINE_TAB}>
                   Mô tả
                   {(form.formState.errors.description || form.formState.errors.orderNote) && (
                     <span className='bg-destructive ms-1 size-2 rounded-full' aria-label='Có lỗi' />
                   )}
                 </TabsTrigger>
               </TabsList>
-              <TabsContent value='info' className='space-y-6 pt-2'>
-                {/* Lỗi của field không có ô ở loại hàng này (TYPE_LOCKED, field dược bị ẩn...). */}
-                <DrugFormHiddenErrors
-                  form={form}
-                  names={isDrug ? ['type', 'trackLots', 'openingStock'] : ['type', 'isPrescriptionOnly', 'nationalDrugId']}
-                />
-                {isDrug && (
-                  <DrugFormNationalFields
-                    form={form}
-                    units={units}
-                    isUpdate={isUpdate}
-                    onBaseUnitChange={handleBaseUnitChange}
-                  />
-                )}
-                <DrugFormFields form={form} categories={categories} />
-                <DrugFormExtraFields form={form} />
-                {!isDrug && (
-                  <GoodsFormStockFields
-                    form={form}
-                    isUpdate={isUpdate}
-                    lotsLocked={isUpdate && (currentRow?.qtyOnHand ?? 0) !== 0}
-                  />
-                )}
-                <DrugFormUnitsSection
+              <TabsContent value='info'>
+                <DrugFormInfoTab
                   form={form}
                   units={units}
-                  baseUnitId={baseUnitId}
+                  categories={categories}
+                  currentRow={currentRow}
                   conversions={conversions}
+                  baseUnitId={baseUnitId}
                   onConversionsChange={setConversions}
                   onBaseUnitChange={handleBaseUnitChange}
-                  errors={shownErrors}
+                  conversionErrors={shownErrors}
                   disabled={isPending}
                 />
               </TabsContent>
-              <TabsContent value='description' className='pt-2'>
+              <TabsContent value='description'>
                 <DrugFormDescriptionTab form={form} />
               </TabsContent>
             </Tabs>
           </form>
         </Form>
-        <SheetFooter className='gap-2'>
-          <SheetClose asChild>
-            <Button variant='outline'>Đóng</Button>
-          </SheetClose>
-          <Button form='drugs-form' type='submit' disabled={isPending}>
+        {/* Nút cao 40px, chữ đậm như KiotViet. */}
+        <DialogFooter className='border-t px-6 py-3 [&_button]:h-10 [&_button]:rounded-[8px] [&_button]:px-4 [&_button]:font-semibold'>
+          <DialogClose asChild>
+            <Button variant='outline'>Bỏ qua</Button>
+          </DialogClose>
+          {!isUpdate && (
+            <Button
+              form='drugs-form'
+              type='submit'
+              variant='outline'
+              disabled={isPending}
+              onClick={() => { saveAndNew.current = true }}
+            >
+              Lưu & Tạo thêm {isDrug ? 'thuốc' : 'hàng'}
+            </Button>
+          )}
+          <Button form='drugs-form' type='submit' disabled={isPending} onClick={() => { saveAndNew.current = false }}>
             Lưu
           </Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

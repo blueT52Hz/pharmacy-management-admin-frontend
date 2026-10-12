@@ -1,8 +1,9 @@
 import { useRef } from 'react'
-import { ImagePlus, X } from 'lucide-react'
+import { ImageIcon, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { MAX_DRUG_IMAGE_BYTES, MAX_DRUG_IMAGES } from '@/api/contract'
-import { FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import { Button } from '@/components/ui/button'
+import { FormField, FormItem, FormMessage } from '@/components/ui/form'
 import type { DrugForm } from './drug-form-inputs'
 
 function readAsDataUrl(file: File): Promise<string> {
@@ -14,16 +15,36 @@ function readAsDataUrl(file: File): Promise<string> {
   })
 }
 
-/** Lưới ảnh (≤5, ≤2MB/ảnh). Chặn ảnh lớn TRƯỚC khi đọc để không nạp file nặng vào RAM. */
+/** Nút xoá nhỏ góc trên ảnh. */
+function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type='button'
+      aria-label={label}
+      className='bg-background/80 hover:bg-background absolute end-1 top-1 rounded-full p-0.5 shadow-sm'
+      onClick={onClick}
+    >
+      <X className='size-3' />
+    </button>
+  )
+}
+
+/**
+ * Khung ảnh như KiotViet: ô lớn (ảnh 1 hoặc nút "Thêm ảnh") + cột 4 ô nhỏ (ảnh 2–5).
+ * ≤5 ảnh, ≤2MB/ảnh; chặn ảnh lớn TRƯỚC khi đọc để không nạp file nặng vào RAM.
+ */
 export function DrugFormImageField({ form }: { form: DrugForm }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const images = form.watch('images')
+  const full = images.length >= MAX_DRUG_IMAGES
 
   const setImages = (next: string[]) => {
     // Bỏ lỗi server cũ (TOO_MANY_IMAGES/IMAGE_TOO_LARGE) khi người dùng sửa lại ảnh.
     form.clearErrors('images')
     form.setValue('images', next, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
   }
+  const removeAt = (i: number) => setImages(images.filter((_, k) => k !== i))
+  const pick = () => inputRef.current?.click()
 
   const onFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return
@@ -58,31 +79,42 @@ export function DrugFormImageField({ form }: { form: DrugForm }) {
       name='images'
       render={() => (
         <FormItem>
-          <FormLabel>Hình ảnh ({images.length}/{MAX_DRUG_IMAGES}, mỗi ảnh ≤ 2MB)</FormLabel>
-          <div className='flex flex-wrap gap-2'>
-            {images.map((src, i) => (
-              <div key={i} className='relative size-20 overflow-hidden rounded-md border'>
-                <img src={src} alt={`Ảnh ${i + 1}`} className='size-full object-cover' />
-                <button
-                  type='button'
-                  aria-label={`Xoá ảnh ${i + 1}`}
-                  className='bg-background/80 absolute end-1 top-1 rounded-full p-0.5'
-                  onClick={() => setImages(images.filter((_, k) => k !== i))}
-                >
-                  <X className='size-3' />
-                </button>
-              </div>
-            ))}
-            {images.length < MAX_DRUG_IMAGES && (
-              <button
-                type='button'
-                className='text-muted-foreground hover:bg-muted flex size-20 flex-col items-center justify-center gap-1 rounded-md border border-dashed text-xs'
-                onClick={() => inputRef.current?.click()}
-              >
-                <ImagePlus className='size-5' />
-                Thêm ảnh
-              </button>
-            )}
+          {/* Ô lớn 180px + ô nhỏ 42px, khoảng cách theo KiotViet. */}
+          <div className='flex gap-1.5'>
+            <div className='bg-muted/60 relative flex size-[180px] flex-col items-center justify-center gap-2 overflow-hidden rounded-[8px] border border-dashed'>
+              {images[0] ? (
+                <>
+                  <img src={images[0]} alt='Ảnh 1' className='size-full object-cover' />
+                  <RemoveButton label='Xoá ảnh 1' onClick={() => removeAt(0)} />
+                </>
+              ) : (
+                <>
+                  <Button type='button' variant='outline' size='sm' onClick={pick}>Thêm ảnh</Button>
+                  <span className='text-muted-foreground text-xs'>Mỗi ảnh không quá 2 MB</span>
+                </>
+              )}
+            </div>
+            <div className='flex flex-col gap-1'>
+              {Array.from({ length: MAX_DRUG_IMAGES - 1 }, (_, k) => k + 1).map((i) =>
+                images[i] ? (
+                  <div key={i} className='relative size-[42px] overflow-hidden rounded-[6px] border'>
+                    <img src={images[i]} alt={`Ảnh ${i + 1}`} className='size-full object-cover' />
+                    <RemoveButton label={`Xoá ảnh ${i + 1}`} onClick={() => removeAt(i)} />
+                  </div>
+                ) : (
+                  <button
+                    key={i}
+                    type='button'
+                    aria-label='Thêm ảnh'
+                    disabled={full || !images[0]}
+                    onClick={pick}
+                    className='bg-muted/60 text-muted-foreground hover:bg-muted flex size-[42px] items-center justify-center rounded-[6px] border disabled:pointer-events-none'
+                  >
+                    <ImageIcon className='size-4' />
+                  </button>
+                )
+              )}
+            </div>
           </div>
           <input
             ref={inputRef}

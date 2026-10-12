@@ -1,11 +1,10 @@
-import { useMemo } from 'react'
-import { Trash2 } from 'lucide-react'
+import { useMemo, type ReactNode } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
 import type { DrugConversionInput, Unit } from '@/api/contract'
 import { validateConversions } from '@/lib/unit-conversion'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import {
   Select,
   SelectContent,
@@ -20,6 +19,8 @@ interface Props {
   baseUnitId: string
   units: Unit[]
   disabled?: boolean
+  /** Ô chọn đơn vị cơ bản (gắn với form để hiện lỗi) — đặt ở cột đầu dòng đơn vị gốc. */
+  baseUnitSelect: ReactNode
 }
 
 const emptyRow = (): DrugConversionInput => ({
@@ -29,162 +30,161 @@ const emptyRow = (): DrugConversionInput => ({
   sellPrice: 0,
 })
 
-export function DrugUnitConversionEditor({
-  value,
-  onChange,
-  baseUnitId,
-  units,
-  disabled,
-}: Props) {
+/** Cột: Đơn vị | Quy đổi | Giá bán | Mã vạch | Bán trực tiếp | xoá. */
+const ROW = 'grid grid-cols-[minmax(0,1.3fr)_7rem_8rem_minmax(0,1fr)_7.5rem_2rem] items-center gap-3'
+
+/**
+ * Bảng đơn vị như KiotViet: dòng đơn vị cơ bản ở trên, các đơn vị quy đổi bên dưới, "+ Thêm đơn vị".
+ * Lỗi tính lại mỗi lần đổi → thấy ngay lúc gõ, không đợi server trả 400.
+ */
+export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, disabled, baseUnitSelect }: Props) {
   const unitName = (id: string) => units.find((u) => u.id === id)?.name ?? ''
   const baseName = unitName(baseUnitId).toLowerCase()
-
-  // Lỗi tính lại mỗi lần value đổi → người dùng thấy ngay lúc đang gõ,
-  // không phải đợi bấm Lưu rồi server trả 400.
   const errors = useMemo(
     () => (baseUnitId ? validateConversions(baseUnitId, value) : []),
     [baseUnitId, value]
   )
-
   const usedUnitIds = new Set(value.map((r) => r.unitId).filter(Boolean))
   const availableUnits = units.filter((u) => !usedUnitIds.has(u.id))
 
   const patch = (index: number, next: Partial<DrugConversionInput>) =>
     onChange(value.map((r, i) => (i === index ? { ...r, ...next } : r)))
-
   const remove = (index: number) => onChange(value.filter((_, i) => i !== index))
 
-  // Hiển thị hộp trước, viên sau — đúng cách dược sĩ nghĩ.
-  // Giữ index gốc để patch/remove đúng dòng sau khi sắp xếp.
-  const ordered = value
+  const baseIndex = value.findIndex((r) => r.unitId === baseUnitId && baseUnitId)
+  const base = baseIndex >= 0 ? value[baseIndex] : undefined
+  // Giữ index gốc để patch/remove đúng dòng sau khi sắp xếp theo hệ số tăng dần.
+  const others = value
     .map((row, index) => ({ row, index }))
-    .sort((a, b) => b.row.factor - a.row.factor)
+    .filter(({ index }) => index !== baseIndex)
+    .sort((a, b) => a.row.factor - b.row.factor)
 
   return (
-    <div className='space-y-3'>
-      {ordered.map(({ row, index }) => {
-        const isBase = row.unitId === baseUnitId
-        return (
-          <div key={index} className='space-y-2 rounded-md border p-3'>
-            <div className='flex flex-wrap items-end gap-3'>
-              <div className='min-w-40 flex-1'>
-                <Label>Đơn vị</Label>
-                <Select
-                  value={row.unitId}
-                  disabled={disabled}
-                  onValueChange={(unitId) =>
-                    patch(index, {
-                      unitId,
-                      // Giữ bất biến: đơn vị gốc luôn có hệ số 1.
-                      factor: unitId === baseUnitId ? 1 : row.factor,
-                    })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder='Chọn đơn vị' />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {/* Giữ lại đơn vị của chính dòng này, ẩn đơn vị dòng khác
-                        đã dùng → chặn trùng ngay tại nguồn. */}
-                    {[
-                      ...availableUnits,
-                      ...units.filter((u) => u.id === row.unitId),
-                    ].map((u) => (
-                      <SelectItem key={u.id} value={u.id}>
-                        {u.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+    <div className='space-y-2'>
+      <div className={`${ROW} text-muted-foreground text-xs`}>
+        <span>Đơn vị</span>
+        <span>Giá trị quy đổi</span>
+        <span className='text-end'>Giá bán</span>
+        <span>Mã vạch</span>
+        <span />
+        <span />
+      </div>
 
-              <div className='w-32'>
-                <Label>Hệ số quy đổi</Label>
-                <Input
-                  type='number'
-                  min={1}
-                  value={row.factor}
-                  disabled={disabled || isBase}
-                  onChange={(e) =>
-                    patch(index, { factor: Number(e.target.value) })
-                  }
-                />
-              </div>
+      <div className={ROW}>
+        {baseUnitSelect}
+        <span className='text-muted-foreground text-xs'>Đơn vị cơ bản</span>
+        <Input
+          type='number'
+          min={0}
+          aria-label='Giá bán đơn vị cơ bản'
+          className='text-end'
+          value={base?.sellPrice ?? ''}
+          disabled={disabled || !base}
+          onChange={(e) => patch(baseIndex, { sellPrice: Number(e.target.value) })}
+        />
+        <Input
+          aria-label='Mã vạch đơn vị cơ bản'
+          placeholder='Tự động'
+          value={base?.barcode ?? ''}
+          disabled={disabled || !base}
+          onChange={(e) => patch(baseIndex, { barcode: e.target.value || undefined })}
+        />
+        <label className='flex items-center gap-2 text-sm'>
+          <Checkbox
+            className='rounded-[3px]'
+            checked={base?.allowLooseSale ?? true}
+            disabled={disabled || !base}
+            onCheckedChange={(v) => patch(baseIndex, { allowLooseSale: !!v })}
+          />
+          Bán trực tiếp
+        </label>
+        <span />
+      </div>
 
-              <div className='w-36'>
-                <Label>Giá bán</Label>
-                <Input
-                  type='number'
-                  min={0}
-                  value={row.sellPrice}
-                  disabled={disabled}
-                  onChange={(e) =>
-                    patch(index, { sellPrice: Number(e.target.value) })
-                  }
-                />
-              </div>
-
-              <div className='w-40'>
-                <Label>Mã vạch</Label>
-                <Input
-                  value={row.barcode ?? ''}
-                  disabled={disabled}
-                  onChange={(e) =>
-                    patch(index, { barcode: e.target.value || undefined })
-                  }
-                />
-              </div>
-
-              <div className='flex items-center gap-2 pb-2'>
-                <Switch
-                  id={`loose-${index}`}
-                  checked={row.allowLooseSale}
-                  disabled={disabled}
-                  onCheckedChange={(allowLooseSale) =>
-                    patch(index, { allowLooseSale })
-                  }
-                />
-                <Label htmlFor={`loose-${index}`}>Cho phép bán</Label>
-              </div>
-
-              <Button
-                type='button'
-                variant='ghost'
-                size='icon'
-                disabled={disabled || value.length === 1}
-                onClick={() => remove(index)}
-                aria-label='Xoá đơn vị'
-              >
-                <Trash2 className='size-4' />
-              </Button>
-            </div>
-
-            <p className='text-muted-foreground text-xs'>
-              {isBase
-                ? 'Đơn vị gốc — hệ số luôn bằng 1'
-                : row.unitId && baseName
-                  ? `1 ${unitName(row.unitId).toLowerCase()} = ${row.factor} ${baseName}`
-                  : null}
-            </p>
+      {others.map(({ row, index }) => (
+        <div key={index} className={ROW}>
+          <Select
+            value={row.unitId}
+            disabled={disabled}
+            onValueChange={(unitId) => patch(index, { unitId })}
+          >
+            <SelectTrigger className='w-full' aria-label='Tên đơn vị'>
+              <SelectValue placeholder='Chọn đơn vị' />
+            </SelectTrigger>
+            <SelectContent>
+              {/* Giữ đơn vị của chính dòng này, ẩn đơn vị dòng khác đã dùng → chặn trùng tại nguồn. */}
+              {[...availableUnits, ...units.filter((u) => u.id === row.unitId)].map((u) => (
+                <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className='relative'>
+            <Input
+              type='number'
+              min={1}
+              aria-label='Giá trị quy đổi'
+              className='pe-10 text-end'
+              value={row.factor}
+              disabled={disabled}
+              onChange={(e) => patch(index, { factor: Number(e.target.value) })}
+            />
+            <span className='text-muted-foreground pointer-events-none absolute end-2 top-1/2 max-w-9 -translate-y-1/2 truncate text-xs'>
+              {baseName}
+            </span>
           </div>
-        )
-      })}
+          <Input
+            type='number'
+            min={0}
+            aria-label='Giá bán'
+            className='text-end'
+            value={row.sellPrice}
+            disabled={disabled}
+            onChange={(e) => patch(index, { sellPrice: Number(e.target.value) })}
+          />
+          <Input
+            aria-label='Mã vạch'
+            placeholder='Tự động'
+            value={row.barcode ?? ''}
+            disabled={disabled}
+            onChange={(e) => patch(index, { barcode: e.target.value || undefined })}
+          />
+          <label className='flex items-center gap-2 text-sm'>
+            <Checkbox
+              className='rounded-[3px]'
+              checked={row.allowLooseSale}
+              disabled={disabled}
+              onCheckedChange={(v) => patch(index, { allowLooseSale: !!v })}
+            />
+            Bán trực tiếp
+          </label>
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon'
+            className='size-8'
+            disabled={disabled}
+            onClick={() => remove(index)}
+            aria-label='Xoá đơn vị'
+          >
+            <Trash2 className='size-4' />
+          </Button>
+        </div>
+      ))}
 
       <Button
         type='button'
-        variant='outline'
+        variant='link'
         size='sm'
-        disabled={disabled || availableUnits.length === 0}
+        className='h-auto px-0'
+        disabled={disabled || !baseUnitId || availableUnits.length === 0}
         onClick={() => onChange([...value, emptyRow()])}
       >
-        Thêm đơn vị
+        <Plus className='size-4' /> Thêm đơn vị
       </Button>
 
       {errors.length > 0 && (
         <ul className='text-destructive space-y-1 text-sm'>
-          {errors.map((e) => (
-            <li key={e}>{e}</li>
-          ))}
+          {errors.map((e) => <li key={e}>{e}</li>)}
         </ul>
       )}
     </div>

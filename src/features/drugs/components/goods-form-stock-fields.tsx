@@ -9,10 +9,11 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { grid, sectionTitle, type DrugForm } from './drug-form-inputs'
+import { NumberField, cardGrid, type DrugForm } from './drug-form-inputs'
+import { DrugFormSectionCard } from './drug-form-section-card'
 
-/** Hàng thường: switch theo lô + tồn đầu (chỉ khi tạo và không theo lô). */
-export function GoodsFormStockFields({ form, isUpdate, lotsLocked }: {
+/** Hàng thường: switch theo lô + tồn đầu (chỉ khi tạo và không theo lô). Thuốc luôn theo lô. */
+function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
   form: DrugForm
   isUpdate: boolean
   lotsLocked: boolean
@@ -32,13 +33,46 @@ export function GoodsFormStockFields({ form, isUpdate, lotsLocked }: {
   ].filter((m): m is string => typeof m === 'string' && m !== '')
 
   return (
-    <section className='space-y-3'>
-      <h3 className={sectionTitle}>Tồn kho</h3>
+    <>
+      {!isUpdate && !trackLots && branchId && (
+        <>
+          <div className='space-y-1'>
+            <Label className='text-xs font-normal'>Tồn kho đầu (đơn vị gốc)</Label>
+            <Input
+              type='number'
+              min={0}
+              className='text-end'
+              value={opening?.qtyInBase ?? ''}
+              onChange={(e) => {
+                const qty = Number(e.target.value)
+                form.setValue(
+                  'openingStock',
+                  qty > 0 ? { branchId, qtyInBase: qty, unitCost: opening?.unitCost ?? 0 } : undefined,
+                  opts
+                )
+              }}
+            />
+          </div>
+          <div className='space-y-1'>
+            <Label className='text-xs font-normal'>Giá vốn đầu (/đơn vị gốc)</Label>
+            <Input
+              type='number'
+              min={0}
+              className='text-end'
+              disabled={!opening}
+              value={opening?.unitCost ?? ''}
+              onChange={(e) =>
+                opening && form.setValue('openingStock', { ...opening, unitCost: Number(e.target.value) }, opts)
+              }
+            />
+          </div>
+        </>
+      )}
       <FormField
         control={form.control}
         name='trackLots'
         render={({ field }) => (
-          <FormItem>
+          <FormItem className='sm:col-span-2 lg:col-span-4'>
             <div className='flex items-center gap-2'>
               <FormControl>
                 <Switch
@@ -53,53 +87,41 @@ export function GoodsFormStockFields({ form, isUpdate, lotsLocked }: {
               </FormControl>
               <FormLabel className='font-normal'>Quản lý theo lô, hạn sử dụng</FormLabel>
             </div>
+            {lotsLocked && (
+              <p className='text-muted-foreground text-xs'>
+                Hàng đã có phát sinh nhập/xuất kho nên không đổi được cách quản lý lô.
+              </p>
+            )}
             <FormMessage />
           </FormItem>
         )}
       />
-      {lotsLocked && (
-        <p className='text-muted-foreground text-xs'>
-          Hàng đã có phát sinh nhập/xuất kho nên không đổi được cách quản lý lô.
-        </p>
-      )}
-      {!isUpdate && !trackLots && branchId && (
-        <div className={grid}>
-          <div className='space-y-1'>
-            <Label>Tồn kho đầu (đơn vị gốc)</Label>
-            <Input
-              type='number'
-              min={0}
-              value={opening?.qtyInBase ?? ''}
-              onChange={(e) => {
-                const qty = Number(e.target.value)
-                form.setValue(
-                  'openingStock',
-                  qty > 0 ? { branchId, qtyInBase: qty, unitCost: opening?.unitCost ?? 0 } : undefined,
-                  opts
-                )
-              }}
-            />
-          </div>
-          <div className='space-y-1'>
-            <Label>Giá vốn đầu (/đơn vị gốc)</Label>
-            <Input
-              type='number'
-              min={0}
-              disabled={!opening}
-              value={opening?.unitCost ?? ''}
-              onChange={(e) =>
-                opening && form.setValue('openingStock', { ...opening, unitCost: Number(e.target.value) }, opts)
-              }
-            />
-          </div>
-          <p className='text-muted-foreground text-xs sm:col-span-2'>Ghi vào chi nhánh đang chọn.</p>
-        </div>
-      )}
       {openingMessages.length > 0 && (
-        <ul className='text-destructive space-y-1 text-sm'>
+        <ul className='text-destructive space-y-1 text-sm sm:col-span-2 lg:col-span-4'>
           {openingMessages.map((m) => <li key={m}>{m}</li>)}
         </ul>
       )}
-    </section>
+    </>
+  )
+}
+
+/** Thẻ "Tồn kho" như KiotViet: định mức thấp/cao nhất (+ lô, tồn đầu với hàng thường). */
+export function DrugFormStockCard({ form, isUpdate, lotsLocked }: {
+  form: DrugForm
+  isUpdate: boolean
+  lotsLocked: boolean
+}) {
+  const isDrug = form.watch('type') === 'drug'
+  return (
+    <DrugFormSectionCard
+      title='Tồn kho'
+      description='Quản lý số lượng tồn kho và định mức tồn. Khi tồn kho chạm đến định mức, bạn sẽ nhận được cảnh báo.'
+    >
+      <div className={cardGrid}>
+        <NumberField form={form} name='minStock' label='Định mức tồn thấp nhất' />
+        <NumberField form={form} name='maxStock' label='Định mức tồn cao nhất' />
+        {!isDrug && <GoodsLotAndOpeningFields form={form} isUpdate={isUpdate} lotsLocked={lotsLocked} />}
+      </div>
+    </DrugFormSectionCard>
   )
 }

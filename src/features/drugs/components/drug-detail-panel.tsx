@@ -13,13 +13,10 @@ import { DrugDetailMovementsTab } from './drug-detail-movements-tab'
 import { DrugBranchStockTab, DrugLotsTab } from './drug-detail-stock-tabs'
 import { toCopyValues } from './drug-form-values'
 import { useDrugsContext } from './drugs-provider'
+import { UNDERLINE_TAB, UNDERLINE_TAB_LIST } from './underline-tabs-classes'
 
-// Tab gạch chân như KiotViet: kẻ dưới cả hàng, tab đang chọn chữ + gạch màu primary.
-const TAB_LIST = 'h-auto w-full justify-start gap-0 rounded-none border-b bg-transparent p-0'
-const TAB =
-  'h-auto flex-none rounded-none border-0 border-b-2 border-transparent px-4 py-2.5 -mb-px text-muted-foreground shadow-none ' +
-  'hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none ' +
-  'dark:data-[state=active]:border-primary dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-primary'
+const TAB_LIST = UNDERLINE_TAB_LIST
+const TAB = UNDERLINE_TAB
 
 /** Nội dung dòng mở rộng: 4 tab + các thao tác trên hàng hóa. */
 export function DrugDetailPanel({ drug }: { drug: DrugListItem; onClose: () => void }) {

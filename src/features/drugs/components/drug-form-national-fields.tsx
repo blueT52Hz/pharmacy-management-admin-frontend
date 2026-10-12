@@ -4,7 +4,6 @@ import {
   type DqgNationalDrug,
   type Unit,
 } from '@/api/contract'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DqgNationalDrugPicker } from '@/features/dqg-mapping/components/dqg-national-drug-picker'
@@ -12,11 +11,11 @@ import {
   RequiredSelectField,
   SwitchField,
   TextField,
-  grid,
-  sectionTitle,
+  cardGrid,
   type DrugForm,
 } from './drug-form-inputs'
 import { DrugFormRouteField } from './drug-form-route-field'
+import { DrugFormSectionCard } from './drug-form-section-card'
 
 const dosageFormItems = Object.entries(DOSAGE_FORM_LABELS).map(([value, label]) => ({ value, label }))
 
@@ -37,79 +36,104 @@ export function applyNationalDrug(form: DrugForm, n: DqgNationalDrug, units: Uni
   if (unit && !form.getValues('baseUnitId')) form.setValue('baseUnitId', unit.id, opts)
 }
 
-/** Field dược + ô tra DQG. Chọn từ DQG thì khoá mã DQG/SĐK/hoạt chất/hàm lượng/hãng. */
+/** Dòng trạng thái liên thông DQG ở đầu thẻ Thông tin thuốc. */
+function NationalLinkStatus({ form, isUpdate }: { form: DrugForm; isUpdate: boolean }) {
+  const nationalId = form.watch('nationalDrugId')
+  if (!nationalId) {
+    return (
+      <p className='flex items-center gap-1.5 text-xs text-amber-600'>
+        <AlertTriangle className='size-3.5' />
+        Chưa liên thông CSDL Dược quốc gia — cần ghép mã trước khi gửi chứng từ.
+      </p>
+    )
+  }
+  return (
+    <div className='flex items-center gap-2 text-xs'>
+      <Badge className='bg-emerald-600'>Đã liên thông</Badge>
+      <span className='font-mono'>{nationalId}</span>
+      {!isUpdate && (
+        <Button
+          type='button'
+          variant='link'
+          size='sm'
+          className='h-auto p-0 text-xs'
+          onClick={() =>
+            form.setValue('nationalDrugId', undefined, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
+          }
+        >
+          Bỏ liên kết
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Thẻ "Thông tin thuốc" (lưới 4 cột như KiotViet) + ô tra DQG khi tạo.
+ * Chọn từ DQG thì khoá SĐK/hoạt chất/hàm lượng/hãng.
+ */
 export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange }: {
   form: DrugForm
   units: Unit[]
   isUpdate: boolean
   onBaseUnitChange: (unitId: string) => void
 }) {
-  const nationalId = form.watch('nationalDrugId')
-  const locked = Boolean(nationalId)
+  const locked = Boolean(form.watch('nationalDrugId'))
   const pickedName = locked ? form.watch('name') : undefined
   const pickerError = form.formState.errors.nationalDrugId?.message
   return (
-    <section className='space-y-3'>
-      <h3 className={sectionTitle}>Thông tin thuốc</h3>
-      {!isUpdate && (
-        <div className='space-y-1'>
-          <DqgNationalDrugPicker
-            label='Tìm thuốc trong danh mục Dược quốc gia...'
-            selectedLabel={pickedName || undefined}
-            onPick={(n) => {
-              applyNationalDrug(form, n, units)
-              const unitId = form.getValues('baseUnitId')
-              if (unitId) onBaseUnitChange(unitId)
-            }}
+    <DrugFormSectionCard title='Thông tin thuốc'>
+      <div className='space-y-3'>
+        {!isUpdate && (
+          <div className='space-y-1'>
+            <DqgNationalDrugPicker
+              label='Tìm thuốc trong danh mục Dược quốc gia để điền sẵn...'
+              selectedLabel={pickedName || undefined}
+              onPick={(n) => {
+                applyNationalDrug(form, n, units)
+                const unitId = form.getValues('baseUnitId')
+                if (unitId) onBaseUnitChange(unitId)
+              }}
+            />
+            {pickerError && <p className='text-destructive text-sm'>{pickerError}</p>}
+          </div>
+        )}
+        <NationalLinkStatus form={form} isUpdate={isUpdate} />
+        <div className={cardGrid}>
+          <TextField form={form} name='registrationNumber' label='Số đăng ký' required locked={locked} placeholder='Bắt buộc' />
+          <TextField form={form} name='genericName' label='Hoạt chất' required locked={locked} placeholder='Bắt buộc' />
+          <TextField form={form} name='strength' label='Hàm lượng' required locked={locked} placeholder='Bắt buộc' />
+          <TextField form={form} name='packaging' label='Quy cách đóng gói' required placeholder='Bắt buộc' />
+          <RequiredSelectField
+            form={form}
+            name='dosageForm'
+            label='Dạng bào chế'
+            emptyMessage='Chưa chọn dạng bào chế'
+            placeholder='Bắt buộc'
+            items={dosageFormItems}
           />
-          {pickerError && <p className='text-destructive text-sm'>{pickerError}</p>}
+          <DrugFormRouteField form={form} />
+          <TextField form={form} name='manufacturer' label='Hãng sản xuất' locked={locked} placeholder='Nhập hãng sản xuất' />
+          <TextField form={form} name='countryOfOrigin' label='Nước sản xuất' placeholder='Nhập nước sản xuất' />
         </div>
-      )}
-      {locked ? (
-        <div className='flex items-center gap-2 text-sm'>
-          <Badge className='bg-emerald-600'>Đã liên thông</Badge>
-          <span className='font-mono'>{nationalId}</span>
-          {!isUpdate && (
-            <Button
-              type='button'
-              variant='link'
-              size='sm'
-              className='h-auto p-0'
-              onClick={() =>
-                form.setValue('nationalDrugId', undefined, {
-                  shouldDirty: true,
-                  shouldValidate: form.formState.isSubmitted,
-                })
-              }
-            >
-              Bỏ liên kết
-            </Button>
-          )}
+        <div className='flex flex-wrap gap-x-8 gap-y-2'>
+          <SwitchField form={form} name='isPrescriptionOnly' label='Thuốc kê đơn' />
+          <SwitchField form={form} name='isControlled' label='Thuốc kiểm soát đặc biệt' />
         </div>
-      ) : (
-        <Alert>
-          <AlertTriangle className='size-4' />
-          <AlertDescription>
-            Thuốc chưa liên thông. Cần ghép mã ở màn "Ghép mã thuốc" trước khi gửi dữ liệu lên CSDL Dược.
-          </AlertDescription>
-        </Alert>
-      )}
-      <div className={grid}>
-        <TextField form={form} name='registrationNumber' label='Số đăng ký' required locked={locked} />
-        <TextField form={form} name='genericName' label='Hoạt chất' required locked={locked} />
-        <TextField form={form} name='strength' label='Hàm lượng' required locked={locked} />
-        <TextField form={form} name='packaging' label='Quy cách đóng gói' required />
-        <RequiredSelectField
-          form={form}
-          name='dosageForm'
-          label='Dạng bào chế'
-          emptyMessage='Chưa chọn dạng bào chế'
-          items={dosageFormItems}
-        />
-        <DrugFormRouteField form={form} />
       </div>
-      <SwitchField form={form} name='isPrescriptionOnly' label='Thuốc kê đơn' />
-      <SwitchField form={form} name='isControlled' label='Thuốc kiểm soát đặc biệt' />
-    </section>
+    </DrugFormSectionCard>
+  )
+}
+
+/** Hàng thường: thẻ "Thông tin khác" (hãng, nước SX, quy cách — đều tuỳ chọn). */
+export function GoodsFormOriginFields({ form }: { form: DrugForm }) {
+  return (
+    <DrugFormSectionCard title='Thông tin khác'>
+      <div className={cardGrid}>
+        <TextField form={form} name='manufacturer' label='Hãng sản xuất' placeholder='Nhập hãng sản xuất' />
+        <TextField form={form} name='countryOfOrigin' label='Nước sản xuất' placeholder='Nhập nước sản xuất' />
+        <TextField form={form} name='packaging' label='Quy cách' placeholder='VD: Hộp 50 cái' />
+      </div>
+    </DrugFormSectionCard>
   )
 }

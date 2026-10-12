@@ -5,51 +5,56 @@ import { Input } from '@/components/ui/input'
 import { SelectDropdown } from '@/components/select-dropdown'
 import { CatalogPickerWithCreate } from './catalog-picker-with-create'
 import { reportCatalogCreateError } from './drug-form-errors'
-import { DrugFormImageField } from './drug-form-image-field'
-import { TextField, grid, sectionTitle, type DrugForm } from './drug-form-inputs'
+import type { DrugForm } from './drug-form-inputs'
+import { DrugFormSectionCard } from './drug-form-section-card'
 
 const weightUnitItems = [
   { value: 'g', label: 'g' },
   { value: 'kg', label: 'kg' },
 ]
 
+/** Ô số + chọn đơn vị dính liền nhau như KiotViet ("0 | g ▾"). */
 function WeightField({ form }: { form: DrugForm }) {
   return (
-    <div className='flex items-start gap-2'>
-      <FormField
-        control={form.control}
-        name='weight'
-        render={({ field }) => (
-          <FormItem className='flex-1'>
-            <FormLabel>Trọng lượng</FormLabel>
+    <FormField
+      control={form.control}
+      name='weight'
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>Trọng lượng</FormLabel>
+          <div className='flex'>
             <FormControl>
               <Input
                 type='number'
                 min={0}
                 step='any'
+                className='rounded-e-none! text-end'
                 value={field.value ?? ''}
                 onChange={(e) => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
               />
             </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-      <FormField
-        control={form.control}
-        name='weightUnit'
-        render={({ field }) => (
-          <FormItem className='w-24'>
-            <FormLabel>Đơn vị</FormLabel>
-            <SelectDropdown isControlled defaultValue={field.value} onValueChange={field.onChange} items={weightUnitItems} />
-          </FormItem>
-        )}
-      />
-    </div>
+            <FormField
+              control={form.control}
+              name='weightUnit'
+              render={({ field: unit }) => (
+                <SelectDropdown
+                  isControlled
+                  defaultValue={unit.value}
+                  onValueChange={unit.onChange}
+                  items={weightUnitItems}
+                  className='w-24 rounded-s-none! border-s-0'
+                />
+              )}
+            />
+          </div>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   )
 }
 
-/** Trường Spec A2 dùng chung thuốc + hàng thường: mã vạch, tên viết tắt, vị trí, trọng lượng, ảnh. */
+/** Thẻ "Vị trí, trọng lượng" (dùng chung thuốc + hàng thường). */
 export function DrugFormExtraFields({ form }: { form: DrugForm }) {
   const { data: locations = [] } = useLocations()
   const createLocation = useCreateLocation()
@@ -67,11 +72,11 @@ export function DrugFormExtraFields({ form }: { form: DrugForm }) {
   }
 
   return (
-    <section className='space-y-3'>
-      <h3 className={sectionTitle}>Mã vạch, vị trí, trọng lượng</h3>
-      <div className={grid}>
-        <TextField form={form} name='barcode' label='Mã vạch' />
-        <TextField form={form} name='shortName' label='Tên viết tắt' />
+    <DrugFormSectionCard
+      title='Vị trí, trọng lượng'
+      description='Quản lý việc sắp xếp kho, vị trí bán hàng hoặc trọng lượng hàng hóa'
+    >
+      <div className='grid gap-x-6 gap-y-3 sm:grid-cols-2'>
         <FormField
           control={form.control}
           name='locationIds'
@@ -97,7 +102,6 @@ export function DrugFormExtraFields({ form }: { form: DrugForm }) {
         />
         <WeightField form={form} />
       </div>
-      <DrugFormImageField form={form} />
-    </section>
+    </DrugFormSectionCard>
   )
 }

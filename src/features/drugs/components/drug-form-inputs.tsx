@@ -18,6 +18,9 @@ export type DrugForm = UseFormReturn<UpdateDrugInput>
 export const sectionTitle = 'text-sm font-semibold'
 // eslint-disable-next-line react-refresh/only-export-components
 export const grid = 'grid gap-4 sm:grid-cols-2'
+/** Lưới trong các thẻ form: 4 cột ở màn rộng như KiotViet. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const cardGrid = 'grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4'
 
 type TextFieldName =
   | 'code' | 'name' | 'genericName' | 'strength' | 'packaging'
@@ -62,7 +65,8 @@ export function NumberField({ form, name, label }: {
         <FormItem>
           <FormLabel>{label}</FormLabel>
           <FormControl>
-            <Input type='number' min={0} {...field} onChange={(e) => field.onChange(Number(e.target.value))} />
+            {/* Số canh phải như KiotViet. */}
+            <Input type='number' min={0} {...field} className='text-end' onChange={(e) => field.onChange(Number(e.target.value))} />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -76,13 +80,14 @@ export function NumberField({ form, name, label }: {
  * enum/id rỗng không phải tiếng Việt dễ hiểu); đã chọn mà vẫn lỗi (lỗi server
  * như BASE_UNIT_LOCKED) → hiện message thật.
  */
-export function RequiredSelectField({ form, name, label, items, emptyMessage, onChange }: {
+export function RequiredSelectField({ form, name, label, items, emptyMessage, onChange, placeholder = 'Chọn' }: {
   form: DrugForm
   name: 'dosageForm' | 'categoryId' | 'baseUnitId'
   label: string
   items: { label: string; value: string }[]
   emptyMessage: string
   onChange?: (value: string) => void
+  placeholder?: string
 }) {
   return (
     <FormField
@@ -98,8 +103,9 @@ export function RequiredSelectField({ form, name, label, items, emptyMessage, on
               field.onChange(v)
               onChange?.(v)
             }}
-            placeholder='Chọn'
+            placeholder={placeholder}
             items={items}
+            className='w-full'
           />
           {fieldState.error && (
             <p className='text-destructive text-sm'>

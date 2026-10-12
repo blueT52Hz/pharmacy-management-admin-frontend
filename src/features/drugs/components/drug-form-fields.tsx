@@ -1,15 +1,12 @@
 import type { DrugCategory } from '@/api/contract'
 import { buildCategoryTree, flattenTree } from '@/lib/category-tree'
-import {
-  NumberField,
-  RequiredSelectField,
-  TextField,
-  grid,
-  sectionTitle,
-  type DrugForm,
-} from './drug-form-inputs'
+import { DrugFormImageField } from './drug-form-image-field'
+import { RequiredSelectField, TextField, type DrugForm } from './drug-form-inputs'
 
-/** Phần chung cho thuốc và hàng thường: mã, tên, nhóm, nguồn gốc, định mức tồn. */
+/**
+ * Khối đầu form như KiotViet: trái là Mã hàng | Mã vạch, Tên (cả hàng), Tên viết tắt | Nhóm hàng;
+ * phải là khung ảnh.
+ */
 export function DrugFormFields({ form, categories }: { form: DrugForm; categories: DrugCategory[] }) {
   // Thụt lề bằng depth (padding trong danh sách) để ô đã chọn hiện tên sạch.
   const options = flattenTree(buildCategoryTree(categories)).map((c) => ({
@@ -18,29 +15,31 @@ export function DrugFormFields({ form, categories }: { form: DrugForm; categorie
     depth: c.depth,
   }))
   const isDrug = form.watch('type') === 'drug'
-  const locked = Boolean(form.watch('nationalDrugId'))
   return (
-    <section className='space-y-3'>
-      <h3 className={sectionTitle}>Thông tin chung</h3>
-      <div className={grid}>
-        <TextField form={form} name='code' label='Mã hàng' placeholder='Để trống để tự sinh' />
-        <TextField form={form} name='name' label={isDrug ? 'Tên thuốc' : 'Tên hàng'} required />
+    <div className='flex flex-col-reverse gap-5 md:flex-row'>
+      <div className='grid min-w-0 flex-1 gap-x-6 gap-y-3 sm:grid-cols-2'>
+        <TextField form={form} name='code' label='Mã hàng' placeholder='Tự động' />
+        <TextField form={form} name='barcode' label='Mã vạch' placeholder='Nhập mã vạch' />
+        <div className='sm:col-span-2'>
+          <TextField
+            form={form}
+            name='name'
+            label={isDrug ? 'Tên thuốc' : 'Tên hàng'}
+            required
+            placeholder={isDrug ? 'Nhập tên thuốc' : 'Nhập tên hàng'}
+          />
+        </div>
+        <TextField form={form} name='shortName' label='Tên viết tắt' placeholder='Nhập tên viết tắt' />
         <RequiredSelectField
           form={form}
           name='categoryId'
           label='Nhóm hàng'
           emptyMessage='Chưa chọn nhóm hàng'
+          placeholder='Chọn nhóm hàng (Bắt buộc)'
           items={options}
         />
-        <TextField form={form} name='manufacturer' label='Hãng sản xuất' locked={isDrug && locked} />
-        <TextField form={form} name='countryOfOrigin' label='Nước sản xuất' />
-        {/* Hàng thường: Quy cách tuỳ chọn; thuốc đã có ô bắt buộc ở DrugFormNationalFields. */}
-        {!isDrug && (
-          <TextField form={form} name='packaging' label='Quy cách' placeholder='VD: Hộp 50 cái' />
-        )}
-        <NumberField form={form} name='minStock' label='Tồn tối thiểu' />
-        <NumberField form={form} name='maxStock' label='Tồn tối đa' />
       </div>
-    </section>
+      <DrugFormImageField form={form} />
+    </div>
   )
 }
