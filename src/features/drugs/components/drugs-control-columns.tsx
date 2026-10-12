@@ -41,8 +41,8 @@ export function SortHeader({ title, sortKey, align }: { title: string; sortKey: 
   )
 }
 
-/** Checkbox vuông như KiotViet (mặc định của theme bo tròn gần như tròn). */
-const SQUARE_CHECKBOX = 'translate-y-0.5 rounded-[3px]'
+/** Checkbox vuông như KiotViet (mặc định của theme bo tròn gần như tròn); viền đậm hơn border-input cho dễ thấy. */
+const SQUARE_CHECKBOX = 'translate-y-0.5 rounded-[3px] border-muted-foreground/70'
 
 /** Checkbox chọn dòng; ô tiêu đề chọn/bỏ cả trang. Lựa chọn giữ qua các trang (state theo id). */
 export const drugSelectColumn: ColumnDef<DrugListItem> = {
