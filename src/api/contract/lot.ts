@@ -12,5 +12,7 @@ export const lotSchema = z.object({
   lotNumber: z.string().min(1, 'Thiếu số lô'),
   mfgDate: z.string().min(1, 'Thiếu ngày sản xuất'),
   expDate: z.string().min(1, 'Thiếu hạn dùng'),
+  /** Lô ngầm của hàng không theo lô (lib/default-lot.ts). Tối đa 1/hàng. */
+  isDefault: z.boolean(),
 })
 export type Lot = z.infer<typeof lotSchema>

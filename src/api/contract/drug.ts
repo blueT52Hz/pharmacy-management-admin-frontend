@@ -1,28 +1,10 @@
 import { z } from 'zod'
 import { idSchema } from './common'
-
-/** Dạng bào chế — danh sách đóng để tránh nhập tự do rồi lệch nhau. */
-export const dosageFormSchema = z.enum([
-  'vien-nen', 'vien-nang', 'vien-sui', 'siro', 'thuoc-tiem',
-  'kem-boi', 'thuoc-nho-mat', 'bot-pha', 'thuoc-dat', 'xit',
-])
-export type DosageForm = z.infer<typeof dosageFormSchema>
-
-export const DOSAGE_FORM_LABELS: Record<DosageForm, string> = {
-  'vien-nen': 'Viên nén',
-  'vien-nang': 'Viên nang',
-  'vien-sui': 'Viên sủi',
-  siro: 'Siro',
-  'thuoc-tiem': 'Thuốc tiêm',
-  'kem-boi': 'Kem bôi',
-  'thuoc-nho-mat': 'Thuốc nhỏ mắt',
-  'bot-pha': 'Bột pha',
-  'thuoc-dat': 'Thuốc đặt',
-  xit: 'Thuốc xịt',
-}
-
-export const drugStatusSchema = z.enum(['active', 'inactive'])
-export type DrugStatus = z.infer<typeof drugStatusSchema>
+import { drugExtraFields } from './drug-extra-fields'
+import {
+  dosageFormSchema, drugSearchFieldSchema, drugStatusSchema, drugTypeSchema,
+  stockFilterSchema, stockOpSchema,
+} from './drug-enums'
 
 /**
  * Một mức đơn vị của thuốc. factor = số đơn vị GỐC mà mức này chứa.
@@ -54,26 +36,43 @@ export const drugConversionInputSchema = drugUnitConversionSchema.omit({
 })
 export type DrugConversionInput = z.infer<typeof drugConversionInputSchema>
 
-export const drugSchema = z.object({
-  id: idSchema,
-  code: z.string().min(1, 'Thiếu mã thuốc'),
-  name: z.string().min(1, 'Thiếu tên thuốc'),
-  genericName: z.string().min(1, 'Thiếu tên hoạt chất'),
-  strength: z.string().min(1, 'Thiếu hàm lượng'),
-  dosageForm: dosageFormSchema,
-  manufacturer: z.string().min(1, 'Thiếu tên nhà sản xuất'),
-  countryOfOrigin: z.string().min(1, 'Thiếu nước sản xuất'),
-  registrationNumber: z.string().min(1, 'Thiếu số đăng ký'),
+export const MAX_STOCK_DEFAULT = 999_999_999
+
+/**
+ * "Drug" trong code = HÀNG HÓA nói chung (spec §2): type phân biệt thuốc và
+ * hàng thường. Field dược là chuỗi ('' với hàng thường) để code cũ đọc
+ * drug.genericName... không phải xử lý undefined; dosageForm/route là optional.
+ */
+const drugFields = {
+  code: z.string().min(1, 'Thiếu mã hàng'),
+  name: z.string().min(1, 'Thiếu tên hàng'),
+  type: drugTypeSchema,
+  trackLots: z.boolean(),
+  genericName: z.string(),
+  strength: z.string(),
+  dosageForm: dosageFormSchema.optional(),
+  routeId: idSchema.optional(),
+  packaging: z.string(),
+  manufacturer: z.string(),
+  countryOfOrigin: z.string(),
+  registrationNumber: z.string(),
   categoryId: idSchema,
   baseUnitId: idSchema,
   isPrescriptionOnly: z.boolean(),
   isControlled: z.boolean(),
+  minStock: z.number().int('Định mức phải là số nguyên').nonnegative('Định mức không được âm'),
+  maxStock: z.number().int('Định mức phải là số nguyên').nonnegative('Định mức không được âm'),
+  ...drugExtraFields,
+}
+
+export const drugSchema = z.object({
+  id: idSchema,
+  ...drugFields,
   status: drugStatusSchema,
-  /**
-   * Mã thuốc quốc gia. Tuỳ chọn: thuốc mới tạo chưa ghép mã, và trạng thái
-   * "chưa ghép" phải biểu diễn được. Chỉ ghi qua PUT /integrations/dqg/mappings.
-   */
+  /** Mã thuốc quốc gia. Ghi khi tạo từ DQG hoặc qua màn Ghép mã. */
   nationalDrugId: z.string().optional(),
+  /** ISO, server ghi lúc tạo; PUT không đổi. */
+  createdAt: z.string().min(1, 'Thiếu thời gian tạo'),
 })
 export type Drug =z.infer<typeof drugSchema>
 
@@ -82,28 +81,94 @@ export const drugWithUnitsSchema = drugSchema.extend({
 })
 export type DrugWithUnits = z.infer<typeof drugWithUnitsSchema>
 
-/** Payload tạo thuốc: chưa có id, conversions chưa có id và drugId. */
-export const createDrugSchema = drugSchema
-  .omit({ id: true, status: true, nationalDrugId: true })
-  .extend({
-  conversions: z
-    .array(drugConversionInputSchema)
-    .min(1, 'Phải có ít nhất một đơn vị'),
+/** Tồn kho đầu — chỉ hàng thường không theo lô, chỉ lúc tạo (spec §3.3). */
+export const openingStockInputSchema = z.object({
+  branchId: idSchema,
+  qtyInBase: z.number().int('Tồn đầu phải là số nguyên').positive('Tồn đầu phải lớn hơn 0'),
+  /** Giá vốn trên 1 đơn vị gốc. */
+  unitCost: z.number().nonnegative('Giá vốn không được âm'),
 })
+export type OpeningStockInput = z.infer<typeof openingStockInputSchema>
+
+/** Base KHÔNG refine — zod 4 cấm omit/extend trên schema đã refine. */
+const drugInputBase = z.object({
+  ...drugFields,
+  // Để trống → server sinh TH0001/HH0001.
+  code: z.string(),
+  conversions: z.array(drugConversionInputSchema).min(1, 'Phải có ít nhất một đơn vị'),
+  nationalDrugId: z.string().optional(),
+  openingStock: openingStockInputSchema.optional(),
+})
+
+type DrugInputShape = z.infer<typeof drugInputBase>
+
+/** Field bắt buộc theo loại + ràng buộc chéo. Dùng chung cho create/update và form. */
+export function refineDrugInput(v: DrugInputShape, ctx: z.RefinementCtx) {
+  const need = (ok: boolean, path: string, message: string) => {
+    if (!ok) ctx.addIssue({ code: 'custom', path: [path], message })
+  }
+  if (v.type === 'drug') {
+    need(v.registrationNumber.trim() !== '', 'registrationNumber', 'Thiếu số đăng ký')
+    need(v.genericName.trim() !== '', 'genericName', 'Thiếu hoạt chất')
+    need(v.strength.trim() !== '', 'strength', 'Thiếu hàm lượng')
+    need(v.packaging.trim() !== '', 'packaging', 'Thiếu quy cách đóng gói')
+    need(!!v.dosageForm, 'dosageForm', 'Chưa chọn dạng bào chế')
+    need(!!v.routeId, 'routeId', 'Chưa chọn đường dùng')
+    need(v.trackLots, 'trackLots', 'Thuốc luôn quản lý theo lô')
+    need(!v.openingStock, 'openingStock', 'Thuốc nhập tồn qua phiếu nhập kho (có số lô)')
+  } else {
+    need(!v.isPrescriptionOnly && !v.isControlled, 'isPrescriptionOnly', 'Hàng hóa thường không phải thuốc kê đơn/kiểm soát')
+    need(!v.nationalDrugId, 'nationalDrugId', 'Chỉ thuốc mới liên thông mã DQG')
+    need(!(v.openingStock && v.trackLots), 'openingStock', 'Hàng theo lô nhập tồn qua phiếu nhập kho')
+  }
+  need(v.maxStock >= v.minStock, 'maxStock', 'Định mức tối đa phải lớn hơn hoặc bằng tối thiểu')
+}
+
+export const createDrugSchema = drugInputBase.superRefine(refineDrugInput)
 export type CreateDrugInput = z.infer<typeof createDrugSchema>
 
-export const updateDrugSchema = createDrugSchema.extend({
-  status: drugStatusSchema,
-})
+export const updateDrugBaseSchema = drugInputBase.extend({ status: drugStatusSchema })
+export const updateDrugSchema = updateDrugBaseSchema.superRefine(refineDrugInput)
 export type UpdateDrugInput = z.infer<typeof updateDrugSchema>
 
 export const drugListQuerySchema = z.object({
   q: z.string().optional(),
+  searchField: drugSearchFieldSchema.optional(),
   categoryIds: z.array(idSchema).optional(),
   dosageForms: z.array(dosageFormSchema).optional(),
   statuses: z.array(drugStatusSchema).optional(),
+  types: z.array(drugTypeSchema).optional(),
+  supplierIds: z.array(idSchema).optional(),
+  stockFilter: stockFilterSchema.optional(),
+  /** Dùng khi stockFilter='custom'. */
+  stockOp: stockOpSchema.optional(),
+  stockValue: z.number().int('Số lượng tồn phải là số nguyên').optional(),
+  /** YYYY-MM-DD theo giờ địa phương, hai đầu tính trọn ngày. */
+  createdFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ').optional(),
+  createdTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ').optional(),
+  /** Có thể chứa NO_LOCATION ('none') = hàng không có vị trí. */
+  locationIds: z.array(z.string()).optional(),
+  // Tìm nâng cao — các ô kết hợp AND, độc lập với q + searchField.
+  qCodeName: z.string().optional(),
+  qBarcode: z.string().optional(),
+  qRegistration: z.string().optional(),
+  qLot: z.string().optional(),
+  qGeneric: z.string().optional(),
+  qManufacturer: z.string().optional(),
+  qNote: z.string().optional(),
   // KHÔNG dùng z.coerce.boolean(): Boolean('false') === true, nên 'false'
   // từ query string sẽ thành true. Client truyền boolean thật, handler so chuỗi.
   isPrescriptionOnly: z.boolean().optional(),
+  trackLots: z.boolean().optional(),
+  /** Chi nhánh để tính tồn/giá vốn mỗi dòng. */
+  branchId: idSchema.optional(),
 })
 export type DrugListQuery = z.infer<typeof drugListQuerySchema>
+
+/** Dòng Danh sách hàng hóa: hàng + số liệu của chi nhánh đang chọn. */
+export const drugListItemSchema = drugWithUnitsSchema.extend({
+  qtyOnHand: z.number().int(),
+  avgCost: z.number().nonnegative(),
+  lastPurchaseCost: z.number().nonnegative(),
+})
+export type DrugListItem = z.infer<typeof drugListItemSchema>

@@ -10,3 +10,9 @@ export type DrugCategory = z.infer<typeof drugCategorySchema>
 
 export const createDrugCategorySchema = drugCategorySchema.omit({ id: true })
 export type CreateDrugCategoryInput = z.infer<typeof createDrugCategorySchema>
+
+/** Response GET /drug-categories: productCount cộng dồn nhóm con, chỉ đếm hàng đang KD. */
+export const drugCategoryWithCountSchema = drugCategorySchema.extend({
+  productCount: z.number().int().nonnegative(),
+})
+export type DrugCategoryWithCount = z.infer<typeof drugCategoryWithCountSchema>

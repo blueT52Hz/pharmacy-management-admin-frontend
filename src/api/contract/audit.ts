@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { idSchema } from './common'
 
 export const auditActionSchema = z.enum([
-  'create', 'update', 'delete', 'deactivate', 'status_change', 'override',
+  'create', 'update', 'delete', 'deactivate', 'activate', 'status_change', 'override',
 ])
 export type AuditAction = z.infer<typeof auditActionSchema>
 
@@ -11,6 +11,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   update: 'Cập nhật',
   delete: 'Xoá',
   deactivate: 'Ngừng sử dụng',
+  activate: 'Kinh doanh lại',
   status_change: 'Đổi trạng thái',
   override: 'Ghi đè cảnh báo',
 }

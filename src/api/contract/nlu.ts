@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { idSchema } from './common'
-import { dosageFormSchema } from './drug'
+import { dosageFormSchema } from './drug-enums'
 
 /**
  * NLU trả về FILTER, không trả danh sách thuốc. Frontend áp filter vào

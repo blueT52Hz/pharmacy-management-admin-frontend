@@ -96,8 +96,20 @@ export const dqgNationalDrugSchema = z.object({
   strength: z.string(),
   /** `manufacturer.name`. Cần để phân biệt hai bản ghi trùng tên. */
   manufacturerName: z.string().optional(),
+  /** Quy cách đóng gói (vd "Hộp 10 vỉ x 10 viên"). */
+  packaging: z.string().optional(),
+  /** Tên đơn vị tính cơ bản — để ghép đơn vị gốc theo tên khi tạo thuốc. */
+  unitName: z.string().optional(),
+  /** Nước sản xuất — hiện ở cột "Nước SX" màn /national-drugs. */
+  countryOfOrigin: z.string().optional(),
 })
-export type DqgNationalDrug = z.infer<typeof dqgNationalDrugSchema>
+export type DqgNationalDrug= z.infer<typeof dqgNationalDrugSchema>
+
+/** Dòng màn tra cứu danh mục Dược quốc gia: linkedDrugId = hàng của ta đã gắn mã này. */
+export const nationalDrugRowSchema = dqgNationalDrugSchema.extend({
+  linkedDrugId: z.string().optional(),
+})
+export type NationalDrugRow = z.infer<typeof nationalDrugRowSchema>
 
 /** Đơn vị tính quốc gia (GET /master/units, spec tr.10). */
 export const dqgNationalUnitSchema = z.object({

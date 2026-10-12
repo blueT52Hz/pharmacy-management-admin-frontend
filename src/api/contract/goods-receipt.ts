@@ -19,9 +19,11 @@ export const goodsReceiptLineSchema = z.object({
   qtyInBase: z.number().int().positive(),
   unitCost: z.number().nonnegative('Giá nhập không được âm'),
   lineAmount: z.number().nonnegative(),
-  lotNumber: z.string().min(1, 'Thiếu số lô'),
-  mfgDate: z.string().min(1, 'Thiếu ngày sản xuất'),
-  expDate: z.string().min(1, 'Thiếu hạn dùng'),
+  // Rỗng hợp lệ ở contract: hàng không theo lô không có số lô. Bắt buộc khi
+  // trackLots do domain kiểm (LOT_REQUIRED) — contract không biết loại hàng.
+  lotNumber: z.string(),
+  mfgDate: z.string(),
+  expDate: z.string(),
 })
 export type GoodsReceiptLine = z.infer<typeof goodsReceiptLineSchema>
 

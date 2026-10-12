@@ -4,7 +4,7 @@ import { lotSchema } from './lot'
 
 export const stockMovementTypeSchema = z.enum([
   'receipt', 'sale', 'return', 'adjustment',
-  'transfer_out', 'transfer_in', 'disposal',
+  'transfer_out', 'transfer_in', 'disposal', 'opening',
 ])
 export type StockMovementType = z.infer<typeof stockMovementTypeSchema>
 
@@ -16,6 +16,7 @@ export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
   transfer_out: 'Chuyển đi',
   transfer_in: 'Chuyển đến',
   disposal: 'Hủy',
+  opening: 'Tồn đầu kỳ',
 }
 
 /** Bảng tổng hợp, khóa (branchId, lotId). Luôn suy ra được từ StockMovement. */
