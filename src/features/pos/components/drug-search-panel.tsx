@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { applyClientFilters, toDrugsQuery } from '../lib/nlu-filters'
 import { sellableQtyByDrug } from '../lib/sellable-stock'
+import { useSelectedPriceBook } from '../lib/use-selected-price-book'
 import { DrugSearchResult } from './drug-search-result'
 import { NluSearchBox } from './nlu-search-box'
 
@@ -23,6 +24,7 @@ export function DrugSearchPanel() {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const canSell = useCan('sales_order:sell')
   const addLine = useCartStore((s) => s.addLine)
+  const book = useSelectedPriceBook()
   const inputRef = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
   const [mode, setMode] = useState<'normal' | 'nlu'>('normal')
@@ -113,6 +115,7 @@ export function DrugSearchPanel() {
               canSell={canSell}
               onAdd={addLine}
               onAdded={() => inputRef.current?.focus()}
+              book={book}
             />
           ))}
           {nluActive && matched.length > drugs.length && (
