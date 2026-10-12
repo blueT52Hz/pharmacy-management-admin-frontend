@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
@@ -11,6 +12,11 @@ import {
   useDrugCategories,
   useUpdateDrugCategory,
 } from '@/api/hooks/use-drug-categories'
+import {
+  buildCategoryTree,
+  descendantCategoryIds,
+  flattenTree,
+} from '@/lib/category-tree'
 import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
 import {
@@ -37,6 +43,8 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   currentRow?: DrugCategory
+  /** Nhóm cha điền sẵn khi tạo nhóm con từ cây. */
+  presetParentId?: string | null
 }
 
 /** Radix Select không nhận value rỗng nên dùng sentinel cho "không có nhóm cha". */
@@ -46,6 +54,7 @@ export function DrugCategoriesMutateDrawer({
   open,
   onOpenChange,
   currentRow,
+  presetParentId = null,
 }: Props) {
   const isUpdate = !!currentRow
   const { data: categories = [] } = useDrugCategories()
@@ -56,14 +65,27 @@ export function DrugCategoriesMutateDrawer({
     resolver: zodResolver(createDrugCategorySchema),
     defaultValues: currentRow
       ? { name: currentRow.name, parentId: currentRow.parentId }
-      : { name: '', parentId: null },
+      : { name: '', parentId: presetParentId },
   })
 
-  // Loại chính nó và các nhóm đang là con của nó để không tạo được vòng ngay
-  // trên UI (server vẫn chặn INVALID_PARENT phòng khi lọt).
-  const parentOptions = categories
-    .filter((c) => !currentRow || (c.id !== currentRow.id && c.parentId !== currentRow.id))
-    .map((c) => ({ value: c.id, label: c.name }))
+  // Drawer tạo luôn mounted nên defaultValues chỉ chạy 1 lần: nạp lại nhóm cha mỗi lần mở.
+  useEffect(() => {
+    if (open && !currentRow) form.reset({ name: '', parentId: presetParentId })
+  }, [open, currentRow, presetParentId, form])
+
+  // Loại chính nó và MỌI nhóm con cháu để không tạo được vòng ngay trên UI
+  // (server vẫn chặn INVALID_PARENT phòng khi lọt). Tên thụt lề theo cấp (dùng nbsp
+  // vì khoảng trắng thường bị HTML gộp).
+  const excluded = currentRow
+    ? descendantCategoryIds(categories, [currentRow.id])
+    : null
+  const parentOptions = flattenTree(buildCategoryTree(categories))
+    .filter((c) => !excluded?.has(c.id))
+    .map((c) => ({
+      value: c.id,
+      label: c.name,
+      depth: c.depth,
+    }))
 
   const onSubmit = async (data: CreateDrugCategoryInput) => {
     try {
@@ -72,7 +94,7 @@ export function DrugCategoriesMutateDrawer({
       } else {
         await createCategory.mutateAsync(data)
       }
-      toast.success('Đã lưu nhóm thuốc')
+      toast.success('Đã lưu nhóm hàng')
       onOpenChange(false)
       form.reset()
     } catch (error) {
@@ -99,11 +121,11 @@ export function DrugCategoriesMutateDrawer({
     >
       <SheetContent className='flex flex-col'>
         <SheetHeader className='text-start'>
-          <SheetTitle>{isUpdate ? 'Sửa nhóm thuốc' : 'Thêm nhóm thuốc'}</SheetTitle>
+          <SheetTitle>{isUpdate ? 'Sửa nhóm hàng' : 'Thêm nhóm hàng'}</SheetTitle>
           <SheetDescription>
             {isUpdate
               ? 'Cập nhật tên và nhóm cha. '
-              : 'Nhập tên nhóm thuốc mới. '}
+              : 'Nhập tên nhóm hàng mới. '}
             Bấm Lưu khi hoàn tất.
           </SheetDescription>
         </SheetHeader>

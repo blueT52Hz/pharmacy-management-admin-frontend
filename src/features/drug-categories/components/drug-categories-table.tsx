@@ -1,50 +1,72 @@
-import {
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from '@tanstack/react-table'
-import type { DrugCategory } from '@/api/contract'
+import { useMemo, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
-import { createTextGlobalFilter } from '@/lib/client-table-filters'
-import { ClientTableToolbar, SimpleDataTable } from '@/components/data-table'
-import { drugCategoriesColumns as columns } from './drug-categories-columns'
+import { useCan } from '@/hooks/use-can'
+import { buildCategoryTree } from '@/lib/category-tree'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import { CategoryTreeList } from '@/components/category-tree/category-tree-list'
+import { DataTableRowActions } from './data-table-row-actions'
+import { useDrugCategoriesContext } from './drug-categories-provider'
 
-const EMPTY_ROWS: DrugCategory[] = []
-
-const globalFilterFn = createTextGlobalFilter<DrugCategory>((c) => [c.name])
-
+/** Màn Nhóm hàng dạng cây: tìm theo tên, thêm nhóm con ngay trên từng dòng. */
 export function DrugCategoriesTable() {
-  const { data, isLoading } = useDrugCategories()
-
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
-    data: data ?? EMPTY_ROWS,
-    columns,
-    globalFilterFn,
-    initialState: { pagination: { pageIndex: 0, pageSize: 10 } },
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-  })
-
-  const hasFilter = !!table.getState().globalFilter
+  const { data = [], isLoading } = useDrugCategories()
+  const [search, setSearch] = useState('')
+  const { setOpen, setCurrentRow, setPresetParentId } =
+    useDrugCategoriesContext()
+  const canCreate = useCan('drug_category:create')
+  const tree = useMemo(() => buildCategoryTree(data), [data])
+  const counts = useMemo(
+    () => new Map(data.map((c) => [c.id, c.productCount])),
+    [data]
+  )
 
   return (
-    <SimpleDataTable
-      table={table}
-      columnCount={columns.length}
-      isLoading={isLoading}
-      emptyText={
-        hasFilter
-          ? 'Không tìm thấy nhóm thuốc nào khớp điều kiện lọc'
-          : 'Chưa có nhóm thuốc nào'
-      }
-      toolbar={
-        <ClientTableToolbar table={table} placeholder='Tìm theo tên nhóm...' />
-      }
-    />
+    <div className='flex flex-1 flex-col gap-4'>
+      <Input
+        placeholder='Tìm nhóm hàng...'
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        className='h-9 sm:max-w-xs'
+      />
+      <div className='rounded-md border p-2'>
+        {isLoading ? (
+          <Skeleton className='h-40 w-full' />
+        ) : (
+          <CategoryTreeList
+            nodes={tree}
+            search={search}
+            mode='actions'
+            renderCount={(n) => (
+              <span className='text-muted-foreground w-20 text-end text-sm tabular-nums'>
+                {counts.get(n.id) ?? 0} hàng
+              </span>
+            )}
+            renderActions={(n) => (
+              <div className='flex items-center'>
+                {canCreate && (
+                  <Button
+                    variant='ghost'
+                    size='icon'
+                    className='size-7'
+                    aria-label={`Thêm nhóm con của ${n.name}`}
+                    onClick={() => {
+                      setCurrentRow(null)
+                      setPresetParentId(n.id)
+                      setOpen('create')
+                    }}
+                  >
+                    <Plus className='size-4' />
+                  </Button>
+                )}
+                <DataTableRowActions category={n} />
+              </div>
+            )}
+          />
+        )}
+      </div>
+    </div>
   )
 }

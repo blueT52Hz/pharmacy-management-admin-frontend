@@ -1,5 +1,4 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
-import { type Row } from '@tanstack/react-table'
 import type { DrugCategory } from '@/api/contract'
 import { useCan } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
@@ -13,11 +12,10 @@ import {
 import { useDrugCategoriesContext } from './drug-categories-provider'
 
 type DataTableRowActionsProps = {
-  row: Row<DrugCategory>
+  category: DrugCategory
 }
 
-export function DataTableRowActions({ row }: DataTableRowActionsProps) {
-  const category = row.original
+export function DataTableRowActions({ category }: DataTableRowActionsProps) {
   const { setOpen, setCurrentRow } = useDrugCategoriesContext()
   const canUpdate = useCan('drug_category:update')
   const canDelete = useCan('drug_category:delete')

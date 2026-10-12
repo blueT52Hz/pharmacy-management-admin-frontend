@@ -3,8 +3,14 @@ import { DrugCategoriesMutateDrawer } from './drug-categories-mutate-drawer'
 import { useDrugCategoriesContext } from './drug-categories-provider'
 
 export function DrugCategoriesDialogs() {
-  const { open, setOpen, currentRow, setCurrentRow } =
-    useDrugCategoriesContext()
+  const {
+    open,
+    setOpen,
+    currentRow,
+    setCurrentRow,
+    presetParentId,
+    setPresetParentId,
+  } = useDrugCategoriesContext()
 
   // Giữ currentRow thêm 500ms để animation đóng không bị nháy nội dung.
   const clearRowLater = () => setTimeout(() => setCurrentRow(null), 500)
@@ -14,7 +20,11 @@ export function DrugCategoriesDialogs() {
       <DrugCategoriesMutateDrawer
         key='category-create'
         open={open === 'create'}
-        onOpenChange={() => setOpen('create')}
+        presetParentId={presetParentId}
+        onOpenChange={() => {
+          setOpen('create')
+          setPresetParentId(null) // đóng drawer tạo → bỏ nhóm cha điền sẵn
+        }}
       />
 
       {currentRow && (

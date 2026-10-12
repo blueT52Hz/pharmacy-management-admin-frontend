@@ -13,7 +13,7 @@ export function DrugCategoriesPrimaryButtons() {
   return (
     <div className='flex gap-2'>
       <Button className='space-x-1' onClick={() => setOpen('create')}>
-        <span>Thêm nhóm thuốc</span> <Plus size={18} />
+        <span>Thêm nhóm hàng</span> <Plus size={18} />
       </Button>
     </div>
   )
