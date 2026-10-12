@@ -9,7 +9,9 @@ import { dqgHandlers } from './dqg'
 import { drugHandlers } from './drugs'
 import { goodsReceiptHandlers } from './goods-receipts'
 import { lotHandlers } from './lots'
+import { nationalDrugHandlers } from './national-drugs'
 import { reportHandlers } from './reports'
+import { locationHandlers, routeHandlers } from './routes-and-locations'
 import { roleHandlers } from './roles'
 import { salesOrderHandlers } from './sales-orders'
 import { stockCountHandlers } from './stock-counts'
@@ -24,7 +26,10 @@ export const handlers: RequestHandler[] = [
   ...branchHandlers,
   ...unitHandlers,
   ...drugCategoryHandlers,
+  ...routeHandlers,
+  ...locationHandlers,
   ...drugHandlers,
+  ...nationalDrugHandlers,
   ...supplierHandlers,
   ...customerHandlers,
   ...lotHandlers,

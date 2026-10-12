@@ -129,5 +129,6 @@ export function mappingRowOf(drug: Drug): DqgMappingRow {
 
 /** Số thuốc đang kinh doanh chưa ghép đủ. Thuốc ngừng kinh doanh không tính. */
 export const countUnmappedDrugs = (): number =>
-  store.drugs.filter((d) => d.status === 'active' && !mappingRowOf(d).isFullyMapped)
-    .length
+  store.drugs.filter(
+    (d) => d.type === 'drug' && d.status === 'active' && !mappingRowOf(d).isFullyMapped
+  ).length

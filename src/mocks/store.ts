@@ -1,10 +1,10 @@
 import type {
-  AuditLog, Branch, Customer, DqgNationalDrug, DqgNationalUnit, Drug,
-  DrugCategory, DrugUnitConversion,
+  AdministrationRoute, AuditLog, Branch, Customer, DqgNationalDrug, DqgNationalUnit, Drug,
+  DrugCategory, DrugCost, DrugUnitConversion,
   GoodsReceipt, GoodsReceiptLine, Lot, StockLevel, StockMovement,
   SalesOrder, SalesOrderAllocation, SalesOrderLine,
   StockCount, StockCountLine, StockTransfer, StockTransferLine,
-  Supplier, Unit, User,
+  ShelfLocation, Supplier, Unit, User,
 } from '@/api/contract'
 import type {
   DqgChainAccountRecord,
@@ -15,8 +15,14 @@ import { seedBranches } from './seed/branches'
 import { seedDqgConnections } from './seed/dqg-connections'
 import { seedCustomers } from './seed/customers'
 import { seedDrugCategories } from './seed/drug-categories'
-import { seedDqgNationalDrugs, seedDqgNationalUnits } from './seed/dqg-master-data'
+import {
+  linkSeedDrugsToNational, seedDqgNationalDrugs, seedDqgNationalUnits,
+} from './seed/dqg-master-data'
+import { seedLocations } from './seed/locations'
+import { seedRoutes } from './seed/routes'
+import { seedDrugCosts } from './seed/drug-costs'
 import { seedDrugs } from './seed/drugs'
+import { seedGoods } from './seed/goods'
 import { seedRoles, type StoredRole } from './seed/roles'
 import { seedInteractionPairs, type InteractionPair } from './seed/drug-interactions'
 import { seedStock } from './seed/stock'
@@ -38,8 +44,14 @@ export interface MockStore {
   passwords: Record<string, string>
   units: Unit[]
   drugCategories: DrugCategory[]
+  /** Danh mục Đường dùng (tự thêm được). Drug.routeId trỏ vào đây. */
+  routes: AdministrationRoute[]
+  /** Danh mục Vị trí toàn chuỗi. Drug.locationIds trỏ vào đây. */
+  locations: ShelfLocation[]
   drugs: Drug[]
   drugUnitConversions: DrugUnitConversion[]
+  /** Giá vốn bình quân theo (chi nhánh, hàng). Chỉ sửa qua applyPurchaseCost(). */
+  drugCosts: DrugCost[]
   suppliers: Supplier[]
   customers: Customer[]
   lots: Lot[]
@@ -74,7 +86,7 @@ export interface MockStore {
 
 export const store: MockStore = {
   branches: [], users: [], roles: [], passwords: {}, units: [],
-  drugCategories: [], drugs: [], drugUnitConversions: [],
+  drugCategories: [], routes: [], locations: [], drugs: [], drugUnitConversions: [], drugCosts: [],
   suppliers: [], customers: [],
   lots: [], stockLevels: [], stockMovements: [],
   goodsReceipts: [], goodsReceiptLines: [],
@@ -95,9 +107,12 @@ export function resetStore(): void {
   store.passwords = {}
   store.units = seedUnits()
   store.drugCategories = seedDrugCategories()
+  store.routes = seedRoutes()
+  store.locations = seedLocations()
   const { drugs, conversions } = seedDrugs()
-  store.drugs = drugs
-  store.drugUnitConversions = conversions
+  const goods = seedGoods()
+  store.drugs = [...drugs, ...goods.drugs]
+  store.drugUnitConversions = [...conversions, ...goods.conversions]
   store.suppliers = seedSuppliers()
   store.customers = seedCustomers()
   // Sau khi seed thuốc: seed tồn kho tham chiếu drugId.
@@ -120,7 +135,9 @@ export function resetStore(): void {
   store.auditLogs = []
   store.interactionPairs = seedInteractionPairs()
   // Sau khi seed thuốc: danh mục quốc gia dựng từ thuốc của ta.
-  store.dqgNationalDrugs = seedDqgNationalDrugs(store.drugs)
+  store.dqgNationalDrugs = seedDqgNationalDrugs(store.drugs.filter((d) => d.type === 'drug'))
+  linkSeedDrugsToNational(store.drugs, store.dqgNationalDrugs, ['d-001', 'd-002', 'd-003', 'd-004'])
+  store.drugCosts = seedDrugCosts(store.drugs, store.drugUnitConversions, store.stockLevels)
   store.dqgNationalUnits = seedDqgNationalUnits()
   // Không seed chứng từ liên thông: bản ghi sinh ra khi xác nhận chứng từ.
   store.dqgTransactions = []

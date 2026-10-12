@@ -23,7 +23,7 @@ export const dqgMappingHandlers = [
     const onlyUnmapped = url.searchParams.get('onlyUnmapped') === 'true'
 
     const rows = store.drugs
-      .filter((d) => d.status === 'active')
+      .filter((d) => d.type === 'drug' && d.status === 'active')
       .filter(
         (d) =>
           !q ||

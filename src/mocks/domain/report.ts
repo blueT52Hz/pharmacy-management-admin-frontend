@@ -7,6 +7,7 @@ import type {
 import { daysUntilExpiry, expiryStatus } from '@/lib/expiry'
 import { resolveSellPrice } from '@/lib/pricing'
 import { store } from '@/mocks/store'
+import { getDrugCost } from './drug-cost'
 
 /**
  * Module này CHỈ ĐỌC store. Không gọi recordMovement, không gán qtyOnHand.
@@ -42,8 +43,13 @@ export function eachDay(from: string, to: string): string[] {
  * unitCost trên dòng phiếu tính theo đơn vị nhập (hộp...), nên chia theo
  * lineAmount / qtyInBase để ra giá một đơn vị gốc.
  */
-export function lotUnitCost(lotId: string, drugId: string): number {
+export function lotUnitCost(lotId: string, drugId: string, branchId: string): number {
   const lot = store.lots.find((l) => l.id === lotId)
+  // Lô mặc định (hàng không lô) không khớp được dòng phiếu theo lotNumber → dùng giá vốn bình quân.
+  if (lot?.isDefault) {
+    const avg = getDrugCost(branchId, drugId)?.avgCost
+    if (avg !== undefined) return avg
+  }
   if (lot) {
     let best: { date: string; code: string; cost: number } | null = null
     for (const line of store.goodsReceiptLines) {
@@ -136,7 +142,7 @@ export function buildInventoryReport(branchIds: string[]): InventoryReport {
     (s) => branchIds.includes(s.branchId) && s.qtyOnHand > 0
   )
   const valueOf = (s: (typeof levels)[number]) =>
-    s.qtyOnHand * lotUnitCost(s.lotId, s.drugId)
+    s.qtyOnHand * lotUnitCost(s.lotId, s.drugId, s.branchId)
 
   const expirySummary = { expired: 0, critical: 0, warning: 0, info: 0, ok: 0 }
   for (const s of levels) {
@@ -195,7 +201,7 @@ export function buildExpiringLots(branchIds: string[], days: number): ExpiringLo
       expDate: lot.expDate,
       daysLeft,
       qtyOnHand: s.qtyOnHand,
-      estimatedValue: Math.round(s.qtyOnHand * lotUnitCost(s.lotId, s.drugId)),
+      estimatedValue: Math.round(s.qtyOnHand * lotUnitCost(s.lotId, s.drugId, s.branchId)),
     })
   }
   return rows.sort((a, b) => a.daysLeft - b.daysLeft)

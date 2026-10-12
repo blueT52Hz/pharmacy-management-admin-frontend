@@ -1,5 +1,11 @@
 import type { Drug, DqgNationalDrug, DqgNationalUnit } from '@/api/contract'
 
+/** Tên hiển thị của đơn vị gốc, dùng cho cột "Đơn vị" của danh mục quốc gia. */
+const UNIT_LABEL: Record<string, string> = {
+  'u-vien': 'Viên', 'u-vi': 'Vỉ', 'u-hop': 'Hộp', 'u-chai': 'Chai',
+  'u-lo': 'Lọ', 'u-tuyp': 'Tuýp', 'u-ong': 'Ống', 'u-goi': 'Gói',
+}
+
 /**
  * Danh mục quốc gia MÔ PHỎNG (phản chiếu một phần GET /master/drugs và
  * GET /master/units của spec v1.1 — xem docs/dqg-field-mapping.md mục 8).
@@ -52,11 +58,15 @@ export function seedDqgNationalDrugs(ourDrugs: Drug[]): DqgNationalDrug[] {
         name: drug.name, registrationNumber: 'VD-23545-15',
         activeIngredient: drug.genericName, strength: drug.strength,
         manufacturerName: drug.manufacturer,
+        packaging: drug.packaging, unitName: UNIT_LABEL[drug.baseUnitId],
+        countryOfOrigin: drug.countryOfOrigin || undefined,
       })
       push({
         name: drug.name, registrationNumber: 'VD-31208-19',
         activeIngredient: drug.genericName, strength: drug.strength,
         manufacturerName: 'Domesco',
+        packaging: drug.packaging, unitName: UNIT_LABEL[drug.baseUnitId],
+        countryOfOrigin: drug.countryOfOrigin || undefined,
       })
       continue
     }
@@ -67,10 +77,13 @@ export function seedDqgNationalDrugs(ourDrugs: Drug[]): DqgNationalDrug[] {
       activeIngredient: drug.genericName,
       strength: drug.strength,
       manufacturerName: drug.manufacturer,
+      packaging: drug.packaging,
+      unitName: UNIT_LABEL[drug.baseUnitId],
+      countryOfOrigin: drug.countryOfOrigin || undefined,
     })
   }
 
-  FOREIGN.forEach(push)
+  FOREIGN.forEach((f) => push({ ...f, packaging: 'Hộp 10 vỉ x 10 viên', unitName: 'Viên', countryOfOrigin: 'Việt Nam' }))
   return out
 }
 
@@ -80,3 +93,16 @@ export const seedDqgNationalUnits = (): DqgNationalUnit[] =>
     nationalUnitId: `DQG-U${String(i + 1).padStart(2, '0')}`,
     name,
   }))
+
+/** Gắn sẵn mã DQG cho vài thuốc seed (theo số đăng ký) để màn tra cứu có cả dòng "đã có". */
+export function linkSeedDrugsToNational(
+  drugs: Drug[],
+  nationals: DqgNationalDrug[],
+  ids: string[]
+): void {
+  for (const id of ids) {
+    const d = drugs.find((x) => x.id === id)
+    const n = d && nationals.find((x) => x.registrationNumber === d.registrationNumber)
+    if (d && n) d.nationalDrugId = n.nationalDrugId
+  }
+}

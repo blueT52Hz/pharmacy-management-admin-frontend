@@ -28,8 +28,10 @@ export function enqueueStockIn(receiptId: string): void {
   const receipt = store.goodsReceipts.find((r) => r.id === receiptId)
   if (!receipt) return
 
+  // Hàng hóa thường (type 'goods') không liên thông DQG → bỏ dòng.
+  const drugIds = new Set(store.drugs.filter((d) => d.type === 'drug').map((d) => d.id))
   const items: DqgDraftItem[] = store.goodsReceiptLines
-    .filter((l) => l.receiptId === receiptId)
+    .filter((l) => l.receiptId === receiptId && drugIds.has(l.drugId))
     .map((l) => ({
       drugId: l.drugId,
       unitId: l.unitId,
@@ -46,6 +48,7 @@ export function enqueueStockIn(receiptId: string): void {
     note: receipt.note,
     items,
   }
+  if (items.length === 0) return
   createTransaction('stock_in', receipt.id, receipt.code, receipt.branchId, draft)
 }
 
@@ -70,6 +73,8 @@ export function enqueueStockOut(orderId: string): void {
   const items: DqgDraftItem[] = []
   for (const line of store.salesOrderLines.filter((l) => l.orderId === id)) {
     const drug = store.drugs.find((d) => d.id === line.drugId)
+    // Hàng hóa thường không liên thông DQG → bỏ dòng.
+    if (drug?.type === 'goods') continue
     const conv = store.drugUnitConversions.find(
       (c) => c.drugId === line.drugId && c.unitId === line.unitId
     )
@@ -101,6 +106,7 @@ export function enqueueStockOut(orderId: string): void {
     // CỐ Ý không có `note`. Xem ràng buộc quyền riêng tư ở trên.
     items,
   }
+  if (items.length === 0) return
   createTransaction('stock_out', id, code, branchId, draft)
 }
 
@@ -113,7 +119,7 @@ export function enqueueStockTaking(countId: string): void {
   for (const l of store.stockCountLines.filter((x) => x.countId === countId)) {
     const drug = store.drugs.find((d) => d.id === l.drugId)
     const lot = store.lots.find((x) => x.id === l.lotId)
-    if (!drug || !lot) continue
+    if (!drug || !lot || drug.type !== 'drug') continue
     // Số đếm nội bộ tính theo đơn vị gốc → gửi đơn vị gốc.
     // `quantity = actual_quantity`: spec có cả hai mà không phân biệt (điểm #8).
     const actual = l.countedQty ?? 0
@@ -134,5 +140,6 @@ export function enqueueStockTaking(countId: string): void {
     note: count.note,
     items,
   }
+  if (items.length === 0) return
   createTransaction('stock_taking', count.id, count.code, count.branchId, draft)
 }

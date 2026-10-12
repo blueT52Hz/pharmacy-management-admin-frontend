@@ -29,7 +29,7 @@ export function findOrCreateLot(input: {
     return existing
   }
 
-  const lot: Lot = { ...input, id: `lot-${++lotSeq}` }
+  const lot: Lot = { ...input, id: `lot-${++lotSeq}`, isDefault: false }
   store.lots.push(lot)
   return lot
 }

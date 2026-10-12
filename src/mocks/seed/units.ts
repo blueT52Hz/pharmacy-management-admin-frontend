@@ -9,4 +9,6 @@ export const seedUnits = (): Unit[] => [
   { id: 'u-tuyp', name: 'Tuýp' },
   { id: 'u-ong', name: 'Ống' },
   { id: 'u-goi', name: 'Gói' },
+  { id: 'u-cai', name: 'Cái' },
+  { id: 'u-mieng', name: 'Miếng' },
 ]

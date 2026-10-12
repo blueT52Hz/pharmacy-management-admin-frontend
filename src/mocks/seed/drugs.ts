@@ -1,4 +1,6 @@
-import type { Drug, DrugUnitConversion } from '@/api/contract'
+import { MAX_STOCK_DEFAULT, type Drug, type DrugUnitConversion } from '@/api/contract'
+import { seedDrugExtras, type SeedExtraKey } from './drug-extras'
+import { packagingOf, ROUTE_BY_FORM } from './drug-seed-derivations'
 
 interface SeedConversion {
   unitId: string
@@ -8,7 +10,11 @@ interface SeedConversion {
   barcode?: string
 }
 
-interface SeedDrug extends Omit<Drug, 'id' | 'status'> {
+interface SeedDrug
+  extends Omit<
+    Drug,
+    'id' | 'status' | 'type' | 'trackLots' | 'routeId' | 'packaging' | 'minStock' | 'maxStock' | SeedExtraKey
+  > {
   id: string
   conversions: SeedConversion[]
 }
@@ -80,7 +86,7 @@ const DRUGS: SeedDrug[] = [
     id: 'd-005', code: 'TH0005', name: 'Amoxicillin 500mg',
     genericName: 'Amoxicillin', strength: '500mg', dosageForm: 'vien-nang',
     manufacturer: 'Imexpharm', countryOfOrigin: 'Việt Nam',
-    registrationNumber: 'VD-19876-13', categoryId: 'c-khang-sinh',
+    registrationNumber: 'VD-19876-13', categoryId: 'c-beta-lactam',
     baseUnitId: 'u-vien', isPrescriptionOnly: true, isControlled: false,
     conversions: hop10vi10vien(1500, 14000, 130000),
   },
@@ -89,7 +95,7 @@ const DRUGS: SeedDrug[] = [
     genericName: 'Amoxicillin, Acid clavulanic', strength: '500mg + 125mg',
     dosageForm: 'vien-nen', manufacturer: 'GlaxoSmithKline',
     countryOfOrigin: 'Anh', registrationNumber: 'VN-20134-16',
-    categoryId: 'c-khang-sinh', baseUnitId: 'u-vien',
+    categoryId: 'c-beta-lactam', baseUnitId: 'u-vien',
     isPrescriptionOnly: true, isControlled: false,
     conversions: [
       { unitId: 'u-vien', factor: 1, allowLooseSale: true, sellPrice: 18000 },
@@ -112,7 +118,7 @@ const DRUGS: SeedDrug[] = [
     id: 'd-008', code: 'TH0008', name: 'Cefixime 200mg',
     genericName: 'Cefixime', strength: '200mg', dosageForm: 'vien-nang',
     manufacturer: 'Domesco', countryOfOrigin: 'Việt Nam',
-    registrationNumber: 'VD-23455-15', categoryId: 'c-khang-sinh',
+    registrationNumber: 'VD-23455-15', categoryId: 'c-beta-lactam',
     baseUnitId: 'u-vien', isPrescriptionOnly: true, isControlled: false,
     conversions: hop2vi10vien(5500, 53000, 104000),
   },
@@ -273,9 +279,19 @@ export function seedDrugs(): {
   const drugs: Drug[] = []
   const conversions: DrugUnitConversion[] = []
 
-  for (const d of DRUGS) {
+  for (const [index, d] of DRUGS.entries()) {
     const { conversions: convs, ...rest } = d
-    drugs.push({ ...rest, status: 'active' })
+    drugs.push({
+      ...rest,
+      status: 'active',
+      type: 'drug',
+      trackLots: true,
+      routeId: rest.dosageForm ? ROUTE_BY_FORM[rest.dosageForm] : undefined,
+      packaging: packagingOf(convs, rest.baseUnitId),
+      minStock: 0,
+      maxStock: MAX_STOCK_DEFAULT,
+      ...seedDrugExtras({ id: d.id, type: 'drug', isPrescriptionOnly: rest.isPrescriptionOnly }, index),
+    })
     convs.forEach((c, i) => {
       conversions.push({ ...c, id: `${d.id}-c${i + 1}`, drugId: d.id })
     })

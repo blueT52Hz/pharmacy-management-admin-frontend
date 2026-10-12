@@ -1,6 +1,7 @@
 import type { StockTransfer, TransferStatus } from '@/api/contract'
 import { store } from '@/mocks/store'
-import { recordMovement } from './stock'
+import { getDrugCost, applyPurchaseCost } from './drug-cost'
+import { onHandByDrug, recordMovement } from './stock'
 
 export type TransferResult =
   | { ok: true; transfer: StockTransfer }
@@ -143,6 +144,10 @@ export function receiveTransfer(
   for (const line of lines) {
     const r = received.find((x) => x.lineId === line.id)!
 
+    // Đọc tồn kho nhận + giá vốn kho gửi TRƯỚC khi ghi movement.
+    const qtyBefore = onHandByDrug(transfer.toBranchId, line.drugId)
+    const src = getDrugCost(transfer.fromBranchId, line.drugId)
+
     // Cộng số THỰC NHẬN vào kho nhận.
     const inMv = recordMovement({
       branchId: transfer.toBranchId,
@@ -155,6 +160,18 @@ export function receiveTransfer(
       createdBy: userId,
     })
     if ('error' in inMv) return { code: 'MOVEMENT_FAILED', error: inMv.error }
+
+    // Hàng chuyển mang giá vốn bình quân của kho gửi sang kho nhận.
+    if (src && r.qtyReceived > 0) {
+      applyPurchaseCost({
+        branchId: transfer.toBranchId,
+        drugId: line.drugId,
+        qtyBefore,
+        qtyIn: r.qtyReceived,
+        unitCostBase: src.avgCost,
+        keepLastPurchase: true,
+      })
+    }
 
     // KHÔNG ghi thêm movement cho phần hụt. Sổ đã tự phản ánh đúng:
     // transfer_out -500 ở kho gửi + transfer_in +480 ở kho nhận = -20,

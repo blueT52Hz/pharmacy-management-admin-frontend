@@ -34,7 +34,7 @@ export function enqueueOpeningBalance(
     if (s.branchId !== branchId || s.qtyOnHand <= 0) continue
     const drug = store.drugs.find((d) => d.id === s.drugId)
     const lot = store.lots.find((l) => l.id === s.lotId)
-    if (!drug || !lot) continue
+    if (!drug || !lot || drug.type !== 'drug') continue
     // Tồn lưu theo đơn vị gốc → gửi đơn vị gốc.
     items.push({
       drugId: s.drugId,

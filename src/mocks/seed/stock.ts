@@ -1,4 +1,5 @@
 import type { Lot, StockLevel, StockMovement } from '@/api/contract'
+import { DEFAULT_LOT_MFG, DEFAULT_LOT_NUMBER, NO_EXPIRY } from '@/lib/default-lot'
 
 /**
  * Dịch ngày so với hôm nay, trả 'YYYY-MM-DD' theo giờ ĐỊA PHƯƠNG.
@@ -19,6 +20,8 @@ interface SeedLotSpec {
   lotNumber: string
   /** Số ngày tới hạn so với hôm nay. Âm = đã hết hạn. */
   expInDays: number
+  /** Lô mặc định của hàng không theo lô (số lô/ngày lấy từ lib/default-lot). */
+  isDefault?: boolean
   /** Tồn theo chi nhánh, đơn vị gốc. */
   qty: Partial<Record<'b1' | 'b2' | 'b3', number>>
 }
@@ -57,6 +60,13 @@ const SPECS: SeedLotSpec[] = [
   { drugId: 'd-022', lotNumber: 'CAL2402', expInDays: -5, qty: { b1: 150 } },
   { drugId: 'd-023', lotNumber: 'KET2401', expInDays: 220, qty: { b1: 40, b2: 25 } },
   { drugId: 'd-024', lotNumber: 'NAC2403', expInDays: 190, qty: { b1: 80, b3: 50 } },
+  // Hàng hóa thường (seed/goods.ts). g-001..g-004 không theo lô → lô mặc định.
+  { drugId: 'g-001', lotNumber: '', expInDays: 0, isDefault: true, qty: { b1: 500, b2: 300 } },
+  { drugId: 'g-002', lotNumber: '', expInDays: 0, isDefault: true, qty: { b1: 20 } },
+  { drugId: 'g-003', lotNumber: '', expInDays: 0, isDefault: true, qty: { b1: 60 } },
+  { drugId: 'g-004', lotNumber: '', expInDays: 0, isDefault: true, qty: { b1: 1000, b3: 200 } },
+  { drugId: 'g-005', lotNumber: 'BMC2405', expInDays: 365, qty: { b1: 300 } },
+  { drugId: 'g-006', lotNumber: 'ENS2406', expInDays: 50, qty: { b1: 24, b2: 12 } },
 ]
 
 export function seedStock(): {
@@ -76,10 +86,11 @@ export function seedStock(): {
     lots.push({
       id,
       drugId: spec.drugId,
-      lotNumber: spec.lotNumber,
+      lotNumber: spec.isDefault ? DEFAULT_LOT_NUMBER : spec.lotNumber,
       // Giả định sản xuất 2 năm trước hạn dùng.
-      mfgDate: dateOffset(spec.expInDays - 730),
-      expDate: dateOffset(spec.expInDays),
+      mfgDate: spec.isDefault ? DEFAULT_LOT_MFG : dateOffset(spec.expInDays - 730),
+      expDate: spec.isDefault ? NO_EXPIRY : dateOffset(spec.expInDays),
+      isDefault: !!spec.isDefault,
     })
 
     for (const [branchId, qty] of Object.entries(spec.qty)) {
@@ -92,10 +103,11 @@ export function seedStock(): {
         branchId,
         drugId: spec.drugId,
         lotId: id,
-        type: 'receipt',
+        // Lô mặc định là tồn đầu kỳ, lô thường là hàng đã nhập.
+        type: spec.isDefault ? 'opening' : 'receipt',
         qtyDelta: qty,
-        refType: 'seed',
-        refId: 'seed',
+        refType: spec.isDefault ? 'opening' : 'seed',
+        refId: spec.isDefault ? 'opening' : 'seed',
         occurredAt: dateOffset(-60) + 'T00:00:00.000Z',
         createdBy: 'u2',
       })

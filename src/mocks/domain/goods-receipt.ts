@@ -1,7 +1,9 @@
 import type { GoodsReceipt } from '@/api/contract'
 import { isExpired } from '@/lib/expiry'
 import { store } from '@/mocks/store'
-import { findOrCreateLot, recordMovement } from './stock'
+import { getOrCreateDefaultLot } from './default-lot'
+import { applyPurchaseCost } from './drug-cost'
+import { findOrCreateLot, onHandByDrug, recordMovement } from './stock'
 
 /**
  * Xác nhận phiếu nhập: sinh lô, ghi movement, cộng tồn, đổi status.
@@ -32,6 +34,18 @@ export function confirmReceipt(
 
   // --- Vòng 1: kiểm tra toàn bộ, chưa ghi gì ---
   for (const line of lines) {
+    const drug = store.drugs.find((d) => d.id === line.drugId)
+    if (!drug) {
+      return { code: 'DRUG_NOT_FOUND', error: 'Có dòng trỏ tới hàng không tồn tại' }
+    }
+    // Hàng không theo lô: bỏ qua kiểm tra lô/ngày — sẽ vào lô mặc định.
+    if (!drug.trackLots) continue
+    if (!line.lotNumber.trim() || !line.mfgDate || !line.expDate) {
+      return {
+        code: 'LOT_REQUIRED',
+        error: `${drug.name}: hàng quản lý theo lô phải có số lô, NSX và HSD`,
+      }
+    }
     if (line.expDate <= line.mfgDate) {
       return {
         code: 'INVALID_DATES',
@@ -43,10 +57,6 @@ export function confirmReceipt(
         code: 'EXPIRED_LOT',
         error: `Lô ${line.lotNumber} đã hết hạn ngày ${line.expDate}, không thể nhập kho`,
       }
-    }
-    const drug = store.drugs.find((d) => d.id === line.drugId)
-    if (!drug) {
-      return { code: 'DRUG_NOT_FOUND', error: 'Có dòng trỏ tới thuốc không tồn tại' }
     }
     // Kiểm tra lô trùng số nhưng khác hạn — findOrCreateLot sẽ tạo lô nếu chưa có,
     // nên ở vòng kiểm tra chỉ đọc, không gọi nó.
@@ -63,14 +73,19 @@ export function confirmReceipt(
 
   // --- Vòng 2: ghi thật ---
   for (const line of lines) {
-    const lot = findOrCreateLot({
-      drugId: line.drugId,
-      lotNumber: line.lotNumber,
-      mfgDate: line.mfgDate,
-      expDate: line.expDate,
-    })
+    const drug = store.drugs.find((d) => d.id === line.drugId)!
+    const lot = drug.trackLots
+      ? findOrCreateLot({
+          drugId: line.drugId,
+          lotNumber: line.lotNumber,
+          mfgDate: line.mfgDate,
+          expDate: line.expDate,
+        })
+      : getOrCreateDefaultLot(line.drugId)
     if ('error' in lot) return { code: 'LOT_DATE_CONFLICT', error: lot.error }
 
+    // Đọc tồn TRƯỚC khi ghi movement — giá vốn bình quân cần tồn cũ.
+    const qtyBefore = onHandByDrug(receipt.branchId, line.drugId)
     const mv = recordMovement({
       branchId: receipt.branchId,
       drugId: line.drugId,
@@ -83,6 +98,13 @@ export function confirmReceipt(
       occurredAt: `${receipt.receiptDate}T00:00:00.000Z`,
     })
     if ('error' in mv) return { code: 'MOVEMENT_FAILED', error: mv.error }
+    applyPurchaseCost({
+      branchId: receipt.branchId,
+      drugId: line.drugId,
+      qtyBefore,
+      qtyIn: line.qtyInBase,
+      unitCostBase: line.qtyInBase > 0 ? line.lineAmount / line.qtyInBase : 0,
+    })
   }
 
   receipt.status = 'confirmed'
