@@ -1,26 +1,44 @@
+import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import {
-  DOSAGE_FORM_LABELS, DRUG_TYPE_LABELS, MAX_STOCK_DEFAULT,
-  type DrugListItem,
-} from '@/api/contract'
+import { DOSAGE_FORM_LABELS, MAX_STOCK_DEFAULT, type DrugListItem } from '@/api/contract'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useLocations } from '@/api/hooks/use-locations'
 import { useRoutes } from '@/api/hooks/use-routes'
 import { useUnits } from '@/api/hooks/use-units'
 import { formatDateTime, formatMoney } from '@/lib/format-display'
+import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
+import { DrugImageGallery, DrugTitleBlock } from './drug-detail-info-header'
 
-/** Một cặp nhãn – giá trị; rỗng hiện "—". */
-function Field({ label, children }: { label: string; children?: React.ReactNode }) {
-  const empty = children === undefined || children === null || children === ''
+const isEmpty = (v: ReactNode) => v === undefined || v === null || v === ''
+
+/** Ô số liệu chính: nhãn trên, giá trị đậm dưới. */
+function Stat({ label, children }: { label: string; children?: ReactNode }) {
   return (
-    <div>
+    <div className='min-w-0'>
       <dt className='text-muted-foreground text-xs'>{label}</dt>
-      <dd className='text-sm'>{empty ? '—' : children}</dd>
+      <dd className='truncate text-sm font-medium'>{isEmpty(children) ? '—' : children}</dd>
     </div>
+  )
+}
+
+/** Dòng nhãn – giá trị nằm ngang trong thẻ phụ (gọn chiều cao). */
+function Row({ label, children }: { label: string; children?: ReactNode }) {
+  return (
+    <div className='flex items-baseline justify-between gap-3 py-1 text-sm'>
+      <dt className='text-muted-foreground shrink-0'>{label}</dt>
+      <dd className='min-w-0 truncate text-end'>{isEmpty(children) ? '—' : children}</dd>
+    </div>
+  )
+}
+
+/** Thẻ phụ có tiêu đề. */
+function InfoCard({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={cn('bg-background rounded-lg border p-3', className)}>
+      <h4 className='mb-1 text-sm font-semibold'>{title}</h4>
+      {children}
+    </section>
   )
 }
 
@@ -29,97 +47,97 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
   const { data: units } = useUnits()
   const { data: routes } = useRoutes()
   const { data: locations } = useLocations()
-  const categoryName = categories?.find((c) => c.id === drug.categoryId)?.name
   const routeName = routes?.find((r) => r.id === drug.routeId)?.name
   const locationNames = drug.locationIds
     .map((id) => locations?.find((l) => l.id === id)?.name ?? '?')
     .join(', ')
   const unitName = (id: string) => units?.find((u) => u.id === id)?.name ?? '—'
+  const basePrice = drug.conversions.find((c) => c.unitId === drug.baseUnitId)?.sellPrice
   const isDrug = drug.type === 'drug'
 
+  // Trên: ảnh nhỏ + tên/nhóm/chip + dải 8 số liệu chính. Dưới: các thẻ phụ xếp ngang.
   return (
     <div className='space-y-4'>
-      {drug.images.length > 0 && (
-        <div className='flex flex-wrap gap-2'>
-          {drug.images.map((src, i) => (
-            <img key={i} src={src} alt={`${drug.name} ${i + 1}`} className='size-20 rounded-md border object-cover' />
-          ))}
+      <div className='flex gap-4'>
+        <div className='w-24 shrink-0'><DrugImageGallery drug={drug} /></div>
+        <div className='min-w-0 flex-1 space-y-3'>
+          <DrugTitleBlock drug={drug} categories={categories} />
+          <dl className='bg-background grid grid-cols-2 gap-x-6 gap-y-2 rounded-lg border p-3 sm:grid-cols-4'>
+            <Stat label='Mã hàng'><span className='font-mono'>{drug.code}</span></Stat>
+            <Stat label='Mã vạch'>{drug.barcode}</Stat>
+            <Stat label='Tồn kho'>{drug.qtyOnHand.toLocaleString('vi-VN')} {unitName(drug.baseUnitId)}</Stat>
+            <Stat label='Định mức tồn'>
+              {drug.minStock.toLocaleString('vi-VN')} –{' '}
+              {drug.maxStock >= MAX_STOCK_DEFAULT ? 'Không giới hạn' : drug.maxStock.toLocaleString('vi-VN')}
+            </Stat>
+            <Stat label='Giá vốn'>{formatMoney(drug.avgCost)}</Stat>
+            <Stat label='Giá bán'>{basePrice === undefined ? undefined : formatMoney(basePrice)}</Stat>
+            <Stat label='Vị trí'>{locationNames}</Stat>
+            <Stat label='Trọng lượng'>
+              {drug.weight === undefined ? undefined : `${drug.weight.toLocaleString('vi-VN')} ${drug.weightUnit}`}
+            </Stat>
+          </dl>
         </div>
-      )}
-      <dl className='grid grid-cols-2 gap-3 md:grid-cols-3'>
-        <Field label='Mã hàng'>{drug.code}</Field>
-        <Field label='Loại'>{DRUG_TYPE_LABELS[drug.type]}</Field>
-        <Field label='Nhóm hàng'>{categoryName}</Field>
-        <Field label='Đơn vị gốc'>{unitName(drug.baseUnitId)}</Field>
-        <Field label='Quy cách'>{drug.packaging}</Field>
-        <Field label='Hãng sản xuất'>{drug.manufacturer}</Field>
-        <Field label='Nước sản xuất'>{drug.countryOfOrigin}</Field>
-        <Field label='Mã vạch'>{drug.barcode}</Field>
-        <Field label='Tên viết tắt'>{drug.shortName}</Field>
-        <Field label='Vị trí'>{locationNames}</Field>
-        <Field label='Trọng lượng'>
-          {drug.weight === undefined ? undefined : `${drug.weight.toLocaleString('vi-VN')} ${drug.weightUnit}`}
-        </Field>
-        <Field label='Thời gian tạo'>{formatDateTime(drug.createdAt)}</Field>
-        <Field label='Định mức tồn'>
-          {drug.minStock.toLocaleString('vi-VN')} –{' '}
-          {drug.maxStock >= MAX_STOCK_DEFAULT
-            ? 'Không giới hạn'
-            : drug.maxStock.toLocaleString('vi-VN')}
-        </Field>
+      </div>
+
+      <div className={cn('grid gap-3 md:grid-cols-2', isDrug && 'xl:grid-cols-3')}>
+        <InfoCard title='Thông tin khác'>
+          <dl>
+            <Row label='Đơn vị gốc'>{unitName(drug.baseUnitId)}</Row>
+            <Row label='Quy cách'>{drug.packaging}</Row>
+            <Row label='Hãng sản xuất'>{drug.manufacturer}</Row>
+            <Row label='Nước sản xuất'>{drug.countryOfOrigin}</Row>
+            <Row label='Tên viết tắt'>{drug.shortName}</Row>
+            <Row label='Thời gian tạo'>{formatDateTime(drug.createdAt)}</Row>
+          </dl>
+        </InfoCard>
         {isDrug && (
-          <>
-            <Field label='Số đăng ký'>{drug.registrationNumber}</Field>
-            <Field label='Hoạt chất'>{drug.genericName}</Field>
-            <Field label='Hàm lượng'>{drug.strength}</Field>
-            <Field label='Dạng bào chế'>
-              {drug.dosageForm && DOSAGE_FORM_LABELS[drug.dosageForm]}
-            </Field>
-            <Field label='Đường dùng'>{routeName}</Field>
-            <Field label='Kê đơn / Kiểm soát'>
-              {[drug.isPrescriptionOnly && 'Kê đơn', drug.isControlled && 'Kiểm soát đặc biệt']
-                .filter(Boolean)
-                .join(', ')}
-            </Field>
-            <Field label='Mã DQG'>
-              {drug.nationalDrugId ? (
-                <Badge variant='outline' className='border-emerald-600 text-emerald-600'>
-                  Đã liên thông
-                </Badge>
-              ) : (
-                <span className='inline-flex items-center gap-2'>
-                  <Badge variant='outline' className='border-amber-600 text-amber-600'>
-                    Chưa ghép mã
-                  </Badge>
-                  <Link to='/dqg-mapping' className='text-xs underline'>Ghép mã</Link>
-                </span>
-              )}
-            </Field>
-          </>
+          <InfoCard title='Thông tin dược'>
+            <dl>
+              <Row label='Số đăng ký'>{drug.registrationNumber}</Row>
+              <Row label='Hoạt chất'>{drug.genericName}</Row>
+              <Row label='Hàm lượng'>{drug.strength}</Row>
+              <Row label='Dạng bào chế'>{drug.dosageForm && DOSAGE_FORM_LABELS[drug.dosageForm]}</Row>
+              <Row label='Đường dùng'>{routeName}</Row>
+              <Row label='Mã DQG'>
+                {drug.nationalDrugId ? (
+                  <Badge variant='outline' className='border-emerald-600 text-emerald-600'>Đã liên thông</Badge>
+                ) : (
+                  <span className='inline-flex items-center gap-2'>
+                    <Badge variant='outline' className='border-amber-600 text-amber-600'>Chưa ghép mã</Badge>
+                    <Link to='/dqg-mapping' className='text-xs underline'>Ghép mã</Link>
+                  </span>
+                )}
+              </Row>
+            </dl>
+          </InfoCard>
         )}
-      </dl>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Đơn vị</TableHead>
-            <TableHead className='text-end'>Hệ số</TableHead>
-            <TableHead className='text-end'>Giá bán</TableHead>
-            <TableHead>Mã vạch</TableHead>
-            <TableHead>Bán lẻ</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {drug.conversions.map((c) => (
-            <TableRow key={c.id}>
-              <TableCell>{unitName(c.unitId)}</TableCell>
-              <TableCell className='text-end tabular-nums'>{c.factor.toLocaleString('vi-VN')}</TableCell>
-              <TableCell className='text-end tabular-nums'>{formatMoney(c.sellPrice)}</TableCell>
-              <TableCell className='font-mono text-xs'>{c.barcode || '—'}</TableCell>
-              <TableCell>{c.allowLooseSale ? 'Có' : 'Không'}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+        <InfoCard title='Đơn vị tính' className={cn(isDrug && 'md:col-span-2 xl:col-span-1')}>
+          <table className='w-full text-sm'>
+            <thead className='text-muted-foreground text-xs'>
+              <tr>
+                <th className='py-1 text-start font-normal'>Đơn vị</th>
+                <th className='py-1 text-end font-normal'>Hệ số</th>
+                <th className='py-1 text-end font-normal'>Giá bán</th>
+                <th className='py-1 text-end font-normal'>Bán lẻ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {drug.conversions.map((c) => (
+                <tr key={c.id} className='border-t'>
+                  <td className='py-1.5'>
+                    {unitName(c.unitId)}
+                    {c.barcode && <span className='text-muted-foreground block font-mono text-xs'>{c.barcode}</span>}
+                  </td>
+                  <td className='py-1.5 text-end tabular-nums'>{c.factor.toLocaleString('vi-VN')}</td>
+                  <td className='py-1.5 text-end tabular-nums'>{formatMoney(c.sellPrice)}</td>
+                  <td className='py-1.5 text-end'>{c.allowLooseSale ? 'Có' : 'Không'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </InfoCard>
+      </div>
     </div>
   )
 }
