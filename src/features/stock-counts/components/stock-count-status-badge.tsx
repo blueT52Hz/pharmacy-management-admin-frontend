@@ -3,11 +3,10 @@ import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 
 const STATUS_CLASS: Record<StockCountStatus, string> = {
-  draft: 'bg-muted/50 text-muted-foreground',
-  counting: 'bg-blue-500/10 text-blue-700 border-blue-500/20 dark:text-blue-400',
+  draft: 'bg-amber-500/10 text-amber-700 border-amber-500/25 dark:text-amber-400',
   completed:
     'bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:text-emerald-400',
-  cancelled: 'bg-muted text-muted-foreground line-through',
+  cancelled: 'bg-destructive/10 text-destructive border-destructive/20',
 }
 
 export function StockCountStatusBadge({ status }: { status: StockCountStatus }) {
