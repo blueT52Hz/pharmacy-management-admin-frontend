@@ -25,7 +25,7 @@ type Props = {
   disabled?: boolean
 }
 
-/** Chọn thuốc có ô tìm (theo mã, tên, hoạt chất) — danh mục có cả chục thuốc. */
+/** Chọn hàng có ô tìm (theo mã, tên, hoạt chất). */
 export function DrugCombobox({ drugs, value, onChange, disabled }: Props) {
   const [open, setOpen] = useState(false)
   const selected = drugs.find((d) => d.id === value)
@@ -41,7 +41,7 @@ export function DrugCombobox({ drugs, value, onChange, disabled }: Props) {
           className='w-full justify-between font-normal'
         >
           <span className='truncate'>
-            {selected ? `${selected.code} — ${selected.name}` : 'Chọn thuốc'}
+            {selected ? `${selected.code} — ${selected.name}` : 'Chọn hàng'}
           </span>
           <ChevronsUpDown className='ms-2 size-4 shrink-0 opacity-50' />
         </Button>

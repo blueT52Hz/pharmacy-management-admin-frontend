@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { DrugCombobox } from './goods-receipt-drug-combobox'
+import { GoodsReceiptLotFields } from './goods-receipt-lot-fields'
 import {
   dateIssue,
   emptyLine,
@@ -42,10 +43,16 @@ export function GoodsReceiptLineEditor({
   const patch = (index: number, next: Partial<LineDraft>) =>
     onChange(value.map((l, i) => (i === index ? { ...l, ...next } : l)))
 
-  // Đổi thuốc thì đơn vị cũ có thể không thuộc thuốc mới → về đơn vị gốc.
+  // Đổi hàng thì đơn vị cũ có thể không thuộc hàng mới → về đơn vị gốc.
+  // Hàng không theo lô: xoá luôn số lô/NSX/HSD đã gõ dở.
   const changeDrug = (index: number, drugId: string) => {
     const drug = drugs.find((d) => d.id === drugId)
-    patch(index, { drugId, unitId: drug?.baseUnitId ?? '' })
+    const clearLot = drug?.trackLots === false
+    patch(index, {
+      drugId,
+      unitId: drug?.baseUnitId ?? '',
+      ...(clearLot ? { lotNumber: '', mfgDate: '', expDate: '' } : {}),
+    })
   }
 
   const total = value.reduce((sum, l) => sum + l.qty * l.unitCost, 0)
@@ -58,16 +65,18 @@ export function GoodsReceiptLineEditor({
         const baseName = drug ? unitName(drug.baseUnitId).toLowerCase() : ''
         // Cùng công thức với server (computeLine) để số hiện ra = số vào kho.
         const qtyInBase = conv ? Math.round(line.qty * conv.factor) : null
+        const trackLots = drug?.trackLots ?? true
         // Chế độ xem: phiếu cũ có thể đã quá hạn từ lâu, không báo lỗi nhập liệu.
         const issue = disabled
           ? null
-          : (dateIssue(line) ?? (showAllErrors ? requiredIssue(line) : null))
+          : ((trackLots ? dateIssue(line) : null) ??
+            (showAllErrors ? requiredIssue(line, trackLots) : null))
 
         return (
           <div key={index} className='space-y-2 rounded-md border p-3'>
             <div className='flex flex-wrap items-end gap-3'>
               <div className='min-w-56 flex-[2]'>
-                <Label>Thuốc</Label>
+                <Label>Hàng hóa</Label>
                 <DrugCombobox
                   drugs={drugs}
                   value={line.drugId}
@@ -77,7 +86,9 @@ export function GoodsReceiptLineEditor({
               </div>
               <div className='w-32'>
                 <Label>Đơn vị</Label>
+                {/* key theo hàng: Radix bắn onValueChange('') nếu value đổi cùng lúc danh sách đơn vị mới xuất hiện → remount để giữ đơn vị gốc. */}
                 <Select
+                  key={line.drugId}
                   value={line.unitId}
                   disabled={disabled || !drug}
                   onValueChange={(unitId) => patch(index, { unitId })}
@@ -120,33 +131,18 @@ export function GoodsReceiptLineEditor({
             </div>
 
             <div className='flex flex-wrap items-end gap-3'>
-              <div className='w-36'>
-                <Label>Số lô</Label>
-                <Input
-                  value={line.lotNumber}
+              {trackLots && (
+                <GoodsReceiptLotFields
+                  line={line}
                   disabled={disabled}
-                  onChange={(e) => patch(index, { lotNumber: e.target.value })}
+                  onPatch={(next) => patch(index, next)}
                 />
-              </div>
-              <div className='w-40'>
-                <Label>NSX</Label>
-                <Input
-                  type='date'
-                  value={line.mfgDate}
-                  disabled={disabled}
-                  onChange={(e) => patch(index, { mfgDate: e.target.value })}
-                />
-              </div>
-              <div className='w-40'>
-                <Label>HSD</Label>
-                <Input
-                  type='date'
-                  value={line.expDate}
-                  disabled={disabled}
-                  aria-invalid={!disabled && !!dateIssue(line)}
-                  onChange={(e) => patch(index, { expDate: e.target.value })}
-                />
-              </div>
+              )}
+              {!trackLots && (
+                <p className='text-muted-foreground text-sm'>
+                  Hàng không quản lý theo lô
+                </p>
+              )}
               <div className='min-w-28 flex-1'>
                 <Label>Thành tiền</Label>
                 {/* Chỉ đọc: nếu cho sửa tay, tổng phiếu sẽ không khớp từng dòng. */}

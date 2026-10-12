@@ -30,19 +30,24 @@ export function dateIssue(line: LineDraft): string | null {
   return null
 }
 
-/** Lỗi thiếu dữ liệu — chỉ hiện sau khi người dùng bấm Lưu. */
-export function requiredIssue(line: LineDraft): string | null {
-  if (!line.drugId) return 'Chọn thuốc'
+/**
+ * Lỗi thiếu dữ liệu — chỉ hiện sau khi người dùng bấm Lưu.
+ * Hàng không theo lô không cần số lô/NSX/HSD.
+ */
+export function requiredIssue(line: LineDraft, trackLots = true): string | null {
+  if (!line.drugId) return 'Chọn hàng'
   if (!line.unitId) return 'Chọn đơn vị'
   if (!(line.qty > 0)) return 'Số lượng phải lớn hơn 0'
   if (!(line.unitCost >= 0)) return 'Giá nhập không được âm'
+  if (!trackLots) return null
   if (!line.lotNumber.trim()) return 'Nhập số lô'
   if (!line.mfgDate) return 'Nhập ngày sản xuất'
   if (!line.expDate) return 'Nhập hạn dùng'
   return null
 }
 
-export const lineIssue = (line: LineDraft) => requiredIssue(line) ?? dateIssue(line)
+export const lineIssue = (line: LineDraft, trackLots = true) =>
+  requiredIssue(line, trackLots) ?? (trackLots ? dateIssue(line) : null)
 
 /** Đầu phiếu: schema của contract nhưng bỏ dòng và đổi message "Chọn nhà cung cấp". */
 export const headerSchema = createGoodsReceiptSchema

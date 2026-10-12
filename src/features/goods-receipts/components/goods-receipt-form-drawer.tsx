@@ -38,6 +38,7 @@ import {
   type HeaderValues,
   type LineDraft,
 } from './goods-receipt-line-rules'
+import { useNewForInitialLine } from './use-new-for-initial-line'
 
 type Props = {
   open: boolean
@@ -46,6 +47,8 @@ type Props = {
   currentRow?: GoodsReceiptWithLines
   /** Xem chi tiết: phiếu đã xác nhận/huỷ không sửa được. */
   readOnly?: boolean
+  /** Tạo từ nút "Nhập hàng": điền sẵn 1 dòng hàng này (đơn vị gốc). */
+  initialDrugId?: string
   /** Gọi sau khi lưu nháp thành công để hỏi "Xác nhận phiếu luôn?". */
   onSaved: (receipt: GoodsReceiptWithLines) => void
 }
@@ -66,6 +69,7 @@ export function GoodsReceiptFormDrawer({
   onOpenChange,
   currentRow,
   readOnly,
+  initialDrugId,
   onSaved,
 }: Props) {
   const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
@@ -97,6 +101,17 @@ export function GoodsReceiptFormDrawer({
   const [submitted, setSubmitted] = useState(false)
 
   const allDrugs = drugPage?.items ?? []
+  useNewForInitialLine({
+    open,
+    drugId: currentRow ? undefined : initialDrugId,
+    drugs: allDrugs,
+    loaded: !!drugPage,
+    setLines,
+    onMissing: () => {
+      toast.error('Không tìm thấy hàng hóa để nhập')
+      onOpenChange(false)
+    },
+  })
   // Thuốc ngừng kinh doanh không nhập thêm được, trừ khi phiếu này đã có sẵn.
   const usedDrugIds = new Set(lines.map((l) => l.drugId))
   const drugs = allDrugs.filter(
@@ -115,9 +130,14 @@ export function GoodsReceiptFormDrawer({
 
   const onSubmit = async (header: HeaderValues) => {
     setSubmitted(true)
-    const badIndex = lines.findIndex((l) => lineIssue(l) !== null)
+    // Hàng không theo lô (trackLots=false) không bắt buộc số lô/NSX/HSD.
+    const tracksLots = (l: LineDraft) =>
+      drugs.find((d) => d.id === l.drugId)?.trackLots ?? true
+    const badIndex = lines.findIndex((l) => lineIssue(l, tracksLots(l)) !== null)
     if (badIndex >= 0) {
-      toast.error(`Dòng ${badIndex + 1}: ${lineIssue(lines[badIndex])}`)
+      toast.error(
+        `Dòng ${badIndex + 1}: ${lineIssue(lines[badIndex], tracksLots(lines[badIndex]))}`
+      )
       return
     }
     const input: CreateGoodsReceiptInput = {
@@ -125,7 +145,10 @@ export function GoodsReceiptFormDrawer({
       branchId,
       invoiceNo: header.invoiceNo?.trim() || undefined,
       note: header.note?.trim() || undefined,
-      lines,
+      // Chuẩn hoá: dòng hàng không lô gửi chuỗi rỗng, server gán lô mặc định.
+      lines: lines.map((l) =>
+        tracksLots(l) ? l : { ...l, lotNumber: '', mfgDate: '', expDate: '' }
+      ),
     }
     try {
       const saved = currentRow

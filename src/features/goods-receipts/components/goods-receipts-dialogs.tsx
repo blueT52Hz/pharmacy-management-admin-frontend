@@ -80,7 +80,8 @@ function CancelReceiptDialog({ open, onOpenChange, receipt }: DialogProps) {
 }
 
 export function GoodsReceiptsDialogs() {
-  const { open, setOpen, currentRow, setCurrentRow } = useGoodsReceiptsContext()
+  const { open, setOpen, currentRow, setCurrentRow, newForDrugId, setNewForDrugId } =
+    useGoodsReceiptsContext()
 
   // Giữ currentRow thêm 500ms để animation đóng không bị nháy nội dung.
   const clearRowLater = () => setTimeout(() => setCurrentRow(null), 500)
@@ -94,9 +95,14 @@ export function GoodsReceiptsDialogs() {
   return (
     <>
       <GoodsReceiptFormDrawer
-        key='receipt-create'
+        // Đổi key khi đổi hàng điền sẵn → dựng lại drawer với dòng mới.
+        key={`receipt-create-${newForDrugId ?? ''}`}
         open={open === 'create'}
-        onOpenChange={() => setOpen('create')}
+        onOpenChange={() => {
+          setOpen('create')
+          setNewForDrugId(null)
+        }}
+        initialDrugId={newForDrugId ?? undefined}
         onSaved={afterSave}
       />
 
