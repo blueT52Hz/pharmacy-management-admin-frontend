@@ -6,6 +6,7 @@ import { useDrugs } from '@/api/hooks/use-drugs'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
+import { DqgUnmappedBanner } from '@/components/dqg-unmapped-banner'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -13,6 +14,7 @@ import {
 import { DataTablePagination } from '@/components/data-table'
 import { DrugDetailPanel } from './drug-detail-panel'
 import { DrugsBulkActions } from './drugs-bulk-actions'
+import { DrugsPrimaryButtons } from './drugs-primary-buttons'
 import { DEFAULT_HIDDEN_COLUMNS, drugsColumns as columns } from './drugs-columns'
 import { DrugsExportAllButton, DrugsSummaryRow } from './drugs-table-summary-and-export'
 import { DrugsToolbar } from './drugs-toolbar'
@@ -88,20 +90,27 @@ export function DrugsTable() {
     : 'Chưa có hàng hóa nào'
 
   return (
-    <div className='flex flex-1 gap-4'>
+    <div className='flex min-h-0 flex-1 gap-4'>
       <ProductsFilterPanel />
-      <div className={cn('max-sm:has-[div[role="toolbar"]]:mb-16', 'flex min-w-0 flex-1 flex-col gap-4')}>
+      <div className={cn('max-sm:has-[div[role="toolbar"]]:mb-16', 'flex min-h-0 min-w-0 flex-1 flex-col gap-4')}>
         <DrugsToolbar
           table={table}
           actions={
-            selected.length > 0
-              ? <DrugsBulkActions selected={selected} onClear={clearSelection} />
-              : <DrugsExportAllButton params={queryParams} />
+            <>
+              <DrugsPrimaryButtons />
+              {selected.length > 0
+                ? <DrugsBulkActions selected={selected} onClear={clearSelection} />
+                : <DrugsExportAllButton params={queryParams} />}
+            </>
           }
         />
-        <div className='overflow-x-auto rounded-md border'>
-          <Table className='min-w-xl'>
-            <TableHeader>
+        <DqgUnmappedBanner />
+        {/* Chỉ vùng này cuộn; header + dòng tổng ghim trên cùng. */}
+        <div className='min-h-0 flex-1 overflow-hidden rounded-md border'>
+          <Table className='min-w-xl' containerClassName='h-full overflow-auto'>
+            {/* Nền thead không che được tbody khi sticky → tô nền đặc từng ô (dòng tổng = muted/50 pha nền).
+                border-collapse không vẽ border khi sticky (để lộ khe 1px) → bỏ border, kẻ viền bằng inset shadow. */}
+            <TableHeader className='sticky top-0 z-10 [&_tr]:border-0 [&_th]:bg-background [&_td]:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))] [&_tr>*]:shadow-[inset_0_-1px_0_var(--color-border)]'>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>
                   {headerGroup.headers.map((header) => (
@@ -115,11 +124,11 @@ export function DrugsTable() {
                   ))}
                 </TableRow>
               ))}
-            </TableHeader>
-            <TableBody>
               {!isLoading && data?.summary && total > 0 && (
                 <DrugsSummaryRow columns={table.getVisibleLeafColumns()} summary={data.summary} />
               )}
+            </TableHeader>
+            <TableBody>
               {isLoading ? (
                 // Số dòng skeleton = pageSize để bảng không nhảy chiều cao.
                 Array.from({ length: pagination.pageSize }).map((_, i) => (

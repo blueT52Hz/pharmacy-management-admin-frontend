@@ -17,7 +17,7 @@ import { useProductsSearch } from './use-products-search'
  */
 export function DrugsToolbar({ table, actions }: {
   table: Table<DrugListItem>
-  /** Nút bên phải: Xuất file, hoặc thanh thao tác hàng loạt khi đã chọn hàng. */
+  /** Nút bên phải: Tạo mới + Xuất file (hoặc thanh thao tác hàng loạt khi đã chọn hàng). */
   actions?: ReactNode
 }) {
   const { search, patch } = useProductsSearch()

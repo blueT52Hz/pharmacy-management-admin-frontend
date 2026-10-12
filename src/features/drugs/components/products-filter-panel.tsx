@@ -92,10 +92,10 @@ function FilterContent() {
 /** Cột lọc trái, chỉ hiện từ lg. */
 export function ProductsFilterPanel() {
   return (
-    // Ghim dưới header (h-16) khi trang cuộn; panel tự cuộn riêng bên trong.
-    <aside className='sticky top-20 hidden w-64 shrink-0 self-start lg:block'>
+    // Cao bằng vùng nội dung (trang không cuộn); panel tự cuộn riêng bên trong.
+    <aside className='hidden min-h-0 w-64 shrink-0 flex-col lg:flex'>
       {/* Thanh cuộn mảnh 6px (mặc định 10px) để không chiếm chỗ panel */}
-      <ScrollArea className='h-[calc(100svh-6rem)] pe-2.5 [&_[data-slot=scroll-area-scrollbar]]:w-1.5'>
+      <ScrollArea className='min-h-0 flex-1 pe-2.5 [&_[data-slot=scroll-area-scrollbar]]:w-1.5'>
         <FilterContent />
       </ScrollArea>
     </aside>
