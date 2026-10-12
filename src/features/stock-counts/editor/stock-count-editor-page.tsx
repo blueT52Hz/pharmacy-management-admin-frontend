@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
@@ -55,8 +55,14 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
   const session = useSession()
   const me = useAuthStore((s) => s.auth.user)
   const selectedBranch = useBranchStore((s) => s.selectedBranchId)
-  // Phiếu đã lưu luôn thuộc chi nhánh của nó; phiếu mới theo chi nhánh đang chọn.
-  const branchId = count?.branchId ?? selectedBranch
+  // Phiếu mới GHIM chi nhánh lúc mở trang (chi nhánh có thể nạp trễ: null → giá trị).
+  // Đổi chi nhánh giữa chừng không được làm dòng của chi nhánh cũ lưu sang chi nhánh mới.
+  const [pinnedBranch, setPinnedBranch] = useState(selectedBranch)
+  useEffect(() => {
+    if (!pinnedBranch && selectedBranch) setPinnedBranch(selectedBranch)
+  }, [pinnedBranch, selectedBranch])
+  // Phiếu đã lưu luôn thuộc chi nhánh của nó.
+  const branchId = count?.branchId ?? pinnedBranch
   const editor = useStockCountEditor(count, branchId)
   const { allowNextLeave } = useLeaveGuard(editor.dirty)
   const [tab, setTab] = useState<CountTab>('all')
@@ -66,14 +72,20 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
   const mayComplete = !!session && !!branchId && canCompleteCount(session, { branchId })
   const readOnly = (count ? count.status !== 'draft' : false) || !mayCount
 
-  // Phiếu mới: đổi chi nhánh → dòng của chi nhánh cũ không còn đúng → về danh sách (có hỏi nếu dirty).
-  // (Lúc tải trang chi nhánh có thể đi từ null → giá trị: không tính là đổi.)
-  const prevBranch = useRef(selectedBranch)
+  // Phiếu mới: đổi chi nhánh → về danh sách (có hỏi nếu dirty). Bấm "ở lại" thì phiếu vẫn
+  // thuộc chi nhánh đã ghim — lưu vẫn vào chi nhánh đó, không lẫn sang chi nhánh mới.
   useEffect(() => {
-    const prev = prevBranch.current
-    prevBranch.current = selectedBranch
-    if (!count && prev && selectedBranch && prev !== selectedBranch) navigate({ to: '/stock-counts' })
-  }, [count, selectedBranch, navigate])
+    if (!count && pinnedBranch && selectedBranch && selectedBranch !== pinnedBranch) {
+      navigate({ to: '/stock-counts' })
+    }
+  }, [count, pinnedBranch, selectedBranch, navigate])
+
+  // Phiếu vừa bị người khác hủy/cân bằng (INVALID_STATUS → tải lại): bỏ số chưa lưu,
+  // trang chỉ xem phải hiện đúng số trên server và không còn hỏi khi rời trang.
+  const { dirty, resetLocal } = editor
+  useEffect(() => {
+    if (count && count.status !== 'draft' && dirty) resetLocal()
+  }, [count, dirty, resetLocal])
 
   const groups = groupByDrug(editor.lines, editor.draftOf)
   const counts = tabCounts(groups)

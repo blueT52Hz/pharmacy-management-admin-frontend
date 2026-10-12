@@ -45,10 +45,14 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   // Giờ mở trang — phiếu mới lấy làm thời gian kiểm mặc định.
   const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
 
-  const serverLines = count?.lines ?? []
-  const savedByLot = useMemo(() => new Map(serverLines.map((l) => [l.lotId, savedDraftOf(l)])), [serverLines])
+  const serverLines = useMemo(() => count?.lines ?? [], [count])
   const addedSet = new Set(added)
   const removedSet = new Set(removed)
+  // Chỉ dòng server CÒN trong phiếu: thuốc đã bỏ (kể cả bỏ rồi thêm lại) không được mang số đếm cũ —
+  // server chụp tồn mới, số cũ gửi kèm sẽ tạo lệch giả.
+  const savedByLot = new Map(
+    serverLines.filter((l) => !removedSet.has(l.drugId)).map((l) => [l.lotId, savedDraftOf(l)])
+  )
 
   /** Lô còn hàng của một thuốc tại chi nhánh (thuốc vừa thêm). */
   const stockLinesOf = (drugId: string): EditorLine[] =>
