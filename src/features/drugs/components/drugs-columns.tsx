@@ -15,8 +15,10 @@ export const DEFAULT_HIDDEN_COLUMNS: VisibilityState = {
   countryOfOrigin: false, packaging: false, route: false, baseUnit: false,
   stockLimits: false, lastPurchaseCost: false, nationalDrugId: false, rxFlags: false,
   dosageForm: false, units: false,
-  // Cột Spec A2 ẩn mặc định (image/createdAt hiện mặc định).
-  barcode: false, shortName: false, locations: false, weight: false,
+  // Loại hàng ẩn mặc định như KiotViet.
+  type: false,
+  // Cột Spec A2 ẩn mặc định (image/shortName/createdAt hiện mặc định như KiotViet).
+  barcode: false, locations: false, weight: false,
 }
 
 function CategoryCell({ categoryId }: { categoryId: string }) {
@@ -47,12 +49,7 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
       const sub = [d.genericName, d.strength].filter(Boolean).join(' · ')
       return (
         <div className='flex flex-col'>
-          <span className='flex items-center gap-1.5 font-medium'>
-            {d.name}
-            <Badge variant='outline' className='px-1.5 py-0 text-[10px] font-normal'>
-              {DRUG_TYPE_LABELS[d.type]}
-            </Badge>
-          </span>
+          <span className='font-medium'>{d.name}</span>
           {sub && <span className='text-muted-foreground text-xs'>{sub}</span>}
         </div>
       )
@@ -67,6 +64,13 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
     cell: ({ row }) => <CategoryCell categoryId={row.original.categoryId} />,
     enableSorting: false,
     meta: { label: 'Nhóm hàng' },
+  },
+  {
+    accessorKey: 'type',
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Loại hàng' />,
+    cell: ({ row }) => <span>{DRUG_TYPE_LABELS[row.original.type]}</span>,
+    enableSorting: false,
+    meta: { label: 'Loại hàng' },
   },
   {
     id: 'price',
