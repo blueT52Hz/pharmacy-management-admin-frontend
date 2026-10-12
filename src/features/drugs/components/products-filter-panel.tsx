@@ -1,9 +1,11 @@
-import { SlidersHorizontal } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react'
 import {
   DOSAGE_FORM_LABELS, DRUG_TYPE_LABELS,
   type DosageForm, type DrugStatus, type DrugType,
 } from '@/api/contract'
 import { useSuppliers } from '@/api/hooks/use-suppliers'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
@@ -89,13 +91,34 @@ function FilterContent() {
   )
 }
 
-/** Cột lọc trái, chỉ hiện từ lg. */
+const COLLAPSED_KEY = 'products-filter-collapsed'
+
+/** Cột lọc trái, chỉ hiện từ lg. Thu gọn được như KiotViet; nhớ trạng thái qua localStorage. */
 export function ProductsFilterPanel() {
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem(COLLAPSED_KEY) === '1' } catch { return false }
+  })
+  const toggle = () => {
+    const next = !collapsed
+    setCollapsed(next)
+    try { localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0') } catch { /* bỏ qua: chỉ là tiện ích */ }
+  }
   return (
     // Cao bằng vùng nội dung (trang không cuộn); panel tự cuộn riêng bên trong.
-    <aside className='hidden min-h-0 w-64 shrink-0 flex-col lg:flex'>
+    <aside className={cn('relative hidden min-h-0 shrink-0 flex-col transition-[width] lg:flex', collapsed ? 'w-0' : 'w-64')}>
+      {/* Nút tròn ở giữa mép phải panel (theo chiều dọc); khi thu gọn vẫn lộ ra ở khe giữa panel và bảng */}
+      <Button
+        variant='outline'
+        size='icon'
+        className='absolute top-1/2 -right-6 z-20 size-8 -translate-y-1/2 rounded-full shadow-sm'
+        aria-label={collapsed ? 'Mở bộ lọc' : 'Thu gọn bộ lọc'}
+        title={collapsed ? 'Mở bộ lọc' : 'Thu gọn bộ lọc'}
+        onClick={toggle}
+      >
+        {collapsed ? <ChevronRight className='size-5' /> : <ChevronLeft className='size-5' />}
+      </Button>
       {/* Thanh cuộn mảnh 6px (mặc định 10px) để không chiếm chỗ panel */}
-      <ScrollArea className='min-h-0 flex-1 pe-2.5 [&_[data-slot=scroll-area-scrollbar]]:w-1.5'>
+      <ScrollArea className={cn('min-h-0 flex-1 pe-2.5 [&_[data-slot=scroll-area-scrollbar]]:w-1.5', collapsed && 'invisible')}>
         <FilterContent />
       </ScrollArea>
     </aside>
