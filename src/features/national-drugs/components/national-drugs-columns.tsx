@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
-import type { ColumnDef } from '@tanstack/react-table'
-import { Plus } from 'lucide-react'
+import type { ColumnDef, VisibilityState } from '@tanstack/react-table'
+import { Check, Plus } from 'lucide-react'
 import type { NationalDrugRow } from '@/api/contract'
 import { useCan } from '@/hooks/use-can'
 import { Badge } from '@/components/ui/badge'
@@ -11,58 +11,90 @@ function AddToProductsButton({ row }: { row: NationalDrugRow }) {
   const navigate = useNavigate()
   const canCreate = useCan('drug:create')
   if (!canCreate) return <span className='text-muted-foreground'>Chưa có</span>
+  // Nút ghost cao h-7 = đúng chiều cao nhãn "Đã có" → mọi dòng cao bằng nhau, cột cuối không bị nặng.
   return (
     <Button
       size='sm'
-      variant='outline'
-      onClick={() => navigate({ to: '/products', search: { addNational: row.nationalDrugId } })}
+      variant='ghost'
+      className='text-primary hover:bg-primary/10 hover:text-primary -ms-2 h-7 gap-1 px-2'
+      onClick={(e) => {
+        e.stopPropagation()
+        navigate({ to: '/products', search: { addNational: row.nationalDrugId } })
+      }}
     >
-      <Plus className='size-4' />
+      <Plus className='size-3.5' />
       Thêm vào hàng hóa
     </Button>
   )
+}
+
+/** Ô trống: gạch ngang mờ để không tranh chú ý với dữ liệu thật. */
+const orDash = (v?: string) => v || <span className='text-muted-foreground/60'>—</span>
+
+/** Giống KiotViet: mặc định ẩn SĐK, Hãng SX, Nước SX — bật lại qua nút "Hiển thị". */
+export const NATIONAL_DRUGS_DEFAULT_HIDDEN_COLUMNS: VisibilityState = {
+  registrationNumber: false,
+  manufacturerName: false,
+  countryOfOrigin: false,
 }
 
 export const nationalDrugsColumns: ColumnDef<NationalDrugRow>[] = [
   {
     accessorKey: 'nationalDrugId',
     header: 'Mã DQG',
-    cell: ({ row }) => <span className='font-mono text-xs'>{row.original.nationalDrugId}</span>,
+    meta: { label: 'Mã DQG' },
+    cell: ({ row }) => (
+      <span className='text-muted-foreground font-mono text-xs tabular-nums'>{row.original.nationalDrugId}</span>
+    ),
   },
   {
     accessorKey: 'name',
     header: 'Tên thuốc',
+    // Cột định danh chính — không cho ẩn.
+    enableHiding: false,
     cell: ({ row }) => <span className='font-medium'>{row.original.name}</span>,
   },
-  { accessorKey: 'activeIngredient', header: 'Hoạt chất' },
-  { accessorKey: 'strength', header: 'Hàm lượng' },
-  { accessorKey: 'registrationNumber', header: 'Số đăng ký' },
+  { accessorKey: 'activeIngredient', header: 'Hoạt chất', meta: { label: 'Hoạt chất' } },
+  { accessorKey: 'strength', header: 'Hàm lượng', meta: { label: 'Hàm lượng' } },
+  { accessorKey: 'registrationNumber', header: 'Số đăng ký', meta: { label: 'Số đăng ký' } },
   {
     accessorKey: 'manufacturerName',
     header: 'Hãng SX',
-    cell: ({ row }) => row.original.manufacturerName ?? '—',
+    meta: { label: 'Hãng sản xuất' },
+    cell: ({ row }) => orDash(row.original.manufacturerName),
   },
   {
     accessorKey: 'countryOfOrigin',
     header: 'Nước SX',
-    cell: ({ row }) => row.original.countryOfOrigin ?? '—',
+    meta: { label: 'Nước sản xuất' },
+    cell: ({ row }) => orDash(row.original.countryOfOrigin),
   },
   {
     accessorKey: 'packaging',
     header: 'Quy cách',
-    cell: ({ row }) => row.original.packaging ?? '—',
+    meta: { label: 'Quy cách đóng gói' },
+    cell: ({ row }) => orDash(row.original.packaging),
   },
   {
     accessorKey: 'unitName',
     header: 'ĐVT',
-    cell: ({ row }) => row.original.unitName ?? '—',
+    meta: { label: 'ĐVT' },
+    cell: ({ row }) => orDash(row.original.unitName),
   },
   {
     id: 'inStore',
     header: 'Trong cửa hàng',
+    enableHiding: false,
     cell: ({ row }) =>
       row.original.linkedDrugId ? (
-        <Badge className='bg-emerald-600'>Đã có</Badge>
+        // Nhãn mềm cùng kiểu trạng thái "hoàn tất" ở các màn khác (phiếu nhập, đơn hàng).
+        <Badge
+          variant='outline'
+          className='h-7 gap-1 border-emerald-500/20 bg-emerald-500/10 px-2 text-emerald-700 dark:text-emerald-400'
+        >
+          <Check className='size-3.5' />
+          Đã có
+        </Badge>
       ) : (
         <AddToProductsButton row={row.original} />
       ),
