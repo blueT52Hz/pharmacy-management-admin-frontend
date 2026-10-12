@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  drugWithUnitsSchema, paginatedSchema,
+  drugListItemSchema, drugWithUnitsSchema, paginatedSchema,
   type CreateDrugInput, type DrugListQuery, type UpdateDrugInput,
 } from '@/api/contract'
 import { api } from '@/api/client'
 
-const drugPageSchema = paginatedSchema(drugWithUnitsSchema)
+const drugPageSchema = paginatedSchema(drugListItemSchema)
 
 export interface UseDrugsParams extends DrugListQuery {
   page?: number
@@ -15,16 +15,27 @@ export interface UseDrugsParams extends DrugListQuery {
 /**
  * Axios mặc định serialize mảng thành `categoryIds[]=a&categoryIds[]=b`,
  * buộc handler phải đọc key có ngoặc vuông — dễ sai và khó đọc trên URL.
- * Nối bằng dấu phẩy cho gọn: `categoryIds=a,b`.
+ * Nối bằng dấu phẩy cho gọn: `categoryIds=a,b`. Boolean truyền chuỗi 'true'|'false'.
  */
 function toRequestParams(p: UseDrugsParams) {
-  const { categoryIds, dosageForms, statuses, ...rest } = p
+  const {
+    categoryIds, dosageForms, statuses, types, supplierIds, locationIds,
+    isPrescriptionOnly, trackLots, ...rest
+  } = p
   const csv = (xs?: string[]) => (xs && xs.length > 0 ? xs.join(',') : undefined)
+  const bool = (b?: boolean) => (b === undefined ? undefined : String(b))
   return {
+    // rest gồm q, searchField, stockFilter, stockOp, stockValue, createdFrom/To,
+    // qCodeName…qNote, branchId, page, pageSize — axios bỏ qua giá trị undefined.
     ...rest,
     categoryIds: csv(categoryIds),
     dosageForms: csv(dosageForms),
     statuses: csv(statuses),
+    types: csv(types),
+    supplierIds: csv(supplierIds),
+    locationIds: csv(locationIds),
+    isPrescriptionOnly: bool(isPrescriptionOnly),
+    trackLots: bool(trackLots),
   }
 }
 
@@ -47,7 +58,24 @@ const handledByCaller = () => {}
 /** Dùng chung cho mọi mutation: làm mới danh sách sau khi đổi dữ liệu. */
 function useInvalidateDrugs() {
   const qc = useQueryClient()
-  return () => qc.invalidateQueries({ queryKey: ['drugs'] })
+  // Đổi hàng hóa kéo theo đếm nhóm, chi tiết (thẻ kho/lô/tồn) và tồn kho.
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ['drugs'] }),
+      qc.invalidateQueries({ queryKey: ['drug-categories'] }),
+      qc.invalidateQueries({ queryKey: ['drug-detail'] }),
+      qc.invalidateQueries({ queryKey: ['stock'] }),
+    ])
+}
+
+export function useActivateDrug() {
+  const invalidate = useInvalidateDrugs()
+  return useMutation({
+    mutationFn: async (id: string) =>
+      drugWithUnitsSchema.parse((await api.post(`/drugs/${id}/activate`)).data),
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
 }
 
 export function useCreateDrug() {

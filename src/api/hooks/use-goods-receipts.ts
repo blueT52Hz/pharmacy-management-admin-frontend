@@ -49,6 +49,8 @@ function useInvalidate() {
     Promise.all([
       qc.invalidateQueries({ queryKey: ['goods-receipts'] }),
       qc.invalidateQueries({ queryKey: ['stock'] }),
+      qc.invalidateQueries({ queryKey: ['drugs'] }),
+      qc.invalidateQueries({ queryKey: ['drug-detail'] }),
     ])
 }
 

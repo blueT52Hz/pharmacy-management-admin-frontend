@@ -58,6 +58,8 @@ function useInvalidateWithStock() {
     Promise.all([
       qc.invalidateQueries({ queryKey: ['stock-transfers'] }),
       qc.invalidateQueries({ queryKey: ['stock'] }),
+      qc.invalidateQueries({ queryKey: ['drugs'] }),
+      qc.invalidateQueries({ queryKey: ['drug-detail'] }),
       qc.invalidateQueries({ queryKey: ['stock-in-transit'] }),
     ])
 }

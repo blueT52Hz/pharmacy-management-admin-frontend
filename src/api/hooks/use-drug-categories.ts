@@ -1,18 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import {
-  drugCategorySchema, type CreateDrugCategoryInput, type DrugCategory,
+  drugCategorySchema, drugCategoryWithCountSchema,
+  type CreateDrugCategoryInput, type DrugCategoryWithCount,
 } from '@/api/contract'
 import { api } from '@/api/client'
 
 const KEY = ['drug-categories']
 
 export function useDrugCategories() {
-  return useQuery<DrugCategory[]>({
+  return useQuery<DrugCategoryWithCount[]>({
     queryKey: KEY,
     staleTime: 5 * 60 * 1000,
     queryFn: async () =>
-      z.array(drugCategorySchema).parse((await api.get('/drug-categories')).data),
+      z.array(drugCategoryWithCountSchema).parse((await api.get('/drug-categories')).data),
   })
 }
 

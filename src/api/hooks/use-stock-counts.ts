@@ -108,6 +108,8 @@ export function useCompleteStockCount() {
       Promise.all([
         qc.invalidateQueries({ queryKey: ['stock-counts'] }),
         qc.invalidateQueries({ queryKey: ['stock'] }),
+        qc.invalidateQueries({ queryKey: ['drugs'] }),
+        qc.invalidateQueries({ queryKey: ['drug-detail'] }),
       ]),
     onError: handledByCaller,
   })

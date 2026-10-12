@@ -81,8 +81,9 @@ export function useDqgSuggestions(drugId: string | undefined) {
 }
 
 /** Tìm tay trong toàn bộ danh mục thuốc quốc gia khi gợi ý không có cái đúng. */
-export function useDqgNationalDrugs(q: string) {
+export function useDqgNationalDrugs(q: string, enabled = true) {
   return useQuery<DqgNationalDrug[]>({
+    enabled,
     queryKey: [...KEY_NATIONAL, 'drugs', q],
     queryFn: async () =>
       nationalDrugListSchema.parse(
