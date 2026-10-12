@@ -9,9 +9,11 @@ import {
 } from '@/api/contract'
 import { can, canAccessBranch, visibleBranchIds } from '@/lib/authz'
 import { todayIso } from '@/lib/format-display'
+import type { PriceBookRef } from '@/lib/pricing'
 import { recordAudit } from '@/mocks/domain/audit'
 import { enqueueStockOut } from '@/mocks/domain/dqg-draft-builders'
 import { allocateFefo, reserveAllocations, type ReservedByLot } from '@/mocks/domain/fefo'
+import { bookItemsOf, priceBookUnavailableReason } from '@/mocks/domain/price-book'
 import {
   cancelDraftOrder,
   completeOrder,
@@ -186,6 +188,16 @@ export const salesOrderHandlers = [
       return apiError(400, 'CUSTOMER_NOT_FOUND', 'Khách hàng không tồn tại')
     }
 
+    // Bảng giá: kiểm lại phía server, không tin client (bảng có thể vừa hết hiệu lực/bị tắt/bị xoá).
+    let book: (PriceBookRef & { id: string; name: string }) | undefined
+    if (input.priceBookId) {
+      const stored = store.priceBooks.find((b) => b.id === input.priceBookId)
+      if (!stored) return apiError(400, 'PRICE_BOOK_UNAVAILABLE', 'Bảng giá không tồn tại hoặc đã bị xoá')
+      const reason = priceBookUnavailableReason(stored, input.branchId, auth.user.id)
+      if (reason) return apiError(400, 'PRICE_BOOK_UNAVAILABLE', reason)
+      book = { id: stored.id, name: stored.name, items: bookItemsOf(stored.id), outOfBookPolicy: stored.outOfBookPolicy }
+    }
+
     const id = `so-${++orderSeq}`
     const lines: Omit<SalesOrderLine, 'id'>[] = []
     let hasControlled = false
@@ -196,7 +208,7 @@ export const salesOrderHandlers = [
       }
       if (drug.isControlled) hasControlled = true
 
-      const computed = computeSalesLine(line)
+      const computed = computeSalesLine(line, book)
       if ('error' in computed) {
         return apiError(400, 'INVALID_LINE', `Dòng ${i + 1}: ${computed.error}`)
       }
@@ -249,6 +261,8 @@ export const salesOrderHandlers = [
       interactionOverride: override
         ? { ...override, reason: override.reason.trim(), byUserId: auth.user.id, at: now }
         : undefined,
+      priceBookId: book?.id,
+      priceBookName: book?.name,
     }
     store.salesOrders.push(order)
     store.salesOrderLines.push(...lines.map((l) => ({ ...l, id: `sol-${++lineSeq}` })))

@@ -10,7 +10,9 @@ export function downloadCsv(prefix: string, header: string[], rows: (string | nu
   const blob = new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
-  const stamp = new Date().toISOString().slice(0, 10).replaceAll('-', '')
+  // Ngày theo giờ máy (toISOString là UTC → sau 0h ở VN vẫn ra ngày hôm trước).
+  const d = new Date()
+  const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`
   a.href = url
   a.download = `${prefix}_${stamp}.csv`
   a.click()

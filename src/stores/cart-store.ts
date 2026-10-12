@@ -12,6 +12,8 @@ interface CartState {
   discount: number
   paymentMethod: 'cash' | 'transfer' | 'card'
   note?: string
+  /** Bảng giá đang chọn; undefined = Bảng giá chung. */
+  priceBookId?: string
   addLine: (line: CartLine) => void
   updateLine: (index: number, patch: Partial<CartLine>) => void
   removeLine: (index: number) => void
@@ -19,6 +21,7 @@ interface CartState {
   setDiscount: (v: number) => void
   setPaymentMethod: (m: CartState['paymentMethod']) => void
   setNote: (v?: string) => void
+  setPriceBookId: (id?: string) => void
   clear: () => void
 }
 
@@ -33,6 +36,7 @@ const EMPTY = {
 /** Giỏ tại quầy. Không persist — ca bán kết thúc là xong. */
 export const useCartStore = create<CartState>()((set) => ({
   ...EMPTY,
+  priceBookId: undefined,
   addLine: (line) =>
     set((s) => {
       // Thêm thuốc đã có trong giỏ CÙNG đơn vị thì cộng dồn, không tạo dòng mới —
@@ -55,5 +59,7 @@ export const useCartStore = create<CartState>()((set) => ({
   setDiscount: (discount) => set({ discount }),
   setPaymentMethod: (paymentMethod) => set({ paymentMethod }),
   setNote: (note) => set({ note }),
+  setPriceBookId: (priceBookId) => set({ priceBookId }),
+  // EMPTY không có priceBookId → giữ bảng giá đang chọn qua các ca bán (giống KiotViet).
   clear: () => set({ ...EMPTY }),
 }))

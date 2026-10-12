@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import type { DrugWithUnits, Unit } from '@/api/contract'
 import { formatMoney } from '@/lib/format-display'
+import { resolveBookPrice, type PriceBookRef } from '@/lib/pricing'
 import { formatQuantity } from '@/lib/unit-conversion'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -28,6 +30,8 @@ type Props = {
   onAdd: (line: { drugId: string; unitId: string; qty: number }) => void
   /** Gọi sau khi đóng popover để trả focus về ô tìm (gõ thuốc kế tiếp). */
   onAdded: () => void
+  /** Bảng giá đang chọn; undefined = Bảng giá chung. */
+  book?: PriceBookRef & { name: string }
 }
 
 export function DrugSearchResult({
@@ -37,21 +41,30 @@ export function DrugSearchResult({
   canSell,
   onAdd,
   onAdded,
+  book,
 }: Props) {
   const [open, setOpen] = useState(false)
   const [unitId, setUnitId] = useState(drug.baseUnitId)
   const [qty, setQty] = useState('1')
 
   const unitOptions = drug.conversions.filter((c) => c.allowLooseSale)
+  const priceOf = (u: string) => resolveBookPrice(drug.conversions, drug.id, u, book)
+  const priced = priceOf(unitId)
+  const price = priced?.price ?? undefined
+  const unitBlocked = priced?.price === null
+  // Bảng 'block': hàng không có đơn vị nào trong bảng thì mờ, không thêm được.
+  const notInBook = !!book && unitOptions.every((c) => priceOf(c.unitId)?.price === null)
   const soldOut = sellableQty <= 0
-  const disabled = soldOut || !canSell
+  const disabled = soldOut || !canSell || notInBook
   const qtyNumber = Number(qty)
   const qtyValid = Number.isFinite(qtyNumber) && qtyNumber > 0
-  const price = unitOptions.find((c) => c.unitId === unitId)?.sellPrice
 
   const submit = () => {
-    if (!qtyValid) return
+    if (!qtyValid || unitBlocked) return
     onAdd({ drugId: drug.id, unitId, qty: qtyNumber })
+    if (priced?.outOfBook && book?.outOfBookPolicy === 'warn') {
+      toast.warning(`${drug.name} không có trong bảng giá "${book.name}", bán theo giá chung`)
+    }
     setOpen(false)
     setQty('1')
     setUnitId(drug.baseUnitId)
@@ -81,7 +94,9 @@ export function DrugSearchResult({
             {drug.genericName} {drug.strength}
           </div>
           <div className='mt-1 text-xs'>
-            {soldOut ? (
+            {notInBook ? (
+              <span className='text-destructive font-medium'>Không có trong bảng giá "{book?.name}"</span>
+            ) : soldOut ? (
               <span className='text-destructive font-medium'>Hết hàng</span>
             ) : (
               <span>
@@ -129,12 +144,16 @@ export function DrugSearchResult({
             </SelectContent>
           </Select>
         </div>
-        {price !== undefined && (
-          <p className='text-muted-foreground text-xs'>
-            Đơn giá {formatMoney(price)}
-          </p>
+        {unitBlocked ? (
+          <p className='text-destructive text-xs'>Đơn vị này không có trong bảng giá</p>
+        ) : (
+          price !== undefined && (
+            <p className='text-muted-foreground text-xs'>
+              Đơn giá {formatMoney(price)}
+            </p>
+          )
         )}
-        <Button className='w-full' disabled={!qtyValid} onClick={submit}>
+        <Button className='w-full' disabled={!qtyValid || unitBlocked} onClick={submit}>
           Thêm vào giỏ
         </Button>
       </PopoverContent>

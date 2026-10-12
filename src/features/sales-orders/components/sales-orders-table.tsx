@@ -50,6 +50,7 @@ export function SalesOrdersTable() {
       // Server đã sắp mới nhất trước; giữ nguyên làm mặc định.
       sorting: [{ id: 'soldAt', desc: true }],
       pagination: { pageIndex: 0, pageSize: 10 },
+      columnVisibility: { priceBookName: false },
     },
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),

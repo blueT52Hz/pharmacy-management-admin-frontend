@@ -69,7 +69,8 @@ export function SalesOrderDetailDialog({
           <DialogDescription>
             {formatDateTime(order.soldAt)} · {customer?.name ?? 'Khách lẻ'}
             {customer?.phone ? ` · ${customer.phone}` : ''} ·{' '}
-            {PAYMENT_METHOD_LABELS[order.paymentMethod]}
+            {PAYMENT_METHOD_LABELS[order.paymentMethod]} · Bảng giá:{' '}
+            {order.priceBookName ?? 'Bảng giá chung'}
           </DialogDescription>
         </DialogHeader>
 

@@ -4,14 +4,22 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
-/** Thẻ có tiêu đề trong panel lọc (như kv-card của KiotViet); chấm xanh khi đang lọc. */
-export function FilterSection({ title, active, children }: { title: string; active?: boolean; children: ReactNode }) {
+/** Thẻ có tiêu đề trong panel lọc (như kv-card của KiotViet); chấm xanh khi đang lọc. `action` nằm bên phải tiêu đề. */
+export function FilterSection({ title, active, action, children }: {
+  title: string
+  active?: boolean
+  action?: ReactNode
+  children: ReactNode
+}) {
   return (
     <section className='bg-card space-y-2 rounded-lg border p-3'>
-      <h4 className='text-sm font-semibold'>
-        {title}
-        {active && <span aria-label='Đang lọc' className='bg-primary ms-1.5 inline-block size-1.5 rounded-full align-middle' />}
-      </h4>
+      <div className='flex items-center justify-between gap-2'>
+        <h4 className='text-sm font-semibold'>
+          {title}
+          {active && <span aria-label='Đang lọc' className='bg-primary ms-1.5 inline-block size-1.5 rounded-full align-middle' />}
+        </h4>
+        {action}
+      </div>
       {children}
     </section>
   )

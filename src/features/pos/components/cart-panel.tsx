@@ -9,16 +9,18 @@ import { useCartStore } from '@/stores/cart-store'
 import { usePatientContextStore } from '@/stores/patient-context-store'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
-import { computeCartSubtotal } from '../lib/cart-subtotal'
+import { computeCartSubtotal, lineBlockedByBook } from '../lib/cart-subtotal'
 import { useCartAllocation } from '../lib/use-cart-allocation'
 import { useCartCompliance } from '../lib/use-cart-compliance'
 import { useInteractionGate } from '../lib/use-interaction-gate'
+import { useSelectedPriceBook } from '../lib/use-selected-price-book'
 import { CartLineRow } from './cart-line-row'
 import { CartSummaryFields } from './cart-summary-fields'
 import { CheckoutDialog } from './checkout-dialog'
 import { InteractionOverrideDialog } from './interaction-override-dialog'
 import { InteractionPanel } from './interaction-panel'
 import { PatientContextPopover } from './patient-context-popover'
+import { PriceBookSelect } from './price-book-select'
 
 type Props = { onCompleted: (order: SalesOrderDetail) => void }
 
@@ -32,6 +34,7 @@ export function CartPanel({ onCompleted }: Props) {
   const setPatient = usePatientContextStore((s) => s.setPatient)
   const resetPatient = usePatientContextStore((s) => s.reset)
   const { drugById, units } = useDrugCatalog()
+  const book = useSelectedPriceBook()
   const compliance = useCartCompliance()
   const allocation = useCartAllocation(branchId, canSell)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
@@ -51,7 +54,7 @@ export function CartPanel({ onCompleted }: Props) {
     if (lines.length === 0) resetPatient()
   }, [lines.length, resetPatient])
 
-  const subtotal = computeCartSubtotal(lines, drugById)
+  const subtotal = computeCartSubtotal(lines, drugById, book)
   const total = subtotal - discount
 
   // Mỗi lý do chặn là một câu để người bán biết VÌ SAO nút Hoàn tất mờ.
@@ -63,6 +66,9 @@ export function CartPanel({ onCompleted }: Props) {
     blockers.push('Có thuốc không đủ tồn — giảm số lượng hoặc xoá dòng đó')
   }
   if (discount > subtotal) blockers.push('Giảm giá lớn hơn tạm tính')
+  if (book && lines.some((l) => lineBlockedByBook(drugById.get(l.drugId), l, book))) {
+    blockers.push(`Có hàng không có trong bảng giá "${book.name}" — xoá dòng đó hoặc đổi bảng giá`)
+  }
   if (compliance.controlledDrugs.length > 0) {
     if (!compliance.customer) {
       blockers.push('Thuốc kiểm soát: bắt buộc chọn khách hàng')
@@ -75,22 +81,25 @@ export function CartPanel({ onCompleted }: Props) {
 
   return (
     <div className='flex flex-col gap-4'>
-      <div className='flex items-center justify-between'>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
         <h3 className='flex items-center gap-2 font-semibold'>
           <ShoppingBag className='size-4' /> Giỏ hàng ({lines.length})
         </h3>
-        {lines.length > 0 && (
-          <div className='flex items-center gap-2'>
-            <PatientContextPopover
-              patient={patient}
-              onChange={setPatient}
-              onReset={resetPatient}
-            />
-            <Button variant='ghost' size='sm' onClick={clear}>
-              Xoá giỏ
-            </Button>
-          </div>
-        )}
+        <div className='flex flex-wrap items-center gap-2'>
+          <PriceBookSelect disabled={!canSell} />
+          {lines.length > 0 && (
+            <>
+              <PatientContextPopover
+                patient={patient}
+                onChange={setPatient}
+                onReset={resetPatient}
+              />
+              <Button variant='ghost' size='sm' onClick={clear}>
+                Xoá giỏ
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       {lines.length === 0 ? (
@@ -110,6 +119,7 @@ export function CartPanel({ onCompleted }: Props) {
               preview={allocation.previews?.[i]}
               showHint={!allocation.error}
               disabled={!canSell}
+              book={book}
             />
           ))}
         </div>

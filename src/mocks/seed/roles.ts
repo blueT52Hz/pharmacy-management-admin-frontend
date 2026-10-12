@@ -56,6 +56,7 @@ export const seedRoles = (): StoredRole[] => [
     permissions: [
       ...VIEW_BASIC,
       ...CATALOG_WRITE,
+      'price:update',
       'goods_receipt:write', 'sales_order:sell',
       'stock_count:count', 'stock_count:complete',
       'stock_transfer:draft', 'stock_transfer:submit',

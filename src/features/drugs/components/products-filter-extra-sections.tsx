@@ -14,34 +14,42 @@ import { useProductsSearch } from './use-products-search'
 const entries = <T extends string>(labels: Record<T, string>) =>
   (Object.entries(labels) as [T, string][]).map(([value, label]) => ({ value, label }))
 
-/** Nhóm hàng: ô "Chọn nhóm hàng" dạng tag, popover chứa ô tìm + cây checkbox. */
-export function CategoryFilterSection() {
-  const { search, patch } = useProductsSearch()
+/** Ô "Chọn nhóm hàng" dạng tag + popover cây checkbox — thuần, dùng lại ở trang Thiết lập giá. */
+export function CategoryFilterField({ value, onChange }: {
+  value: string[]
+  onChange: (ids: string[] | undefined) => void
+}) {
   const { data: categories = [] } = useDrugCategories()
   const tree = useMemo(() => buildCategoryTree(categories), [categories])
   const options = useMemo(() => categories.map((c) => ({ value: c.id, label: c.name })), [categories])
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
-  const value = search.categoryIds ?? []
-  const onChange = (ids: string[] | undefined) => patch({ categoryIds: ids?.length ? ids : undefined })
+  return (
+    <FilterTagsTrigger
+      options={options}
+      value={value}
+      onChange={onChange}
+      placeholder='Chọn nhóm hàng'
+      open={open}
+      onOpenChange={setOpen}
+    >
+      <div className='space-y-2 p-2'>
+        <Input autoFocus placeholder='Tìm nhóm...' value={q} onChange={(e) => setQ(e.target.value)} className='h-8' />
+        <div className='max-h-72 overflow-y-auto'>
+          <CategoryTreeList nodes={tree} search={q} mode='checkbox' selected={value} onSelectedChange={onChange} />
+        </div>
+      </div>
+    </FilterTagsTrigger>
+  )
+}
 
+/** Nhóm hàng của trang Hàng hoá: gắn CategoryFilterField vào URL /products. */
+export function CategoryFilterSection() {
+  const { search, patch } = useProductsSearch()
+  const value = search.categoryIds ?? []
   return (
     <FilterSection title='Nhóm hàng' active={value.length > 0}>
-      <FilterTagsTrigger
-        options={options}
-        value={value}
-        onChange={onChange}
-        placeholder='Chọn nhóm hàng'
-        open={open}
-        onOpenChange={setOpen}
-      >
-        <div className='space-y-2 p-2'>
-          <Input autoFocus placeholder='Tìm nhóm...' value={q} onChange={(e) => setQ(e.target.value)} className='h-8' />
-          <div className='max-h-72 overflow-y-auto'>
-            <CategoryTreeList nodes={tree} search={q} mode='checkbox' selected={value} onSelectedChange={onChange} />
-          </div>
-        </div>
-      </FilterTagsTrigger>
+      <CategoryFilterField value={value} onChange={(ids) => patch({ categoryIds: ids?.length ? ids : undefined })} />
     </FilterSection>
   )
 }

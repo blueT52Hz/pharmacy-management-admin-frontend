@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   PAYMENT_METHOD_LABELS,
@@ -27,6 +28,7 @@ import {
 } from '@/components/ui/dialog'
 import { computeCartSubtotal } from '../lib/cart-subtotal'
 import { useCartCompliance } from '../lib/use-cart-compliance'
+import { useSelectedPriceBook } from '../lib/use-selected-price-book'
 import { PrescriptionWarning } from './prescription-warning'
 
 type Props = {
@@ -43,7 +45,7 @@ type Draft = {
   code: string
   cart: Pick<
     ReturnType<typeof useCartStore.getState>,
-    'lines' | 'customerId' | 'discount' | 'paymentMethod' | 'note'
+    'lines' | 'customerId' | 'discount' | 'paymentMethod' | 'note' | 'priceBookId'
   > & { interactionOverride?: InteractionOverrideInput }
 }
 
@@ -58,6 +60,8 @@ export function CheckoutDialog({
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const cart = useCartStore()
   const { drugById } = useDrugCatalog()
+  const book = useSelectedPriceBook()
+  const queryClient = useQueryClient()
   const compliance = useCartCompliance()
   const createOrder = useCreateSalesOrder()
   const completeOrder = useCompleteSalesOrder()
@@ -68,7 +72,7 @@ export function CheckoutDialog({
   const [draft, setDraft] = useState<Draft | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const subtotal = computeCartSubtotal(cart.lines, drugById)
+  const subtotal = computeCartSubtotal(cart.lines, drugById, book)
   const rxOnly = compliance.rxDrugs.filter((d) => !d.isControlled)
   const hasControlled = compliance.controlledDrugs.length > 0
 
@@ -96,6 +100,7 @@ export function CheckoutDialog({
     d.cart.discount === cart.discount &&
     d.cart.paymentMethod === cart.paymentMethod &&
     d.cart.note === cart.note &&
+    d.cart.priceBookId === cart.priceBookId &&
     d.cart.interactionOverride === interactionOverride
 
   const handleConfirm = async () => {
@@ -114,6 +119,7 @@ export function CheckoutDialog({
             paymentMethod: cart.paymentMethod,
             discount: cart.discount,
             note: cart.note,
+            priceBookId: cart.priceBookId,
             lines: cart.lines,
             interactionOverride,
           })
@@ -126,11 +132,19 @@ export function CheckoutDialog({
               discount: cart.discount,
               paymentMethod: cart.paymentMethod,
               note: cart.note,
+              priceBookId: cart.priceBookId,
               interactionOverride,
             },
           }
           setDraft(current)
         } catch (error) {
+          // Bảng giá vừa hết hiệu lực/bị tắt: về Bảng giá chung, giỏ tính lại giá, người bán xem rồi bấm lại.
+          if (getApiError(error)?.code === 'PRICE_BOOK_UNAVAILABLE') {
+            cart.setPriceBookId(undefined)
+            // Làm mới danh sách bảng áp dụng để bảng vừa hết hiệu lực biến khỏi ô chọn.
+            queryClient.invalidateQueries({ queryKey: ['price-books', 'applicable'] })
+            toast.warning('Bảng giá không còn áp dụng — đã chuyển về Bảng giá chung, kiểm tra lại giỏ rồi hoàn tất')
+          }
           setFailure({
             message: getApiError(error)?.message ?? 'Không tạo được hoá đơn',
             code: getApiError(error)?.code,

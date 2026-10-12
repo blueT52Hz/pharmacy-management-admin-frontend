@@ -59,6 +59,9 @@ export const salesOrderSchema = z.object({
   createdBy: idSchema,
   /** Có khi dược sĩ ghi đè cảnh báo major lúc bán. */
   interactionOverride: interactionOverrideSchema.optional(),
+  /** Bảng giá dùng lúc bán; tên chụp lại để hoá đơn cũ vẫn đúng khi bảng bị xoá/đổi tên. */
+  priceBookId: idSchema.optional(),
+  priceBookName: z.string().optional(),
 })
 export type SalesOrder= z.infer<typeof salesOrderSchema>
 
@@ -85,6 +88,7 @@ export const createSalesOrderSchema = z.object({
   paymentMethod: paymentMethodSchema,
   discount: z.number().nonnegative('Giảm giá không được âm').default(0),
   note: z.string().optional(),
+  priceBookId: idSchema.optional(),
   /** Không có byUserId/at — server tự điền từ người đăng nhập. */
   interactionOverride: interactionOverrideInputSchema.optional(),
   lines: z.array(salesOrderLineInputSchema).min(1,'Hoá đơn phải có ít nhất một dòng'),

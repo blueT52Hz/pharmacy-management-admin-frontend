@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import type { AllocationPreview, DrugWithUnits, Unit } from '@/api/contract'
 import { formatMoney } from '@/lib/format-display'
-import { resolveSellPrice } from '@/lib/pricing'
+import { resolveBookPrice, type PriceBookRef } from '@/lib/pricing'
 import { formatQuantity } from '@/lib/unit-conversion'
+import { cn } from '@/lib/utils'
 import { useCartStore, type CartLine } from '@/stores/cart-store'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -27,6 +28,8 @@ type Props = {
   /** Ẩn hint khi không có preview vì lỗi (lỗi hiện chung ở cart-panel). */
   showHint: boolean
   disabled?: boolean
+  /** Bảng giá đang chọn; undefined = Bảng giá chung. */
+  book?: PriceBookRef & { name: string }
 }
 
 export function CartLineRow({
@@ -37,6 +40,7 @@ export function CartLineRow({
   preview,
   showHint,
   disabled,
+  book,
 }: Props) {
   const updateLine = useCartStore((s) => s.updateLine)
   const removeLine = useCartStore((s) => s.removeLine)
@@ -52,12 +56,15 @@ export function CartLineRow({
 
   const conversions = drug?.conversions ?? []
   const sellable = conversions.filter((c) => c.allowLooseSale)
-  const unitPrice = resolveSellPrice(conversions, line.unitId) ?? 0
+  const priced = resolveBookPrice(conversions, line.drugId, line.unitId, book)
+  const unitPrice = priced?.price ?? 0
+  // Bảng 'block' + hàng không có trong bảng → dòng đỏ, nút Hoàn tất bị khoá (cart-panel).
+  const blocked = !!priced && priced.price === null
   const formatQty = (base: number) =>
     drug ? formatQuantity(base, conversions, units, drug.baseUnitId) : String(base)
 
   return (
-    <div className='space-y-1.5 rounded-md border p-3'>
+    <div className={cn('space-y-1.5 rounded-md border p-3', blocked && 'border-destructive bg-destructive/5')}>
       <div className='flex items-start justify-between gap-2'>
         <div className='min-w-0'>
           <div className='flex flex-wrap items-center gap-1.5'>
@@ -123,6 +130,12 @@ export function CartLineRow({
         </span>
       </div>
 
+      {blocked && (
+        <p className='text-destructive text-xs font-medium'>Không có trong bảng giá "{book?.name}"</p>
+      )}
+      {!blocked && priced?.outOfBook && (
+        <p className='text-muted-foreground text-xs'>Không có trong bảng giá — bán theo giá chung</p>
+      )}
       {showHint && <AllocationHint preview={preview} formatQty={formatQty} />}
     </div>
   )
