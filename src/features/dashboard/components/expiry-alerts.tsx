@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useStock } from '@/api/hooks/use-stock'
 import { daysUntilExpiry } from '@/lib/expiry'
 import { formatIsoDate } from '@/lib/format-display'
+import { formatLotNumber } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
 import { useCan } from '@/hooks/use-can'
@@ -77,7 +78,7 @@ export function ExpiryAlerts() {
                   <div className='min-w-0'>
                     <div className='truncate font-medium'>{r.drugName}</div>
                     <div className='text-muted-foreground text-xs'>
-                      Lô {r.lot.lotNumber} · HSD {formatIsoDate(r.lot.expDate)} ·
+                      Lô {formatLotNumber(r.lot.lotNumber)} · HSD {formatIsoDate(r.lot.expDate)} ·
                       tồn {r.qtyOnHand.toLocaleString('vi-VN')}{' '}
                       {r.baseUnitName.toLowerCase()}
                     </div>

@@ -4,6 +4,7 @@ import {
   daysUntilExpiry,
   expiryStatus,
 } from '@/lib/expiry'
+import { isNoExpiry } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 
@@ -18,6 +19,9 @@ export function ExpiryBadge({
   expDate: string
   className?: string
 }) {
+  // Hàng không theo lô không có hạn dùng — không có gì để cảnh báo.
+  if (isNoExpiry(expDate)) return null
+
   const status = expiryStatus(expDate)
   const days = daysUntilExpiry(expDate)
 

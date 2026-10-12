@@ -1,5 +1,6 @@
 import type { AllocationPreview } from '@/api/contract'
 import { formatIsoDate } from '@/lib/format-display'
+import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
 import { ExpiryBadge } from '@/components/expiry-badge'
 
@@ -40,8 +41,10 @@ export function AllocationHint({ preview, formatQty }: Props) {
         {preview.allocations.map((a, i) => (
           <span key={a.lotId}>
             {i > 0 && ' → '}
-            <span className='text-foreground font-mono'>{a.lotNumber}</span> (HSD{' '}
-            {formatIsoDate(a.expDate)}, {formatQty(a.qtyInBase)})
+            <span className='text-foreground font-mono'>{formatLotNumber(a.lotNumber)}</span> (
+            {/* Hàng không theo lô: HSD canh gác, không in "HSD —". */}
+            {!isNoExpiry(a.expDate) && `HSD ${formatIsoDate(a.expDate)}, `}
+            {formatQty(a.qtyInBase)})
           </span>
         ))}
       </span>

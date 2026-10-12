@@ -1,4 +1,5 @@
 import type { CountCompletionWarning } from '@/api/contract'
+import { formatLotNumber } from '@/lib/default-lot'
 import {
   Table,
   TableBody,
@@ -29,7 +30,7 @@ export function CountWarningsBlocks({ warnings }: { warnings: CountCompletionWar
           <ul className='list-disc ps-5'>
             {newLots.map((l) => (
               <li key={l.lotId}>
-                {l.drugName} — lô {l.lotNumber} (tồn {l.qtyOnHand.toLocaleString('vi-VN')})
+                {l.drugName} — lô {formatLotNumber(l.lotNumber)} (tồn {l.qtyOnHand.toLocaleString('vi-VN')})
               </li>
             ))}
           </ul>
@@ -58,7 +59,7 @@ export function CountWarningsBlocks({ warnings }: { warnings: CountCompletionWar
                 {movedLots.map((l) => (
                   <TableRow key={l.lotId}>
                     <TableCell>{l.drugName}</TableCell>
-                    <TableCell>{l.lotNumber}</TableCell>
+                    <TableCell>{formatLotNumber(l.lotNumber)}</TableCell>
                     <TableCell className='text-end'>
                       {l.systemQtyAtSnapshot.toLocaleString('vi-VN')}
                     </TableCell>

@@ -1,6 +1,7 @@
 import type { StockCountLine } from '@/api/contract'
 import type { TransferLineInfo } from '@/features/stock-transfers/components/use-transfer-line-info'
 import { formatIsoDate } from '@/lib/format-display'
+import { formatLotNumber } from '@/lib/default-lot'
 import { ExpiryBadge } from '@/components/expiry-badge'
 import { Input } from '@/components/ui/input'
 import { TableCell, TableRow } from '@/components/ui/table'
@@ -24,7 +25,7 @@ export function CountEntryRow({ line, meta, draft, onChange }: Props) {
   return (
     <TableRow>
       <TableCell className='font-medium'>{meta.drugName}</TableCell>
-      <TableCell>{meta.lotNumber}</TableCell>
+      <TableCell>{formatLotNumber(meta.lotNumber)}</TableCell>
       <TableCell>
         {meta.expDate ? (
           <div className='space-y-1'>

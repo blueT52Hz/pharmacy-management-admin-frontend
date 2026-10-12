@@ -5,8 +5,10 @@ import type { AuditAction } from '@/api/contract'
  * (xem mocks/handlers), nên bảng này phải khớp; loại lạ hiện nguyên chuỗi.
  */
 export const ENTITY_TYPE_LABELS: Record<string, string> = {
-  drug: 'Thuốc',
-  drug_category: 'Nhóm thuốc',
+  drug: 'Hàng hóa',
+  drug_category: 'Nhóm hàng',
+  route: 'Đường dùng',
+  location: 'Vị trí',
   supplier: 'Nhà cung cấp',
   customer: 'Khách hàng',
   goods_receipt: 'Phiếu nhập',
@@ -26,5 +28,6 @@ export const AUDIT_ACTION_BADGE_CLASS: Record<AuditAction, string> = {
   status_change: 'bg-amber-500/15 text-amber-700 border-amber-500/30 dark:text-amber-400',
   override: 'bg-destructive/10 text-destructive border-destructive/20',
   deactivate: 'bg-muted text-muted-foreground',
+  activate: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:text-emerald-400',
   delete: 'bg-destructive/10 text-destructive border-destructive/20',
 }

@@ -2,6 +2,7 @@ import { Sparkles, Trash2 } from 'lucide-react'
 import type { DrugWithUnits } from '@/api/contract'
 import { useStock } from '@/api/hooks/use-stock'
 import { formatIsoDate } from '@/lib/format-display'
+import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { ExpiryBadge } from '@/components/expiry-badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -95,7 +96,7 @@ export function TransferLineRow({
               <SelectValue
                 placeholder={
                   !line.drugId
-                    ? 'Chọn thuốc trước'
+                    ? 'Chọn hàng trước'
                     : lots.length === 0 && !isLoading
                       ? 'Không có lô nào còn tồn và còn hạn'
                       : 'Chọn lô'
@@ -106,7 +107,9 @@ export function TransferLineRow({
               {lots.map((r) => (
                 <SelectItem key={r.lot.id} value={r.lot.id}>
                   <span>
-                    {r.lot.lotNumber} · HSD {formatIsoDate(r.lot.expDate)} · tồn{' '}
+                    {formatLotNumber(r.lot.lotNumber)}
+                    {/* Lô mặc định (không theo lô): bỏ "HSD —". */}
+                    {!isNoExpiry(r.lot.expDate) && ` · HSD ${formatIsoDate(r.lot.expDate)}`} · tồn{' '}
                     {r.qtyOnHand.toLocaleString('vi-VN')}
                   </span>
                   <ExpiryBadge expDate={r.lot.expDate} />

@@ -1,6 +1,7 @@
 import type { InTransitRow } from '@/api/contract'
 import { useBranches } from '@/api/hooks/use-branches'
 import { formatIsoDate } from '@/lib/format-display'
+import { formatLotNumber } from '@/lib/default-lot'
 import { ExpiryBadge } from '@/components/expiry-badge'
 import {
   Dialog,
@@ -68,7 +69,7 @@ export function InTransitDialog({ open, onOpenChange, direction, rows }: Props) 
                     <TableCell className='font-mono text-sm'>{r.transferCode}</TableCell>
                     <TableCell>{name(incoming ? r.fromBranchId : r.toBranchId)}</TableCell>
                     <TableCell className='font-medium'>{r.drugName}</TableCell>
-                    <TableCell>{r.lotNumber}</TableCell>
+                    <TableCell>{formatLotNumber(r.lotNumber)}</TableCell>
                     <TableCell>
                       <div className='space-y-1'>
                         <div>{formatIsoDate(r.expDate)}</div>

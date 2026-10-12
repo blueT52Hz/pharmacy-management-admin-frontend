@@ -8,6 +8,7 @@ import { useCustomers } from '@/api/hooks/use-customers'
 import { useLots } from '@/api/hooks/use-lots'
 import { useDrugCatalog } from '@/hooks/use-drug-catalog'
 import { formatIsoDate, formatMoney } from '@/lib/format-display'
+import { formatLotNumber } from '@/lib/default-lot'
 import { formatQuantity } from '@/lib/unit-conversion'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -107,7 +108,7 @@ export function SalesOrderDetailDialog({
                         >
                           <span className='text-muted-foreground'>Lô</span>
                           <span className='font-mono font-medium'>
-                            {lot?.lotNumber ?? '...'}
+                            {lot ? formatLotNumber(lot.lotNumber) : '...'}
                           </span>
                           <span>
                             HSD {lot ? formatIsoDate(lot.expDate) : '...'}

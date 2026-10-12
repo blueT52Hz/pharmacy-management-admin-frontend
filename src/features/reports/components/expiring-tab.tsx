@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useExpiringLots } from '@/api/hooks/use-reports'
 import { formatIsoDate, formatMoney } from '@/lib/format-display'
+import { formatLotNumber } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
 import { ExpiryBadge } from '@/components/expiry-badge'
 import { Button } from '@/components/ui/button'
@@ -74,7 +75,7 @@ export function ExpiringTab({ branchIds }: { branchIds?: string[] }) {
                     >
                       <TableCell>{r.branchName}</TableCell>
                       <TableCell>{r.drugName}</TableCell>
-                      <TableCell>{r.lotNumber}</TableCell>
+                      <TableCell>{formatLotNumber(r.lotNumber)}</TableCell>
                       <TableCell>{formatIsoDate(r.expDate)}</TableCell>
                       <TableCell>
                         <ExpiryBadge expDate={r.expDate} />

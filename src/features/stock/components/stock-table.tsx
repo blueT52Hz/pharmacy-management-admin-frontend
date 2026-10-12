@@ -10,6 +10,7 @@ import type { StockRow } from '@/api/contract'
 import { useDrugs } from '@/api/hooks/use-drugs'
 import { useStock } from '@/api/hooks/use-stock'
 import { useUnits } from '@/api/hooks/use-units'
+import { formatLotNumber } from '@/lib/default-lot'
 import { expiryStatus } from '@/lib/expiry'
 import { createTextGlobalFilter } from '@/lib/client-table-filters'
 import { formatQuantity } from '@/lib/unit-conversion'
@@ -25,6 +26,7 @@ const globalFilterFn = createTextGlobalFilter<StockRow>((r) => [
   r.drugName,
   r.drugCode,
   r.lot.lotNumber,
+  formatLotNumber(r.lot.lotNumber),
 ])
 
 export function StockTable() {

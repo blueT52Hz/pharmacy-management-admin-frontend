@@ -1,0 +1,16 @@
+/**
+ * Lô mặc định cho hàng KHÔNG quản lý theo lô (spec §3.2).
+ * Dùng giá trị canh gác thay vì null để expDate giữ kiểu string ở mọi schema:
+ * FEFO tự xếp lô này cuối, isExpired() luôn false, báo cáo cận hạn tự loại.
+ * UI KHÔNG được in thẳng các giá trị này — luôn qua formatLotNumber/formatIsoDate.
+ */
+export const DEFAULT_LOT_NUMBER = 'KHONG-LO'
+export const DEFAULT_LOT_MFG = '2000-01-01'
+export const NO_EXPIRY = '9999-12-31'
+
+export const isDefaultLotNumber = (lotNumber: string) => lotNumber === DEFAULT_LOT_NUMBER
+export const isNoExpiry = (expDate: string) => expDate === NO_EXPIRY
+
+/** Số lô để hiển thị: lô mặc định → "Không theo lô". */
+export const formatLotNumber = (lotNumber: string) =>
+  isDefaultLotNumber(lotNumber) ? 'Không theo lô' : lotNumber

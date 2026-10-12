@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import type { StockCountDetail } from '@/api/contract'
 import { useStockCount, useUpdateCountLines } from '@/api/hooks/use-stock-counts'
 import { useTransferLineInfo } from '@/features/stock-transfers/components/use-transfer-line-info'
+import { formatLotNumber } from '@/lib/default-lot'
 import { getApiError } from '@/lib/get-api-error'
 import { canCompleteCount } from '@/lib/stock-count-permissions'
 import { containsVi } from '@/lib/text'
@@ -81,7 +82,12 @@ export function CountEntrySheet({ open, onOpenChange, count }: Props) {
 
   const shown = view.filter((v) => {
     const meta = info(v.line)
-    if (q.trim() && !containsVi(meta.drugName, q) && !containsVi(meta.lotNumber, q)) {
+    if (
+      q.trim() &&
+      !containsVi(meta.drugName, q) &&
+      !containsVi(meta.lotNumber, q) &&
+      !containsVi(formatLotNumber(meta.lotNumber), q)
+    ) {
       return false
     }
     if (onlyUncounted && v.draft.counted.trim() !== '') return false
@@ -94,7 +100,7 @@ export function CountEntrySheet({ open, onOpenChange, count }: Props) {
     if (dirty.length === 0) return true
     const bad = dirty.find((v) => parseCounted(v.draft.counted) === 'invalid')
     if (bad) {
-      toast.error(`Lô ${info(bad.line).lotNumber}: số đếm phải là số nguyên không âm`)
+      toast.error(`Lô ${formatLotNumber(info(bad.line).lotNumber)}: số đếm phải là số nguyên không âm`)
       return false
     }
     try {

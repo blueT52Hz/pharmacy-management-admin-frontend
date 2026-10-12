@@ -2,6 +2,7 @@ import { type Column, type ColumnDef } from '@tanstack/react-table'
 import type { StockRow } from '@/api/contract'
 import { expiryStatus } from '@/lib/expiry'
 import { formatIsoDate } from '@/lib/format-display'
+import { formatLotNumber } from '@/lib/default-lot'
 import { DataTableColumnHeader } from '@/components/data-table'
 import { ExpiryBadge } from '@/components/expiry-badge'
 
@@ -37,7 +38,7 @@ export function createStockColumns(
       accessorFn: (r) => r.lot.lotNumber,
       header: header('Số lô'),
       cell: ({ row }) => (
-        <span className='font-mono text-sm'>{row.original.lot.lotNumber}</span>
+        <span className='font-mono text-sm'>{formatLotNumber(row.original.lot.lotNumber)}</span>
       ),
     },
     {

@@ -1,6 +1,7 @@
 import type { StockTransferDetail } from '@/api/contract'
 import { useUsers } from '@/api/hooks/use-users'
 import { formatIsoDate } from '@/lib/format-display'
+import { formatLotNumber } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
 import { ExpiryBadge } from '@/components/expiry-badge'
 import {
@@ -116,7 +117,7 @@ export function TransferDetailDialog({ open, onOpenChange, transfer }: Props) {
                 return (
                   <TableRow key={l.id}>
                     <TableCell className='font-medium'>{meta.drugName}</TableCell>
-                    <TableCell>{meta.lotNumber}</TableCell>
+                    <TableCell>{formatLotNumber(meta.lotNumber)}</TableCell>
                     <TableCell>
                       {meta.expDate ? (
                         <div className='space-y-1'>

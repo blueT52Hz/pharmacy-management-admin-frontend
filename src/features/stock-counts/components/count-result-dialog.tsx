@@ -3,6 +3,7 @@ import type { StockCountDetail } from '@/api/contract'
 import { useStockCount } from '@/api/hooks/use-stock-counts'
 import { useTransferLineInfo } from '@/features/stock-transfers/components/use-transfer-line-info'
 import { formatIsoDate } from '@/lib/format-display'
+import { formatLotNumber } from '@/lib/default-lot'
 import { useAuthStore } from '@/stores/auth-store'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
@@ -106,7 +107,7 @@ export function CountResultDialog({ open, onOpenChange, count }: Props) {
                 return (
                   <TableRow key={l.id}>
                     <TableCell className='font-medium'>{meta.drugName}</TableCell>
-                    <TableCell>{meta.lotNumber}</TableCell>
+                    <TableCell>{formatLotNumber(meta.lotNumber)}</TableCell>
                     <TableCell className='text-end'>{l.systemQty.toLocaleString('vi-VN')}</TableCell>
                     <TableCell className='text-end'>
                       {l.countedQty === null ? '—' : l.countedQty.toLocaleString('vi-VN')}
