@@ -70,6 +70,16 @@ export function createSalesOrdersColumns(
       enableSorting: false,
     },
     {
+      // Tên bảng giá chụp lúc bán — ẩn mặc định (bật qua "Hiển thị").
+      id: 'priceBookName',
+      accessorFn: (o) => o.priceBookName ?? 'Bảng giá chung',
+      header: header('Bảng giá'),
+      meta: { label: 'Bảng giá' },
+      enableSorting: false,
+      cell: ({ row }) =>
+        row.original.priceBookName ?? <span className='text-muted-foreground'>Bảng giá chung</span>,
+    },
+    {
       // id 'status' khớp với FacetedFilter ở toolbar.
       id: 'status',
       accessorFn: (o) => o.status,
