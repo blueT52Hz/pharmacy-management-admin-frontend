@@ -15,7 +15,7 @@ type Option = { value: string; label: string }
  * Ô chọn dạng tag (như k-multiselect của KiotViet): hiện tag đã chọn, bấm mở popover có ô tìm.
  * `children` thay danh sách mặc định (dùng cho cây nhóm hàng).
  */
-export function FilterTagsTrigger({ options, value, onChange, placeholder, open, onOpenChange, children }: {
+export function FilterTagsTrigger({ options, value, onChange, placeholder, open, onOpenChange, children, contentClassName }: {
   options: Option[]
   value: string[]
   onChange: (next: string[] | undefined) => void
@@ -23,6 +23,8 @@ export function FilterTagsTrigger({ options, value, onChange, placeholder, open,
   open: boolean
   onOpenChange: (open: boolean) => void
   children: ReactNode
+  /** Ghi đè kích thước popover (mặc định w-64). */
+  contentClassName?: string
 }) {
   const selected = value.map((v) => options.find((o) => o.value === v) ?? { value: v, label: v })
   const shown = selected.slice(0, MAX_TAGS)
@@ -69,7 +71,7 @@ export function FilterTagsTrigger({ options, value, onChange, placeholder, open,
           <ChevronDown className='text-muted-foreground ms-auto size-4 shrink-0' />
         </div>
       </PopoverTrigger>
-      <PopoverContent side='right' align='start' className='w-64 p-0'>
+      <PopoverContent side='right' align='start' className={cn('w-64 p-0', contentClassName)}>
         {children}
       </PopoverContent>
     </Popover>

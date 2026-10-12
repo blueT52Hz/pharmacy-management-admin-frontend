@@ -30,6 +30,7 @@ import { Route as AuthenticatedSalesOrdersIndexRouteImport } from './routes/_aut
 import { Route as AuthenticatedRolesIndexRouteImport } from './routes/_authenticated/roles/index'
 import { Route as AuthenticatedReportsIndexRouteImport } from './routes/_authenticated/reports/index'
 import { Route as AuthenticatedProductsIndexRouteImport } from './routes/_authenticated/products/index'
+import { Route as AuthenticatedPriceBookIndexRouteImport } from './routes/_authenticated/price-book/index'
 import { Route as AuthenticatedPosIndexRouteImport } from './routes/_authenticated/pos/index'
 import { Route as AuthenticatedNationalDrugsIndexRouteImport } from './routes/_authenticated/national-drugs/index'
 import { Route as AuthenticatedGoodsReceiptsIndexRouteImport } from './routes/_authenticated/goods-receipts/index'
@@ -158,6 +159,12 @@ const AuthenticatedProductsIndexRoute =
   AuthenticatedProductsIndexRouteImport.update({
     id: '/products/',
     path: '/products/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPriceBookIndexRoute =
+  AuthenticatedPriceBookIndexRouteImport.update({
+    id: '/price-book/',
+    path: '/price-book/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedPosIndexRoute = AuthenticatedPosIndexRouteImport.update({
@@ -289,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/goods-receipts/': typeof AuthenticatedGoodsReceiptsIndexRoute
   '/national-drugs/': typeof AuthenticatedNationalDrugsIndexRoute
   '/pos/': typeof AuthenticatedPosIndexRoute
+  '/price-book/': typeof AuthenticatedPriceBookIndexRoute
   '/products/': typeof AuthenticatedProductsIndexRoute
   '/reports/': typeof AuthenticatedReportsIndexRoute
   '/roles/': typeof AuthenticatedRolesIndexRoute
@@ -327,6 +335,7 @@ export interface FileRoutesByTo {
   '/goods-receipts': typeof AuthenticatedGoodsReceiptsIndexRoute
   '/national-drugs': typeof AuthenticatedNationalDrugsIndexRoute
   '/pos': typeof AuthenticatedPosIndexRoute
+  '/price-book': typeof AuthenticatedPriceBookIndexRoute
   '/products': typeof AuthenticatedProductsIndexRoute
   '/reports': typeof AuthenticatedReportsIndexRoute
   '/roles': typeof AuthenticatedRolesIndexRoute
@@ -368,6 +377,7 @@ export interface FileRoutesById {
   '/_authenticated/goods-receipts/': typeof AuthenticatedGoodsReceiptsIndexRoute
   '/_authenticated/national-drugs/': typeof AuthenticatedNationalDrugsIndexRoute
   '/_authenticated/pos/': typeof AuthenticatedPosIndexRoute
+  '/_authenticated/price-book/': typeof AuthenticatedPriceBookIndexRoute
   '/_authenticated/products/': typeof AuthenticatedProductsIndexRoute
   '/_authenticated/reports/': typeof AuthenticatedReportsIndexRoute
   '/_authenticated/roles/': typeof AuthenticatedRolesIndexRoute
@@ -409,6 +419,7 @@ export interface FileRouteTypes {
     | '/goods-receipts/'
     | '/national-drugs/'
     | '/pos/'
+    | '/price-book/'
     | '/products/'
     | '/reports/'
     | '/roles/'
@@ -447,6 +458,7 @@ export interface FileRouteTypes {
     | '/goods-receipts'
     | '/national-drugs'
     | '/pos'
+    | '/price-book'
     | '/products'
     | '/reports'
     | '/roles'
@@ -487,6 +499,7 @@ export interface FileRouteTypes {
     | '/_authenticated/goods-receipts/'
     | '/_authenticated/national-drugs/'
     | '/_authenticated/pos/'
+    | '/_authenticated/price-book/'
     | '/_authenticated/products/'
     | '/_authenticated/reports/'
     | '/_authenticated/roles/'
@@ -660,6 +673,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProductsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/price-book/': {
+      id: '/_authenticated/price-book/'
+      path: '/price-book'
+      fullPath: '/price-book/'
+      preLoaderRoute: typeof AuthenticatedPriceBookIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/pos/': {
       id: '/_authenticated/pos/'
       path: '/pos'
@@ -821,6 +841,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGoodsReceiptsIndexRoute: typeof AuthenticatedGoodsReceiptsIndexRoute
   AuthenticatedNationalDrugsIndexRoute: typeof AuthenticatedNationalDrugsIndexRoute
   AuthenticatedPosIndexRoute: typeof AuthenticatedPosIndexRoute
+  AuthenticatedPriceBookIndexRoute: typeof AuthenticatedPriceBookIndexRoute
   AuthenticatedProductsIndexRoute: typeof AuthenticatedProductsIndexRoute
   AuthenticatedReportsIndexRoute: typeof AuthenticatedReportsIndexRoute
   AuthenticatedRolesIndexRoute: typeof AuthenticatedRolesIndexRoute
@@ -849,6 +870,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGoodsReceiptsIndexRoute: AuthenticatedGoodsReceiptsIndexRoute,
   AuthenticatedNationalDrugsIndexRoute: AuthenticatedNationalDrugsIndexRoute,
   AuthenticatedPosIndexRoute: AuthenticatedPosIndexRoute,
+  AuthenticatedPriceBookIndexRoute: AuthenticatedPriceBookIndexRoute,
   AuthenticatedProductsIndexRoute: AuthenticatedProductsIndexRoute,
   AuthenticatedReportsIndexRoute: AuthenticatedReportsIndexRoute,
   AuthenticatedRolesIndexRoute: AuthenticatedRolesIndexRoute,
