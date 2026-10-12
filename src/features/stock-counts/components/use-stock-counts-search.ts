@@ -1,10 +1,7 @@
 import { getRouteApi } from '@tanstack/react-router'
 import type { StockCountsParams } from '@/api/hooks/use-stock-counts'
-import {
-  DEFAULT_STATUSES,
-  periodRange,
-  type StockCountsSearch,
-} from '../stock-counts-search'
+import { datePresetRange } from '@/lib/date-presets'
+import { DEFAULT_STATUSES, type StockCountsSearch } from '../stock-counts-search'
 
 const route = getRouteApi('/_authenticated/stock-counts/')
 
@@ -15,7 +12,7 @@ export const statusesOf = (s: StockCountsSearch) => s.statuses ?? DEFAULT_STATUS
 export function stockCountsParams(search: StockCountsSearch, branchId: string | null): StockCountsParams {
   const range = isCustomRange(search)
     ? { from: search.from, to: search.to }
-    : periodRange(search.period ?? 'this-month')
+    : datePresetRange(search.period ?? 'this-month')
   return {
     branchId,
     code: search.code?.trim() || undefined,
