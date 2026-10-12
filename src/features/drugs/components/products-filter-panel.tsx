@@ -1,19 +1,17 @@
-import { useMemo, useState } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import {
   DOSAGE_FORM_LABELS, DRUG_TYPE_LABELS,
   type DosageForm, type DrugStatus, type DrugType,
 } from '@/api/contract'
-import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useSuppliers } from '@/api/hooks/use-suppliers'
-import { buildCategoryTree } from '@/lib/category-tree'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { CategoryTreeList } from '@/components/category-tree/category-tree-list'
-import { CreatedAtFilterSection, LocationFilterSection, StockFilterSection } from './products-filter-extra-sections'
-import { CheckList, FilterSection, RadioList } from './products-filter-sections'
+import {
+  CategoryFilterSection, CreatedAtFilterSection, LocationFilterSection, StockFilterSection,
+} from './products-filter-extra-sections'
+import { MultiSelectFilter } from './products-filter-multi-select'
+import { FilterSection, RadioList, SelectFilter } from './products-filter-sections'
 import { useProductsSearch } from './use-products-search'
 
 const entries = <T extends string>(labels: Record<T, string>) =>
@@ -22,11 +20,10 @@ const entries = <T extends string>(labels: Record<T, string>) =>
 /** Nội dung panel lọc — dùng cho cột trái (lg+) và sheet (màn hẹp). */
 function FilterContent() {
   const { search, patch, reset, activeCount } = useProductsSearch()
-  const { data: categories = [] } = useDrugCategories()
   const { data: suppliers = [] } = useSuppliers()
-  const tree = useMemo(() => buildCategoryTree(categories), [categories])
-  const [catQ, setCatQ] = useState('')
+  const statusValue = search.statuses?.length === 1 ? search.statuses[0] : search.statuses ? 'all' : 'active'
 
+  // Thứ tự theo panel KiotViet; Dạng bào chế, Kê đơn, Lô/HSD là mục riêng của nhà thuốc.
   return (
     <div className='space-y-3'>
       <div className='flex items-center justify-between'>
@@ -35,56 +32,59 @@ function FilterContent() {
           <Button variant='link' size='sm' className='h-auto p-0' onClick={reset}>Bỏ lọc ({activeCount})</Button>
         )}
       </div>
-      <FilterSection title='Nhóm hàng'>
-        <Input placeholder='Tìm nhóm...' value={catQ} onChange={(e) => setCatQ(e.target.value)} className='h-8' />
-        <div className='max-h-56 overflow-y-auto'>
-          <CategoryTreeList
-            nodes={tree}
-            search={catQ}
-            mode='checkbox'
-            selected={search.categoryIds ?? []}
-            onSelectedChange={(ids) => patch({ categoryIds: ids.length ? ids : undefined })}
-          />
-        </div>
-      </FilterSection>
-      <FilterSection title='Loại hàng'>
-        <CheckList<DrugType> options={entries(DRUG_TYPE_LABELS)} value={search.types ?? []} onChange={(v) => patch({ types: v })} />
-      </FilterSection>
+      <CategoryFilterSection />
       {/* key theo URL: "Bỏ lọc" xoá URL thì remount để bỏ state nháp cũ */}
       <StockFilterSection key={`${search.stock ?? ''}-${search.stockValue ?? ''}`} />
-      <FilterSection title='Quản lý theo lô, hạn sử dụng'>
-        <RadioList
-          options={[{ value: '', label: 'Tất cả' }, { value: 'true', label: 'Có' }, { value: 'false', label: 'Không' }]}
-          value={search.lots ?? ''}
-          onChange={(v) => patch({ lots: v ? (v as 'true' | 'false') : undefined })}
-        />
-      </FilterSection>
-      <FilterSection title='Nhà cung cấp'>
-        <CheckList
+      <CreatedAtFilterSection />
+      <FilterSection title='Nhà cung cấp' active={Boolean(search.supplierIds?.length)}>
+        <MultiSelectFilter
+          placeholder='Chọn nhà cung cấp'
           options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
           value={search.supplierIds ?? []}
           onChange={(v) => patch({ supplierIds: v })}
         />
       </FilterSection>
-      <FilterSection title='Dạng bào chế'>
-        <CheckList<DosageForm> options={entries(DOSAGE_FORM_LABELS)} value={search.dosageForms ?? []} onChange={(v) => patch({ dosageForms: v })} />
+      <LocationFilterSection />
+      <FilterSection title='Loại hàng' active={Boolean(search.types?.length)}>
+        <MultiSelectFilter
+          placeholder='Chọn loại hàng'
+          options={entries(DRUG_TYPE_LABELS)}
+          value={search.types ?? []}
+          onChange={(v) => patch({ types: v as DrugType[] | undefined })}
+        />
       </FilterSection>
-      <FilterSection title='Thuốc kê đơn'>
+      <FilterSection title='Dạng bào chế' active={Boolean(search.dosageForms?.length)}>
+        <MultiSelectFilter
+          placeholder='Chọn dạng bào chế'
+          options={entries(DOSAGE_FORM_LABELS)}
+          value={search.dosageForms ?? []}
+          onChange={(v) => patch({ dosageForms: v as DosageForm[] | undefined })}
+        />
+      </FilterSection>
+      <FilterSection title='Thuốc kê đơn' active={Boolean(search.rx)}>
         <RadioList
-          options={[{ value: '', label: 'Tất cả' }, { value: 'true', label: 'Kê đơn' }, { value: 'false', label: 'Không kê đơn' }]}
+          inline
+          options={[{ value: '', label: 'Tất cả' }, { value: 'true', label: 'Có' }, { value: 'false', label: 'Không' }]}
           value={search.rx ?? ''}
           onChange={(v) => patch({ rx: v ? (v as 'true' | 'false') : undefined })}
         />
       </FilterSection>
-      <FilterSection title='Trạng thái kinh doanh'>
+      <FilterSection title='Quản lý theo lô, hạn sử dụng' active={Boolean(search.lots)}>
         <RadioList
-          options={[{ value: 'active', label: 'Đang kinh doanh' }, { value: 'inactive', label: 'Ngừng kinh doanh' }, { value: 'all', label: 'Tất cả' }]}
-          value={search.statuses?.length === 1 ? search.statuses[0] : search.statuses ? 'all' : 'active'}
+          inline
+          options={[{ value: '', label: 'Tất cả' }, { value: 'true', label: 'Có' }, { value: 'false', label: 'Không' }]}
+          value={search.lots ?? ''}
+          onChange={(v) => patch({ lots: v ? (v as 'true' | 'false') : undefined })}
+        />
+      </FilterSection>
+      <FilterSection title='Trạng thái hàng hóa' active={statusValue !== 'active'}>
+        <SelectFilter
+          ariaLabel='Trạng thái hàng hóa'
+          options={[{ value: 'all', label: 'Tất cả' }, { value: 'active', label: 'Hàng đang kinh doanh' }, { value: 'inactive', label: 'Hàng ngừng kinh doanh' }]}
+          value={statusValue}
           onChange={(v) => patch({ statuses: v === 'all' ? ['active', 'inactive'] : [v as DrugStatus] })}
         />
       </FilterSection>
-      <CreatedAtFilterSection />
-      <LocationFilterSection />
     </div>
   )
 }
@@ -92,8 +92,10 @@ function FilterContent() {
 /** Cột lọc trái, chỉ hiện từ lg. */
 export function ProductsFilterPanel() {
   return (
-    <aside className='hidden w-60 shrink-0 lg:block'>
-      <ScrollArea className='h-[calc(100svh-9rem)] pe-3'>
+    // Ghim dưới header (h-16) khi trang cuộn; panel tự cuộn riêng bên trong.
+    <aside className='sticky top-20 hidden w-64 shrink-0 self-start lg:block'>
+      {/* Thanh cuộn mảnh 6px (mặc định 10px) để không chiếm chỗ panel */}
+      <ScrollArea className='h-[calc(100svh-6rem)] pe-2.5 [&_[data-slot=scroll-area-scrollbar]]:w-1.5'>
         <FilterContent />
       </ScrollArea>
     </aside>

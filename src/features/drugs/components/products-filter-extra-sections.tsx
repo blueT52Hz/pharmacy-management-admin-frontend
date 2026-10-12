@@ -1,17 +1,52 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   NO_LOCATION, STOCK_FILTER_LABELS, STOCK_OP_LABELS, type StockFilter, type StockOp,
 } from '@/api/contract'
+import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useLocations } from '@/api/hooks/use-locations'
+import { buildCategoryTree } from '@/lib/category-tree'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { CheckList, FilterSection, RadioList } from './products-filter-sections'
+import { CategoryTreeList } from '@/components/category-tree/category-tree-list'
+import { FilterTagsTrigger, MultiSelectFilter } from './products-filter-multi-select'
+import { FilterSection, RadioList, SelectFilter } from './products-filter-sections'
 import { useProductsSearch } from './use-products-search'
 
 const entries = <T extends string>(labels: Record<T, string>) =>
   (Object.entries(labels) as [T, string][]).map(([value, label]) => ({ value, label }))
 
-/** Tồn kho: các mức có sẵn + "Tùy chỉnh" (toán tử + số, ghi URL khi blur/Enter). */
+/** Nhóm hàng: ô "Chọn nhóm hàng" dạng tag, popover chứa ô tìm + cây checkbox. */
+export function CategoryFilterSection() {
+  const { search, patch } = useProductsSearch()
+  const { data: categories = [] } = useDrugCategories()
+  const tree = useMemo(() => buildCategoryTree(categories), [categories])
+  const options = useMemo(() => categories.map((c) => ({ value: c.id, label: c.name })), [categories])
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const value = search.categoryIds ?? []
+  const onChange = (ids: string[] | undefined) => patch({ categoryIds: ids?.length ? ids : undefined })
+
+  return (
+    <FilterSection title='Nhóm hàng' active={value.length > 0}>
+      <FilterTagsTrigger
+        options={options}
+        value={value}
+        onChange={onChange}
+        placeholder='Chọn nhóm hàng'
+        open={open}
+        onOpenChange={setOpen}
+      >
+        <div className='space-y-2 p-2'>
+          <Input autoFocus placeholder='Tìm nhóm...' value={q} onChange={(e) => setQ(e.target.value)} className='h-8' />
+          <div className='max-h-72 overflow-y-auto'>
+            <CategoryTreeList nodes={tree} search={q} mode='checkbox' selected={value} onSelectedChange={onChange} />
+          </div>
+        </div>
+      </FilterTagsTrigger>
+    </FilterSection>
+  )
+}
+
+/** Tồn kho: dropdown "Tiêu chí tồn" như KiotViet; "Tùy chỉnh" mở toán tử + số (ghi URL khi blur/Enter). */
 export function StockFilterSection() {
   const { search, patch } = useProductsSearch()
   const stock = search.stock ?? 'all'
@@ -27,8 +62,10 @@ export function StockFilterSection() {
   }
 
   return (
-    <FilterSection title='Tồn kho'>
-      <RadioList
+    <FilterSection title='Tồn kho' active={stock !== 'all'}>
+      <p className='text-muted-foreground text-xs'>Tiêu chí tồn</p>
+      <SelectFilter
+        ariaLabel='Tiêu chí tồn'
         options={entries(STOCK_FILTER_LABELS)}
         value={stock}
         onChange={(v) => {
@@ -43,19 +80,18 @@ export function StockFilterSection() {
       />
       {stock === 'custom' && (
         <div className='flex gap-2'>
-          <Select value={search.stockOp ?? 'lt'} onValueChange={(v) => patch({ stockOp: v as StockOp })}>
-            <SelectTrigger className='h-8 w-28'><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {entries(STOCK_OP_LABELS).map((o) => (
-                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SelectFilter
+            ariaLabel='Toán tử so sánh'
+            options={entries(STOCK_OP_LABELS)}
+            value={search.stockOp ?? 'lt'}
+            onChange={(v) => patch({ stockOp: v as StockOp })}
+          />
           <Input
             type='number'
             inputMode='numeric'
-            placeholder='Số lượng'
-            className='h-8 flex-1'
+            placeholder='Giá trị'
+            aria-label='Giá trị tồn'
+            className='h-8 w-24 shrink-0'
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commitValue}
@@ -76,8 +112,9 @@ export function CreatedAtFilterSection() {
   const invalid = Boolean(search.createdFrom && search.createdTo && search.createdFrom > search.createdTo)
 
   return (
-    <FilterSection title='Thời gian tạo'>
+    <FilterSection title='Thời gian tạo' active={hasRange}>
       <RadioList
+        inline
         options={[{ value: 'all', label: 'Toàn thời gian' }, { value: 'custom', label: 'Tùy chỉnh' }]}
         value={showCustom ? 'custom' : 'all'}
         onChange={(v) => {
@@ -108,7 +145,7 @@ export function CreatedAtFilterSection() {
   )
 }
 
-/** Vị trí: checkbox từng vị trí + "Không có vị trí" (OR giữa các ô đã chọn). */
+/** Vị trí: chọn nhiều có tìm + "Không có vị trí" (OR giữa các mục đã chọn). */
 export function LocationFilterSection() {
   const { search, patch } = useProductsSearch()
   const { data: locations = [] } = useLocations()
@@ -116,11 +153,15 @@ export function LocationFilterSection() {
     { value: NO_LOCATION, label: 'Không có vị trí' },
     ...locations.map((l) => ({ value: l.id, label: l.name })),
   ]
+  const value = search.locationIds ?? []
   return (
-    <FilterSection title='Vị trí'>
-      <div className='max-h-48 overflow-y-auto'>
-        <CheckList options={options} value={search.locationIds ?? []} onChange={(v) => patch({ locationIds: v })} />
-      </div>
+    <FilterSection title='Vị trí' active={value.length > 0}>
+      <MultiSelectFilter
+        placeholder='Chọn vị trí'
+        options={options}
+        value={value}
+        onChange={(v) => patch({ locationIds: v })}
+      />
     </FilterSection>
   )
 }

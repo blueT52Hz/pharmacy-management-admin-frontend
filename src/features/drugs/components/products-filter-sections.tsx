@@ -1,50 +1,35 @@
 import type { ReactNode } from 'react'
-import { Checkbox } from '@/components/ui/checkbox'
+import { cn } from '@/lib/utils'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
-/** Khối có tiêu đề trong panel lọc. */
-export function FilterSection({ title, children }: { title: string; children: ReactNode }) {
+/** Thẻ có tiêu đề trong panel lọc (như kv-card của KiotViet); chấm xanh khi đang lọc. */
+export function FilterSection({ title, active, children }: { title: string; active?: boolean; children: ReactNode }) {
   return (
-    <section className='space-y-2 border-b pb-3 last:border-b-0'>
-      <h4 className='text-sm font-semibold'>{title}</h4>
+    <section className='bg-card space-y-2 rounded-lg border p-3'>
+      <h4 className='text-sm font-semibold'>
+        {title}
+        {active && <span aria-label='Đang lọc' className='bg-primary ms-1.5 inline-block size-1.5 rounded-full align-middle' />}
+      </h4>
       {children}
     </section>
   )
 }
 
-/** Nhiều lựa chọn (checkbox). */
-export function CheckList<T extends string>({ options, value, onChange }: {
-  options: { value: T; label: string }[]
-  value: T[]
-  onChange: (next: T[] | undefined) => void
-}) {
-  return (
-    <div className='space-y-1.5'>
-      {options.map((o) => (
-        <Label key={o.value} className='flex items-center gap-2 font-normal'>
-          <Checkbox
-            checked={value.includes(o.value)}
-            onCheckedChange={(v) => {
-              const next = v ? [...value, o.value] : value.filter((x) => x !== o.value)
-              onChange(next.length ? next : undefined)
-            }}
-          />
-          {o.label}
-        </Label>
-      ))}
-    </div>
-  )
-}
-
-/** Một lựa chọn (radio). value '' = "Tất cả". */
-export function RadioList({ options, value, onChange }: {
+/** Một lựa chọn dạng radio. value '' = "Tất cả". `inline` xếp ngang (Tất cả / Có / Không). */
+export function RadioList({ options, value, onChange, inline }: {
   options: { value: string; label: string }[]
   value: string
   onChange: (next: string) => void
+  inline?: boolean
 }) {
   return (
-    <RadioGroup value={value} onValueChange={onChange} className='gap-1.5'>
+    <RadioGroup
+      value={value}
+      onValueChange={onChange}
+      className={cn(inline ? 'flex flex-wrap gap-x-3 gap-y-1.5' : 'gap-1.5')}
+    >
       {options.map((o) => (
         <Label key={o.value} className='flex items-center gap-2 font-normal'>
           <RadioGroupItem value={o.value} />
@@ -52,5 +37,22 @@ export function RadioList({ options, value, onChange }: {
         </Label>
       ))}
     </RadioGroup>
+  )
+}
+
+/** Một lựa chọn dạng dropdown (Tồn kho, Trạng thái). */
+export function SelectFilter({ options, value, onChange, ariaLabel }: {
+  options: { value: string; label: string }[]
+  value: string
+  onChange: (next: string) => void
+  ariaLabel: string
+}) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger aria-label={ariaLabel} className='h-8 w-full'><SelectValue /></SelectTrigger>
+      <SelectContent>
+        {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+      </SelectContent>
+    </Select>
   )
 }
