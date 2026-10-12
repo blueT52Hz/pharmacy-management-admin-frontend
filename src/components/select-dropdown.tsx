@@ -14,7 +14,8 @@ type SelectDropdownProps = {
   defaultValue: string | undefined
   placeholder?: string
   isPending?: boolean
-  items: { label: string; value: string }[] | undefined
+  /** depth: mức thụt lề trong danh sách (ô đã chọn vẫn hiện tên sạch). */
+  items: { label: string; value: string; depth?: number }[] | undefined
   disabled?: boolean
   className?: string
   isControlled?: boolean
@@ -50,8 +51,12 @@ export function SelectDropdown({
             </div>
           </SelectItem>
         ) : (
-          items?.map(({ label, value }) => (
-            <SelectItem key={value} value={value}>
+          items?.map(({ label, value, depth }) => (
+            <SelectItem
+              key={value}
+              value={value}
+              style={depth ? { paddingInlineStart: `${0.5 + depth}rem` } : undefined}
+            >
               {label}
             </SelectItem>
           ))

@@ -29,7 +29,9 @@ import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedSalesOrdersIndexRouteImport } from './routes/_authenticated/sales-orders/index'
 import { Route as AuthenticatedRolesIndexRouteImport } from './routes/_authenticated/roles/index'
 import { Route as AuthenticatedReportsIndexRouteImport } from './routes/_authenticated/reports/index'
+import { Route as AuthenticatedProductsIndexRouteImport } from './routes/_authenticated/products/index'
 import { Route as AuthenticatedPosIndexRouteImport } from './routes/_authenticated/pos/index'
+import { Route as AuthenticatedNationalDrugsIndexRouteImport } from './routes/_authenticated/national-drugs/index'
 import { Route as AuthenticatedGoodsReceiptsIndexRouteImport } from './routes/_authenticated/goods-receipts/index'
 import { Route as AuthenticatedDrugsIndexRouteImport } from './routes/_authenticated/drugs/index'
 import { Route as AuthenticatedDrugInteractionsIndexRouteImport } from './routes/_authenticated/drug-interactions/index'
@@ -44,6 +46,7 @@ import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_auth
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
+import { Route as AuthenticatedComingSoonFeatureRouteImport } from './routes/_authenticated/coming-soon/$feature'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -151,11 +154,23 @@ const AuthenticatedReportsIndexRoute =
     path: '/reports/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedProductsIndexRoute =
+  AuthenticatedProductsIndexRouteImport.update({
+    id: '/products/',
+    path: '/products/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPosIndexRoute = AuthenticatedPosIndexRouteImport.update({
   id: '/pos/',
   path: '/pos/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedNationalDrugsIndexRoute =
+  AuthenticatedNationalDrugsIndexRouteImport.update({
+    id: '/national-drugs/',
+    path: '/national-drugs/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGoodsReceiptsIndexRoute =
   AuthenticatedGoodsReceiptsIndexRouteImport.update({
     id: '/goods-receipts/',
@@ -239,6 +254,12 @@ const AuthenticatedErrorsErrorRoute =
     path: '/errors/$error',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedComingSoonFeatureRoute =
+  AuthenticatedComingSoonFeatureRouteImport.update({
+    id: '/coming-soon/$feature',
+    path: '/coming-soon/$feature',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -251,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
@@ -265,7 +287,9 @@ export interface FileRoutesByFullPath {
   '/drug-interactions/': typeof AuthenticatedDrugInteractionsIndexRoute
   '/drugs/': typeof AuthenticatedDrugsIndexRoute
   '/goods-receipts/': typeof AuthenticatedGoodsReceiptsIndexRoute
+  '/national-drugs/': typeof AuthenticatedNationalDrugsIndexRoute
   '/pos/': typeof AuthenticatedPosIndexRoute
+  '/products/': typeof AuthenticatedProductsIndexRoute
   '/reports/': typeof AuthenticatedReportsIndexRoute
   '/roles/': typeof AuthenticatedRolesIndexRoute
   '/sales-orders/': typeof AuthenticatedSalesOrdersIndexRoute
@@ -286,6 +310,7 @@ export interface FileRoutesByTo {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/': typeof AuthenticatedIndexRoute
+  '/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
@@ -300,7 +325,9 @@ export interface FileRoutesByTo {
   '/drug-interactions': typeof AuthenticatedDrugInteractionsIndexRoute
   '/drugs': typeof AuthenticatedDrugsIndexRoute
   '/goods-receipts': typeof AuthenticatedGoodsReceiptsIndexRoute
+  '/national-drugs': typeof AuthenticatedNationalDrugsIndexRoute
   '/pos': typeof AuthenticatedPosIndexRoute
+  '/products': typeof AuthenticatedProductsIndexRoute
   '/reports': typeof AuthenticatedReportsIndexRoute
   '/roles': typeof AuthenticatedRolesIndexRoute
   '/sales-orders': typeof AuthenticatedSalesOrdersIndexRoute
@@ -324,6 +351,7 @@ export interface FileRoutesById {
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
@@ -338,7 +366,9 @@ export interface FileRoutesById {
   '/_authenticated/drug-interactions/': typeof AuthenticatedDrugInteractionsIndexRoute
   '/_authenticated/drugs/': typeof AuthenticatedDrugsIndexRoute
   '/_authenticated/goods-receipts/': typeof AuthenticatedGoodsReceiptsIndexRoute
+  '/_authenticated/national-drugs/': typeof AuthenticatedNationalDrugsIndexRoute
   '/_authenticated/pos/': typeof AuthenticatedPosIndexRoute
+  '/_authenticated/products/': typeof AuthenticatedProductsIndexRoute
   '/_authenticated/reports/': typeof AuthenticatedReportsIndexRoute
   '/_authenticated/roles/': typeof AuthenticatedRolesIndexRoute
   '/_authenticated/sales-orders/': typeof AuthenticatedSalesOrdersIndexRoute
@@ -362,6 +392,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/coming-soon/$feature'
     | '/errors/$error'
     | '/settings/account'
     | '/settings/appearance'
@@ -376,7 +407,9 @@ export interface FileRouteTypes {
     | '/drug-interactions/'
     | '/drugs/'
     | '/goods-receipts/'
+    | '/national-drugs/'
     | '/pos/'
+    | '/products/'
     | '/reports/'
     | '/roles/'
     | '/sales-orders/'
@@ -397,6 +430,7 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/'
+    | '/coming-soon/$feature'
     | '/errors/$error'
     | '/settings/account'
     | '/settings/appearance'
@@ -411,7 +445,9 @@ export interface FileRouteTypes {
     | '/drug-interactions'
     | '/drugs'
     | '/goods-receipts'
+    | '/national-drugs'
     | '/pos'
+    | '/products'
     | '/reports'
     | '/roles'
     | '/sales-orders'
@@ -434,6 +470,7 @@ export interface FileRouteTypes {
     | '/(errors)/500'
     | '/(errors)/503'
     | '/_authenticated/'
+    | '/_authenticated/coming-soon/$feature'
     | '/_authenticated/errors/$error'
     | '/_authenticated/settings/account'
     | '/_authenticated/settings/appearance'
@@ -448,7 +485,9 @@ export interface FileRouteTypes {
     | '/_authenticated/drug-interactions/'
     | '/_authenticated/drugs/'
     | '/_authenticated/goods-receipts/'
+    | '/_authenticated/national-drugs/'
     | '/_authenticated/pos/'
+    | '/_authenticated/products/'
     | '/_authenticated/reports/'
     | '/_authenticated/roles/'
     | '/_authenticated/sales-orders/'
@@ -614,11 +653,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/products/': {
+      id: '/_authenticated/products/'
+      path: '/products'
+      fullPath: '/products/'
+      preLoaderRoute: typeof AuthenticatedProductsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/pos/': {
       id: '/_authenticated/pos/'
       path: '/pos'
       fullPath: '/pos/'
       preLoaderRoute: typeof AuthenticatedPosIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/national-drugs/': {
+      id: '/_authenticated/national-drugs/'
+      path: '/national-drugs'
+      fullPath: '/national-drugs/'
+      preLoaderRoute: typeof AuthenticatedNationalDrugsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/goods-receipts/': {
@@ -719,6 +772,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/coming-soon/$feature': {
+      id: '/_authenticated/coming-soon/$feature'
+      path: '/coming-soon/$feature'
+      fullPath: '/coming-soon/$feature'
+      preLoaderRoute: typeof AuthenticatedComingSoonFeatureRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -748,6 +808,7 @@ const AuthenticatedSettingsRouteRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedComingSoonFeatureRoute: typeof AuthenticatedComingSoonFeatureRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
   AuthenticatedAuditLogsIndexRoute: typeof AuthenticatedAuditLogsIndexRoute
   AuthenticatedCustomersIndexRoute: typeof AuthenticatedCustomersIndexRoute
@@ -758,7 +819,9 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDrugInteractionsIndexRoute: typeof AuthenticatedDrugInteractionsIndexRoute
   AuthenticatedDrugsIndexRoute: typeof AuthenticatedDrugsIndexRoute
   AuthenticatedGoodsReceiptsIndexRoute: typeof AuthenticatedGoodsReceiptsIndexRoute
+  AuthenticatedNationalDrugsIndexRoute: typeof AuthenticatedNationalDrugsIndexRoute
   AuthenticatedPosIndexRoute: typeof AuthenticatedPosIndexRoute
+  AuthenticatedProductsIndexRoute: typeof AuthenticatedProductsIndexRoute
   AuthenticatedReportsIndexRoute: typeof AuthenticatedReportsIndexRoute
   AuthenticatedRolesIndexRoute: typeof AuthenticatedRolesIndexRoute
   AuthenticatedSalesOrdersIndexRoute: typeof AuthenticatedSalesOrdersIndexRoute
@@ -772,6 +835,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedComingSoonFeatureRoute: AuthenticatedComingSoonFeatureRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
   AuthenticatedAuditLogsIndexRoute: AuthenticatedAuditLogsIndexRoute,
   AuthenticatedCustomersIndexRoute: AuthenticatedCustomersIndexRoute,
@@ -783,7 +847,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedDrugInteractionsIndexRoute,
   AuthenticatedDrugsIndexRoute: AuthenticatedDrugsIndexRoute,
   AuthenticatedGoodsReceiptsIndexRoute: AuthenticatedGoodsReceiptsIndexRoute,
+  AuthenticatedNationalDrugsIndexRoute: AuthenticatedNationalDrugsIndexRoute,
   AuthenticatedPosIndexRoute: AuthenticatedPosIndexRoute,
+  AuthenticatedProductsIndexRoute: AuthenticatedProductsIndexRoute,
   AuthenticatedReportsIndexRoute: AuthenticatedReportsIndexRoute,
   AuthenticatedRolesIndexRoute: AuthenticatedRolesIndexRoute,
   AuthenticatedSalesOrdersIndexRoute: AuthenticatedSalesOrdersIndexRoute,

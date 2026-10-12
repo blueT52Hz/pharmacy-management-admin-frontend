@@ -1,49 +1,77 @@
-import type {
-  DosageForm,
-  DrugWithUnits,
-  UpdateDrugInput,
+import {
+  MAX_STOCK_DEFAULT,
+  type DrugConversionInput,
+  type DrugType,
+  type DrugWithUnits,
+  type UpdateDrugInput,
 } from '@/api/contract'
 
-export const CREATE_DEFAULTS: UpdateDrugInput = {
-  code: '',
-  name: '',
-  genericName: '',
-  strength: '',
-  dosageForm: '' as DosageForm, // chưa chọn — zod sẽ báo lỗi khi submit
-  manufacturer: '',
-  countryOfOrigin: '',
-  registrationNumber: '',
-  categoryId: '',
-  baseUnitId: '',
-  isPrescriptionOnly: false,
-  isControlled: false,
-  conversions: [],
-  status: 'active',
+/** Giá trị form Tạo mới theo loại: thuốc luôn theo lô, hàng thường mặc định không. */
+export function createDefaults(type: DrugType): UpdateDrugInput {
+  return {
+    type,
+    trackLots: type === 'drug',
+    code: '', name: '', genericName: '', strength: '', packaging: '',
+    dosageForm: undefined, routeId: undefined,
+    manufacturer: '', countryOfOrigin: '', registrationNumber: '',
+    categoryId: '', baseUnitId: '',
+    isPrescriptionOnly: false, isControlled: false,
+    minStock: 0, maxStock: MAX_STOCK_DEFAULT,
+    conversions: [], status: 'active',
+    nationalDrugId: undefined, openingStock: undefined,
+    // Trường Spec A2 — trọng lượng mặc định tính theo gam.
+    barcode: '', shortName: '', images: [], weight: undefined, weightUnit: 'g',
+    locationIds: [], description: '', orderNote: '',
+  }
 }
 
 /** Lấy các trường form từ dòng đang sửa; bỏ id/drugId của conversion. */
 export function toFormValues(row: DrugWithUnits): UpdateDrugInput {
   return {
-    code: row.code,
-    name: row.name,
-    genericName: row.genericName,
-    strength: row.strength,
-    dosageForm: row.dosageForm,
-    manufacturer: row.manufacturer,
-    countryOfOrigin: row.countryOfOrigin,
-    registrationNumber: row.registrationNumber,
-    categoryId: row.categoryId,
-    baseUnitId: row.baseUnitId,
-    isPrescriptionOnly: row.isPrescriptionOnly,
-    isControlled: row.isControlled,
+    type: row.type, trackLots: row.trackLots,
+    code: row.code, name: row.name, genericName: row.genericName, strength: row.strength,
+    packaging: row.packaging, dosageForm: row.dosageForm, routeId: row.routeId,
+    manufacturer: row.manufacturer, countryOfOrigin: row.countryOfOrigin,
+    registrationNumber: row.registrationNumber, categoryId: row.categoryId, baseUnitId: row.baseUnitId,
+    isPrescriptionOnly: row.isPrescriptionOnly, isControlled: row.isControlled,
     // updateDrugSchema bắt buộc status → truyền status hiện tại của dòng.
-    status: row.status,
+    minStock: row.minStock, maxStock: row.maxStock, status: row.status,
+    // Tồn đầu chỉ có lúc tạo — sửa thì không gửi.
+    nationalDrugId: row.nationalDrugId, openingStock: undefined,
+    barcode: row.barcode, shortName: row.shortName, images: row.images,
+    weight: row.weight, weightUnit: row.weightUnit, locationIds: row.locationIds,
+    description: row.description, orderNote: row.orderNote,
     conversions: row.conversions.map((c) => ({
-      unitId: c.unitId,
-      factor: c.factor,
-      allowLooseSale: c.allowLooseSale,
-      sellPrice: c.sellPrice,
-      barcode: c.barcode,
+      unitId: c.unitId, factor: c.factor, allowLooseSale: c.allowLooseSale,
+      sellPrice: c.sellPrice, barcode: c.barcode,
     })),
   }
+}
+
+/** Giá trị điền sẵn khi "Sao chép": bỏ mã, mã vạch, số đăng ký (thuốc), mã DQG; luôn đang kinh doanh. */
+export function toCopyValues(row: DrugWithUnits): UpdateDrugInput {
+  return {
+    ...toFormValues(row),
+    code: '',
+    // Mã vạch là duy nhất — bản sao không được mang theo.
+    barcode: '',
+    registrationNumber: row.type === 'drug' ? '' : row.registrationNumber,
+    nationalDrugId: undefined,
+    status: 'active',
+  }
+}
+
+/**
+ * Bộ quy đổi sau khi đổi đơn vị gốc: dòng của đơn vị đó phải có hệ số 1.
+ * Chưa có dòng → tái dùng dòng trống đầu tiên, không có thì thêm dòng mới.
+ */
+export function withBaseUnitRow(rows: DrugConversionInput[], unitId: string): DrugConversionInput[] {
+  if (rows.some((r) => r.unitId === unitId)) {
+    return rows.map((r) => (r.unitId === unitId ? { ...r, factor: 1 } : r))
+  }
+  const emptyIndex = rows.findIndex((r) => !r.unitId)
+  if (emptyIndex >= 0) {
+    return rows.map((r, i) => (i === emptyIndex ? { ...r, unitId, factor: 1 } : r))
+  }
+  return [...rows, { unitId, factor: 1, allowLooseSale: true, sellPrice: 0 }]
 }

@@ -1,26 +1,21 @@
-import { type ColumnDef } from '@tanstack/react-table'
-import {
-  DOSAGE_FORM_LABELS,
-  type DrugUnitConversion,
-  type DrugWithUnits,
-} from '@/api/contract'
+import { type ColumnDef, type VisibilityState } from '@tanstack/react-table'
+import { DRUG_TYPE_LABELS, type DrugListItem } from '@/api/contract'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
-import { useUnits } from '@/api/hooks/use-units'
+import { formatMoney } from '@/lib/format-display'
+import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { DataTableColumnHeader } from '@/components/data-table'
-import { DataTableRowActions } from './data-table-row-actions'
+import { drugImageColumn, drugsExtraColumns } from './drugs-extra-columns'
+import { drugsOptionalColumns } from './drugs-optional-columns'
 
-const vnd = new Intl.NumberFormat('vi-VN', {
-  style: 'currency',
-  currency: 'VND',
-  maximumFractionDigits: 0,
-})
-
-/** Giá ở đơn vị nhỏ nhất (factor = 1; nếu thiếu thì lấy factor nhỏ nhất). */
-function smallestUnitConversion(
-  conversions: DrugUnitConversion[]
-): DrugUnitConversion | undefined {
-  return [...conversions].sort((a, b) => a.factor - b.factor)[0]
+/** Cột tuỳ chọn tắt sẵn; user bật qua nút "Hiển thị" (lưu localStorage). */
+export const DEFAULT_HIDDEN_COLUMNS: VisibilityState = {
+  registrationNumber: false, genericName: false, strength: false, manufacturer: false,
+  countryOfOrigin: false, packaging: false, route: false, baseUnit: false,
+  stockLimits: false, lastPurchaseCost: false, nationalDrugId: false, rxFlags: false,
+  dosageForm: false, units: false,
+  // Cột Spec A2 ẩn mặc định (image/createdAt hiện mặc định).
+  barcode: false, shortName: false, locations: false, weight: false,
 }
 
 function CategoryCell({ categoryId }: { categoryId: string }) {
@@ -28,117 +23,84 @@ function CategoryCell({ categoryId }: { categoryId: string }) {
   return <span>{data?.find((c) => c.id === categoryId)?.name ?? '—'}</span>
 }
 
-/** Ví dụ: "Hộp (100) · Vỉ (10) · Viên (1)" — lớn trước nhỏ sau. */
-function UnitsCell({ conversions }: { conversions: DrugUnitConversion[] }) {
-  const { data: units } = useUnits()
-  const text = [...conversions]
-    .sort((a, b) => b.factor - a.factor)
-    .map(
-      (c) => `${units?.find((u) => u.id === c.unitId)?.name ?? '?'} (${c.factor})`
-    )
-    .join(' · ')
-  return <span className='text-sm'>{text}</span>
+/** Giá bán ở đơn vị gốc (conversion có unitId = baseUnitId). */
+function baseSellPrice(d: DrugListItem): number | undefined {
+  return d.conversions.find((c) => c.unitId === d.baseUnitId)?.sellPrice
 }
 
-export const drugsColumns: ColumnDef<DrugWithUnits>[] = [
+const baseColumns: ColumnDef<DrugListItem>[] = [
   {
     accessorKey: 'code',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Mã thuốc' />
-    ),
-    cell: ({ row }) => (
-      <div className='font-mono text-sm'>{row.getValue('code')}</div>
-    ),
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Mã hàng' />,
+    cell: ({ row }) => <div className='font-mono text-sm'>{row.original.code}</div>,
     enableSorting: false,
     enableHiding: false,
+    meta: { label: 'Mã hàng' },
   },
   {
     accessorKey: 'name',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Tên thuốc' />
-    ),
-    cell: ({ row }) => (
-      <div className='flex flex-col'>
-        <span className='font-medium'>{row.original.name}</span>
-        <span className='text-muted-foreground text-xs'>
-          {row.original.genericName} · {row.original.strength}
-        </span>
-      </div>
-    ),
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Tên hàng' />,
+    cell: ({ row }) => {
+      const d = row.original
+      // Hàng thường không có hoạt chất/hàm lượng → bỏ dòng phụ thay vì in " · ".
+      const sub = [d.genericName, d.strength].filter(Boolean).join(' · ')
+      return (
+        <div className='flex flex-col'>
+          <span className='flex items-center gap-1.5 font-medium'>
+            {d.name}
+            <Badge variant='outline' className='px-1.5 py-0 text-[10px] font-normal'>
+              {DRUG_TYPE_LABELS[d.type]}
+            </Badge>
+          </span>
+          {sub && <span className='text-muted-foreground text-xs'>{sub}</span>}
+        </div>
+      )
+    },
     enableSorting: false,
     enableHiding: false,
+    meta: { label: 'Tên hàng' },
   },
   {
-    accessorKey: 'dosageForm',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Dạng bào chế' />
-    ),
-    cell: ({ row }) => (
-      <Badge variant='outline'>
-        {DOSAGE_FORM_LABELS[row.original.dosageForm]}
-      </Badge>
-    ),
-    enableSorting: false,
-  },
-  {
-    // id phải là 'categoryId' để khớp columnFilters của useTableUrlState.
     accessorKey: 'categoryId',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Nhóm thuốc' />
-    ),
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Nhóm hàng' />,
     cell: ({ row }) => <CategoryCell categoryId={row.original.categoryId} />,
     enableSorting: false,
+    meta: { label: 'Nhóm hàng' },
   },
   {
-    id: 'units',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Đơn vị' />
-    ),
-    cell: ({ row }) => <UnitsCell conversions={row.original.conversions} />,
-    enableSorting: false,
-  },
-  {
-    id: 'sellPrice',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Giá bán (đơn vị nhỏ nhất)' />
-    ),
+    id: 'price',
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Giá bán' />,
     cell: ({ row }) => {
-      const smallest = smallestUnitConversion(row.original.conversions)
+      const price = baseSellPrice(row.original)
+      return <span className='tabular-nums'>{price === undefined ? '—' : formatMoney(price)}</span>
+    },
+    enableSorting: false,
+    meta: { label: 'Giá bán', className: 'text-end' },
+  },
+  {
+    accessorKey: 'avgCost',
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Giá vốn' />,
+    cell: ({ row }) => <span className='tabular-nums'>{formatMoney(row.original.avgCost)}</span>,
+    enableSorting: false,
+    meta: { label: 'Giá vốn', className: 'text-end' },
+  },
+  {
+    accessorKey: 'qtyOnHand',
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Tồn kho' />,
+    cell: ({ row }) => {
+      const d = row.original
       return (
-        <span className='tabular-nums'>
-          {smallest ? vnd.format(smallest.sellPrice) : '—'}
+        <span className={cn('tabular-nums', d.qtyOnHand < d.minStock && 'text-destructive font-medium')}>
+          {d.qtyOnHand.toLocaleString('vi-VN')}
         </span>
       )
     },
     enableSorting: false,
-  },
-  {
-    id: 'flags',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Phân loại' />
-    ),
-    cell: ({ row }) => (
-      <div className='flex flex-wrap gap-1'>
-        {row.original.isPrescriptionOnly && (
-          <Badge variant='secondary'>Kê đơn</Badge>
-        )}
-        {row.original.isControlled && (
-          <Badge
-            variant='outline'
-            className='border-transparent bg-destructive/10 text-destructive'
-          >
-            Kiểm soát
-          </Badge>
-        )}
-      </div>
-    ),
-    enableSorting: false,
+    meta: { label: 'Tồn kho', className: 'text-end' },
   },
   {
     accessorKey: 'status',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title='Trạng thái' />
-    ),
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Trạng thái' />,
     cell: ({ row }) =>
       row.original.status === 'active' ? (
         <Badge variant='outline'>Đang kinh doanh</Badge>
@@ -148,9 +110,11 @@ export const drugsColumns: ColumnDef<DrugWithUnits>[] = [
         </Badge>
       ),
     enableSorting: false,
+    meta: { label: 'Trạng thái' },
   },
-  {
-    id: 'actions',
-    cell: ({ row }) => <DataTableRowActions row={row} />,
-  },
+]
+
+/** Thao tác (sửa, ngừng KD...) nằm trong dòng mở rộng — không còn cột menu. */
+export const drugsColumns: ColumnDef<DrugListItem>[] = [
+  drugImageColumn, ...baseColumns, ...drugsOptionalColumns, ...drugsExtraColumns,
 ]

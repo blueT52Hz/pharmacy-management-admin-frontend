@@ -3,17 +3,34 @@ import { DrugsMutateDrawer } from './drugs-mutate-drawer'
 import { useDrugsContext } from './drugs-provider'
 
 export function DrugsDialogs() {
-  const { open, setOpen, currentRow, setCurrentRow } = useDrugsContext()
+  const {
+    open, setOpen, currentRow, setCurrentRow,
+    createType, prefill, setPrefill, prefillNational, setPrefillNational,
+  } = useDrugsContext()
 
   // Giữ currentRow thêm 500ms để animation đóng không bị nháy nội dung.
   const clearRowLater = () => setTimeout(() => setCurrentRow(null), 500)
 
+  // Key đổi theo nguồn điền sẵn → form dựng lại với defaultValues mới.
+  const createSource = prefill
+    ? 'copy'
+    : prefillNational
+      ? `dqg-${prefillNational.nationalDrugId}`
+      : 'new'
+
   return (
     <>
       <DrugsMutateDrawer
-        key='drug-create'
+        key={`drug-create-${createType}-${createSource}`}
         open={open === 'create'}
-        onOpenChange={() => setOpen('create')}
+        onOpenChange={() => {
+          setOpen('create')
+          setPrefill(null)
+          setPrefillNational(null)
+        }}
+        createType={createType}
+        prefill={prefill}
+        prefillNational={prefillNational}
       />
 
       {currentRow && (
@@ -33,6 +50,17 @@ export function DrugsDialogs() {
             open={open === 'deactivate'}
             onOpenChange={() => {
               setOpen('deactivate')
+              clearRowLater()
+            }}
+            currentRow={currentRow}
+          />
+
+          <DrugsDeactivateDialog
+            key={`drug-activate-${currentRow.id}`}
+            mode='activate'
+            open={open === 'activate'}
+            onOpenChange={() => {
+              setOpen('activate')
               clearRowLater()
             }}
             currentRow={currentRow}

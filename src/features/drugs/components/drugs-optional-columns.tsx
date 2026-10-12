@@ -1,0 +1,131 @@
+import { type ColumnDef } from '@tanstack/react-table'
+import {
+  DOSAGE_FORM_LABELS, MAX_STOCK_DEFAULT,
+  type DrugListItem, type DrugUnitConversion,
+} from '@/api/contract'
+import { useRoutes } from '@/api/hooks/use-routes'
+import { useUnits } from '@/api/hooks/use-units'
+import { formatMoney } from '@/lib/format-display'
+import { Badge } from '@/components/ui/badge'
+import { DataTableColumnHeader } from '@/components/data-table'
+
+/** Tên đơn vị gốc — tra từ useUnits trong cell (giống CategoryCell). */
+function BaseUnitCell({ unitId }: { unitId: string }) {
+  const { data: units } = useUnits()
+  return <span>{units?.find((u) => u.id === unitId)?.name ?? '—'}</span>
+}
+
+/** Tên đường dùng tra từ danh mục (giống BaseUnitCell). */
+function RouteCell({ routeId }: { routeId?: string }) {
+  const { data: routes } = useRoutes()
+  return <span>{routeId ? (routes?.find((r) => r.id === routeId)?.name ?? '—') : '—'}</span>
+}
+
+/** Ví dụ: "Hộp (100) · Vỉ (10) · Viên (1)" — lớn trước nhỏ sau. */
+function UnitsCell({ conversions }: { conversions: DrugUnitConversion[] }) {
+  const { data: units } = useUnits()
+  const text = [...conversions]
+    .sort((a, b) => b.factor - a.factor)
+    .map((c) => `${units?.find((u) => u.id === c.unitId)?.name ?? '?'} (${c.factor})`)
+    .join(' · ')
+  return <span className='text-sm'>{text}</span>
+}
+
+type TextKey = 'registrationNumber' | 'genericName' | 'strength' | 'manufacturer' | 'countryOfOrigin' | 'packaging'
+
+/** Cột chữ thuần; chuỗi rỗng (hàng thường) hiện "—". */
+const textColumn = (key: TextKey, label: string): ColumnDef<DrugListItem> => ({
+  accessorKey: key,
+  header: ({ column }) => <DataTableColumnHeader column={column} title={label} />,
+  cell: ({ row }) => <span>{row.original[key] || '—'}</span>,
+  enableSorting: false,
+  meta: { label },
+})
+
+/** Cột ẩn mặc định (DEFAULT_HIDDEN_COLUMNS) — bật qua nút "Hiển thị". */
+export const drugsOptionalColumns: ColumnDef<DrugListItem>[] = [
+  textColumn('registrationNumber', 'Số đăng ký'),
+  textColumn('genericName', 'Hoạt chất'),
+  textColumn('strength', 'Hàm lượng'),
+  {
+    id: 'dosageForm',
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Dạng bào chế' />,
+    cell: ({ row }) => {
+      const f = row.original.dosageForm
+      return <span>{f ? DOSAGE_FORM_LABELS[f] : '—'}</span>
+    },
+    enableSorting: false,
+    meta: { label: 'Dạng bào chế' },
+  },
+  {
+    id: 'route',
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Đường dùng' />,
+    cell: ({ row }) => <RouteCell routeId={row.original.routeId} />,
+    enableSorting: false,
+    meta: { label: 'Đường dùng' },
+  },
+  textColumn('manufacturer', 'Hãng sản xuất'),
+  textColumn('countryOfOrigin', 'Nước sản xuất'),
+  textColumn('packaging', 'Quy cách đóng gói'),
+  {
+    id: 'baseUnit',
+    header: ({ column }) => <DataTableColumnHeader column={column} title='ĐVT' />,
+    cell: ({ row }) => <BaseUnitCell unitId={row.original.baseUnitId} />,
+    enableSorting: false,
+    meta: { label: 'ĐVT' },
+  },
+  {
+    id: 'units',
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Đơn vị' />,
+    cell: ({ row }) => <UnitsCell conversions={row.original.conversions} />,
+    enableSorting: false,
+    meta: { label: 'Đơn vị quy đổi' },
+  },
+  {
+    id: 'stockLimits',
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Định mức tồn' />,
+    cell: ({ row }) => {
+      const { minStock, maxStock } = row.original
+      return (
+        <span className='tabular-nums'>
+          {minStock.toLocaleString('vi-VN')} – {maxStock === MAX_STOCK_DEFAULT ? '∞' : maxStock.toLocaleString('vi-VN')}
+        </span>
+      )
+    },
+    enableSorting: false,
+    meta: { label: 'Định mức tồn' },
+  },
+  {
+    accessorKey: 'lastPurchaseCost',
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Giá nhập cuối' />,
+    cell: ({ row }) => <span className='tabular-nums'>{formatMoney(row.original.lastPurchaseCost)}</span>,
+    enableSorting: false,
+    meta: { label: 'Giá nhập cuối', className: 'text-end' },
+  },
+  {
+    id: 'nationalDrugId',
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Mã DQG' />,
+    cell: ({ row }) => {
+      const id = row.original.nationalDrugId
+      return id ? <span className='font-mono text-sm'>{id}</span> : <Badge variant='secondary'>Chưa ghép</Badge>
+    },
+    enableSorting: false,
+    meta: { label: 'Mã DQG' },
+  },
+  {
+    id: 'rxFlags',
+    header: ({ column }) => <DataTableColumnHeader column={column} title='Kê đơn/Kiểm soát' />,
+    cell: ({ row }) => (
+      <div className='flex flex-wrap gap-1'>
+        {row.original.isPrescriptionOnly && <Badge variant='secondary'>Kê đơn</Badge>}
+        {row.original.isControlled && (
+          <Badge variant='outline' className='border-transparent bg-destructive/10 text-destructive'>
+            Kiểm soát
+          </Badge>
+        )}
+      </div>
+    ),
+    enableSorting: false,
+    meta: { label: 'Kê đơn/Kiểm soát' },
+  },
+]

@@ -1,0 +1,78 @@
+import type { FieldErrors, UseFormReturn } from 'react-hook-form'
+import { toast } from 'sonner'
+import type { ApiError, UpdateDrugInput } from '@/api/contract'
+import { getApiError } from '@/lib/get-api-error'
+
+/** Mã lỗi server → ô trên form. Mã không có trong bảng thì caller toast. */
+const FIELD_BY_CODE: Partial<Record<string, keyof UpdateDrugInput>> = {
+  DUPLICATE_CODE: 'code',
+  DUPLICATE_REGISTRATION: 'registrationNumber',
+  DQG_ALREADY_LINKED: 'nationalDrugId',
+  TRACK_LOTS_LOCKED: 'trackLots',
+  BASE_UNIT_LOCKED: 'baseUnitId',
+  TYPE_LOCKED: 'type',
+  DUPLICATE_BARCODE: 'barcode',
+  TOO_MANY_IMAGES: 'images',
+  IMAGE_TOO_LARGE: 'images',
+}
+
+export type DrugFormTab = 'info' | 'description'
+const DESCRIPTION_FIELDS: string[] = ['description', 'orderNote']
+
+/** Lỗi chỉ nằm ở tab Mô tả → mở tab đó; có lỗi ở chỗ khác → mở tab Thông tin. */
+export const tabOfErrors = (errors: FieldErrors<UpdateDrugInput>): DrugFormTab =>
+  Object.keys(errors).every((k) => DESCRIPTION_FIELDS.includes(k)) ? 'description' : 'info'
+
+/** Lỗi zod của từng dòng quy đổi (hệ số, giá, chưa chọn đơn vị) gom lại hiện dưới editor. */
+export function collectConversionErrors(
+  convErrors: FieldErrors<UpdateDrugInput>['conversions']
+): string[] {
+  const out = new Set<string>()
+  if (convErrors?.message) out.add(convErrors.message)
+  if (Array.isArray(convErrors)) {
+    for (const e of convErrors) {
+      if (e?.unitId) out.add('Có dòng chưa chọn đơn vị')
+      if (e?.factor?.message) out.add(e.factor.message)
+      if (e?.sellPrice?.message) out.add(e.sellPrice.message)
+    }
+  }
+  return [...out]
+}
+
+/**
+ * Lỗi khi tạo inline mục danh mục (Đường dùng/Vị trí): trùng tên → hiện dưới ô
+ * picker tương ứng; lỗi khác (FORBIDDEN, mạng...) → toast.
+ */
+export function reportCatalogCreateError(
+  form: UseFormReturn<UpdateDrugInput>,
+  field: 'routeId' | 'locationIds',
+  error: unknown,
+  fallback: string
+) {
+  const apiError = getApiError(error)
+  if (apiError?.code === 'DUPLICATE_NAME') {
+    form.setError(field, { type: 'server', message: apiError.message })
+    return
+  }
+  toast.error(apiError?.message ?? fallback)
+}
+
+/** Gắn lỗi server vào đúng ô. Trả true nếu đã xử lý (caller không toast). */
+export function mapDrugApiError(
+  form: UseFormReturn<UpdateDrugInput>,
+  apiError: ApiError | null | undefined,
+  setConvErrors: (errs: string[]) => void
+): boolean {
+  if (!apiError) return false
+  if (apiError.code === 'INVALID_CONVERSIONS') {
+    const details = Array.isArray(apiError.details)
+      ? apiError.details.filter((d): d is string => typeof d === 'string')
+      : []
+    setConvErrors(details.length > 0 ? details : [apiError.message])
+    return true
+  }
+  const field = FIELD_BY_CODE[apiError.code]
+  if (!field) return false
+  form.setError(field, { type: 'server', message: apiError.message })
+  return true
+}

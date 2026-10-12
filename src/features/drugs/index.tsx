@@ -9,10 +9,18 @@ import { DrugsDialogs } from './components/drugs-dialogs'
 import { DrugsPrimaryButtons } from './components/drugs-primary-buttons'
 import { DrugsProvider } from './components/drugs-provider'
 import { DrugsTable } from './components/drugs-table'
+import { useAddNationalFromSearch } from './use-add-national-from-search'
+
+/** Component không UI: chạy hook mở drawer từ ?addNational (cần nằm trong DrugsProvider). */
+function AddNationalFromSearch() {
+  useAddNationalFromSearch()
+  return null
+}
 
 export function Drugs() {
   return (
     <DrugsProvider>
+      <AddNationalFromSearch />
       <Header fixed>
         <Search className='me-auto' />
         <ThemeSwitch />
@@ -23,9 +31,9 @@ export function Drugs() {
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <div className='flex flex-wrap items-end justify-between gap-2'>
           <div>
-            <h2 className='text-2xl font-bold tracking-tight'>Danh mục thuốc</h2>
+            <h2 className='text-2xl font-bold tracking-tight'>Danh sách hàng hóa</h2>
             <p className='text-muted-foreground'>
-              Quản lý thuốc, đơn vị quy đổi và giá bán
+              Thuốc và hàng hóa của nhà thuốc: tồn kho, giá vốn, giá bán theo chi nhánh đang chọn
             </p>
           </div>
           <DrugsPrimaryButtons />

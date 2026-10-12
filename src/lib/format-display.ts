@@ -1,8 +1,12 @@
+import { DEFAULT_LOT_MFG, isNoExpiry } from './default-lot'
+
 /**
  * Đổi 'YYYY-MM-DD' thành 'DD/MM/YYYY' bằng cắt chuỗi. Không qua `new Date`
  * vì chuỗi ngày-không-giờ bị hiểu là UTC, ở UTC- sẽ lệch ngày.
+ * HSD/NSX canh gác của lô mặc định hiện "—".
  */
 export function formatIsoDate(iso: string): string {
+  if (isNoExpiry(iso) || iso === DEFAULT_LOT_MFG) return '—'
   const [y, m, d] = iso.split('-')
   return y && m && d ? `${d}/${m}/${y}` : iso
 }
@@ -19,3 +23,10 @@ const vnd = new Intl.NumberFormat('vi-VN')
 
 /** 1500000 -> '1.500.000 ₫'. */
 export const formatMoney = (amount: number) => `${vnd.format(amount)} ₫`
+
+/** ISO -> "dd/MM/yyyy HH:mm" theo giờ máy (Asia/Bangkok ở môi trường demo). */
+export function formatDateTime(iso: string): string {
+  const d = new Date(iso)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`
+}

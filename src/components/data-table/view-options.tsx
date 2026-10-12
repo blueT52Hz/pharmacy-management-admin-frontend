@@ -29,24 +29,27 @@ export function DataTableViewOptions<TData>({
           Hiển thị
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align='end' className='w-37.5'>
+      <DropdownMenuContent align='end' className='max-h-[60vh] w-48 overflow-y-auto'>
         <DropdownMenuLabel>Chọn cột hiển thị</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {table
           .getAllColumns()
+          // Cột không có accessor (id + cell tự render) vẫn hiện nếu có meta.label.
           .filter(
             (column) =>
-              typeof column.accessorFn !== 'undefined' && column.getCanHide()
+              (typeof column.accessorFn !== 'undefined' ||
+                !!column.columnDef.meta?.label) &&
+              column.getCanHide()
           )
           .map((column) => {
             return (
               <DropdownMenuCheckboxItem
                 key={column.id}
-                className='capitalize'
+                className={column.columnDef.meta?.label ? undefined : 'capitalize'}
                 checked={column.getIsVisible()}
                 onCheckedChange={(value) => column.toggleVisibility(!!value)}
               >
-                {column.id}
+                {column.columnDef.meta?.label ?? column.id}
               </DropdownMenuCheckboxItem>
             )
           })}

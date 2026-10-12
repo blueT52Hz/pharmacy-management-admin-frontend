@@ -1,90 +1,57 @@
-import { useEffect, useState } from 'react'
-import { Cross2Icon } from '@radix-ui/react-icons'
+import { useEffect, useRef, useState } from 'react'
 import { type Table } from '@tanstack/react-table'
 import {
-  DOSAGE_FORM_LABELS,
-  type DrugWithUnits,
+  DRUG_SEARCH_FIELD_LABELS, type DrugListItem, type DrugSearchField,
 } from '@/api/contract'
-import { useDrugCategories } from '@/api/hooks/use-drug-categories'
-import { Button } from '@/components/ui/button'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { Input } from '@/components/ui/input'
-import { DataTableFacetedFilter } from '@/components/data-table/faceted-filter'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DataTableViewOptions } from '@/components/data-table/view-options'
-
-const STATUS_OPTIONS = [
-  { label: 'Đang kinh doanh', value: 'active' },
-  { label: 'Ngừng kinh doanh', value: 'inactive' },
-]
-
-const DOSAGE_OPTIONS = Object.entries(DOSAGE_FORM_LABELS).map(
-  ([value, label]) => ({ value, label })
-)
-
-type Props = { table: Table<DrugWithUnits> }
+import { ProductsAdvancedSearchPopover } from './products-advanced-search-popover'
+import { ProductsFilterSheetButton } from './products-filter-panel'
+import { useProductsSearch } from './use-products-search'
 
 /**
- * Toolbar riêng thay vì DataTableToolbar dùng chung: ô tìm kiếm cần debounce
- * 300ms vì mỗi lần gõ đều đổi URL và gọi lại API.
+ * Ô tìm theo trường (Mã-tên / SĐK / Hoạt chất / Hãng) + nút Bộ lọc (màn hẹp) + chọn cột.
+ * Ô tìm debounce 300ms vì mỗi lần gõ đều đổi URL và gọi lại API.
  */
-export function DrugsToolbar({ table }: Props) {
-  const { data: categories } = useDrugCategories()
-  const globalFilter = (table.getState().globalFilter as string) ?? ''
-  const [text, setText] = useState(globalFilter)
-
+export function DrugsToolbar({ table }: { table: Table<DrugListItem> }) {
+  const { search, patch } = useProductsSearch()
+  const [value, setValue] = useState((table.getState().globalFilter as string) ?? '')
+  const debounced = useDebouncedValue(value, 300)
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (text.trim() !== globalFilter) table.setGlobalFilter(text)
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [text, globalFilter, table])
-
-  const isFiltered =
-    table.getState().columnFilters.length > 0 || globalFilter !== ''
-
+    // Chỉ ghi khi khác URL — tránh lần mount đầu reset về trang 1.
+    if (debounced.trim() !== ((table.getState().globalFilter as string) ?? '')) {
+      table.setGlobalFilter(debounced)
+    }
+  }, [debounced, table])
+  // "Bỏ lọc" xoá filter trên URL → xoá luôn chữ trong ô. Chỉ chạy khi URL đổi về rỗng
+  // và ô không đang chờ debounce (tránh ghi đè khi người dùng đang gõ).
+  const urlFilter = (table.getState().globalFilter as string) ?? ''
+  const live = useRef({ value, debounced })
+  live.current = { value, debounced }
+  useEffect(() => {
+    const { value: v, debounced: d } = live.current
+    if (urlFilter === '' && v !== '' && v === d) setValue('')
+  }, [urlFilter])
+  const field = search.searchField ?? 'code_name'
   return (
-    <div className='flex items-center justify-between'>
-      <div className='flex flex-1 flex-col-reverse items-start gap-y-2 sm:flex-row sm:items-center sm:space-x-2'>
-        <Input
-          placeholder='Tìm theo tên, hoạt chất, mã thuốc, số đăng ký...'
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          className='h-8 w-full sm:w-72'
-        />
-        <div className='flex flex-wrap gap-2'>
-          <DataTableFacetedFilter
-            column={table.getColumn('categoryId')}
-            title='Nhóm thuốc'
-            options={(categories ?? []).map((c) => ({
-              label: c.name,
-              value: c.id,
-            }))}
-          />
-          <DataTableFacetedFilter
-            column={table.getColumn('dosageForm')}
-            title='Dạng bào chế'
-            options={DOSAGE_OPTIONS}
-          />
-          <DataTableFacetedFilter
-            column={table.getColumn('status')}
-            title='Trạng thái'
-            options={STATUS_OPTIONS}
-          />
-        </div>
-        {isFiltered && (
-          <Button
-            variant='ghost'
-            onClick={() => {
-              setText('')
-              table.resetColumnFilters()
-              table.setGlobalFilter('')
-            }}
-            className='h-8 px-2 lg:px-3'
-          >
-            Bỏ lọc
-            <Cross2Icon className='ms-2 h-4 w-4' />
-          </Button>
-        )}
+    <div role='toolbar' className='flex flex-wrap items-center gap-2'>
+      <ProductsFilterSheetButton />
+      <div className='flex h-9 flex-1 items-center rounded-md border sm:max-w-md'>
+        <Select value={field} onValueChange={(v) => patch({ searchField: v as DrugSearchField })}>
+          <SelectTrigger className='h-full w-40 rounded-e-none border-0 border-e shadow-none'><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {(Object.entries(DRUG_SEARCH_FIELD_LABELS) as [DrugSearchField, string][]).map(([v, l]) => (
+              <SelectItem key={v} value={v}>{l}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Input value={value} onChange={(e) => setValue(e.target.value)}
+          placeholder={`Tìm theo ${DRUG_SEARCH_FIELD_LABELS[field].toLowerCase()}`}
+          className='h-full border-0 shadow-none focus-visible:ring-0' />
       </div>
+      <ProductsAdvancedSearchPopover />
       <DataTableViewOptions table={table} />
     </div>
   )
