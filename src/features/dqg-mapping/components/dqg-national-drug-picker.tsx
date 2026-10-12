@@ -16,10 +16,14 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 type Props = {
   onPick: (d: DqgNationalDrug) => void
   disabled?: boolean
+  /** Chữ trên nút mở ô tìm. */
+  label?: string
+  /** Đã chọn thì hiện tên đã chọn thay cho `label`. */
+  selectedLabel?: string
 }
 
 /** Tìm tay trong toàn bộ danh mục quốc gia khi không gợi ý nào đúng. */
-export function DqgNationalDrugPicker({ onPick, disabled }: Props) {
+export function DqgNationalDrugPicker({ onPick, disabled, label, selectedLabel }: Props) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const { data = [], isLoading } = useDqgNationalDrugs(q)
@@ -34,7 +38,7 @@ export function DqgNationalDrugPicker({ onPick, disabled }: Props) {
           disabled={disabled}
           className='w-full justify-between font-normal'
         >
-          Tìm trong danh mục quốc gia...
+          {selectedLabel ?? label ?? 'Tìm trong danh mục quốc gia...'}
           <ChevronsUpDown className='ms-2 size-4 shrink-0 opacity-50' />
         </Button>
       </PopoverTrigger>
