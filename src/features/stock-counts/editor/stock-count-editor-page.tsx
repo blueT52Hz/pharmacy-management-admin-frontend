@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import type { StockCountDetail } from '@/api/contract'
 import { useStockCount } from '@/api/hooks/use-stock-counts'
 import { useSession } from '@/hooks/use-can'
 import { canCompleteCount, canCount } from '@/lib/stock-count-permissions'
 import { useAuthStore } from '@/stores/auth-store'
-import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -15,18 +14,17 @@ import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
+import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
+import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
 import { CountCategoryAddPopover } from './count-category-add-popover'
-import { CountDrugSearch, type PickedDrug } from './count-drug-search'
 import { CountExcelButton, CountExcelEmptyBlock, useCountExcelImport } from './count-excel-import'
 import { CountEditorActions } from './count-editor-actions'
 import { completionBlockers, groupByDrug, tabCounts, type CountTab } from './count-editor-groups'
 import { CountEditorSidePanel } from './count-editor-side-panel'
 import { CountEditorTable } from './count-editor-table'
 import { CountEditorTabs } from './count-editor-tabs'
-import { useLeaveGuard } from './use-leave-guard'
 import { useStockCountEditor } from './use-stock-count-editor'
-
-const PANEL_KEY = 'stock-count-panel-collapsed'
 
 /** /stock-counts/new (id undefined) và /stock-counts/$id. */
 export function StockCountEditorPage({ id }: { id?: string }) {
@@ -68,17 +66,12 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
   // Phiếu đã lưu luôn thuộc chi nhánh của nó.
   const branchId = count?.branchId ?? pinnedBranch
   const editor = useStockCountEditor(count, branchId)
-  const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(editor.dirty)
+  const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
+    editor.dirty,
+    'Phiếu kiểm kho có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.'
+  )
   const excel = useCountExcelImport(editor)
   const [tab, setTab] = useState<CountTab>('all')
-  const [panelCollapsed, setPanelCollapsed] = useState(() => {
-    try { return localStorage.getItem(PANEL_KEY) === '1' } catch { return false }
-  })
-  const togglePanel = () => {
-    const next = !panelCollapsed
-    setPanelCollapsed(next)
-    try { localStorage.setItem(PANEL_KEY, next ? '1' : '0') } catch { /* chỉ là tiện ích */ }
-  }
   const [highlight, setHighlight] = useState<string | null>(null)
 
   const mayCount = !!session && !!branchId && canCount(session, { branchId })
@@ -115,7 +108,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
       const row = document.getElementById(`count-drug-${drugId}`)
       row?.scrollIntoView({ block: 'center' })
       if (focusInput) {
-        const input = row?.parentElement?.querySelector<HTMLInputElement>(`#count-drug-${drugId} ~ tr input[data-lot-input]`)
+        const input = row?.parentElement?.querySelector<HTMLInputElement>(`#count-drug-${drugId} ~ tr input[data-qty-input]`)
         input?.focus()
       }
     }, 30)
@@ -147,7 +140,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
           <h2 className='me-2 text-xl font-bold tracking-tight'>Kiểm kho</h2>
           {!readOnly && (
             <>
-              <CountDrugSearch branchId={branchId} onPick={pick} />
+              <DocDrugSearch branchId={branchId} onPick={pick} />
               <CountCategoryAddPopover branchId={branchId} onAdd={addMany} />
               {editor.lines.length > 0 && <CountExcelButton open={excel.open} busy={excel.busy} />}
             </>
@@ -164,19 +157,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
           emptyContent={editor.lines.length === 0 ? <CountExcelEmptyBlock open={excel.open} busy={excel.busy} /> : undefined}
         />
       </section>
-      {/* Nút tròn ở mép panel phải (KiotViet): thu gọn để bảng giãn hết chiều ngang. */}
-      <div className={cn('relative flex min-h-0 lg:shrink-0', panelCollapsed && 'lg:w-0')}>
-        <Button
-          variant='outline'
-          size='icon'
-          className='absolute top-1/2 -left-4 z-20 hidden size-8 -translate-y-1/2 rounded-full shadow-sm lg:flex'
-          aria-label={panelCollapsed ? 'Mở thông tin phiếu' : 'Thu gọn thông tin phiếu'}
-          title={panelCollapsed ? 'Mở thông tin phiếu' : 'Thu gọn thông tin phiếu'}
-          onClick={togglePanel}
-        >
-          {panelCollapsed ? <ChevronLeft className='size-5' /> : <ChevronRight className='size-5' />}
-        </Button>
-        <div className={cn('flex min-h-0 w-full', panelCollapsed && 'lg:hidden')}>
+      <DocCollapsiblePanel storageKey='stock-count-panel-collapsed'>
       <CountEditorSidePanel
         count={count}
         editor={editor}
@@ -197,8 +178,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
           />
         }
       />
-        </div>
-      </div>
+      </DocCollapsiblePanel>
     </div>
   )
 }

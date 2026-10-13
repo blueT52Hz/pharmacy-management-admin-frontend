@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
  * `allowNextLeave()`: gọi ngay trước navigate sau khi lưu/hủy thành công — lúc đó state `dirty`
  * trong closure còn là bản cũ (setState chưa áp) nên cần cờ ref để không chặn nhầm.
  */
-export function useLeaveGuard(dirty: boolean) {
+export function useLeaveGuard(dirty: boolean, desc: string) {
   const allow = useRef(false)
   const blocker = useBlocker({
     shouldBlockFn: () => {
@@ -29,7 +29,7 @@ export function useLeaveGuard(dirty: boolean) {
       onOpenChange={(open) => !open && blocker.reset?.()}
       destructive
       title='Rời trang khi chưa lưu?'
-      desc='Phiếu kiểm kho có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.'
+      desc={desc}
       cancelBtnText='Ở lại'
       confirmText='Rời trang'
       handleConfirm={() => blocker.proceed?.()}

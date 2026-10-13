@@ -1,19 +1,13 @@
 import { useRef, useState } from 'react'
-import { FileSpreadsheet, FileUp, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { downloadCountTemplate, readCountFile, resolveCountRows, type ImportError } from './count-excel'
+  ExcelButton,
+  ExcelEmptyBlock,
+  ImportResultDialog,
+  type ImportResult,
+} from '@/components/stock-doc/doc-excel-import-ui'
+import { downloadCountTemplate, readCountFile, resolveCountRows } from './count-excel'
 import type { StockCountEditor } from './use-stock-count-editor'
-
-type Result = { fileName: string; imported: number; errors: ImportError[] }
 
 const downloadTemplate = () => void downloadCountTemplate().catch(() => toast.error('Tải file mẫu thất bại'))
 
@@ -24,7 +18,7 @@ const downloadTemplate = () => void downloadCountTemplate().catch(() => toast.er
 export function useCountExcelImport(editor: StockCountEditor) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<Result | null>(null)
+  const [result, setResult] = useState<ImportResult | null>(null)
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
@@ -56,33 +50,7 @@ export function useCountExcelImport(editor: StockCountEditor) {
         className='hidden'
         onChange={(e) => void onFile(e.target.files?.[0])}
       />
-      <Dialog open={result !== null} onOpenChange={(o) => !o && setResult(null)}>
-        <DialogContent className='sm:max-w-lg'>
-          <DialogHeader className='text-start'>
-            <DialogTitle>Kết quả nhập file</DialogTitle>
-            <DialogDescription>
-              {result?.fileName}: đã nhập <strong>{result?.imported ?? 0}</strong> dòng
-              {result?.errors.length ? <>, bỏ qua <strong>{result.errors.length}</strong> dòng lỗi</> : ''}. Bấm
-              &quot;Lưu tạm&quot; để lưu vào phiếu.
-            </DialogDescription>
-          </DialogHeader>
-          {!!result?.errors.length && (
-            <ul className='max-h-64 space-y-1 overflow-y-auto rounded-md border p-2 text-sm'>
-              {result.errors.map((e) => (
-                <li key={e.rowNo} className='flex gap-2'>
-                  <span className='text-muted-foreground w-16 shrink-0'>Dòng {e.rowNo}</span>
-                  <span className='w-24 shrink-0 truncate font-medium'>{e.code || '—'}</span>
-                  <span className='text-destructive'>{e.message}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <DialogFooter>
-            {!!result?.errors.length && <Button variant='outline' onClick={downloadTemplate}>Tải file mẫu</Button>}
-            <Button onClick={() => setResult(null)}>Đóng</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ImportResultDialog result={result} onClose={() => setResult(null)} onTemplate={downloadTemplate} />
     </>
   )
 
@@ -94,38 +62,16 @@ type Trigger = { open: () => void; busy: boolean }
 /** Khối giữa bảng khi phiếu chưa có hàng (KiotViet). */
 export function CountExcelEmptyBlock({ open, busy }: Trigger) {
   return (
-    <div className='flex flex-col items-center gap-3 py-16 text-center'>
-      <FileSpreadsheet className='size-12 text-emerald-600/70' strokeWidth={1.25} />
-      <p className='text-base font-semibold'>Thêm sản phẩm từ file excel</p>
-      <p className='text-muted-foreground text-sm'>
-        (Tải về file mẫu:{' '}
-        <button type='button' className='text-sky-600 hover:underline dark:text-sky-400' onClick={downloadTemplate}>
-          Excel file
-        </button>
-        )
-      </p>
-      <Button onClick={open} disabled={busy}>
-        {busy ? <Loader2 className='size-4 animate-spin' /> : <FileUp className='size-4' />}
-        Chọn file dữ liệu
-      </Button>
-      <p className='text-muted-foreground text-xs'>hoặc thêm hàng bằng ô tìm kiếm (F3) / nút Chọn nhóm hàng</p>
-    </div>
+    <ExcelEmptyBlock
+      open={open}
+      busy={busy}
+      onTemplate={downloadTemplate}
+      hint='hoặc thêm hàng bằng ô tìm kiếm (F3) / nút Chọn nhóm hàng'
+    />
   )
 }
 
 /** Nút nhỏ cạnh ô tìm khi phiếu đã có hàng — nhập thêm từ file. */
 export function CountExcelButton({ open, busy }: Trigger) {
-  return (
-    <Button
-      variant='outline'
-      size='icon'
-      className='size-9'
-      title='Thêm hàng từ file Excel'
-      aria-label='Thêm hàng từ file Excel'
-      disabled={busy}
-      onClick={open}
-    >
-      {busy ? <Loader2 className='size-4 animate-spin' /> : <FileUp className='size-4' />}
-    </Button>
-  )
+  return <ExcelButton open={open} busy={busy} />
 }
