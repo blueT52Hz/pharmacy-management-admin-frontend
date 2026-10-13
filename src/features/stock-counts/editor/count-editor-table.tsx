@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, PackageSearch, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -14,12 +14,14 @@ type Props = {
   highlightId: string | null
   onLotChange: (lotId: string, patch: Partial<LotDraft>) => void
   onRemove: (drugId: string) => void
+  /** Nội dung khi phiếu chưa có hàng (khối nhập Excel kiểu KiotViet). */
+  emptyContent?: ReactNode
 }
 
 const HEAD = 'text-muted-foreground h-10 text-xs font-semibold'
 
 /** Bảng kiểm kho: mỗi thuốc một dòng tổng, các lô là dòng con để nhập "Thực tế". */
-export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, onRemove }: Props) {
+export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, onRemove, emptyContent }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const toggle = (id: string) =>
     setCollapsed((s) => {
@@ -48,13 +50,14 @@ export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, o
         <TableBody>
           {groups.length === 0 && (
             <TableRow className='hover:bg-transparent'>
-              <TableCell colSpan={9} className='h-64 text-center'>
-                <PackageSearch className='text-muted-foreground/60 mx-auto mb-3 size-10' />
-                <p className='font-medium'>Chưa có hàng nào trong phiếu</p>
-                {!readOnly && (
-                  <p className='text-muted-foreground mt-1 text-sm'>
-                    Thêm hàng bằng ô tìm kiếm (F3) hoặc nút Chọn nhóm hàng
-                  </p>
+              <TableCell colSpan={9} className='text-center whitespace-normal'>
+                {!readOnly && emptyContent ? (
+                  emptyContent
+                ) : (
+                  <div className='py-16'>
+                    <PackageSearch className='text-muted-foreground/60 mx-auto mb-3 size-10' />
+                    <p className='font-medium'>Chưa có hàng nào trong phiếu</p>
+                  </div>
                 )}
               </TableCell>
             </TableRow>

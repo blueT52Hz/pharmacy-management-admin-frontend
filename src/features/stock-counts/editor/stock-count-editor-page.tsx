@@ -17,6 +17,7 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { CountCategoryAddPopover } from './count-category-add-popover'
 import { CountDrugSearch, type PickedDrug } from './count-drug-search'
+import { CountExcelButton, CountExcelEmptyBlock, useCountExcelImport } from './count-excel-import'
 import { CountEditorActions } from './count-editor-actions'
 import { completionBlockers, groupByDrug, tabCounts, type CountTab } from './count-editor-groups'
 import { CountEditorSidePanel } from './count-editor-side-panel'
@@ -68,6 +69,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
   const branchId = count?.branchId ?? pinnedBranch
   const editor = useStockCountEditor(count, branchId)
   const { allowNextLeave } = useLeaveGuard(editor.dirty)
+  const excel = useCountExcelImport(editor)
   const [tab, setTab] = useState<CountTab>('all')
   const [panelCollapsed, setPanelCollapsed] = useState(() => {
     try { return localStorage.getItem(PANEL_KEY) === '1' } catch { return false }
@@ -135,6 +137,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
 
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
+      {excel.element}
       <section className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
         <div className='flex flex-wrap items-center gap-2'>
           <Button variant='ghost' size='icon' aria-label='Về danh sách phiếu kiểm kho' onClick={() => navigate({ to: '/stock-counts' })}>
@@ -145,6 +148,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
             <>
               <CountDrugSearch branchId={branchId} onPick={pick} />
               <CountCategoryAddPopover branchId={branchId} onAdd={addMany} />
+              {editor.lines.length > 0 && <CountExcelButton open={excel.open} busy={excel.busy} />}
             </>
           )}
         </div>
@@ -155,6 +159,8 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
           highlightId={highlight}
           onLotChange={editor.setLot}
           onRemove={editor.removeDrug}
+          /* Chỉ khi phiếu thật sự trống — tab Lệch/Khớp trống thì hiện thông báo thường. */
+          emptyContent={editor.lines.length === 0 ? <CountExcelEmptyBlock open={excel.open} busy={excel.busy} /> : undefined}
         />
       </section>
       {/* Nút tròn ở mép panel phải (KiotViet): thu gọn để bảng giãn hết chiều ngang. */}

@@ -119,6 +119,19 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
     if (drugId) touch(drugId)
   }
 
+  /**
+   * Nhập từ Excel: thêm các thuốc chưa có rồi ghi số đếm + lý do theo lô.
+   * Gọi addDrugs trước để bản nháp của thuốc thêm lại bị xoá TRƯỚC khi ghi số mới.
+   */
+  const applyImport = (entries: { drugId: string; lotId: string; counted: number; reason: string }[]) => {
+    addDrugs(entries.map((e) => e.drugId))
+    setDrafts((d) => {
+      const next = { ...d }
+      for (const e of entries) next[e.lotId] = { counted: String(e.counted), reason: e.reason }
+      return next
+    })
+  }
+
   const serverNote = count?.note ?? ''
   const serverDate = count ? toLocalInput(count.countDate) : openedAt
   const noteValue = note ?? serverNote
@@ -167,7 +180,7 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   }
 
   return {
-    lines, draftOf, addDrugs, removeDrug, setLot, hasDrug: (id: string) => drugIds.has(id),
+    lines, draftOf, addDrugs, removeDrug, setLot, applyImport, stockRows, hasDrug: (id: string) => drugIds.has(id),
     note: noteValue, setNote, code: codeValue, setCode, countDate: dateValue, setCountDate,
     recent, dirty, toCreateInput, toUpdateInput, resetLocal,
   }
