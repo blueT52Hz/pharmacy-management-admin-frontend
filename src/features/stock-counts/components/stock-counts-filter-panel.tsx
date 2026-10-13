@@ -40,7 +40,12 @@ function FilterContent() {
         <div className='space-y-2'>
           {ALL_STATUSES.map((s) => (
             <Label key={s} className='flex items-center gap-2 font-normal'>
-              <Checkbox checked={statuses.includes(s)} onCheckedChange={(v) => toggleStatus(s, v === true)} />
+              {/* Ô vuông như KiotViet (Checkbox mặc định bo tròn trông giống radio). */}
+              <Checkbox
+                className='border-muted-foreground/60 rounded-[4px]'
+                checked={statuses.includes(s)}
+                onCheckedChange={(v) => toggleStatus(s, v === true)}
+              />
               {STOCK_COUNT_STATUS_LABELS[s]}
             </Label>
           ))}

@@ -24,6 +24,12 @@ export interface StockCountsParams {
   to?: string
   statuses?: StockCountStatus[]
   createdBy?: string[]
+  /** Mã / tên hàng có trong phiếu. */
+  product?: string
+  /** Số lô / HSD có trong phiếu. */
+  lot?: string
+  /** Cột sắp xếp, tiền tố '-' = giảm dần. Mặc định '-countDate'. */
+  sort?: string
   page?: number
   pageSize?: number
 }
@@ -53,6 +59,13 @@ export async function fetchAllStockCounts(params: StockCountsParams): Promise<St
     params: { ...toQuery(params), page: 1, pageSize: 100_000 },
   })
   return stockCountPageSchema.parse(data).items
+}
+
+/** Chi tiết (kèm dòng) của nhiều phiếu — cho Xuất "File chi tiết". */
+export async function fetchStockCountDetails(ids: string[]): Promise<StockCountDetail[]> {
+  return Promise.all(
+    ids.map(async (id) => stockCountDetailSchema.parse((await api.get(`/stock-counts/${id}`)).data))
+  )
 }
 
 export function useStockCount(id: string | undefined) {
@@ -138,6 +151,15 @@ export function useCompleteStockCount() {
         qc.invalidateQueries({ queryKey: ['drug-detail'] }),
       ]),
     onError: handledByCaller,
+  })
+}
+
+/** Ngôi sao ở danh sách. Chỉ làm mới danh sách (chi tiết không hiện sao). */
+export function useToggleStockCountFavourite() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => (await api.post(`/stock-counts/${id}/favourite`)).data as { isFavourite: boolean },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'list'] }),
   })
 }
 

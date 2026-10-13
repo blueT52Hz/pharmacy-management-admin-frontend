@@ -7,6 +7,7 @@ import {
   type StockCountLine,
   type User,
 } from '@/api/contract'
+import { canAccessBranch } from '@/lib/authz'
 import { canCompleteCount, canCount } from '@/lib/stock-count-permissions'
 import { recordAudit } from '@/mocks/domain/audit'
 import { enqueueStockTaking } from '@/mocks/domain/dqg-draft-builders'
@@ -50,6 +51,11 @@ const NOT_FOUND = () => apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu k
 const NOT_DRAFT = () => apiError(409, 'INVALID_STATUS', 'Phiếu đã cân bằng kho hoặc đã hủy, không sửa được nữa')
 const unique = (ids: string[]) => [...new Set(ids)]
 
+/** Mã tự gõ trùng phiếu khác (không phân biệt hoa thường) → 409. */
+const codeTaken = (code: string, exceptId?: string) =>
+  store.stockCounts.some((c) => c.id !== exceptId && c.code.toLowerCase() === code.toLowerCase())
+const DUPLICATE_CODE = (code: string) => apiError(409, 'DUPLICATE_CODE', `Mã phiếu ${code} đã tồn tại`)
+
 /** Thay toàn bộ dòng của phiếu trong store bằng `lines`. */
 function replaceLines(countId: string, lines: StockCountLine[]) {
   store.stockCountLines = [...store.stockCountLines.filter((l) => l.countId !== countId), ...lines]
@@ -69,6 +75,7 @@ export const stockCountWriteHandlers = [
     if (!store.branches.some((b) => b.id === input.branchId)) {
       return apiError(400, 'BRANCH_NOT_FOUND', 'Chi nhánh không tồn tại')
     }
+    if (input.code && codeTaken(input.code)) return DUPLICATE_CODE(input.code)
 
     const id = `sc-${++countSeq}`
     const built = buildCountLinesForDrugs(id, input.branchId, unique(input.drugIds))
@@ -78,7 +85,7 @@ export const stockCountWriteHandlers = [
 
     const count: StockCount = {
       id,
-      code: nextCode(),
+      code: input.code || nextCode(),
       branchId: input.branchId,
       countDate: input.countDate,
       status: 'draft',
@@ -105,6 +112,7 @@ export const stockCountWriteHandlers = [
       return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
     }
     const input = parsed.data
+    if (input.code && codeTaken(input.code, c.id)) return DUPLICATE_CODE(input.code)
 
     // Bản sao từng dòng: applyCountLineInputs sửa tại chỗ.
     const removed = new Set(input.removeDrugIds ?? [])
@@ -122,6 +130,8 @@ export const stockCountWriteHandlers = [
     if ('code' in applied) return apiError(400, applied.code, applied.error)
 
     replaceLines(c.id, lines)
+    // Xoá trắng ô mã = giữ mã hiện tại (phiếu đã lưu luôn có mã).
+    if (input.code) c.code = input.code
     if (input.countDate) c.countDate = input.countDate
     if (input.note !== undefined) c.note = input.note.trim() || undefined
     return HttpResponse.json(toCountDetail(c))
@@ -144,6 +154,17 @@ export const stockCountWriteHandlers = [
     // Xếp vào hàng đợi liên thông ở trạng thái 'Chưa gửi'; KHÔNG tự gửi.
     enqueueStockTaking(c.id)
     return HttpResponse.json(toCountDetail(result.count))
+  }),
+
+  // Ngôi sao ở danh sách: ai xem được phiếu đều đánh dấu được (như KiotViet), không ghi nhật ký.
+  http.post('/api/stock-counts/:id/favourite', ({ request, params }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    const c = store.stockCounts.find((x) => x.id === params.id)
+    if (!c) return NOT_FOUND()
+    if (!canAccessBranch(auth.session, c.branchId)) return FORBIDDEN('Bạn không có quyền với phiếu này')
+    c.isFavourite = !c.isFavourite
+    return HttpResponse.json({ isFavourite: c.isFavourite })
   }),
 
   http.post('/api/stock-counts/:id/cancel', ({ request, params }) => {

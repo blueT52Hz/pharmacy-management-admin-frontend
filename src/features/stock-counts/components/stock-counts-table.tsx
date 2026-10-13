@@ -1,8 +1,8 @@
-import { useEffect } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
-import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table'
-import type { StockCountSummary } from '@/api/contract'
-import { useStockCounts } from '@/api/hooks/use-stock-counts'
+import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
+import type { StockCountSort, StockCountSummary } from '@/api/contract'
+import { useStockCounts, useToggleStockCountFavourite } from '@/api/hooks/use-stock-counts'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
@@ -10,22 +10,29 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
 import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
-import { STOCK_COUNTS_DEFAULT_HIDDEN, stockCountsColumns } from './stock-counts-columns'
+import { StockCountRowDetail } from './stock-count-row-detail'
+import { STOCK_COUNTS_DEFAULT_HIDDEN, buildStockCountsColumns } from './stock-counts-columns'
+import { StockCountsEmptyState } from './stock-counts-empty-state'
 import { StockCountsToolbar } from './stock-counts-toolbar'
 import { stockCountsParams, useStockCountsSearch } from './use-stock-counts-search'
 
 const route = getRouteApi('/_authenticated/stock-counts/')
 const EMPTY: StockCountSummary[] = []
 
-/** Bảng phiếu kiểm kho: phân trang + lọc ở server; bấm dòng mở phiếu. */
+/** Bảng phiếu kiểm kho: phân trang + lọc + sắp xếp ở server; bấm dòng mở chi tiết ngay dưới (KiotViet). */
 export function StockCountsTable() {
-  const { search } = useStockCountsSearch()
+  const { search, patch } = useStockCountsSearch()
   const navigate = route.useNavigate()
   const branchId = useBranchStore((s) => s.selectedBranchId)
+  // v2: bộ cột mới (Ghi chú hiện mặc định) — bỏ lựa chọn ẩn/hiện đã lưu của bộ cột cũ.
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility(
-    'stock-counts-columns',
+    'stock-counts-columns-v2',
     STOCK_COUNTS_DEFAULT_HIDDEN
   )
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const favourite = useToggleStockCountFavourite()
+
   const { pagination, onPaginationChange, ensurePageInRange } = useTableUrlState({
     search,
     navigate,
@@ -39,16 +46,31 @@ export function StockCountsTable() {
     ensurePageInRange(pageCount)
   }, [pageCount, ensurePageInRange])
 
+  const sort = search.sort ?? '-countDate'
+  const toggleFav = favourite.mutate
+  const columns = useMemo(
+    () =>
+      buildStockCountsColumns({
+        sort,
+        // Bấm cột đang sắp → đảo chiều; cột khác → giảm dần trước (mới nhất lên đầu).
+        onSort: (key: StockCountSort) => patch({ sort: sort === `-${key}` ? key : `-${key}` }),
+        onToggleFavourite: toggleFav,
+      }),
+    [sort, toggleFav] // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: data?.items ?? EMPTY,
-    columns: stockCountsColumns,
+    columns,
     pageCount,
     getRowId: (r) => r.id,
     manualPagination: true,
     manualFiltering: true,
-    state: { columnVisibility, pagination },
+    enableRowSelection: true,
+    state: { columnVisibility, pagination, rowSelection },
     onColumnVisibilityChange: setColumnVisibility,
+    onRowSelectionChange: setRowSelection,
     onPaginationChange,
     getCoreRowModel: getCoreRowModel(),
   })
@@ -81,26 +103,35 @@ export function StockCountsTable() {
                 </TableRow>
               ))
             ) : table.getRowModel().rows.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  className='cursor-pointer'
-                  onClick={() => navigate({ to: '/stock-counts/$id', params: { id: row.original.id } })}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className={cn('py-2.5', cell.column.columnDef.meta?.className)}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
+              table.getRowModel().rows.map((row) => {
+                const open = expandedId === row.original.id
+                return (
+                  <Fragment key={row.id}>
+                    <TableRow
+                      data-state={row.getIsSelected() ? 'selected' : undefined}
+                      className={cn('cursor-pointer', open && 'bg-primary/5 hover:bg-primary/5')}
+                      onClick={() => setExpandedId(open ? null : row.original.id)}
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id} className={cn('py-2.5', cell.column.columnDef.meta?.className)}>
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                    {open && (
+                      <TableRow className='hover:bg-transparent'>
+                        <TableCell colSpan={visibleCount} className='p-0 whitespace-normal'>
+                          <StockCountRowDetail id={row.original.id} />
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
+                )
+              })
             ) : (
               <TableRow className='hover:bg-transparent'>
-                <TableCell colSpan={visibleCount} className='h-40 text-center'>
-                  <p className='font-medium'>Không tìm thấy kết quả</p>
-                  <p className='text-muted-foreground mt-1 text-sm'>
-                    Không có phiếu kiểm kho nào phù hợp. Thử đổi thời gian hoặc trạng thái ở bộ lọc.
-                  </p>
+                <TableCell colSpan={visibleCount} className='whitespace-normal'>
+                  <StockCountsEmptyState />
                 </TableCell>
               </TableRow>
             )}

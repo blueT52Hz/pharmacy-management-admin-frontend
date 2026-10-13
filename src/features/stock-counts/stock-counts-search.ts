@@ -11,6 +11,11 @@ export const stockCountsSearchSchema = z.object({
   to: z.string().optional().catch(undefined),
   statuses: z.array(stockCountStatusSchema).optional().catch(undefined),
   createdBy: z.array(z.string()).optional().catch(undefined),
+  /** Tìm nâng cao: mã/tên hàng, lô/HSD có trong phiếu. */
+  product: z.string().optional().catch(undefined),
+  lot: z.string().optional().catch(undefined),
+  /** 'code' | '-code' | 'countDate' | 'completedAt'…; không có = '-countDate'. */
+  sort: z.string().optional().catch(undefined),
   page: z.number().int().positive().optional().catch(undefined),
   pageSize: z.number().int().positive().optional().catch(undefined),
 })

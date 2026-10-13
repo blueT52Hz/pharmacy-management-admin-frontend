@@ -1,60 +1,32 @@
-import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { Table } from '@tanstack/react-table'
-import { FileDown, Loader2, Plus, Search } from 'lucide-react'
-import { toast } from 'sonner'
+import { Plus, X } from 'lucide-react'
 import type { StockCountSummary } from '@/api/contract'
-import { fetchAllStockCounts, type StockCountsParams } from '@/api/hooks/use-stock-counts'
+import type { StockCountsParams } from '@/api/hooks/use-stock-counts'
 import { useCan } from '@/hooks/use-can'
-import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { Button } from '@/components/ui/button'
 import { DataTableViewOptions } from '@/components/data-table/view-options'
-import { downloadStockCountsCsv } from './stock-counts-export'
-import { useStockCountsSearch } from './use-stock-counts-search'
+import { StockCountsAdvancedSearch } from './stock-counts-advanced-search'
+import { StockCountsExportMenu } from './stock-counts-export-menu'
 
 type Props = { table: Table<StockCountSummary>; params: StockCountsParams }
 
-/** Ô "Theo mã phiếu kiểm" · + Kiểm kho · Xuất file · Hiển thị cột — như KiotViet. */
+/** Ô tìm (kèm tìm nâng cao) · [Đã chọn n] · + Kiểm kho · Xuất file · Hiển thị cột — như KiotViet. */
 export function StockCountsToolbar({ table, params }: Props) {
   const canCount = useCan('stock_count:count')
-  const { search, patch } = useStockCountsSearch()
-
-  // Gõ → debounce 300ms → URL. URL đổi từ ngoài (Bỏ lọc) → đồng bộ lại ô.
-  const [text, setText] = useState(search.code ?? '')
-  const debounced = useDebouncedValue(text.trim(), 300)
-  useEffect(() => {
-    if (debounced !== (search.code ?? '')) patch({ code: debounced || undefined })
-  }, [debounced]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    setText((t) => (t.trim() === (search.code ?? '') ? t : (search.code ?? '')))
-  }, [search.code])
-
-  const [exporting, setExporting] = useState(false)
-  const exportAll = async () => {
-    setExporting(true)
-    try {
-      const rows = await fetchAllStockCounts(params)
-      if (rows.length === 0) toast.info('Không có phiếu nào để xuất')
-      else downloadStockCountsCsv(rows)
-    } catch {
-      toast.error('Xuất file thất bại, vui lòng thử lại')
-    } finally {
-      setExporting(false)
-    }
-  }
+  const selected = table.getSelectedRowModel().rows.map((r) => r.original)
 
   return (
     <div role='toolbar' className='flex flex-wrap items-center gap-2'>
-      <div className='border-input dark:bg-input/30 focus-within:border-ring focus-within:ring-ring/50 flex h-9 w-full items-center gap-2 rounded-md border bg-transparent px-2.5 text-sm shadow-xs focus-within:ring-[3px] sm:max-w-sm'>
-        <Search className='text-muted-foreground size-4 shrink-0' />
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder='Theo mã phiếu kiểm'
-          aria-label='Theo mã phiếu kiểm'
-          className='placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent outline-none'
-        />
-      </div>
+      <StockCountsAdvancedSearch />
+      {selected.length > 0 && (
+        <div className='bg-primary/10 text-primary flex h-8 items-center gap-2 rounded-md ps-3 pe-1 text-sm font-medium'>
+          Đã chọn {selected.length} phiếu
+          <Button variant='ghost' size='icon' className='size-6' aria-label='Bỏ chọn' onClick={() => table.resetRowSelection()}>
+            <X className='size-3.5' />
+          </Button>
+        </div>
+      )}
       <div className='ms-auto flex flex-wrap items-center gap-2'>
         {canCount && (
           <Button size='sm' asChild>
@@ -63,9 +35,7 @@ export function StockCountsToolbar({ table, params }: Props) {
             </Link>
           </Button>
         )}
-        <Button variant='outline' size='sm' onClick={exportAll} disabled={exporting}>
-          {exporting ? <Loader2 className='size-4 animate-spin' /> : <FileDown className='size-4' />} Xuất file
-        </Button>
+        <StockCountsExportMenu params={params} selected={selected} />
         <DataTableViewOptions table={table} />
       </div>
     </div>

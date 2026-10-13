@@ -19,6 +19,9 @@ export function stockCountsParams(search: StockCountsSearch, branchId: string | 
     ...range,
     statuses: statusesOf(search),
     createdBy: search.createdBy,
+    product: search.product?.trim() || undefined,
+    lot: search.lot?.trim() || undefined,
+    sort: search.sort,
   }
 }
 
@@ -28,8 +31,9 @@ export function useStockCountsSearch() {
   const navigate = route.useNavigate()
   const patch = (next: Partial<StockCountsSearch>) =>
     navigate({ search: (prev: StockCountsSearch) => ({ ...prev, ...next, page: undefined }), replace: true })
+  // Bỏ lọc giữ pageSize + thứ tự sắp xếp (sắp xếp không phải là "lọc").
   const reset = () =>
-    navigate({ search: (prev: StockCountsSearch) => ({ pageSize: prev.pageSize }), replace: true })
+    navigate({ search: (prev: StockCountsSearch) => ({ pageSize: prev.pageSize, sort: prev.sort }), replace: true })
   const activeCount = [
     isCustomRange(search) || (search.period && search.period !== 'this-month'),
     search.statuses,
