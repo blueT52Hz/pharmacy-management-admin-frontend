@@ -122,6 +122,7 @@ export const sidebarData: SidebarData = {
           title: 'Cài đặt',
           icon: Settings,
           items: [
+            { title: 'Hàng hóa', url: '/settings/products' },
             { title: 'Tài khoản', url: '/settings/account' },
             { title: 'Giao diện', url: '/settings/appearance' },
             { title: 'Hiển thị', url: '/settings/display' },

@@ -1,5 +1,6 @@
 import type {
   CountCompletionWarning,
+  CountLineInput,
   StockCount,
   StockCountLine,
 } from '@/api/contract'
@@ -8,40 +9,62 @@ import { onHandByLot, recordMovement } from './stock'
 
 let lineSeq = 11000
 
-export interface CountScopeFilter {
-  scope: 'all' | 'category' | 'drugs'
-  categoryIds?: string[]
-  drugIds?: string[]
-}
-
-function drugInScope(filter: CountScopeFilter, drugId: string): boolean {
-  if (filter.scope === 'all') return true
-  if (filter.scope === 'drugs') return filter.drugIds?.includes(drugId) ?? false
-  const drug = store.drugs.find((d) => d.id === drugId)
-  return drug ? (filter.categoryIds?.includes(drug.categoryId) ?? false) : false
+/**
+ * Chụp các dòng cần kiểm cho các thuốc vừa thêm vào phiếu: mỗi (lô, chi nhánh)
+ * còn tồn > 0 là một dòng. Thuốc không còn lô tồn → NO_STOCK (không có gì để đếm).
+ * Thuần: chỉ trả dòng, caller quyết định ghi vào store.
+ */
+export function buildCountLinesForDrugs(
+  countId: string,
+  branchId: string,
+  drugIds: string[]
+): { lines: StockCountLine[] } | { code: 'NO_STOCK'; error: string } {
+  const lines: StockCountLine[] = []
+  for (const drugId of drugIds) {
+    const levels = store.stockLevels.filter(
+      (s) => s.branchId === branchId && s.drugId === drugId && s.qtyOnHand > 0
+    )
+    if (levels.length === 0) {
+      const name = store.drugs.find((d) => d.id === drugId)?.name ?? drugId
+      return { code: 'NO_STOCK', error: `${name} không còn lô tồn ở chi nhánh` }
+    }
+    for (const s of levels) {
+      lines.push({
+        id: `scl-${++lineSeq}`,
+        countId,
+        drugId,
+        lotId: s.lotId,
+        // CHỤP tồn tại thời điểm này. Giá trị này KHÔNG được cập nhật về sau.
+        systemQty: s.qtyOnHand,
+        countedQty: null,
+        reason: undefined,
+      })
+    }
+  }
+  return { lines }
 }
 
 /**
- * Chụp các dòng cần kiểm: mỗi (lô, chi nhánh) còn tồn > 0 là một dòng.
- * Lô tồn 0 không đưa vào — không có gì để đếm.
+ * Ghi số đếm theo lotId vào các dòng `lines` (đã là dòng của phiếu).
+ * Kiểm hết trước khi ghi: một lô lạ thì không ghi dòng nào.
  */
-export function buildCountLines(
-  countId: string,
-  branchId: string,
-  filter: CountScopeFilter
-): StockCountLine[] {
-  return store.stockLevels
-    .filter((s) => s.branchId === branchId && s.qtyOnHand > 0 && drugInScope(filter, s.drugId))
-    .map((s) => ({
-      id: `scl-${++lineSeq}`,
-      countId,
-      drugId: s.drugId,
-      lotId: s.lotId,
-      // CHỤP tồn tại thời điểm này. Giá trị này KHÔNG được cập nhật về sau.
-      systemQty: s.qtyOnHand,
-      countedQty: null,
-      reason: undefined,
-    }))
+export function applyCountLineInputs(
+  lines: StockCountLine[],
+  inputs: CountLineInput[]
+): { ok: true } | { code: 'LOT_NOT_IN_COUNT'; error: string } {
+  for (const u of inputs) {
+    if (!lines.some((l) => l.lotId === u.lotId)) {
+      return { code: 'LOT_NOT_IN_COUNT', error: 'Có lô không thuộc phiếu kiểm kho này' }
+    }
+  }
+  for (const u of inputs) {
+    const line = lines.find((l) => l.lotId === u.lotId)!
+    line.countedQty = u.countedQty
+    // Lý do chỉ có nghĩa khi lệch.
+    const hasDiff = u.countedQty !== null && u.countedQty !== line.systemQty
+    line.reason = hasDiff ? u.reason?.trim() || undefined : undefined
+  }
+  return { ok: true }
 }
 
 /**
@@ -54,21 +77,21 @@ export function computeCountWarnings(countId: string): CountCompletionWarning {
 
   const lines = store.stockCountLines.filter((l) => l.countId === countId)
   const countedLotIds = new Set(lines.map((l) => l.lotId))
+  const drugIdsInCount = new Set(lines.map((l) => l.drugId))
   const drugName = (id: string) =>
     store.drugs.find((d) => d.id === id)?.name ?? '?'
   const lotNumber = (id: string) =>
     store.lots.find((l) => l.id === id)?.lotNumber ?? '?'
 
   // Lô có tồn ở chi nhánh nhưng không nằm trong phiếu → xuất hiện sau khi chụp.
-  // Chỉ xét trong phạm vi phiếu (thuốc đã có dòng, hoặc theo scope) để không
-  // báo oan các lô ngoài phạm vi kiểm theo nhóm/chọn thuốc.
+  // Chỉ xét các thuốc đang có trong phiếu để không báo oan thuốc không kiểm.
   const newLots = store.stockLevels
     .filter(
       (s) =>
         s.branchId === count.branchId &&
         s.qtyOnHand > 0 &&
         !countedLotIds.has(s.lotId) &&
-        drugInScope(count, s.drugId)
+        drugIdsInCount.has(s.drugId)
     )
     .map((s) => ({
       lotId: s.lotId,
@@ -111,10 +134,10 @@ export function completeStockCount(
   const count = store.stockCounts.find((c) => c.id === countId)
   if (!count) return { code: 'NOT_FOUND', error: 'Không tìm thấy phiếu kiểm kê' }
 
-  if (count.status !== 'counting') {
+  if (count.status !== 'draft') {
     return {
       code: 'INVALID_STATUS',
-      error: `Phiếu đang ở trạng thái "${count.status}", chỉ hoàn tất được phiếu đang kiểm`,
+      error: 'Chỉ hoàn thành được phiếu tạm (phiếu đã cân bằng kho hoặc đã hủy)',
     }
   }
 

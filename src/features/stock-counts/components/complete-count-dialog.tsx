@@ -1,13 +1,7 @@
 import { toast } from 'sonner'
 import type { StockCountDetail } from '@/api/contract'
-import {
-  useCompleteStockCount,
-  useCountWarnings,
-  useStockCount,
-} from '@/api/hooks/use-stock-counts'
+import { useCompleteStockCount, useCountWarnings } from '@/api/hooks/use-stock-counts'
 import { getApiError } from '@/lib/get-api-error'
-import { canCompleteCount } from '@/lib/stock-count-permissions'
-import { useSession } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -24,28 +18,31 @@ import { summarizeCount } from './stock-count-stats'
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Phiếu ĐÃ LƯU — hoàn thành tính trên số đã lưu, caller lưu trước khi mở. */
   count: StockCountDetail
+  /** Lỗi INVALID_STATUS (người khác đã hủy/hoàn thành) → caller tải lại phiếu. */
+  onStale: () => void
 }
 
-/** Chốt phiếu: sinh adjustment, không sửa lại được. Chỉ manager/owner thấy nút. */
-export function CompleteCountDialog({ open, onOpenChange, count }: Props) {
-  const session = useSession()
-  const { data: live } = useStockCount(count.id)
-  const lines = (live ?? count).lines
-  const { data: warnings, isLoading } = useCountWarnings(count.id, count.status)
+/** Cân bằng kho: sinh điều chỉnh tồn theo chênh lệch, không sửa lại được. Chỉ manager/owner mở được. */
+export function CompleteCountDialog({ open, onOpenChange, count, onStale }: Props) {
+  const { data: warnings, isLoading } = useCountWarnings(count.id, open)
   const complete = useCompleteStockCount()
-
-  const summary = summarizeCount(lines)
-  const uncounted = summary.total - summary.counted
+  const summary = summarizeCount(count.lines)
 
   const handleConfirm = async () => {
     try {
       await complete.mutateAsync(count.id)
-      toast.success(`Đã hoàn tất phiếu ${count.code}, tồn kho đã được điều chỉnh`)
+      toast.success(`Đã cân bằng kho phiếu ${count.code}`)
       onOpenChange(false)
     } catch (error) {
       // INCOMPLETE_COUNT, REASON_REQUIRED (kèm số lô), WOULD_GO_NEGATIVE, INVALID_STATUS.
-      toast.error(getApiError(error)?.message ?? 'Đã có lỗi xảy ra!')
+      const err = getApiError(error)
+      toast.error(err?.message ?? 'Đã có lỗi xảy ra!')
+      if (err?.code === 'INVALID_STATUS') {
+        onOpenChange(false)
+        onStale()
+      }
     }
   }
 
@@ -53,21 +50,14 @@ export function CompleteCountDialog({ open, onOpenChange, count }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='sm:max-w-2xl'>
         <DialogHeader className='text-start'>
-          <DialogTitle>Hoàn tất kiểm kê {count.code}</DialogTitle>
+          <DialogTitle>Hoàn thành phiếu {count.code}</DialogTitle>
           <DialogDescription>
-            Hoàn tất sẽ sinh bút toán điều chỉnh tồn kho và <strong>không thể sửa lại</strong>.
+            Cân bằng kho sẽ điều chỉnh tồn theo chênh lệch đã đếm và <strong>không thể sửa lại</strong>.
           </DialogDescription>
         </DialogHeader>
 
         <div className='space-y-4'>
           <CountDiffSummary summary={summary} />
-
-          {uncounted > 0 && (
-            <p className='text-destructive text-sm'>
-              Còn {uncounted} dòng chưa nhập số đếm. Phải đếm hết mới hoàn tất được.
-            </p>
-          )}
-
           {isLoading && <p className='text-muted-foreground text-sm'>Đang kiểm tra phát sinh...</p>}
           {warnings && <CountWarningsBlocks warnings={warnings} />}
         </div>
@@ -76,11 +66,13 @@ export function CompleteCountDialog({ open, onOpenChange, count }: Props) {
           <Button variant='outline' onClick={() => onOpenChange(false)}>
             Để sau
           </Button>
-          {session && canCompleteCount(session, count) && (
-            <Button onClick={handleConfirm} disabled={complete.isPending || isLoading}>
-              Hoàn tất kiểm kê
-            </Button>
-          )}
+          <Button
+            className='bg-emerald-600 text-white hover:bg-emerald-700'
+            onClick={handleConfirm}
+            disabled={complete.isPending || isLoading}
+          >
+            Cân bằng kho
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

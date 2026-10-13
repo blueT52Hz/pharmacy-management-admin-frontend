@@ -1,24 +1,24 @@
 import { z } from 'zod'
 import { idSchema } from './common'
+import { paginatedSchema } from './pagination'
 
-export const stockCountStatusSchema = z.enum([
-  'draft', 'counting', 'completed', 'cancelled',
-])
+/** 3 trạng thái như KiotViet: phiếu tạm (đang đếm, sửa được) → cân bằng kho | huỷ. */
+export const stockCountStatusSchema = z.enum(['draft', 'completed', 'cancelled'])
 export type StockCountStatus = z.infer<typeof stockCountStatusSchema>
 
 export const STOCK_COUNT_STATUS_LABELS: Record<StockCountStatus, string> = {
-  draft: 'Nháp',
-  counting: 'Đang kiểm',
-  completed: 'Đã hoàn tất',
-  cancelled: 'Đã huỷ',
+  draft: 'Phiếu tạm',
+  completed: 'Đã cân bằng kho',
+  cancelled: 'Đã hủy',
 }
 
+/** Một dòng = một LÔ của một thuốc (đếm theo lô — GPP). */
 export const stockCountLineSchema = z.object({
   id: idSchema,
   countId: idSchema,
   drugId: idSchema,
   lotId: idSchema,
-  /** Tồn hệ thống CHỤP LẠI lúc tạo phiếu. Không đổi về sau. */
+  /** Tồn hệ thống CHỤP LẠI lúc thuốc được thêm vào phiếu (trên server). Không đổi về sau. */
   systemQty: z.number().int(),
   /** Số đếm thực tế. null khi chưa đếm. */
   countedQty: z.number().int().nonnegative('Số đếm không được âm').nullable(),
@@ -26,62 +26,99 @@ export const stockCountLineSchema = z.object({
 })
 export type StockCountLine = z.infer<typeof stockCountLineSchema>
 
-export const stockCountScopeSchema = z.enum(['all', 'category', 'drugs'])
-export type StockCountScope = z.infer<typeof stockCountScopeSchema>
-
-export const STOCK_COUNT_SCOPE_LABELS: Record<StockCountScope, string> = {
-  all: 'Toàn bộ',
-  category: 'Theo nhóm',
-  drugs: 'Chọn thuốc',
-}
+/** Dòng kèm thông tin hiển thị — server ghép sẵn để lô đã về 0 (bán hết) vẫn hiện đúng tên/số lô. */
+export const stockCountLineViewSchema = stockCountLineSchema.extend({
+  drugCode: z.string(),
+  drugName: z.string(),
+  unitName: z.string(),
+  lotNumber: z.string(),
+  expDate: z.string(),
+  /** Giá vốn bình quân / đơn vị cơ bản của chi nhánh — tính Giá trị lệch. */
+  unitCost: z.number().nonnegative(),
+})
+export type StockCountLineView = z.infer<typeof stockCountLineViewSchema>
 
 export const stockCountSchema = z.object({
   id: idSchema,
   code: z.string().min(1),
   branchId: idSchema,
-  countDate: z.string().min(1, 'Thiếu ngày kiểm kê'),
+  /** Thời gian kiểm (ISO ngày giờ). */
+  countDate: z.string().min(1, 'Thiếu thời gian kiểm'),
   status: stockCountStatusSchema,
-  scope: stockCountScopeSchema,
-  /** Lưu lại lựa chọn phạm vi để tính cảnh báo đúng sau khi reload. */
-  categoryIds: z.array(idSchema).optional(),
-  drugIds: z.array(idSchema).optional(),
   note: z.string().optional(),
   createdBy: idSchema,
+  createdAt: z.string(),
   completedBy: idSchema.optional(),
   completedAt: z.string().optional(),
+  /** Đánh dấu sao ở danh sách; chỉ đổi qua POST /stock-counts/:id/favourite. */
+  isFavourite: z.boolean().optional(),
 })
 export type StockCount = z.infer<typeof stockCountSchema>
 
-export const stockCountDetailSchema = stockCountSchema.extend({
-  lines: z.array(stockCountLineSchema),
+/** Mã phiếu tự gõ (KiotViet): để trống = hệ thống tự sinh KK…. */
+const countCodeSchema = z.string().trim().max(40, 'Mã phiếu tối đa 40 ký tự').optional()
+
+/** Số tổng hợp cho cột danh sách (KiotViet: Tổng thực tế, Tổng chênh lệch, SL lệch tăng/giảm). */
+export const stockCountTotalsSchema = z.object({
+  lineCount: z.number().int(),
+  totalCounted: z.number().int(),
+  totalDiff: z.number().int(),
+  diffUp: z.number().int(),
+  /** Tổng lệch giảm, số dương. */
+  diffDown: z.number().int(),
+  /** Giá trị lệch theo giá vốn bình quân chi nhánh (tổng / phần tăng / phần giảm — giảm là số dương). */
+  totalDiffValue: z.number(),
+  diffUpValue: z.number(),
+  diffDownValue: z.number(),
+})
+export type StockCountTotals = z.infer<typeof stockCountTotalsSchema>
+
+export const stockCountSummarySchema = stockCountSchema
+  .extend(stockCountTotalsSchema.shape)
+  .extend({ createdByName: z.string(), completedByName: z.string().optional() })
+export type StockCountSummary = z.infer<typeof stockCountSummarySchema>
+
+export const stockCountDetailSchema = stockCountSummarySchema.extend({
+  lines: z.array(stockCountLineViewSchema),
 })
 export type StockCountDetail = z.infer<typeof stockCountDetailSchema>
 
+export const stockCountPageSchema = paginatedSchema(stockCountSummarySchema)
+
+/** Cột sắp xếp được ở danh sách (KiotViet: Mã kiểm kho, Thời gian, Ngày cân bằng). */
+export const stockCountSortSchema = z.enum(['code', 'countDate', 'completedAt'])
+export type StockCountSort = z.infer<typeof stockCountSortSchema>
+export type StockCountPage = z.infer<typeof stockCountPageSchema>
+
+/** Số đếm theo lô — định danh bằng lotId vì phiếu mới chưa có lineId. */
+export const countLineInputSchema = z.object({
+  lotId: idSchema,
+  countedQty: z.number().int().nonnegative('Số đếm không được âm').nullable(),
+  reason: z.string().optional(),
+})
+export type CountLineInput = z.infer<typeof countLineInputSchema>
+
+/** Lưu tạm lần đầu: tạo phiếu, chụp tồn mọi lô còn hàng của drugIds, ghi số đếm. */
 export const createStockCountSchema = z.object({
+  code: countCodeSchema,
   branchId: idSchema,
-  countDate: z.string().min(1, 'Thiếu ngày kiểm kê'),
-  scope: stockCountScopeSchema,
-  /** Bắt buộc khi scope = 'category'. */
-  categoryIds: z.array(idSchema).optional(),
-  /** Bắt buộc khi scope = 'drugs'. */
-  drugIds: z.array(idSchema).optional(),
+  countDate: z.string().min(1, 'Thiếu thời gian kiểm'),
   note: z.string().optional(),
+  drugIds: z.array(idSchema).min(1, 'Phiếu chưa có hàng nào'),
+  lines: z.array(countLineInputSchema),
 })
 export type CreateStockCountInput = z.infer<typeof createStockCountSchema>
 
-/** Nhập số đếm. Gửi từng phần được — thủ kho đếm dần, không đếm một lượt. */
-export const updateCountLinesSchema = z.object({
-  lines: z
-    .array(
-      z.object({
-        lineId: idSchema,
-        countedQty: z.number().int().nonnegative('Số đếm không được âm').nullable(),
-        reason: z.string().optional(),
-      })
-    )
-    .min(1),
+/** Lưu tạm các lần sau: chỉ gửi phần thay đổi. Thuốc thêm mới được chụp tồn lúc lưu. */
+export const updateStockCountSchema = z.object({
+  code: countCodeSchema,
+  countDate: z.string().min(1).optional(),
+  note: z.string().optional(),
+  addDrugIds: z.array(idSchema).optional(),
+  removeDrugIds: z.array(idSchema).optional(),
+  lines: z.array(countLineInputSchema).optional(),
 })
-export type UpdateCountLinesInput = z.infer<typeof updateCountLinesSchema>
+export type UpdateStockCountInput = z.infer<typeof updateStockCountSchema>
 
 /** Cảnh báo khi hoàn tất: lô mới xuất hiện sau khi tạo phiếu. */
 export const countCompletionWarningSchema = z.object({

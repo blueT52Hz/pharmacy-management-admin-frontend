@@ -1,3 +1,4 @@
+import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { useBranchStore } from '@/stores/branch-store'
 import {
   FormControl,
@@ -19,6 +20,7 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
   lotsLocked: boolean
 }) {
   const branchId = useBranchStore((s) => s.selectedBranchId)
+  const lotsEnabled = useStoreSettings().settings.trackLotsEnabled
   const trackLots = form.watch('trackLots')
   const opening = form.watch('openingStock')
   const opts = { shouldDirty: true, shouldValidate: form.formState.isSubmitted }
@@ -68,6 +70,14 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
           </div>
         </>
       )}
+      {/* Thiết lập cửa hàng tắt "theo lô" (KiotViet): ẩn công tắc; hàng đã theo lô chỉ ghi chú, giữ nguyên. */}
+      {!lotsEnabled ? (
+        trackLots && (
+          <p className='text-muted-foreground text-xs sm:col-span-2 lg:col-span-4'>
+            Hàng này đang quản lý theo lô, hạn sử dụng (thiết lập cửa hàng đã tắt cho hàng mới).
+          </p>
+        )
+      ) : (
       <FormField
         control={form.control}
         name='trackLots'
@@ -96,6 +106,7 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
           </FormItem>
         )}
       />
+      )}
       {openingMessages.length > 0 && (
         <ul className='text-destructive space-y-1 text-sm sm:col-span-2 lg:col-span-4'>
           {openingMessages.map((m) => <li key={m}>{m}</li>)}
