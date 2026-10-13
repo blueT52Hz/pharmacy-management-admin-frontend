@@ -20,7 +20,6 @@ const num = (n: number) => Math.round(n).toLocaleString('vi-VN')
 /** Số 0 mờ đi để số khác 0 (phiếu có lệch) nổi lên khi quét mắt cả bảng. */
 const qty = (n: number) => <span className={cn('tabular-nums', n === 0 && 'text-muted-foreground/60')}>{num(n)}</span>
 const dash = <span className='text-muted-foreground'>—</span>
-const BOX = 'border-muted-foreground/60 rounded-[4px]'
 
 /** Cột ẩn mặc định — đúng danh sách ẩn/hiện của KiotViet. */
 export const STOCK_COUNTS_DEFAULT_HIDDEN = {
@@ -70,7 +69,6 @@ export function buildStockCountsColumns({ sort, onSort, onToggleFavourite }: Opt
       meta: { className: 'w-9 pe-0' },
       header: ({ table }) => (
         <Checkbox
-          className={BOX}
           aria-label='Chọn tất cả phiếu trên trang'
           checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')}
           onCheckedChange={(v) => table.toggleAllPageRowsSelected(v === true)}
@@ -78,7 +76,6 @@ export function buildStockCountsColumns({ sort, onSort, onToggleFavourite }: Opt
       ),
       cell: ({ row }) => (
         <Checkbox
-          className={BOX}
           aria-label={`Chọn phiếu ${row.original.code}`}
           checked={row.getIsSelected()}
           onClick={(e) => e.stopPropagation()}
