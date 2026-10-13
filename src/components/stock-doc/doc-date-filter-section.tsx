@@ -6,7 +6,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { FilterSection } from '@/features/drugs/components/products-filter-sections'
-import { isCustomRange, useStockCountsSearch } from './use-stock-counts-search'
+
+export type DocDateFilterValue = { period?: DatePreset; from?: string; to?: string }
+/** Có from/to = "Tùy chỉnh" (bỏ qua period). */
+export const isCustomDateRange = (v: DocDateFilterValue) => Boolean(v.from || v.to)
 
 const BOX =
   'border-input dark:bg-input/30 flex h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-md border bg-transparent px-2.5 text-start text-sm shadow-xs'
@@ -21,22 +24,25 @@ const Dot = ({ on }: { on: boolean }) => (
 const fmt = (ymd?: string) => (ymd ? ymd.split('-').reverse().join('/') : '…')
 
 /**
- * "Ngày tạo" như KiotViet: [● Tháng này  >] mở bảng mốc theo ngày/tuần/tháng/quý/năm;
- * [○ Tùy chỉnh  📅] mở ô chọn từ–đến.
+ * Lọc thời gian như KiotViet: [● Tháng này  >] mở bảng mốc ngày/tuần/tháng/quý/năm;
+ * [○ Tùy chỉnh  📅] mở ô chọn từ–đến. Không tự đọc URL — trang truyền `value` + `onChange`.
  */
-export function CountDateFilterSection() {
-  const { search, patch } = useStockCountsSearch()
-  const custom = isCustomRange(search)
-  const preset: DatePreset = search.period ?? 'this-month'
+export function DocDateFilterSection({ title = 'Ngày tạo', value, onChange }: {
+  title?: string
+  value: DocDateFilterValue
+  onChange: (next: DocDateFilterValue) => void
+}) {
+  const custom = isCustomDateRange(value)
+  const preset: DatePreset = value.period ?? 'this-month'
   const [presetOpen, setPresetOpen] = useState(false)
   const [customOpen, setCustomOpen] = useState(false)
   // Nháp từ–đến: chỉ ghi URL khi bấm Áp dụng.
-  const [from, setFrom] = useState(search.from ?? '')
-  const [to, setTo] = useState(search.to ?? '')
+  const [from, setFrom] = useState(value.from ?? '')
+  const [to, setTo] = useState(value.to ?? '')
   const invalid = Boolean(from && to && from > to)
 
   const choosePreset = (p: DatePreset) => {
-    patch({ period: p === 'this-month' ? undefined : p, from: undefined, to: undefined })
+    onChange({ period: p === 'this-month' ? undefined : p, from: undefined, to: undefined })
     setPresetOpen(false)
   }
   const openCustom = (open: boolean) => {
@@ -50,7 +56,7 @@ export function CountDateFilterSection() {
   }
 
   return (
-    <FilterSection title='Ngày tạo' active={custom || preset !== 'this-month'}>
+    <FilterSection title={title} active={custom || preset !== 'this-month'}>
       <div className='space-y-2'>
         <Popover open={presetOpen} onOpenChange={setPresetOpen}>
           <div className='flex items-center gap-2'>
@@ -100,7 +106,7 @@ export function CountDateFilterSection() {
             </button>
             <PopoverTrigger asChild>
               <button type='button' className={cn(BOX, custom && 'border-primary/60')}>
-                <span className='truncate'>{custom ? `${fmt(search.from)} - ${fmt(search.to)}` : 'Tùy chỉnh'}</span>
+                <span className='truncate'>{custom ? `${fmt(value.from)} - ${fmt(value.to)}` : 'Tùy chỉnh'}</span>
                 <CalendarDays className='text-muted-foreground size-4 shrink-0' />
               </button>
             </PopoverTrigger>
@@ -119,7 +125,7 @@ export function CountDateFilterSection() {
                 size='sm'
                 disabled={invalid || (!from && !to)}
                 onClick={() => {
-                  patch({ from: from || undefined, to: to || undefined, period: undefined })
+                  onChange({ from: from || undefined, to: to || undefined, period: undefined })
                   setCustomOpen(false)
                 }}
               >

@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { diffClass, formatDiff } from '../components/stock-count-stats'
 import type { LotDraft, LotView } from './count-editor-groups'
-import { CountQtyInput } from './count-qty-input'
+import { DocQtyInput } from '@/components/stock-doc/doc-qty-input'
 
 export const fmtNum = (n: number | null) => (n === null ? '—' : n.toLocaleString('vi-VN'))
 
@@ -25,7 +25,7 @@ export function LotQtyCell({ lot, readOnly, onChange }: LotProps) {
   return readOnly ? (
     <span className='font-medium tabular-nums'>{draft.counted === '' ? '—' : fmtNum(Number(draft.counted))}</span>
   ) : (
-    <CountQtyInput lotId={line.lotId} value={draft.counted} onChange={(counted) => onChange({ counted })} />
+    <DocQtyInput inputKey={line.lotId} ariaLabel='Số lượng thực tế' value={draft.counted} onChange={(counted) => onChange({ counted })} />
   )
 }
 

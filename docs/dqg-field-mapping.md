@@ -173,6 +173,22 @@ Quy ước: **"không gửi"** = cố ý bỏ qua (trường tuỳ chọn trong 
 | `StockCountLine.countedQty` | `items[].actual_quantity` | int, **bắt buộc** | Tồn thực tế | tr.37 |
 | — | `items[].price`, `items[].gtin`, `items[].packaging_specifications`, `items[].manufacturer.*` | | Không gửi | tr.36-37 |
 
+### 7.4 Phiếu xuất dùng nội bộ — `stock_out` → `POST /transactions/stock-out` (tr.28-31)
+
+| Field nội bộ | Field DQG | Kiểu / độ dài / bắt buộc | Ghi chú | Nguồn |
+|---|---|---|---|---|
+| `InternalUse.usedAt` | `transaction_date` | datetime, **bắt buộc** | Đổi sang giờ Hà Nội (GMT+7), giữ giờ phút | tr.29, 41 |
+| (cố định `other`) | `reason` | string(20), **bắt buộc** | "Xuất khác" — spec không có mã riêng cho dùng nội bộ. **[GIẢ ĐỊNH #31]** | tr.42 |
+| `InternalUse.code` | `reference_number` | string(50), **bắt buộc** | Mã XNB… nội bộ. **[GIẢ ĐỊNH #16]** | tr.30 |
+| **KHÔNG map** `InternalUse.note` | `note` | string(500) | Không gửi: ghi chú tự do có thể chứa tên người nhận | tr.30 |
+| các `InternalUseLine` | `items[]` | array, **bắt buộc** | Mỗi lô = 1 phần tử; bỏ hàng `type = goods` | tr.30 |
+| `Drug.baseUnitId` → `nationalUnitId` | `items[].unit_id` | string(20), **bắt buộc** | SL nội bộ theo đơn vị gốc. **[GIẢ ĐỊNH #4]** | tr.30 |
+| `InternalUseLine.qty` | `items[].quantity` | integer, **bắt buộc** | | tr.30 |
+| `Lot.lotNumber` / `Lot.expDate` | `items[].batch_no` / `expiry_date` | string(20) / date, **bắt buộc** | Giới hạn 20 ký tự như phiếu xuất. **[GIẢ ĐỊNH #11]** | tr.30-31 |
+| `InternalUseLine.unitCost` | `items[].price` | float, 2 chữ số | Giá vốn chụp lúc Hoàn thành (không có giá bán). **[GIẢ ĐỊNH #32]** | tr.31 |
+
+Mã chứng từ nội bộ dùng lại `docType = stock_out` (cùng endpoint với hoá đơn bán lẻ; id phiếu `iu-…` khác id hoá đơn nên không trùng bản ghi). Hủy phiếu đã Hoàn thành: chỉ khi giao dịch `not_sent | skipped | rejected` (DQG chưa ghi nhận); giao dịch chuyển `skipped`, không xoá. Đã gửi → người dùng hủy trên cổng DQG (xem #18).
+
 ## 8. Danh mục quốc gia dùng để ghép mã
 
 Danh mục mô phỏng phản chiếu một phần response `GET /master/drugs` (v1.1 tr.17-20) và `GET /master/units` (tr.9-10):
@@ -252,8 +268,10 @@ Cách kiểm = việc cần làm khi có sandbox (hoặc hỏi Trung tâm Thông
 | 28 | `store_id` của chi nhánh chuỗi do cơ sở tự đặt hay DQG cấp; có API tra không | Mục 12. Mô phỏng để người dùng tự nhập | Hỏi TTYQG / kiểm trên sandbox |
 | 29 | Phiếu `opening-balance` có cần `practice_license_code` khi là chuỗi không; có cần `price` không | Mục 12. Mô phỏng gửi như phiếu nhập thường (có `practice_license_code`, không `price`) | Gửi thử trên sandbox |
 | 30 | Ngưỡng 429 của `/auth/login` và giá trị `expires_in` thật | Mô phỏng giả định 5 lần sai / 60s và 3600s | Ghi nhận trên sandbox |
+| 31 | Xuất dùng nội bộ gửi `reason = other` (mục 7.4) | Cơ quan quản lý có thể muốn phân loại khác | Hỏi DQG mã nào cho "xuất dùng nội bộ" |
+| 32 | `price` của phiếu xuất dùng nội bộ = giá vốn bình quân (mục 7.4) | Spec ghi "đơn giá xuất" — chưa rõ giá vốn hay để trống | Thử gửi trên sandbox, xem cổng hiển thị |
 
-Tổng cộng **30 điểm chưa xác minh**. Số thứ tự #1-#30 là số dùng trong các ô **[GIẢ ĐỊNH #n]** ở các mục trên và trong comment code.
+Tổng cộng **32 điểm chưa xác minh**. Số thứ tự #1-#32 là số dùng trong các ô **[GIẢ ĐỊNH #n]** ở các mục trên và trong comment code.
 
 ## 12. Chuỗi nhà thuốc và liên kết tài khoản (2026-10-12)
 

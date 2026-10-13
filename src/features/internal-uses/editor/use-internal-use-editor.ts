@@ -1,0 +1,134 @@
+import { useMemo, useState } from 'react'
+import type { CreateInternalUseInput, InternalUseDetail, UpdateInternalUseInput } from '@/api/contract'
+import { useInternalUseCosts } from '@/api/hooks/use-internal-uses'
+import { useStock } from '@/api/hooks/use-stock'
+import { toLocalInput } from '@/features/stock-counts/editor/use-stock-count-editor'
+import { buildGroups, spreadFefo, toQty, usableLots } from './internal-use-groups'
+
+export type Header = { code: string; usedAt: string; typeId: string; issuerId: string; receiverId: string; note: string }
+
+const unique = (xs: string[]) => [...new Set(xs)]
+/** Chỉ lô có SL > 0, khoá sắp xếp — để so "có thay đổi" không phụ thuộc thứ tự / ô '0'. */
+const normQty = (q: Record<string, string>) =>
+  JSON.stringify(
+    Object.entries(q)
+      .filter(([, v]) => toQty(v) > 0)
+      .map(([k, v]) => [k, toQty(v)])
+      .sort()
+  )
+
+/**
+ * Bản nháp phía client của phiếu xuất dùng nội bộ. Mọi giá trị local `null` = lấy theo bản server;
+ * lưu xong gọi `resetLocal()` để bản server mới là chuẩn. Lưu = gửi TOÀN BỘ (PUT thay hết).
+ */
+export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchId: string | null, meId: string, readOnly: boolean) {
+  const { data: stockRows = [] } = useStock({ branchId })
+  const { data: costs = {} } = useInternalUseCosts(branchId)
+  // Giờ mở trang — phiếu mới lấy làm thời gian xuất mặc định.
+  const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
+
+  const server = useMemo(() => {
+    const header: Header = {
+      code: doc?.code ?? '',
+      usedAt: doc ? toLocalInput(doc.usedAt) : openedAt,
+      typeId: doc?.typeId ?? '',
+      issuerId: doc?.issuerId ?? meId,
+      receiverId: doc?.receiverId ?? '',
+      note: doc?.note ?? '',
+    }
+    return {
+      header,
+      qty: Object.fromEntries((doc?.lines ?? []).map((l) => [l.lotId, String(l.qty)])) as Record<string, string>,
+      drugIds: unique((doc?.lines ?? []).map((l) => l.drugId)),
+    }
+  }, [doc, meId, openedAt])
+
+  const [headerPatch, setHeaderPatch] = useState<Partial<Header>>({})
+  const [localQty, setLocalQty] = useState<Record<string, string> | null>(null)
+  const [localIds, setLocalIds] = useState<string[] | null>(null)
+  const header: Header = { ...server.header, ...headerPatch }
+  const qty = localQty ?? server.qty
+  const drugIds = localIds ?? server.drugIds
+
+  const groups = buildGroups({ drugIds, savedLines: doc?.lines ?? [], stockRows, qty, costs, editable: !readOnly })
+  const groupOf = (drugId: string) => groups.find((g) => g.drugId === drugId)
+
+  const setHeader = (patch: Partial<Header>) => setHeaderPatch((h) => ({ ...h, ...patch }))
+  const patchQty = (patch: Record<string, string>) => setLocalQty((q) => ({ ...(q ?? server.qty), ...patch }))
+
+  /** Tổng SL của một thuốc → rải FEFO vào các lô (ghi đè số từng lô). */
+  const setTotal = (drugId: string, total: number) => {
+    const lots = groupOf(drugId)?.lots ?? usableLots(stockRows, drugId)
+    patchQty(spreadFefo(lots, total))
+  }
+  const setLotQty = (lotId: string, value: string) => patchQty({ [lotId]: value })
+
+  /**
+   * Thêm thuốc với SL `totals[id]` (KiotViet mặc định 1). Thuốc đã có → CỘNG thêm (quét mã lần nữa = +1).
+   * Trả id thuốc không còn lô xuất được (hết tồn / chỉ còn lô hết hạn).
+   */
+  const addDrugs = (totals: Record<string, number>) => {
+    const noStock: string[] = []
+    const add: string[] = []
+    const nextQty: Record<string, string> = {}
+    for (const [id, n] of Object.entries(totals)) {
+      const existing = groupOf(id)
+      const lots = existing?.lots ?? usableLots(stockRows, id)
+      if (lots.length === 0) {
+        noStock.push(id)
+        continue
+      }
+      if (!existing && !drugIds.includes(id)) add.push(id)
+      Object.assign(nextQty, spreadFefo(lots, (existing?.total ?? 0) + n))
+    }
+    if (add.length) setLocalIds([...drugIds, ...add])
+    if (Object.keys(nextQty).length) patchQty(nextQty)
+    return { added: add.length, noStock }
+  }
+
+  const removeDrug = (drugId: string) => {
+    const lotIds = new Set(groupOf(drugId)?.lots.map((l) => l.lotId))
+    setLocalIds(drugIds.filter((x) => x !== drugId))
+    setLocalQty(Object.fromEntries(Object.entries(qty).filter(([lotId]) => !lotIds.has(lotId))))
+  }
+
+  const lines = groups.flatMap((g) => g.lots.filter((l) => l.qty > 0).map((l) => ({ lotId: l.lotId, qty: l.qty })))
+  const totalValue = groups.reduce((s, g) => s + g.value, 0)
+  const over = groups.some((g) => g.over)
+  // Phiếu đã lưu: xoá trắng ô mã = giữ mã cũ.
+  const codeChanged = header.code.trim() !== '' && header.code.trim() !== server.header.code
+  const dirty =
+    JSON.stringify({ ...header, code: '' }) !== JSON.stringify({ ...server.header, code: '' }) ||
+    codeChanged ||
+    normQty(qty) !== normQty(server.qty) ||
+    JSON.stringify(drugIds) !== JSON.stringify(server.drugIds)
+
+  const body = {
+    usedAt: new Date(header.usedAt).toISOString(),
+    typeId: header.typeId || undefined,
+    issuerId: header.issuerId,
+    receiverId: header.receiverId || undefined,
+    note: header.note.trim() || undefined,
+    lines,
+  }
+  const toCreateInput = (forBranch: string): CreateInternalUseInput => ({
+    ...body,
+    code: header.code.trim() || undefined,
+    branchId: forBranch,
+  })
+  const toUpdateInput = (): UpdateInternalUseInput => ({ ...body, code: codeChanged ? header.code.trim() : undefined })
+
+  /** Sau khi lưu: bản server mới là chuẩn, bỏ mọi thay đổi cục bộ. */
+  const resetLocal = () => {
+    setHeaderPatch({})
+    setLocalQty(null)
+    setLocalIds(null)
+  }
+
+  return {
+    header, setHeader, groups, stockRows, setTotal, setLotQty, addDrugs, removeDrug,
+    hasDrug: (id: string) => drugIds.includes(id),
+    lines, totalValue, over, dirty, toCreateInput, toUpdateInput, resetLocal,
+  }
+}
+export type InternalUseEditor = ReturnType<typeof useInternalUseEditor>

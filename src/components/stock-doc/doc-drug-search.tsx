@@ -12,7 +12,7 @@ export type PickedDrug = { id: string; name: string }
  * Ô "Tìm hàng hóa theo mã hoặc tên (F3)" như KiotViet: gợi ý ảnh, tên, mã, tồn chi nhánh;
  * Enter/bấm → thêm vào phiếu, xoá chữ, giữ focus để quét/gõ tiếp. ↑↓ chọn gợi ý.
  */
-export function CountDrugSearch({ branchId, onPick }: { branchId: string | null; onPick: (d: PickedDrug) => void }) {
+export function DocDrugSearch({ branchId, onPick }: { branchId: string | null; onPick: (d: PickedDrug) => void }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [active, setActive] = useState(0)

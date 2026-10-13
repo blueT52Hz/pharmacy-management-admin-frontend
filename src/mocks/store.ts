@@ -4,6 +4,7 @@ import type {
   GoodsReceipt, GoodsReceiptLine, Lot, StockLevel, StockMovement,
   SalesOrder, SalesOrderAllocation, SalesOrderLine,
   StockCount, StockCountLine, StockTransfer, StockTransferLine,
+  InternalUse, InternalUseLine, InternalUseType,
   ShelfLocation, StoreSettings, Supplier, Unit, User,
 } from '@/api/contract'
 import type {
@@ -23,6 +24,7 @@ import { seedRoutes } from './seed/routes'
 import { seedDrugCosts } from './seed/drug-costs'
 import { seedDrugs } from './seed/drugs'
 import { seedGoods } from './seed/goods'
+import { seedInternalUseTypes } from './seed/internal-use-types'
 import { seedPriceBooks } from './seed/price-books'
 import { seedRoles, type StoredRole } from './seed/roles'
 import { seedInteractionPairs, type InteractionPair } from './seed/drug-interactions'
@@ -70,6 +72,10 @@ export interface MockStore {
   stockTransferLines: StockTransferLine[]
   stockCounts: StockCount[]
   stockCountLines: StockCountLine[]
+  internalUses: InternalUse[]
+  internalUseLines: InternalUseLine[]
+  /** Danh mục Loại xuất (dùng chung toàn nhà thuốc). */
+  internalUseTypes: InternalUseType[]
   auditLogs: AuditLog[]
   /** Bảng tra cứu cặp hoạt chất — nguồn quyết định cảnh báo tương tác. */
   interactionPairs: InteractionPair[]
@@ -100,6 +106,7 @@ export const store: MockStore = {
   salesOrders: [], salesOrderLines: [], salesOrderAllocations: [],
   stockTransfers: [], stockTransferLines: [],
   stockCounts: [], stockCountLines: [],
+  internalUses: [], internalUseLines: [], internalUseTypes: [],
   auditLogs: [],
   interactionPairs: [],
   dqgNationalDrugs: [], dqgNationalUnits: [],
@@ -140,6 +147,10 @@ export function resetStore(): void {
   // Không seed phiếu kiểm kê.
   store.stockCounts = []
   store.stockCountLines = []
+  // Không seed phiếu xuất dùng nội bộ; seed 2 loại xuất mặc định.
+  store.internalUses = []
+  store.internalUseLines = []
+  store.internalUseTypes = seedInternalUseTypes()
   store.auditLogs = []
   store.interactionPairs = seedInteractionPairs()
   // Sau khi seed thuốc: danh mục quốc gia dựng từ thuốc của ta.

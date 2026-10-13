@@ -1,20 +1,16 @@
 import type { ReactNode } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, ArrowUpDown, Star } from 'lucide-react'
+import { Star } from 'lucide-react'
 import type { StockCountSort, StockCountSummary } from '@/api/contract'
 import { cn } from '@/lib/utils'
 import { Checkbox } from '@/components/ui/checkbox'
+import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
+import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { StockCountStatusBadge } from './stock-count-status-badge'
 import { diffClass, formatDiff } from './stock-count-stats'
 
-const pad = (n: number) => String(n).padStart(2, '0')
-
-/** dd/MM/yyyy HH:mm theo giờ máy (như KiotViet). */
-export const formatCountDateTime = (iso?: string) => {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
+/** Giữ tên cũ cho các file Kiểm kho đang import. */
+export const formatCountDateTime = formatDocDateTime
 
 const num = (n: number) => Math.round(n).toLocaleString('vi-VN')
 /** Số 0 mờ đi để số khác 0 (phiếu có lệch) nổi lên khi quét mắt cả bảng. */
@@ -35,22 +31,6 @@ type Opts = {
   sort: string
   onSort: (key: StockCountSort) => void
   onToggleFavourite: (id: string) => void
-}
-
-/** Tiêu đề bấm để sắp xếp (KiotViet: Mã kiểm kho, Thời gian, Ngày cân bằng). */
-function SortHeader({ title, field, sort, onSort }: { title: string; field: StockCountSort } & Pick<Opts, 'sort' | 'onSort'>) {
-  const active = sort === field || sort === `-${field}`
-  const Icon = !active ? ArrowUpDown : sort.startsWith('-') ? ArrowDown : ArrowUp
-  return (
-    <button
-      type='button'
-      className={cn('hover:text-foreground inline-flex items-center gap-1', active && 'text-foreground')}
-      onClick={(e) => { e.stopPropagation(); onSort(field) }}
-    >
-      {title}
-      <Icon className={cn('size-3.5', !active && 'opacity-40')} />
-    </button>
-  )
 }
 
 const numberCol = (key: keyof StockCountSummary & string, label: string, render?: (r: StockCountSummary) => ReactNode): ColumnDef<StockCountSummary> => ({
@@ -100,14 +80,14 @@ export function buildStockCountsColumns({ sort, onSort, onToggleFavourite }: Opt
     },
     {
       accessorKey: 'code',
-      header: () => <SortHeader title='Mã kiểm kho' field='code' sort={sort} onSort={onSort} />,
+      header: () => <DocSortHeader title='Mã kiểm kho' field='code' sort={sort} onSort={onSort} />,
       meta: { label: 'Mã kiểm kho' },
       enableHiding: false,
       cell: ({ row }) => <span className='text-primary font-medium'>{row.original.code}</span>,
     },
     {
       accessorKey: 'countDate',
-      header: () => <SortHeader title='Thời gian' field='countDate' sort={sort} onSort={onSort} />,
+      header: () => <DocSortHeader title='Thời gian' field='countDate' sort={sort} onSort={onSort} />,
       meta: { label: 'Thời gian' },
       cell: ({ row }) => formatCountDateTime(row.original.countDate),
     },
@@ -127,7 +107,7 @@ export function buildStockCountsColumns({ sort, onSort, onToggleFavourite }: Opt
     numberCol('diffDownValue', 'Tổng giá trị giảm'),
     {
       accessorKey: 'completedAt',
-      header: () => <SortHeader title='Ngày cân bằng' field='completedAt' sort={sort} onSort={onSort} />,
+      header: () => <DocSortHeader title='Ngày cân bằng' field='completedAt' sort={sort} onSort={onSort} />,
       meta: { label: 'Ngày cân bằng' },
       cell: ({ row }) => (row.original.completedAt ? formatCountDateTime(row.original.completedAt) : dash),
     },

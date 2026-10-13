@@ -1,4 +1,5 @@
 import { stockCountSortSchema, stockCountStatusSchema, type StockCount } from '@/api/contract'
+import { localDay } from '@/mocks/lib/local-day'
 import { matchesText } from '@/mocks/lib/paginate'
 import { store } from '@/mocks/store'
 import { linesOfCount } from './stock-count-view'
@@ -33,12 +34,6 @@ export function readListFilter(get: (k: string) => string | null, branchOk: (b: 
     createdBy: list(get('createdBy')),
     sort: get('sort') ?? '-countDate',
   }
-}
-
-/** 'YYYY-MM-DD' theo giờ máy. */
-function localDay(iso: string): string {
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 /** Phiếu có dòng nào thoả `match` (theo thuốc + lô của dòng). */

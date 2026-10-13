@@ -1,11 +1,12 @@
 import { getRouteApi } from '@tanstack/react-router'
 import type { StockCountsParams } from '@/api/hooks/use-stock-counts'
 import { datePresetRange } from '@/lib/date-presets'
+import { isCustomDateRange } from '@/components/stock-doc/doc-date-filter-section'
 import { DEFAULT_STATUSES, type StockCountsSearch } from '../stock-counts-search'
 
 const route = getRouteApi('/_authenticated/stock-counts/')
 
-export const isCustomRange = (s: StockCountsSearch) => Boolean(s.from || s.to)
+export const isCustomRange = (s: StockCountsSearch) => isCustomDateRange(s)
 export const statusesOf = (s: StockCountsSearch) => s.statuses ?? DEFAULT_STATUSES
 
 /** Tham số gọi /stock-counts (trừ phân trang) — dùng chung cho bảng và Xuất file. */
