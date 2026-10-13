@@ -68,7 +68,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
   // Phiếu đã lưu luôn thuộc chi nhánh của nó.
   const branchId = count?.branchId ?? pinnedBranch
   const editor = useStockCountEditor(count, branchId)
-  const { allowNextLeave } = useLeaveGuard(editor.dirty)
+  const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(editor.dirty)
   const excel = useCountExcelImport(editor)
   const [tab, setTab] = useState<CountTab>('all')
   const [panelCollapsed, setPanelCollapsed] = useState(() => {
@@ -138,6 +138,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
       {excel.element}
+      {leaveDialog}
       <section className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
         <div className='flex flex-wrap items-center gap-2'>
           <Button variant='ghost' size='icon' aria-label='Về danh sách phiếu kiểm kho' onClick={() => navigate({ to: '/stock-counts' })}>

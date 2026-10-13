@@ -1,3 +1,5 @@
+import { isDefaultLotNumber } from '@/lib/default-lot'
+
 /** Một lô trên trang kiểm kho (dòng server hoặc lô của thuốc vừa thêm, chưa lưu). */
 export type EditorLine = {
   lotId: string
@@ -41,6 +43,8 @@ export type DrugGroup = {
   diffValue: number | null
   /** Mỗi thuốc đúng một tab con: còn lô trống → Chưa kiểm; có lô lệch → Lệch; còn lại → Khớp. */
   state: Exclude<CountTab, 'all'>
+  /** Hàng không theo lô (chỉ có lô ngầm) → một dòng như KiotViet, nhập thẳng trên dòng hàng. */
+  noLot: boolean
 }
 
 /** '' → null (chưa đếm); số nguyên ≥ 0 → số. Ô nhập chỉ nhận chữ số nên không có giá trị sai. */
@@ -57,7 +61,7 @@ export function groupByDrug(lines: EditorLine[], draftOf: (lotId: string) => Lot
     if (!g) {
       g = {
         drugId: line.drugId, drugCode: line.drugCode, drugName: line.drugName, unitName: line.unitName,
-        lots: [], systemQty: 0, counted: null, diff: null, diffValue: 0, state: 'match',
+        lots: [], systemQty: 0, counted: null, diff: null, diffValue: 0, state: 'match', noLot: false,
       }
       groups.set(line.drugId, g)
     }
@@ -74,6 +78,7 @@ export function groupByDrug(lines: EditorLine[], draftOf: (lotId: string) => Lot
     g.lots.sort((a, b) => a.line.expDate.localeCompare(b.line.expDate) || a.line.lotNumber.localeCompare(b.line.lotNumber))
     g.state = g.lots.some((l) => l.counted === null) ? 'uncounted' : g.lots.some((l) => l.diff !== 0) ? 'diff' : 'match'
     if (g.counted === null) g.diffValue = null
+    g.noLot = g.lots.length === 1 && isDefaultLotNumber(g.lots[0].line.lotNumber)
   }
   return [...groups.values()]
 }

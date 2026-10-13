@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Check, Loader2, Save } from 'lucide-react'
+import { AlertCircle, Check, Loader2, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import type { StockCountDetail } from '@/api/contract'
 import { useCancelStockCount, useCreateStockCount, useUpdateStockCount } from '@/api/hooks/use-stock-counts'
@@ -101,7 +101,13 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
           </p>
         )}
       </div>
-      {blocked && canComplete && <p className='text-muted-foreground text-xs'>{blockReason}</p>}
+      {blocked && canComplete && (
+        // Lý do Hoàn thành bị khoá: hộp vàng có biểu tượng, không để chữ xám dễ bị bỏ qua.
+        <p className='flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-400'>
+          <AlertCircle className='size-3.5 shrink-0' />
+          {blockReason}
+        </p>
+      )}
       {count && canCount && (
         <Button variant='link' size='sm' className='text-destructive h-auto p-0' onClick={() => setCancelOpen(true)}>
           Hủy phiếu

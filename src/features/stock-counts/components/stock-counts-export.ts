@@ -1,10 +1,11 @@
 import { STOCK_COUNT_STATUS_LABELS, type StockCountDetail, type StockCountSummary } from '@/api/contract'
 import { downloadCsv } from '@/lib/download-csv'
-import { formatLotNumber } from '@/lib/default-lot'
+import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { formatCountDateTime } from './stock-counts-columns'
 
 const round = (n: number) => Math.round(n)
-const vnDate = (ymd: string) => (ymd ? ymd.split('-').reverse().join('/') : '')
+// Lô ngầm của hàng không theo lô có HSD giả 31/12/9999 → để trống.
+const vnDate = (ymd: string) => (ymd && !isNoExpiry(ymd) ? ymd.split('-').reverse().join('/') : '')
 
 /** "File tổng quan": mỗi phiếu một dòng, đủ cột (không theo ẩn/hiện) — như KiotViet. */
 export function downloadStockCountsCsv(rows: StockCountSummary[]) {

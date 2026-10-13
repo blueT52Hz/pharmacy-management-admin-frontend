@@ -52,7 +52,7 @@ export function CountEditorSidePanel({ count, editor, readOnly, creatorName, tot
           <Input
             type='datetime-local'
             aria-label='Thời gian kiểm'
-            className='h-8'
+            className='h-8 w-full min-w-0 text-sm'
             value={editor.countDate}
             onChange={(e) => e.target.value && editor.setCountDate(e.target.value)}
           />
@@ -83,14 +83,18 @@ export function CountEditorSidePanel({ count, editor, readOnly, creatorName, tot
         </>
       )}
 
-      <Textarea
-        rows={3}
-        placeholder='Ghi chú'
-        aria-label='Ghi chú'
-        readOnly={readOnly}
-        value={editor.note}
-        onChange={(e) => editor.setNote(e.target.value)}
-      />
+      {readOnly ? (
+        // Chỉ xem: ghi chú là chữ thường; không có thì thôi — không để ô trống trông như sửa được.
+        editor.note && <p className='bg-muted/40 rounded-md px-3 py-2 text-sm whitespace-pre-wrap'>{editor.note}</p>
+      ) : (
+        <Textarea
+          rows={3}
+          placeholder='Ghi chú'
+          aria-label='Ghi chú'
+          value={editor.note}
+          onChange={(e) => editor.setNote(e.target.value)}
+        />
+      )}
 
       {count?.status === 'completed' ? (
         <DqgStatusBlock docType='stock_taking' docId={count.id} />

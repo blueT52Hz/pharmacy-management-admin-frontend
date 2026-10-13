@@ -11,8 +11,9 @@ function focusNextLotInput(current: HTMLInputElement) {
 }
 
 /**
- * Ô "Thực tế" của một lô: trông như chữ trong bảng, rê chuột/đang gõ mới hiện viền
- * (cùng kiểu ô giá ở Thiết lập giá). Chỉ nhận chữ số; rỗng = chưa đếm.
+ * Ô "Thực tế" của một lô — chỗ người đếm thao tác nhiều nhất nên phải NHÌN RA NGAY:
+ * luôn có viền + nền trắng; chưa đếm = viền nét đứt xanh + nền xanh nhạt; đang gõ = vòng sáng.
+ * Chỉ nhận chữ số; rỗng = chưa đếm.
  */
 export function CountQtyInput({ lotId, value, onChange }: {
   lotId: string
@@ -28,11 +29,11 @@ export function CountQtyInput({ lotId, value, onChange }: {
       aria-label='Số lượng thực tế'
       data-lot-input={lotId}
       className={cn(
-        '-me-2 ms-auto h-8 w-24 border-transparent bg-transparent pe-2 text-end font-medium tabular-nums shadow-none dark:bg-transparent',
-        'hover:border-input hover:bg-background focus-visible:bg-background',
-        'placeholder:text-muted-foreground/50 placeholder:font-normal',
-        // Chưa đếm: gạch chân mờ để thấy còn ô phải nhập.
-        value === '' && 'border-b-border'
+        'ms-auto h-9 w-28 border-muted-foreground/40 bg-background pe-2.5 text-end text-base font-semibold tabular-nums shadow-xs',
+        'hover:border-primary/70 focus-visible:border-primary focus-visible:ring-primary/25 focus-visible:ring-[3px]',
+        'placeholder:text-sky-700/60 placeholder:text-sm placeholder:font-normal dark:placeholder:text-sky-300/60',
+        // Chưa đếm: viền nét đứt + nền xanh nhạt — quét mắt là thấy còn ô phải nhập.
+        value === '' && 'border-dashed border-sky-500/70 bg-sky-50 dark:bg-sky-500/10'
       )}
       placeholder='Nhập SL'
       value={shown}

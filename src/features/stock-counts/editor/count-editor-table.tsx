@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { diffClass, formatDiff } from '../components/stock-count-stats'
 import type { DrugGroup, LotDraft } from './count-editor-groups'
-import { CountLotRows, fmtNum } from './count-lot-row'
+import { CountLotRows, fmtNum, LotQtyCell, LotReasonRow } from './count-lot-row'
 
 type Props = {
   groups: DrugGroup[]
@@ -42,7 +42,7 @@ export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, o
             <TableHead className={HEAD}>Tên hàng</TableHead>
             <TableHead className={cn(HEAD, 'w-20')}>ĐVT</TableHead>
             <TableHead className={cn(HEAD, 'w-24 text-end')}>Tồn kho</TableHead>
-            <TableHead className={cn(HEAD, 'w-28 text-end')}>Thực tế</TableHead>
+            <TableHead className={cn(HEAD, 'w-36 text-end')}>Thực tế</TableHead>
             <TableHead className={cn(HEAD, 'w-24 text-end')}>SL lệch</TableHead>
             <TableHead className={cn(HEAD, 'w-32 text-end')}>Giá trị lệch</TableHead>
           </TableRow>
@@ -84,21 +84,38 @@ export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, o
                     )}
                   </TableCell>
                   <TableCell className='text-muted-foreground'>{i + 1}</TableCell>
-                  <TableCell className='text-primary font-medium'>{g.drugCode}</TableCell>
+                  <TableCell className='font-medium text-sky-700 dark:text-sky-400'>{g.drugCode}</TableCell>
                   <TableCell>
-                    <button type='button' className='flex items-center gap-1 text-start font-medium' onClick={() => toggle(g.drugId)}>
-                      {open ? <ChevronDown className='size-4 shrink-0' /> : <ChevronRight className='size-4 shrink-0' />}
-                      {g.drugName}
-                      <span className='text-muted-foreground ms-1 text-xs font-normal'>({g.lots.length} lô)</span>
-                    </button>
+                    {g.noLot ? (
+                      // Hàng không theo lô: một dòng như KiotViet — không mở rộng, không dòng lô.
+                      <span className='font-medium'>{g.drugName}</span>
+                    ) : (
+                      <button type='button' className='flex items-center gap-1 text-start font-medium' onClick={() => toggle(g.drugId)}>
+                        {open ? <ChevronDown className='size-4 shrink-0' /> : <ChevronRight className='size-4 shrink-0' />}
+                        {g.drugName}
+                        <span className='text-muted-foreground ms-1 text-xs font-normal'>({g.lots.length} lô)</span>
+                      </button>
+                    )}
                   </TableCell>
                   <TableCell>{g.unitName}</TableCell>
                   <TableCell className='text-end font-medium tabular-nums'>{fmtNum(g.systemQty)}</TableCell>
-                  <TableCell className='text-end font-medium tabular-nums'>{fmtNum(g.counted)}</TableCell>
+                  <TableCell className={cn('text-end font-medium tabular-nums', g.noLot && 'py-1')}>
+                    {g.noLot ? (
+                      <LotQtyCell lot={g.lots[0]} readOnly={readOnly} onChange={(patch) => onLotChange(g.lots[0].line.lotId, patch)} />
+                    ) : g.counted === null ? (
+                      // Chưa đếm lô nào: gạch mờ, không giả làm một giá trị.
+                      <span className='text-muted-foreground/50 font-normal'>—</span>
+                    ) : (
+                      fmtNum(g.counted)
+                    )}
+                  </TableCell>
                   <TableCell className={cn('text-end tabular-nums', diffClass(g.diff))}>{formatDiff(g.diff)}</TableCell>
                   <TableCell className={cn('text-end tabular-nums', diffClass(g.diffValue))}>{fmtNum(g.diffValue)}</TableCell>
                 </TableRow>
-                {open &&
+                {g.noLot && (
+                  <LotReasonRow lot={g.lots[0]} readOnly={readOnly} onChange={(patch) => onLotChange(g.lots[0].line.lotId, patch)} />
+                )}
+                {open && !g.noLot &&
                   g.lots.map((lot) => (
                     <CountLotRows
                       key={lot.line.lotId}
