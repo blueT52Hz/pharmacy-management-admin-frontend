@@ -40,6 +40,8 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   const [removed, setRemoved] = useState<string[]>([])
   const [drafts, setDrafts] = useState<Record<string, LotDraft>>({})
   const [note, setNote] = useState<string | null>(null)
+  /** Mã phiếu tự gõ; null = giữ như server (phiếu mới: để trống = tự sinh). */
+  const [code, setCode] = useState<string | null>(null)
   const [countDate, setCountDate] = useState<string | null>(null)
   const [recent, setRecent] = useState<RecentItem[]>([])
   // Giờ mở trang — phiếu mới lấy làm thời gian kiểm mặc định.
@@ -121,6 +123,10 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   const serverDate = count ? toLocalInput(count.countDate) : openedAt
   const noteValue = note ?? serverNote
   const dateValue = countDate ?? serverDate
+  const serverCode = count?.code ?? ''
+  const codeValue = code ?? serverCode
+  // Phiếu đã lưu: xoá trắng ô mã = giữ mã cũ (server không nhận mã rỗng).
+  const codeChanged = codeValue.trim() !== '' && codeValue.trim() !== serverCode
 
   /** Lô có số khác bản server (lô server) hoặc đã gõ gì đó (lô thuốc mới). */
   const changedLots = lines.filter((l) => {
@@ -129,10 +135,11 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   })
 
   const dirty =
-    added.length > 0 || removed.length > 0 || changedLots.length > 0 ||
+    added.length > 0 || removed.length > 0 || changedLots.length > 0 || codeChanged ||
     noteValue.trim() !== serverNote.trim() || dateValue !== serverDate
 
   const toCreateInput = (forBranch: string): CreateStockCountInput => ({
+    code: codeValue.trim() || undefined,
     branchId: forBranch,
     countDate: new Date(dateValue).toISOString(),
     note: noteValue.trim() || undefined,
@@ -141,6 +148,7 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   })
 
   const toUpdateInput = (): UpdateStockCountInput => ({
+    code: codeChanged ? codeValue.trim() : undefined,
     removeDrugIds: removed.length ? removed : undefined,
     addDrugIds: added.length ? added : undefined,
     lines: changedLots.length ? changedLots.map((l) => toInput(l.lotId, draftOf(l.lotId))) : undefined,
@@ -154,12 +162,13 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
     setRemoved([])
     setDrafts({})
     setNote(null)
+    setCode(null)
     setCountDate(null)
   }
 
   return {
     lines, draftOf, addDrugs, removeDrug, setLot, hasDrug: (id: string) => drugIds.has(id),
-    note: noteValue, setNote, countDate: dateValue, setCountDate,
+    note: noteValue, setNote, code: codeValue, setCode, countDate: dateValue, setCountDate,
     recent, dirty, toCreateInput, toUpdateInput, resetLocal,
   }
 }

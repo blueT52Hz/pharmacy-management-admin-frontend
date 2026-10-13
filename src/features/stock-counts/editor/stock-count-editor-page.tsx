@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import type { StockCountDetail } from '@/api/contract'
 import { useStockCount } from '@/api/hooks/use-stock-counts'
 import { useSession } from '@/hooks/use-can'
 import { canCompleteCount, canCount } from '@/lib/stock-count-permissions'
 import { useAuthStore } from '@/stores/auth-store'
+import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -23,6 +24,8 @@ import { CountEditorTable } from './count-editor-table'
 import { CountEditorTabs } from './count-editor-tabs'
 import { useLeaveGuard } from './use-leave-guard'
 import { useStockCountEditor } from './use-stock-count-editor'
+
+const PANEL_KEY = 'stock-count-panel-collapsed'
 
 /** /stock-counts/new (id undefined) và /stock-counts/$id. */
 export function StockCountEditorPage({ id }: { id?: string }) {
@@ -66,6 +69,14 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
   const editor = useStockCountEditor(count, branchId)
   const { allowNextLeave } = useLeaveGuard(editor.dirty)
   const [tab, setTab] = useState<CountTab>('all')
+  const [panelCollapsed, setPanelCollapsed] = useState(() => {
+    try { return localStorage.getItem(PANEL_KEY) === '1' } catch { return false }
+  })
+  const togglePanel = () => {
+    const next = !panelCollapsed
+    setPanelCollapsed(next)
+    try { localStorage.setItem(PANEL_KEY, next ? '1' : '0') } catch { /* chỉ là tiện ích */ }
+  }
   const [highlight, setHighlight] = useState<string | null>(null)
 
   const mayCount = !!session && !!branchId && canCount(session, { branchId })
@@ -146,12 +157,26 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
           onRemove={editor.removeDrug}
         />
       </section>
+      {/* Nút tròn ở mép panel phải (KiotViet): thu gọn để bảng giãn hết chiều ngang. */}
+      <div className={cn('relative flex min-h-0 lg:shrink-0', panelCollapsed && 'lg:w-0')}>
+        <Button
+          variant='outline'
+          size='icon'
+          className='absolute top-1/2 -left-4 z-20 hidden size-8 -translate-y-1/2 rounded-full shadow-sm lg:flex'
+          aria-label={panelCollapsed ? 'Mở thông tin phiếu' : 'Thu gọn thông tin phiếu'}
+          title={panelCollapsed ? 'Mở thông tin phiếu' : 'Thu gọn thông tin phiếu'}
+          onClick={togglePanel}
+        >
+          {panelCollapsed ? <ChevronLeft className='size-5' /> : <ChevronRight className='size-5' />}
+        </Button>
+        <div className={cn('flex min-h-0 w-full', panelCollapsed && 'lg:hidden')}>
       <CountEditorSidePanel
         count={count}
         editor={editor}
         readOnly={readOnly}
         creatorName={count?.createdByName ?? me?.fullName ?? '—'}
         totalCounted={totalCounted}
+        countedOf={(drugId) => groups.find((g) => g.drugId === drugId)?.counted}
         onPickRecent={(r) => focusDrug(r.drugId, true)}
         actions={
           <CountEditorActions
@@ -165,6 +190,8 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
           />
         }
       />
+        </div>
+      </div>
     </div>
   )
 }

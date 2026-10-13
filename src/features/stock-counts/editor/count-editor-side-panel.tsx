@@ -15,6 +15,8 @@ type Props = {
   readOnly: boolean
   creatorName: string
   totalCounted: number
+  /** Tổng thực tế đã đếm của một thuốc (null = chưa đếm lô nào). */
+  countedOf: (drugId: string) => number | null | undefined
   onPickRecent: (item: RecentItem) => void
   actions: ReactNode
 }
@@ -29,9 +31,9 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Panel phải của trang kiểm kho (KiotViet): người tạo, thời gian, mã, trạng thái, ghi chú, kiểm gần đây. */
-export function CountEditorSidePanel({ count, editor, readOnly, creatorName, totalCounted, onPickRecent, actions }: Props) {
+export function CountEditorSidePanel({ count, editor, readOnly, creatorName, totalCounted, countedOf, onPickRecent, actions }: Props) {
   return (
-    <aside className='bg-card flex min-h-0 w-full flex-col gap-3 rounded-md border p-3 lg:w-[22rem] lg:shrink-0'>
+    <aside className='bg-card flex min-h-0 w-full flex-col gap-3 rounded-md border p-3 lg:w-[22rem]'>
       <div className='flex items-center justify-between gap-2 text-sm'>
         <span className='flex min-w-0 items-center gap-1.5 font-medium'>
           <UserRound className='text-muted-foreground size-4 shrink-0' />
@@ -51,7 +53,15 @@ export function CountEditorSidePanel({ count, editor, readOnly, creatorName, tot
       </div>
 
       <Field label='Mã kiểm kho'>
-        <Input className='h-8' disabled value={count?.code ?? ''} placeholder='Mã phiếu tự động' />
+        {/* Tự gõ được như KiotViet; để trống = hệ thống tự sinh mã KK…. */}
+        <Input
+          className='h-8'
+          aria-label='Mã kiểm kho'
+          disabled={readOnly}
+          value={editor.code}
+          placeholder='Mã phiếu tự động'
+          onChange={(e) => editor.setCode(e.target.value)}
+        />
       </Field>
       <Field label='Trạng thái'>
         <StockCountStatusBadge status={count?.status ?? 'draft'} />
@@ -91,10 +101,14 @@ export function CountEditorSidePanel({ count, editor, readOnly, creatorName, tot
                   <li key={r.drugId}>
                     <button
                       type='button'
-                      className='hover:bg-accent w-full truncate px-3 py-1.5 text-start text-sm'
+                      className='hover:bg-accent flex w-full items-center gap-1 px-3 py-1.5 text-start text-sm'
                       onClick={() => onPickRecent(r)}
                     >
-                      {r.drugName}
+                      <span className='truncate'>{r.drugName}</span>
+                      {/* Số thực tế đã đếm của thuốc, như "(1)" bên KiotViet. */}
+                      <span className='text-muted-foreground shrink-0 tabular-nums'>
+                        ({countedOf(r.drugId)?.toLocaleString('vi-VN') ?? '—'})
+                      </span>
                     </button>
                   </li>
                 ))}
