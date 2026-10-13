@@ -46,11 +46,14 @@ export function CountLotRows({ lot, readOnly, onChange }: {
             {readOnly ? (
               <span className='text-muted-foreground text-sm'>Lý do: {draft.reason || '—'}</span>
             ) : (
+              // Thiếu lý do: viền vàng nhắc (chưa phải lỗi) — chỉ chặn ở bước Hoàn thành.
               <Input
-                className='h-8 max-w-md'
-                placeholder='Lý do lệch (bắt buộc khi hoàn thành)'
+                className={cn(
+                  'h-8 max-w-md',
+                  !draft.reason.trim() && 'border-amber-400 bg-amber-50/60 placeholder:text-amber-700/70 dark:bg-amber-500/10'
+                )}
+                placeholder='Nhập lý do lệch (cần có để hoàn thành)'
                 aria-label={`Lý do lệch lô ${line.lotNumber}`}
-                aria-invalid={!draft.reason.trim()}
                 value={draft.reason}
                 onChange={(e) => onChange({ reason: e.target.value })}
               />

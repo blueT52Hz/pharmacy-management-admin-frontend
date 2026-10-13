@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 
@@ -18,6 +19,9 @@ export function CountQtyInput({ lotId, value, onChange }: {
   value: string
   onChange: (next: string) => void
 }) {
+  // Đang gõ: chữ số thô; rời ô: "1.500" khớp các cột Tồn kho / SL lệch bên cạnh.
+  const [focused, setFocused] = useState(false)
+  const shown = focused || value === '' ? value : Number(value).toLocaleString('vi-VN')
   return (
     <Input
       inputMode='numeric'
@@ -31,9 +35,15 @@ export function CountQtyInput({ lotId, value, onChange }: {
         value === '' && 'border-b-border'
       )}
       placeholder='Nhập SL'
-      value={value}
+      value={shown}
       onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
-      onFocus={(e) => e.currentTarget.select()}
+      onFocus={(e) => {
+        setFocused(true)
+        // Chọn hết sau khi React đổi "1.500" → "1500".
+        const el = e.currentTarget
+        requestAnimationFrame(() => el.select())
+      }}
+      onBlur={() => setFocused(false)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
           e.preventDefault()

@@ -23,7 +23,7 @@ type Props = {
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className='grid grid-cols-[7.5rem_1fr] items-center gap-2 text-sm'>
+    <div className='grid min-h-8 grid-cols-[7.5rem_1fr] items-center gap-2 text-sm'>
       <span className='text-muted-foreground'>{label}</span>
       <div className='min-w-0'>{children}</div>
     </div>
@@ -34,23 +34,30 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 export function CountEditorSidePanel({ count, editor, readOnly, creatorName, totalCounted, countedOf, onPickRecent, actions }: Props) {
   return (
     <aside className='bg-card flex min-h-0 w-full flex-col gap-3 rounded-md border p-3 lg:w-[22rem]'>
-      <div className='flex items-center justify-between gap-2 text-sm'>
-        <span className='flex min-w-0 items-center gap-1.5 font-medium'>
-          <UserRound className='text-muted-foreground size-4 shrink-0' />
-          <span className='truncate'>{creatorName}</span>
+      {/* Người tạo một hàng riêng — không bị ô ngày giờ chen làm cắt tên. */}
+      <div className='flex items-center gap-2 border-b pb-3'>
+        <span className='bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-full'>
+          <UserRound className='size-4' />
         </span>
+        <div className='min-w-0'>
+          <p className='text-muted-foreground text-xs'>Người tạo</p>
+          <p className='truncate text-sm font-semibold'>{creatorName}</p>
+        </div>
+      </div>
+
+      <Field label='Thời gian'>
         {readOnly ? (
-          <span className='text-muted-foreground'>{formatCountDateTime(count?.countDate)}</span>
+          <span className='text-sm'>{formatCountDateTime(count?.countDate)}</span>
         ) : (
           <Input
             type='datetime-local'
             aria-label='Thời gian kiểm'
-            className='h-8 w-auto'
+            className='h-8'
             value={editor.countDate}
             onChange={(e) => e.target.value && editor.setCountDate(e.target.value)}
           />
         )}
-      </div>
+      </Field>
 
       <Field label='Mã kiểm kho'>
         {/* Tự gõ được như KiotViet; để trống = hệ thống tự sinh mã KK…. */}
@@ -67,7 +74,7 @@ export function CountEditorSidePanel({ count, editor, readOnly, creatorName, tot
         <StockCountStatusBadge status={count?.status ?? 'draft'} />
       </Field>
       <Field label='Tổng SL thực tế'>
-        <span className='font-semibold tabular-nums'>{totalCounted.toLocaleString('vi-VN')}</span>
+        <span className='text-base font-semibold tabular-nums'>{totalCounted.toLocaleString('vi-VN')}</span>
       </Field>
       {count?.status === 'completed' && (
         <>

@@ -17,6 +17,8 @@ export const formatCountDateTime = (iso?: string) => {
 }
 
 const num = (n: number) => Math.round(n).toLocaleString('vi-VN')
+/** Số 0 mờ đi để số khác 0 (phiếu có lệch) nổi lên khi quét mắt cả bảng. */
+const qty = (n: number) => <span className={cn('tabular-nums', n === 0 && 'text-muted-foreground/60')}>{num(n)}</span>
 const dash = <span className='text-muted-foreground'>—</span>
 const BOX = 'border-muted-foreground/60 rounded-[4px]'
 
@@ -56,7 +58,7 @@ const numberCol = (key: keyof StockCountSummary & string, label: string, render?
   accessorKey: key,
   header: label,
   meta: { label, className: 'text-end' },
-  cell: ({ row }) => (render ? render(row.original) : num(row.original[key] as number)),
+  cell: ({ row }) => (render ? render(row.original) : qty(row.original[key] as number)),
 })
 
 /** Cột danh sách phiếu kiểm kho theo KiotViet. Số căn phải; phiếu tạm chưa đếm vẫn hiện 0. */
@@ -121,7 +123,7 @@ export function buildStockCountsColumns({ sort, onSort, onToggleFavourite }: Opt
     },
     numberCol('totalCounted', 'Tổng thực tế'),
     numberCol('totalDiff', 'Tổng chênh lệch', (r) => <span className={diffClass(r.totalDiff)}>{formatDiff(r.totalDiff)}</span>),
-    numberCol('totalDiffValue', 'Tổng giá trị lệch', (r) => <span className={diffClass(r.totalDiffValue)}>{num(r.totalDiffValue)}</span>),
+    numberCol('totalDiffValue', 'Tổng giá trị lệch', (r) => <span className={cn('tabular-nums', diffClass(r.totalDiffValue))}>{num(r.totalDiffValue)}</span>),
     numberCol('diffUp', 'SL lệch tăng'),
     numberCol('diffUpValue', 'Tổng giá trị tăng'),
     numberCol('diffDown', 'SL lệch giảm'),
@@ -138,14 +140,16 @@ export function buildStockCountsColumns({ sort, onSort, onToggleFavourite }: Opt
       accessorFn: (r) => r.totalCounted,
       header: 'SL thực tế',
       meta: { label: 'SL thực tế', className: 'text-end' },
-      cell: ({ row }) => num(row.original.totalCounted),
+      cell: ({ row }) => qty(row.original.totalCounted),
     },
     {
       accessorKey: 'note',
       header: 'Ghi chú',
-      meta: { label: 'Ghi chú' },
+      meta: { label: 'Ghi chú', className: 'min-w-36' },
       cell: ({ row }) =>
-        row.original.note ? <span className='block max-w-60 truncate'>{row.original.note}</span> : dash,
+        row.original.note ? (
+          <span className='block max-w-60 truncate' title={row.original.note}>{row.original.note}</span>
+        ) : dash,
     },
     {
       accessorKey: 'status',

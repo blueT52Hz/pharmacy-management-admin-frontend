@@ -27,6 +27,24 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'up' | 'down' }) {
+  return (
+    <div className='bg-background rounded-md border px-3 py-2'>
+      <p className='text-muted-foreground text-xs'>{label}</p>
+      <p
+        className={cn(
+          'text-lg font-semibold tabular-nums',
+          tone === 'up' && 'text-emerald-600 dark:text-emerald-400',
+          tone === 'down' && 'text-destructive'
+        )}
+      >
+        {value}
+      </p>
+      {sub && <p className='text-muted-foreground text-xs tabular-nums'>{sub}</p>}
+    </div>
+  )
+}
+
 /** Gom dòng lô theo thuốc cho bảng thu gọn. */
 function byDrug(c: StockCountDetail) {
   const m = new Map<string, { code: string; name: string; system: number; counted: number | null; diff: number | null; value: number }>()
@@ -57,7 +75,8 @@ export function StockCountRowDetail({ id }: { id: string }) {
   const mayCancel = c.status === 'draft' && !!session && canCount(session, c)
 
   return (
-    <div className='bg-background space-y-4 border-s-2 border-primary p-4'>
+    // Nền xám nhạt + vạch xanh bên trái: tách khối chi tiết khỏi các dòng phiếu xung quanh.
+    <div className='bg-muted/40 space-y-4 border-s-[3px] border-sky-500 px-5 py-4'>
       <div className='grid gap-x-8 gap-y-2 md:grid-cols-3'>
         <Info label='Mã kiểm kho'>{c.code}</Info>
         <Info label='Thời gian'>{formatCountDateTime(c.countDate)}</Info>
@@ -67,7 +86,7 @@ export function StockCountRowDetail({ id }: { id: string }) {
         <Info label='Người cân bằng'>{c.completedByName ?? '—'}</Info>
       </div>
 
-      <div className='max-h-72 overflow-auto rounded-md border'>
+      <div className='bg-background max-h-72 overflow-auto rounded-md border'>
         <table className='w-full text-sm'>
           <thead className='bg-muted/50 text-muted-foreground sticky top-0 text-xs'>
             <tr className='[&>th]:px-3 [&>th]:py-2 [&>th]:font-semibold'>
@@ -94,15 +113,23 @@ export function StockCountRowDetail({ id }: { id: string }) {
         </table>
       </div>
 
-      <div className='grid gap-1 text-sm sm:ms-auto sm:w-80'>
-        <Info label='Tổng thực tế'>{num(c.totalCounted)}</Info>
-        <Info label='Tổng lệch tăng'>{num(c.diffUp)} · {num(c.diffUpValue)}</Info>
-        <Info label='Tổng lệch giảm'>{num(c.diffDown)} · {num(c.diffDownValue)}</Info>
-        <Info label='Tổng chênh lệch'>{formatDiff(c.totalDiff)} · {num(c.totalDiffValue)}</Info>
+      {/* Dòng tổng: SL lớn, giá trị lệch nhỏ bên dưới — đọc được ngay, không cần giải mã "5 · 5.250". */}
+      <div className='grid grid-cols-2 gap-2 sm:grid-cols-4'>
+        <Stat label='Tổng thực tế' value={num(c.totalCounted)} />
+        <Stat label='Lệch tăng' value={num(c.diffUp)} sub={`${num(c.diffUpValue)} đ`} tone={c.diffUp > 0 ? 'up' : undefined} />
+        <Stat label='Lệch giảm' value={num(c.diffDown)} sub={`${num(c.diffDownValue)} đ`} tone={c.diffDown > 0 ? 'down' : undefined} />
+        <Stat
+          label='Tổng chênh lệch'
+          value={formatDiff(c.totalDiff)}
+          sub={`${num(c.totalDiffValue)} đ`}
+          tone={c.totalDiff > 0 ? 'up' : c.totalDiff < 0 ? 'down' : undefined}
+        />
       </div>
-      {c.note && <p className='text-muted-foreground text-sm italic'>Ghi chú: {c.note}</p>}
 
-      <div className='flex flex-wrap justify-end gap-2'>
+      <div className='flex flex-wrap items-center gap-2'>
+        <p className='text-muted-foreground me-auto min-w-0 truncate text-sm'>
+          {c.note ? <>Ghi chú: <span className='text-foreground'>{c.note}</span></> : 'Không có ghi chú'}
+        </p>
         {mayCancel && (
           <Button variant='outline' size='sm' className='text-destructive' onClick={() => setConfirm(true)}>
             <Ban className='size-4' /> Hủy
