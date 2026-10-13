@@ -33,6 +33,7 @@ import { Route as AuthenticatedProductsIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedPriceBookIndexRouteImport } from './routes/_authenticated/price-book/index'
 import { Route as AuthenticatedPosIndexRouteImport } from './routes/_authenticated/pos/index'
 import { Route as AuthenticatedNationalDrugsIndexRouteImport } from './routes/_authenticated/national-drugs/index'
+import { Route as AuthenticatedInternalUsesIndexRouteImport } from './routes/_authenticated/internal-uses/index'
 import { Route as AuthenticatedGoodsReceiptsIndexRouteImport } from './routes/_authenticated/goods-receipts/index'
 import { Route as AuthenticatedDrugsIndexRouteImport } from './routes/_authenticated/drugs/index'
 import { Route as AuthenticatedDrugInteractionsIndexRouteImport } from './routes/_authenticated/drug-interactions/index'
@@ -49,6 +50,8 @@ import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes
 import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
+import { Route as AuthenticatedInternalUsesNewRouteImport } from './routes/_authenticated/internal-uses/new'
+import { Route as AuthenticatedInternalUsesIdRouteImport } from './routes/_authenticated/internal-uses/$id'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
 import { Route as AuthenticatedComingSoonFeatureRouteImport } from './routes/_authenticated/coming-soon/$feature'
 
@@ -181,6 +184,12 @@ const AuthenticatedNationalDrugsIndexRoute =
     path: '/national-drugs/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedInternalUsesIndexRoute =
+  AuthenticatedInternalUsesIndexRouteImport.update({
+    id: '/internal-uses/',
+    path: '/internal-uses/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGoodsReceiptsIndexRoute =
   AuthenticatedGoodsReceiptsIndexRouteImport.update({
     id: '/goods-receipts/',
@@ -276,6 +285,18 @@ const AuthenticatedSettingsAccountRoute =
     path: '/account',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
+const AuthenticatedInternalUsesNewRoute =
+  AuthenticatedInternalUsesNewRouteImport.update({
+    id: '/internal-uses/new',
+    path: '/internal-uses/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedInternalUsesIdRoute =
+  AuthenticatedInternalUsesIdRouteImport.update({
+    id: '/internal-uses/$id',
+    path: '/internal-uses/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedErrorsErrorRoute =
   AuthenticatedErrorsErrorRouteImport.update({
     id: '/errors/$error',
@@ -302,6 +323,8 @@ export interface FileRoutesByFullPath {
   '/503': typeof errors503Route
   '/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/internal-uses/$id': typeof AuthenticatedInternalUsesIdRoute
+  '/internal-uses/new': typeof AuthenticatedInternalUsesNewRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
@@ -318,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/drug-interactions/': typeof AuthenticatedDrugInteractionsIndexRoute
   '/drugs/': typeof AuthenticatedDrugsIndexRoute
   '/goods-receipts/': typeof AuthenticatedGoodsReceiptsIndexRoute
+  '/internal-uses/': typeof AuthenticatedInternalUsesIndexRoute
   '/national-drugs/': typeof AuthenticatedNationalDrugsIndexRoute
   '/pos/': typeof AuthenticatedPosIndexRoute
   '/price-book/': typeof AuthenticatedPriceBookIndexRoute
@@ -344,6 +368,8 @@ export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute
   '/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/internal-uses/$id': typeof AuthenticatedInternalUsesIdRoute
+  '/internal-uses/new': typeof AuthenticatedInternalUsesNewRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
@@ -360,6 +386,7 @@ export interface FileRoutesByTo {
   '/drug-interactions': typeof AuthenticatedDrugInteractionsIndexRoute
   '/drugs': typeof AuthenticatedDrugsIndexRoute
   '/goods-receipts': typeof AuthenticatedGoodsReceiptsIndexRoute
+  '/internal-uses': typeof AuthenticatedInternalUsesIndexRoute
   '/national-drugs': typeof AuthenticatedNationalDrugsIndexRoute
   '/pos': typeof AuthenticatedPosIndexRoute
   '/price-book': typeof AuthenticatedPriceBookIndexRoute
@@ -389,6 +416,8 @@ export interface FileRoutesById {
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/_authenticated/internal-uses/$id': typeof AuthenticatedInternalUsesIdRoute
+  '/_authenticated/internal-uses/new': typeof AuthenticatedInternalUsesNewRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
@@ -405,6 +434,7 @@ export interface FileRoutesById {
   '/_authenticated/drug-interactions/': typeof AuthenticatedDrugInteractionsIndexRoute
   '/_authenticated/drugs/': typeof AuthenticatedDrugsIndexRoute
   '/_authenticated/goods-receipts/': typeof AuthenticatedGoodsReceiptsIndexRoute
+  '/_authenticated/internal-uses/': typeof AuthenticatedInternalUsesIndexRoute
   '/_authenticated/national-drugs/': typeof AuthenticatedNationalDrugsIndexRoute
   '/_authenticated/pos/': typeof AuthenticatedPosIndexRoute
   '/_authenticated/price-book/': typeof AuthenticatedPriceBookIndexRoute
@@ -434,6 +464,8 @@ export interface FileRouteTypes {
     | '/503'
     | '/coming-soon/$feature'
     | '/errors/$error'
+    | '/internal-uses/$id'
+    | '/internal-uses/new'
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/display'
@@ -450,6 +482,7 @@ export interface FileRouteTypes {
     | '/drug-interactions/'
     | '/drugs/'
     | '/goods-receipts/'
+    | '/internal-uses/'
     | '/national-drugs/'
     | '/pos/'
     | '/price-book/'
@@ -476,6 +509,8 @@ export interface FileRouteTypes {
     | '/'
     | '/coming-soon/$feature'
     | '/errors/$error'
+    | '/internal-uses/$id'
+    | '/internal-uses/new'
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/display'
@@ -492,6 +527,7 @@ export interface FileRouteTypes {
     | '/drug-interactions'
     | '/drugs'
     | '/goods-receipts'
+    | '/internal-uses'
     | '/national-drugs'
     | '/pos'
     | '/price-book'
@@ -520,6 +556,8 @@ export interface FileRouteTypes {
     | '/_authenticated/'
     | '/_authenticated/coming-soon/$feature'
     | '/_authenticated/errors/$error'
+    | '/_authenticated/internal-uses/$id'
+    | '/_authenticated/internal-uses/new'
     | '/_authenticated/settings/account'
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/display'
@@ -536,6 +574,7 @@ export interface FileRouteTypes {
     | '/_authenticated/drug-interactions/'
     | '/_authenticated/drugs/'
     | '/_authenticated/goods-receipts/'
+    | '/_authenticated/internal-uses/'
     | '/_authenticated/national-drugs/'
     | '/_authenticated/pos/'
     | '/_authenticated/price-book/'
@@ -733,6 +772,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNationalDrugsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/internal-uses/': {
+      id: '/_authenticated/internal-uses/'
+      path: '/internal-uses'
+      fullPath: '/internal-uses/'
+      preLoaderRoute: typeof AuthenticatedInternalUsesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/goods-receipts/': {
       id: '/_authenticated/goods-receipts/'
       path: '/goods-receipts'
@@ -845,6 +891,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/internal-uses/new': {
+      id: '/_authenticated/internal-uses/new'
+      path: '/internal-uses/new'
+      fullPath: '/internal-uses/new'
+      preLoaderRoute: typeof AuthenticatedInternalUsesNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/internal-uses/$id': {
+      id: '/_authenticated/internal-uses/$id'
+      path: '/internal-uses/$id'
+      fullPath: '/internal-uses/$id'
+      preLoaderRoute: typeof AuthenticatedInternalUsesIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/errors/$error': {
       id: '/_authenticated/errors/$error'
       path: '/errors/$error'
@@ -892,6 +952,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedComingSoonFeatureRoute: typeof AuthenticatedComingSoonFeatureRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
+  AuthenticatedInternalUsesIdRoute: typeof AuthenticatedInternalUsesIdRoute
+  AuthenticatedInternalUsesNewRoute: typeof AuthenticatedInternalUsesNewRoute
   AuthenticatedStockCountsIdRoute: typeof AuthenticatedStockCountsIdRoute
   AuthenticatedStockCountsNewRoute: typeof AuthenticatedStockCountsNewRoute
   AuthenticatedAuditLogsIndexRoute: typeof AuthenticatedAuditLogsIndexRoute
@@ -903,6 +965,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDrugInteractionsIndexRoute: typeof AuthenticatedDrugInteractionsIndexRoute
   AuthenticatedDrugsIndexRoute: typeof AuthenticatedDrugsIndexRoute
   AuthenticatedGoodsReceiptsIndexRoute: typeof AuthenticatedGoodsReceiptsIndexRoute
+  AuthenticatedInternalUsesIndexRoute: typeof AuthenticatedInternalUsesIndexRoute
   AuthenticatedNationalDrugsIndexRoute: typeof AuthenticatedNationalDrugsIndexRoute
   AuthenticatedPosIndexRoute: typeof AuthenticatedPosIndexRoute
   AuthenticatedPriceBookIndexRoute: typeof AuthenticatedPriceBookIndexRoute
@@ -922,6 +985,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedComingSoonFeatureRoute: AuthenticatedComingSoonFeatureRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
+  AuthenticatedInternalUsesIdRoute: AuthenticatedInternalUsesIdRoute,
+  AuthenticatedInternalUsesNewRoute: AuthenticatedInternalUsesNewRoute,
   AuthenticatedStockCountsIdRoute: AuthenticatedStockCountsIdRoute,
   AuthenticatedStockCountsNewRoute: AuthenticatedStockCountsNewRoute,
   AuthenticatedAuditLogsIndexRoute: AuthenticatedAuditLogsIndexRoute,
@@ -934,6 +999,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedDrugInteractionsIndexRoute,
   AuthenticatedDrugsIndexRoute: AuthenticatedDrugsIndexRoute,
   AuthenticatedGoodsReceiptsIndexRoute: AuthenticatedGoodsReceiptsIndexRoute,
+  AuthenticatedInternalUsesIndexRoute: AuthenticatedInternalUsesIndexRoute,
   AuthenticatedNationalDrugsIndexRoute: AuthenticatedNationalDrugsIndexRoute,
   AuthenticatedPosIndexRoute: AuthenticatedPosIndexRoute,
   AuthenticatedPriceBookIndexRoute: AuthenticatedPriceBookIndexRoute,

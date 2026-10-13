@@ -29,8 +29,8 @@ export interface DqgDraftItem {
 export interface DqgDraft {
   /** Datetime theo spec: YYYY-MM-DDThh:mm:ss, giờ Hà Nội. */
   transactionDate: string
-  /** `reason` của spec. Phiếu kiểm kê không có. `opening-balance` = nhập tồn đầu kỳ (tr.42). */
-  reason?: 'supplier' | 'sale-retail' | 'opening-balance'
+  /** `reason` của spec. Phiếu kiểm kê không có. `opening-balance` = nhập tồn đầu kỳ; `other` = xuất khác (dùng nội bộ) (tr.42). */
+  reason?: 'supplier' | 'sale-retail' | 'opening-balance' | 'other'
   referenceNumber: string
   note?: string
   items: DqgDraftItem[]

@@ -8,6 +8,8 @@ import { drugCategoryHandlers } from './drug-categories'
 import { dqgHandlers } from './dqg'
 import { drugHandlers } from './drugs'
 import { goodsReceiptHandlers } from './goods-receipts'
+import { internalUseTypeHandlers } from './internal-use-types'
+import { internalUseHandlers } from './internal-uses'
 import { lotHandlers } from './lots'
 import { nationalDrugHandlers } from './national-drugs'
 import { priceBookHandlers } from './price-books'
@@ -43,6 +45,8 @@ export const handlers: RequestHandler[] = [
   ...salesOrderHandlers,
   ...stockTransferHandlers,
   ...stockCountHandlers,
+  ...internalUseHandlers,
+  ...internalUseTypeHandlers,
   ...userHandlers,
   ...roleHandlers,
   ...reportHandlers,

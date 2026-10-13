@@ -1,0 +1,25 @@
+import { z } from 'zod'
+import { internalUseStatusSchema, type InternalUseStatus } from '@/api/contract'
+import { DATE_PRESETS } from '@/lib/date-presets'
+
+/** Bộ lọc danh sách phiếu xuất dùng nội bộ trên URL. Có from/to = "Tùy chỉnh". */
+export const internalUsesSearchSchema = z.object({
+  code: z.string().optional().catch(undefined),
+  /** Mốc nhanh của ô "Thời gian"; không có = Tháng này (mặc định KiotViet). */
+  period: z.enum(DATE_PRESETS).optional().catch(undefined),
+  from: z.string().optional().catch(undefined),
+  to: z.string().optional().catch(undefined),
+  statuses: z.array(internalUseStatusSchema).optional().catch(undefined),
+  createdBy: z.array(z.string()).optional().catch(undefined),
+  issuerIds: z.array(z.string()).optional().catch(undefined),
+  typeIds: z.array(z.string()).optional().catch(undefined),
+  receiverIds: z.array(z.string()).optional().catch(undefined),
+  /** 'code' | '-code' | 'usedAt' | '-usedAt'; không có = '-usedAt'. */
+  sort: z.string().optional().catch(undefined),
+  page: z.number().int().positive().optional().catch(undefined),
+  pageSize: z.number().int().positive().optional().catch(undefined),
+})
+export type InternalUsesSearch = z.infer<typeof internalUsesSearchSchema>
+
+/** Mặc định như KiotViet: Phiếu tạm + Hoàn thành, ẩn phiếu hủy. */
+export const DEFAULT_IU_STATUSES: InternalUseStatus[] = ['draft', 'completed']

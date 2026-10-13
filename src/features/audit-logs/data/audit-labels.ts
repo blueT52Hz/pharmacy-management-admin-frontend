@@ -15,6 +15,8 @@ export const ENTITY_TYPE_LABELS: Record<string, string> = {
   sales_order: 'Hoá đơn',
   stock_transfer: 'Phiếu điều chuyển',
   stock_count: 'Phiếu kiểm kê',
+  internal_use: 'Phiếu xuất dùng nội bộ',
+  internal_use_type: 'Loại xuất',
   user: 'Người dùng',
   role: 'Vai trò',
 }
