@@ -4,7 +4,7 @@ import type {
   GoodsReceipt, GoodsReceiptLine, Lot, StockLevel, StockMovement,
   SalesOrder, SalesOrderAllocation, SalesOrderLine,
   StockCount, StockCountLine, StockTransfer, StockTransferLine,
-  ShelfLocation, Supplier, Unit, User,
+  ShelfLocation, StoreSettings, Supplier, Unit, User,
 } from '@/api/contract'
 import type {
   DqgChainAccountRecord,
@@ -86,6 +86,8 @@ export interface MockStore {
   dqgChainAccount: DqgChainAccountRecord | undefined
   /** username → mốc đăng nhập DQG sai (ms), để mô phỏng 429. */
   dqgLoginFailures: Record<string, number[]>
+  /** Thiết lập cửa hàng (KiotViet Thiết lập → Hàng hóa). */
+  settings: StoreSettings
 }
 
 export const store: MockStore = {
@@ -103,6 +105,7 @@ export const store: MockStore = {
   dqgNationalDrugs: [], dqgNationalUnits: [],
   dqgTransactions: [], dqgMasterDataSyncedAt: undefined,
   dqgConnections: [], dqgChainAccount: undefined, dqgLoginFailures: {},
+  settings: { trackLotsEnabled: true },
 }
 
 export function resetStore(): void {
@@ -155,6 +158,8 @@ export function resetStore(): void {
   store.dqgConnections = dqgSeed.connections
   store.dqgChainAccount = dqgSeed.chainAccount
   store.dqgLoginFailures = {}
+  // Mặc định như KiotViet nhà thuốc: bật quản lý theo lô.
+  store.settings = { trackLotsEnabled: true }
 }
 
 resetStore()
