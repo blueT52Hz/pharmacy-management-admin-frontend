@@ -23,9 +23,24 @@ const STATUS_CLASS: Record<GoodsReceiptStatus, string> = {
   cancelled: 'bg-destructive/10 text-destructive border-destructive/20',
 }
 
-/** supplierName tra tên NCC theo id (danh sách NCC tải riêng). */
+/** Cột "Còn nợ" NCC — chỉ khi có quyền xem công nợ. */
+const debtColumn: ColumnDef<GoodsReceiptWithLines> = {
+  accessorKey: 'debtAmount',
+  header: header('Còn nợ'),
+  cell: ({ row }) =>
+    row.original.status === 'confirmed' ? (
+      <span className={cn('tabular-nums', row.original.debtAmount > 0 && 'text-destructive')}>
+        {formatMoney(row.original.debtAmount)}
+      </span>
+    ) : (
+      <span className='text-muted-foreground'>—</span>
+    ),
+}
+
+/** supplierName tra tên NCC theo id (danh sách NCC tải riêng). showDebt: có supplier_debt:view. */
 export function createGoodsReceiptsColumns(
-  supplierName: (id: string) => string
+  supplierName: (id: string) => string,
+  showDebt: boolean
 ): ColumnDef<GoodsReceiptWithLines>[] {
   return [
     {
@@ -66,6 +81,7 @@ export function createGoodsReceiptsColumns(
         <span className='font-medium'>{formatMoney(row.original.totalAmount)}</span>
       ),
     },
+    ...(showDebt ? [debtColumn] : []),
     {
       // id 'status' khớp với FacetedFilter ở toolbar.
       id: 'status',

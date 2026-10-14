@@ -9,6 +9,7 @@ import {
 import type { GoodsReceiptWithLines } from '@/api/contract'
 import { useGoodsReceipts } from '@/api/hooks/use-goods-receipts'
 import { useSuppliers } from '@/api/hooks/use-suppliers'
+import { useCan } from '@/hooks/use-can'
 import { createTextGlobalFilter } from '@/lib/client-table-filters'
 import { useBranchStore } from '@/stores/branch-store'
 import { SimpleDataTable } from '@/components/data-table'
@@ -28,9 +29,10 @@ export function GoodsReceiptsTable() {
     return (id: string) => byId.get(id) ?? ''
   }, [suppliers])
 
+  const showDebt = useCan('supplier_debt:view')
   const columns = useMemo(
-    () => createGoodsReceiptsColumns(supplierName),
-    [supplierName]
+    () => createGoodsReceiptsColumns(supplierName, showDebt),
+    [supplierName, showDebt]
   )
   const globalFilterFn = useMemo(
     () =>

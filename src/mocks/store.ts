@@ -6,7 +6,7 @@ import type {
   StockCount, StockCountLine, StockTransfer, StockTransferLine,
   InternalUse, InternalUseLine, InternalUseType,
   Disposal, DisposalLine,
-  ShelfLocation, StoreSettings, Supplier, Unit, User,
+  ShelfLocation, StoreSettings, Supplier, SupplierDebtAdjustment, SupplierGroup, SupplierPayment, Unit, User,
 } from '@/api/contract'
 import type {
   DqgChainAccountRecord,
@@ -30,6 +30,7 @@ import { seedPriceBooks } from './seed/price-books'
 import { seedRoles, type StoredRole } from './seed/roles'
 import { seedInteractionPairs, type InteractionPair } from './seed/drug-interactions'
 import { seedStock } from './seed/stock'
+import { seedSupplierGroups } from './seed/supplier-groups'
 import { seedSuppliers } from './seed/suppliers'
 import { seedUnits } from './seed/units'
 import { seedUsers } from './seed/users'
@@ -60,6 +61,11 @@ export interface MockStore {
   priceBooks: Omit<PriceBook, 'itemCount'>[]
   priceBookItems: PriceBookItem[]
   suppliers: Supplier[]
+  /** Nhóm nhà cung cấp. Supplier.groupId trỏ vào đây. */
+  supplierGroups: SupplierGroup[]
+  /** Công nợ NCC: phiếu thanh toán (TTPN) và điều chỉnh nợ (DCN). Nợ luôn tính lại từ đây. */
+  supplierPayments: SupplierPayment[]
+  supplierDebtAdjustments: SupplierDebtAdjustment[]
   customers: Customer[]
   lots: Lot[]
   stockLevels: StockLevel[]
@@ -103,7 +109,7 @@ export const store: MockStore = {
   branches: [], users: [], roles: [], passwords: {}, units: [],
   drugCategories: [], routes: [], locations: [], drugs: [], drugUnitConversions: [], drugCosts: [],
   priceBooks: [], priceBookItems: [],
-  suppliers: [], customers: [],
+  suppliers: [], supplierGroups: [], supplierPayments: [], supplierDebtAdjustments: [], customers: [],
   lots: [], stockLevels: [], stockMovements: [],
   goodsReceipts: [], goodsReceiptLines: [],
   salesOrders: [], salesOrderLines: [], salesOrderAllocations: [],
@@ -133,6 +139,10 @@ export function resetStore(): void {
   store.drugs = [...drugs, ...goods.drugs]
   store.drugUnitConversions = [...conversions, ...goods.conversions]
   store.suppliers = seedSuppliers()
+  store.supplierGroups = seedSupplierGroups()
+  // Không seed công nợ: phiếu thanh toán sinh khi xác nhận phiếu nhập / lập từ trang NCC.
+  store.supplierPayments = []
+  store.supplierDebtAdjustments = []
   store.customers = seedCustomers()
   // Sau khi seed thuốc: seed tồn kho tham chiếu drugId.
   const { lots, stockLevels, stockMovements } = seedStock()

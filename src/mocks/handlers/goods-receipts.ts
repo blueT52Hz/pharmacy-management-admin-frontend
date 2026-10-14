@@ -10,6 +10,7 @@ import { can, canAccessBranch, visibleBranchIds } from '@/lib/authz'
 import { recordAudit } from '@/mocks/domain/audit'
 import { enqueueStockIn } from '@/mocks/domain/dqg-draft-builders'
 import { computeLine, confirmReceipt } from '@/mocks/domain/goods-receipt'
+import { createReceiptPayment, receiptDebtInfo } from '@/mocks/domain/supplier-debt'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { matchesText } from '@/mocks/lib/paginate'
 import { store } from '@/mocks/store'
@@ -24,7 +25,13 @@ let lineSeq = 9000
 const linesOf = (receiptId: string) =>
   store.goodsReceiptLines.filter((l) => l.receiptId === receiptId)
 
-const withLines = (r: GoodsReceipt) => ({ ...r, lines: linesOf(r.id) })
+/** Trả về kèm dòng + Đã trả / Còn nợ NCC tính lại từ phiếu thanh toán (không tin số lưu). */
+const withLines = (r: GoodsReceipt, s: Session) => ({
+  ...r,
+  // Không có quyền xem công nợ NCC → không lộ số đã trả / còn nợ.
+  ...(can(s, 'supplier_debt:view') ? receiptDebtInfo(r) : { paidAmount: 0, debtAmount: 0 }),
+  lines: linesOf(r.id),
+})
 
 /** Mã phiếu PN + ngày nhập + số thứ tự trong ngày, ví dụ PN20261002-001. */
 function nextCode(receiptDate: string): string {
@@ -118,7 +125,7 @@ export const goodsReceiptHandlers = [
         (a, b) =>
           b.receiptDate.localeCompare(a.receiptDate) || b.code.localeCompare(a.code)
       )
-      .map(withLines)
+      .map((r) => withLines(r, auth.session))
     return HttpResponse.json(items)
   }),
 
@@ -131,7 +138,7 @@ export const goodsReceiptHandlers = [
     if (!canAccessBranch(auth.session, receipt.branchId)) {
       return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem chi nhánh này')
     }
-    return HttpResponse.json(withLines(receipt))
+    return HttpResponse.json(withLines(receipt, auth.session))
   }),
 
   // Tạo phiếu NHÁP — chưa đụng tới tồn kho.
@@ -161,10 +168,14 @@ export const goodsReceiptHandlers = [
       totalAmount: totalOf(lines),
       note: input.note,
       createdBy: auth.user.id,
+      payNow: input.payNow,
+      // Tính lại mỗi lần trả về (withLines) — lưu 0 cho đủ kiểu.
+      paidAmount: 0,
+      debtAmount: 0,
     }
     store.goodsReceipts.push(receipt)
     replaceLines(id, lines)
-    return HttpResponse.json(withLines(receipt), { status: 201 })
+    return HttpResponse.json(withLines(receipt, auth.session), { status: 201 })
   }),
 
   http.put('/api/goods-receipts/:id', async ({ request, params }) => {
@@ -203,9 +214,10 @@ export const goodsReceiptHandlers = [
       receiptDate: input.receiptDate,
       note: input.note,
       totalAmount: totalOf(lines),
+      payNow: input.payNow,
     })
     replaceLines(receipt.id, lines)
-    return HttpResponse.json(withLines(receipt))
+    return HttpResponse.json(withLines(receipt, auth.session))
   }),
 
   http.post('/api/goods-receipts/:id/confirm', ({ request, params }) => {
@@ -234,7 +246,20 @@ export const goodsReceiptHandlers = [
     })
     // Xếp vào hàng đợi liên thông ở trạng thái 'Chưa gửi'; KHÔNG tự gửi.
     enqueueStockIn(receipt.id)
-    return HttpResponse.json(withLines(result.receipt))
+    // "Tiền trả NCC" > 0 → sinh phiếu thanh toán TTPN gắn vào chính phiếu này.
+    const payment = createReceiptPayment(result.receipt, auth.user.id)
+    if (payment) {
+      recordAudit({
+        actor: auth.user,
+        action: 'create',
+        entityType: 'supplier_payment',
+        entityId: payment.id,
+        entityLabel: `Phiếu thanh toán ${payment.code}`,
+        summary: `Trả NCC khi nhập hàng ${receipt.code}`,
+        branchId: receipt.branchId,
+      })
+    }
+    return HttpResponse.json(withLines(result.receipt, auth.session))
   }),
 
   http.post('/api/goods-receipts/:id/cancel', ({ request, params }) => {
@@ -261,6 +286,6 @@ export const goodsReceiptHandlers = [
       summary: 'Nháp → Đã huỷ',
       branchId: receipt.branchId,
     })
-    return HttpResponse.json(withLines(receipt))
+    return HttpResponse.json(withLines(receipt, auth.session))
   }),
 ]

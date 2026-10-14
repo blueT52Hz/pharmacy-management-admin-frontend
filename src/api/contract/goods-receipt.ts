@@ -38,6 +38,13 @@ export const goodsReceiptSchema = z.object({
   totalAmount: z.number().nonnegative(),
   note: z.string().optional(),
   createdBy: idSchema,
+  /** "Tiền trả NCC" dự định; khi xác nhận mới thành phiếu thanh toán TTPN. */
+  payNow: z.number().nonnegative().default(0),
+  /** Server ghi lúc xác nhận — mốc của dòng "Nhập hàng" trong sổ nợ NCC. */
+  confirmedAt: z.string().optional(),
+  /** Tính khi trả về (không lưu): đã trả NCC / còn nợ (chỉ phiếu đã xác nhận mới có nợ). */
+  paidAmount: z.number().default(0),
+  debtAmount: z.number().default(0),
 })
 export type GoodsReceipt = z.infer<typeof goodsReceiptSchema>
 
@@ -61,6 +68,7 @@ export const createGoodsReceiptSchema = z.object({
   invoiceNo: z.string().optional(),
   receiptDate: z.string().min(1, 'Thiếu ngày nhập'),
   note: z.string().optional(),
+  payNow: z.number().nonnegative('Tiền trả NCC không được âm').default(0),
   lines: z.array(goodsReceiptLineInputSchema).min(1, 'Phiếu nhập phải có ít nhất một dòng'),
 })
 export type CreateGoodsReceiptInput = z.infer<typeof createGoodsReceiptSchema>
