@@ -68,7 +68,7 @@ export function ExpenseDialog({ kind, editor, open, onOpenChange }: {
                   <td>{r.code}</td><td>{r.name}</td>
                   <td className='text-end tabular-nums'>{r.valueType === 'pct' ? `${r.value}%` : money(r.value)}</td>
                   <td className='text-end'>
-                    <DiscountPopover title='Mức chi mới' valueType={p?.valueType ?? r.valueType} value={p?.value ?? r.value} base={Number.MAX_SAFE_INTEGER}
+                    <DiscountPopover title='Mức chi mới' valueType={p?.valueType ?? r.valueType} value={p?.value ?? r.value} base={base} max={Infinity}
                       ariaLabel={`Mức chi mới ${r.name}`} disabled={!p}
                       onChange={(t, v) => setPicked((xs) => xs.map((x) => (x.expenseTypeId === r.expenseTypeId ? { ...x, valueType: t, value: v } : x)))}>
                       <button type='button' className='tabular-nums underline decoration-dotted underline-offset-4'>

@@ -44,7 +44,12 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
   actions: ReactNode
 }) {
   const h = editor.header
-  const a = editor.amounts
+  // Phiếu chỉ xem (đã xác nhận/hủy/không quyền ghi): hiện số ĐÃ LƯU, không tính lại ở client (spec §5).
+  const saved = readOnly && doc ? doc : null
+  const a = saved
+    ? { goodsAmount: saved.goodsAmount, discount: saved.discount, supplierExpense: saved.supplierExpense, otherExpense: saved.otherExpense, payable: saved.totalAmount }
+    : editor.amounts
+  const showExpenses = saved ? saved.expenses.length > 0 : editor.expensesOn
   const canSeeDebt = useCan('supplier_debt:view')
   const { data: staff = [] } = useGoodsReceiptStaff(branchId)
   const { data: suppliers = [] } = useSuppliers()
@@ -112,7 +117,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
               <button type='button' className='underline decoration-dotted underline-offset-4'>{money(a.discount)}</button>
             </DiscountPopover>
           </Row>
-          {editor.expensesOn && (
+          {showExpenses && (
             <Row label='Chi phí nhập trả NCC'><Link value={a.supplierExpense} disabled={readOnly} onClick={() => setExpenseKind('supplier')} /></Row>
           )}
           <div className='border-t pt-1'><Row label='Cần trả nhà cung cấp' strong>{money(a.payable)}</Row></div>
@@ -129,13 +134,18 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
               </Row>
             </>
           )}
+          {editor.staleExpenses && (
+            <p className='rounded-md bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-700 dark:text-amber-400'>
+              Chi phí nhập sẽ bị bỏ khi lưu
+            </p>
+          )}
           {readOnly && doc?.status === 'confirmed' && canSeeDebt && (
             <>
               <Row label='Tiền đã trả NCC'>{money(doc.paidAmount)}</Row>
               <Row label='Còn nợ'><span className='text-destructive'>{money(doc.debtAmount)}</span></Row>
             </>
           )}
-          {editor.expensesOn && (
+          {showExpenses && (
             <Row label='Chi phí nhập khác'><Link value={a.otherExpense} disabled={readOnly} onClick={() => setExpenseKind('other')} /></Row>
           )}
         </div>

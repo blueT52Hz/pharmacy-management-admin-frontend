@@ -71,7 +71,8 @@ function buildLines(
   for (const [i, line] of input.lines.entries()) {
     const computed = computeLine(line)
     if ('error' in computed) {
-      return apiError(400, 'INVALID_LINE', `Dòng ${i + 1}: ${computed.error}`)
+      const code = line.discount > line.unitCost ? 'LINE_DISCOUNT_EXCEEDS' : 'INVALID_LINE'
+      return apiError(400, code, `Dòng ${i + 1}: ${computed.error}`)
     }
     if (computed.qtyInBase <= 0) {
       return apiError(400, 'INVALID_LINE', `Dòng ${i + 1}: số lượng quy đổi phải lớn hơn 0`)

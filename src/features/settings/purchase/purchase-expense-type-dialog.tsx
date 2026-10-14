@@ -64,8 +64,14 @@ export function PurchaseExpenseTypeDialog({ open, onOpenChange, row }: {
             <div className='grid grid-cols-[8rem_1fr] items-center gap-2'>
               <span className='text-muted-foreground' title='% của giá trị nhập hàng đã trừ giảm giá'>Giá trị ⓘ</span>
               <div className='flex gap-2'>
-                <MoneyInput className='h-9 flex-1 text-end' aria-label='Giá trị chi phí' value={v.value || undefined}
-                  onChange={(n) => set({ value: n ?? 0 })} />
+                {v.valueType === 'pct' ? (
+                  <Input type='number' inputMode='decimal' step='0.01' min={0} max={100} className='h-9 flex-1 text-end'
+                    aria-label='Giá trị chi phí' value={v.value || ''}
+                    onChange={(e) => set({ value: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })} />
+                ) : (
+                  <MoneyInput className='h-9 flex-1 text-end' aria-label='Giá trị chi phí' value={v.value || undefined}
+                    onChange={(n) => set({ value: n ?? 0 })} />
+                )}
                 <Select value={v.valueType} onValueChange={(t) => set({ valueType: t as 'vnd' | 'pct' })}>
                   <SelectTrigger className='w-20'><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value='vnd'>VND</SelectItem><SelectItem value='pct'>%</SelectItem></SelectContent>

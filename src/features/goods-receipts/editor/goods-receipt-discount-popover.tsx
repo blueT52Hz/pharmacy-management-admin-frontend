@@ -13,12 +13,15 @@ const round2 = (n: number) => Math.round(n * 100) / 100
  * Bản nháp (loại + số) giữ cục bộ khi đang mở, chỉ khởi tạo từ props lúc mở — không đồng bộ lại
  * khi gõ (tránh giá trị % bị dựng lại từ số VND đã làm tròn).
  */
-export function DiscountPopover({ title = 'Giảm giá', valueType, value, base, ariaLabel, disabled, onChange, children }: {
+export function DiscountPopover({ title = 'Giảm giá', valueType, value, base, max = base, ariaLabel, disabled, onChange, children }: {
   /** Tiêu đề popover; popup chi phí dùng "Mức chi mới". */
   title?: string
   valueType: AmountValueType
   value: number
+  /** Cơ sở quy đổi VND ↔ %. */
   base: number
+  /** Trần khi nhập VND (mặc định = base); chi phí nhập truyền Infinity. */
+  max?: number
   ariaLabel: string
   disabled?: boolean
   onChange: (valueType: AmountValueType, value: number) => void
@@ -30,9 +33,9 @@ export function DiscountPopover({ title = 'Giảm giá', valueType, value, base,
   const [clamped, setClamped] = useState(false)
 
   const apply = (t: AmountValueType, v: number) => {
-    const max = t === 'pct' ? 100 : base
-    const next = Math.max(0, Math.min(v, max))
-    setClamped(v > max)
+    const cap = t === 'pct' ? 100 : max
+    const next = Math.max(0, Math.min(v, cap))
+    setClamped(v > cap)
     setType(t)
     setNum(next)
     onChange(t, next)
@@ -80,7 +83,7 @@ export function DiscountPopover({ title = 'Giảm giá', valueType, value, base,
           </div>
         </div>
         {type === 'pct' && <p className='text-muted-foreground text-xs'>= {toVnd('pct', num, base).toLocaleString('vi-VN')}</p>}
-        {clamped && <p className='text-destructive text-xs'>Không vượt quá {type === 'pct' ? '100%' : base.toLocaleString('vi-VN')}</p>}
+        {clamped && <p className='text-destructive text-xs'>Không vượt quá {type === 'pct' ? '100%' : max.toLocaleString('vi-VN')}</p>}
       </PopoverContent>
     </Popover>
   )

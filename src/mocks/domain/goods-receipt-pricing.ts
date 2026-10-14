@@ -19,7 +19,10 @@ export function priceReceipt(
   }
   const enabled = store.settings.purchaseExpenseEnabled
   const snaps: Omit<ReceiptExpense, 'amount'>[] = []
+  const seen = new Set<string>()
   for (const e of enabled ? input.expenses : []) {
+    if (seen.has(e.expenseTypeId)) return { code: 'EXPENSE_TYPE_INVALID', error: 'Chi phí bị chọn trùng' }
+    seen.add(e.expenseTypeId)
     const t = store.purchaseExpenseTypes.find((x) => x.id === e.expenseTypeId)
     const inScope = t && (t.scope === 'all' || t.branchIds.includes(input.branchId))
     if (!t || !t.isActive || !inScope) {

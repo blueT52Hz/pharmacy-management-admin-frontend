@@ -44,7 +44,11 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const defaultCost = (d: DrugListItem, unitId: string) =>
     Math.round(d.lastPurchaseCost * (d.conversions.find((c) => c.unitId === unitId)?.factor ?? 1))
 
-  const setHeader = (patch: Partial<HeaderDraft>) => setHeaderPatch((h) => ({ ...h, ...patch }))
+  const setHeader = (patch: Partial<HeaderDraft>) => {
+    // Sao chép phiếu có chi phí (kể cả khi chưa có dòng nào): không để auto-áp đè lên.
+    if ('expenses' in patch) setExpensesTouched(true)
+    setHeaderPatch((h) => ({ ...h, ...patch }))
+  }
   const setItems = (fn: (xs: ItemDraft[]) => ItemDraft[]) => setLocalItems((xs) => fn(xs ?? server.items))
 
   const availableExpenseTypes = (kind: ExpenseKind) =>
@@ -129,7 +133,9 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     : missingLot ? { message: `${drugs.get(missingLot.drugId)?.code ?? ''}: chưa nhập Lô cho sản phẩm`, drugId: missingLot.drugId } : null
 
   const strip = (xs: ItemDraft[]) => JSON.stringify(xs.map(({ key: _k, lots, ...r }) => ({ ...r, lots: lots.map(({ key: _l, ...x }) => x) })))
-  const dirty = JSON.stringify(header) !== JSON.stringify(server.header) || strip(items) !== strip(server.items)
+  // R7: nháp đã lưu còn chi phí nhưng thiết lập đang TẮT → phải lưu lại (server bỏ chi phí) trước khi hoàn thành.
+  const staleExpenses = !expensesOn && doc?.status === 'draft' && doc.expenses.length > 0
+  const dirty = staleExpenses || JSON.stringify(header) !== JSON.stringify(server.header) || strip(items) !== strip(server.items)
 
   const toInput = (forBranch: string): CreateGoodsReceiptInput => ({
     branchId: forBranch,
@@ -140,7 +146,8 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     note: header.note.trim() || undefined,
     payNow,
     discountType: header.discountType,
-    discountValue: header.discountValue,
+    // Tổng tiền hàng có thể giảm sau khi đã nhập giảm giá VND → kẹp lại để server không báo DISCOUNT_EXCEEDS.
+    discountValue: header.discountType === 'vnd' ? Math.min(header.discountValue, amounts.goodsAmount) : header.discountValue,
     expenses: expensesOn ? header.expenses.map((e) => ({ expenseTypeId: e.expenseTypeId, valueType: e.valueType, value: e.value })) : [],
     itemNotes: Object.keys(header.itemNotes).length ? header.itemNotes : undefined,
     lines: linesFromItems(items, tracksLots),
@@ -154,7 +161,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
 
   return {
     header, setHeader, items, drugOf, unitsOf, tracksLots, addDrug, appendItems, updateItem, changeUnit, removeItem, setLots,
-    findDrugByCode, availableExpenseTypes, setExpenses, amounts, payNow, expensesOn,
+    findDrugByCode, availableExpenseTypes, setExpenses, amounts, payNow, expensesOn, staleExpenses,
     saveIssue, completeIssue, dirty, toInput, resetLocal, loaded: !!drugPage,
   }
 }

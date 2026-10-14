@@ -34,6 +34,7 @@ export function confirmReceipt(
   }
 
   // --- Vòng 1: kiểm tra toàn bộ, chưa ghi gì ---
+  const lotDates = new Map<string, string>()
   for (const line of lines) {
     const drug = store.drugs.find((d) => d.id === line.drugId)
     if (!drug) {
@@ -53,6 +54,13 @@ export function confirmReceipt(
     if (isExpired(line.expDate)) {
       return { code: 'EXPIRED_LOT', error: `Lô ${line.lotNumber} đã hết hạn ngày ${line.expDate}, không thể nhập kho`, drugId: drug.id }
     }
+    // Cùng phiếu: hai dòng cùng thuốc + cùng số lô nhưng khác hạn → xung đột (trước khi ghi).
+    const lotKey = `${line.drugId}|${line.lotNumber.trim().toLowerCase()}`
+    const seenExp = lotDates.get(lotKey)
+    if (seenExp !== undefined && seenExp !== line.expDate) {
+      return { code: 'LOT_DATE_CONFLICT', error: `Lô ${line.lotNumber} xuất hiện trong phiếu với hai hạn dùng khác nhau`, drugId: line.drugId }
+    }
+    lotDates.set(lotKey, line.expDate)
     // Kiểm tra lô trùng số nhưng khác hạn — findOrCreateLot sẽ tạo lô nếu chưa có,
     // nên ở vòng kiểm tra chỉ đọc, không gọi nó.
     const existingLot = store.lots.find(
@@ -82,7 +90,7 @@ export function confirmReceipt(
           expDate: line.expDate,
         })
       : getOrCreateDefaultLot(line.drugId)
-    if ('error' in lot) return { code: 'LOT_DATE_CONFLICT', error: lot.error }
+    if ('error' in lot) return { code: 'LOT_DATE_CONFLICT', error: lot.error, drugId: line.drugId }
 
     // Đọc tồn TRƯỚC khi ghi movement — giá vốn bình quân cần tồn cũ.
     const qtyBefore = onHandByDrug(receipt.branchId, line.drugId)

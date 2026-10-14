@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useStock } from '@/api/hooks/use-stock'
+import { isExpired } from '@/lib/expiry'
 import { containsVi } from '@/lib/text'
 import { formatIsoDate } from '@/lib/format-display'
 import { Button } from '@/components/ui/button'
@@ -68,7 +69,8 @@ export function PickLotDialog({ open, onOpenChange, branchId, drugId, takenNumbe
   const [q, setQ] = useState('')
   const [qty, setQty] = useState<Record<string, string>>({})
   const lots = useMemo(
-    () => rows.filter((r) => r.drugId === drugId && r.lot.lotNumber.trim() && !takenNumbers.some((n) => n.trim().toLowerCase() === r.lot.lotNumber.trim().toLowerCase()))
+    // Lô hết hạn / thiếu ngày sẽ bị từ chối khi Hoàn thành → không cho chọn.
+    () => rows.filter((r) => r.drugId === drugId && r.lot.lotNumber.trim() && r.lot.mfgDate && r.lot.expDate && !isExpired(r.lot.expDate) && !takenNumbers.some((n) => n.trim().toLowerCase() === r.lot.lotNumber.trim().toLowerCase()))
       .sort((a, b) => a.lot.expDate.localeCompare(b.lot.expDate)),
     [rows, drugId, takenNumbers]
   )

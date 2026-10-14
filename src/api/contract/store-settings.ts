@@ -12,5 +12,9 @@ export const storeSettingsSchema = z.object({
 })
 export type StoreSettings = z.infer<typeof storeSettingsSchema>
 
-export const updateStoreSettingsSchema = storeSettingsSchema.partial()
+/** Không dùng .partial() của schema đọc: default(false) sẽ bị áp lại khi cập nhật một trường. */
+export const updateStoreSettingsSchema = z.object({
+  trackLotsEnabled: z.boolean(),
+  purchaseExpenseEnabled: z.boolean(),
+}).partial()
 export type UpdateStoreSettingsInput = z.infer<typeof updateStoreSettingsSchema>

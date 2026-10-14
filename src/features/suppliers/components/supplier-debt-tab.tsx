@@ -42,7 +42,7 @@ export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
     }
   }
 
-  /** Mã phiếu: PN mở drawer phiếu nhập; TTPN/DCN mở dialog chi tiết. */
+  /** Mã phiếu: PN mở trang phiếu nhập; TTPN/DCN mở dialog chi tiết. */
   const codeCell = (r: SupplierLedgerRow) =>
     r.kind === 'receipt' ? (
       <Link to='/goods-receipts/$id' params={{ id: r.id }} className='text-primary font-medium hover:underline'>{r.code}</Link>
