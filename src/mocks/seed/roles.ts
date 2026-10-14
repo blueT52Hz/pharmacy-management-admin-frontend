@@ -64,6 +64,7 @@ export const seedRoles = (): StoredRole[] => [
       'stock_transfer:draft', 'stock_transfer:submit',
       'stock_transfer:approve', 'stock_transfer:receive',
       'report:view', 'audit_log:view', 'dqg:view', 'dqg:write',
+      'supplier_debt:view', 'supplier_debt:write',
       ...USER_ADMIN,
     ],
     isSystem: false,
@@ -84,6 +85,7 @@ export const seedRoles = (): StoredRole[] => [
     permissions: [
       ...VIEW_BASIC,
       'goods_receipt:write', 'stock_count:count', 'internal_use:create', 'disposal:create',
+      'supplier_debt:view',
       'stock_transfer:draft', 'stock_transfer:submit', 'stock_transfer:receive',
     ],
     isSystem: false,

@@ -1,66 +1,152 @@
-import {
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from '@tanstack/react-table'
-import type { Supplier } from '@/api/contract'
-import { useSuppliers } from '@/api/hooks/use-suppliers'
-import { createTextGlobalFilter } from '@/lib/client-table-filters'
-import { ClientTableToolbar, SimpleDataTable } from '@/components/data-table'
-import { suppliersColumns as columns } from './suppliers-columns'
+import { Fragment, useEffect, useMemo, useState } from 'react'
+import { getRouteApi } from '@tanstack/react-router'
+import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table'
+import type { SupplierListItem, SupplierSort } from '@/api/contract'
+import { useSupplierList } from '@/api/hooks/use-suppliers'
+import { useCan } from '@/hooks/use-can'
+import { useTableUrlState } from '@/hooks/use-table-url-state'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTablePagination } from '@/components/data-table'
+import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
+import { SupplierRowDetail } from './supplier-row-detail'
+import { SUPPLIERS_DEFAULT_HIDDEN, buildSuppliersColumns, money } from './suppliers-columns'
+import { SuppliersToolbar } from './suppliers-toolbar'
+import { suppliersParams, useSuppliersSearch } from './use-suppliers-search'
 
-const EMPTY_ROWS: Supplier[] = []
+const route = getRouteApi('/_authenticated/suppliers/')
+const EMPTY: SupplierListItem[] = []
 
-const STATUS_OPTIONS = [
-  { label: 'Đang hợp tác', value: 'active' },
-  { label: 'Ngừng hợp tác', value: 'inactive' },
-]
-
-const globalFilterFn = createTextGlobalFilter<Supplier>((s) => [
-  s.code,
-  s.name,
-  s.taxCode,
-  s.phone,
-])
-
+/** Bảng NCC: lọc/sắp/phân trang ở server; dòng tổng đầu bảng; bấm dòng mở chi tiết ngay dưới (KiotViet). */
 export function SuppliersTable() {
-  // Không truyền q: API trả cả mảng, tìm ở client cho phản hồi tức thì.
-  const { data, isLoading } = useSuppliers()
+  const { search, patch } = useSuppliersSearch()
+  const navigate = route.useNavigate()
+  const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('suppliers-columns', SUPPLIERS_DEFAULT_HIDDEN)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  const { pagination, onPaginationChange, ensurePageInRange } = useTableUrlState({
+    search,
+    navigate,
+    pagination: { defaultPage: 1, defaultPageSize: 15 },
+    globalFilter: { enabled: false },
+  })
+  const params = suppliersParams(search)
+  const { data, isLoading, isError, refetch } = useSupplierList({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
+  const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
+  useEffect(() => {
+    ensurePageInRange(pageCount)
+  }, [pageCount, ensurePageInRange])
+
+  const sort = search.sort ?? '-createdAt'
+  const showDebt = useCan('supplier_debt:view')
+  const columns = useMemo(
+    () =>
+      buildSuppliersColumns({
+        sort,
+        showDebt,
+        // Bấm cột đang sắp → đảo chiều; cột khác → tăng dần trước (A→Z).
+        onSort: (key: SupplierSort) => patch({ sort: sort === key ? `-${key}` : key }),
+      }),
+    [sort, showDebt] // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  // Dòng tổng: số nào hiện ở cột nào.
+  const summaryOf: Record<string, number | undefined> = {
+    totalPurchase: data?.summary.totalPurchase,
+    currentDebt: data?.summary.currentDebt,
+  }
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data: data ?? EMPTY_ROWS,
+    data: data?.items ?? EMPTY,
     columns,
-    globalFilterFn,
-    initialState: { pagination: { pageIndex: 0, pageSize: 10 } },
+    pageCount,
+    getRowId: (r) => r.id,
+    manualPagination: true,
+    manualFiltering: true,
+    state: { columnVisibility, pagination },
+    onColumnVisibilityChange: setColumnVisibility,
+    onPaginationChange,
     getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   })
-
-  const hasFilter =
-    table.getState().columnFilters.length > 0 || !!table.getState().globalFilter
+  const visible = table.getVisibleLeafColumns()
 
   return (
-    <SimpleDataTable
-      table={table}
-      columnCount={columns.length}
-      isLoading={isLoading}
-      emptyText={
-        hasFilter
-          ? 'Không tìm thấy nhà cung cấp nào khớp điều kiện lọc'
-          : 'Chưa có nhà cung cấp nào'
-      }
-      toolbar={
-        <ClientTableToolbar
-          table={table}
-          placeholder='Tìm theo mã, tên, mã số thuế, điện thoại...'
-          statusOptions={STATUS_OPTIONS}
-        />
-      }
-    />
+    <div className='flex min-h-0 min-w-0 flex-1 flex-col gap-4'>
+      <SuppliersToolbar table={table} params={params} />
+      <div className='min-h-0 flex-1 overflow-hidden rounded-md border'>
+        <Table className='min-w-3xl' containerClassName='h-full overflow-auto'>
+          <TableHeader className='sticky top-0 z-10 [&_th]:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))] [&_tr]:border-0 [&_tr>*]:shadow-[inset_0_-1px_0_var(--color-border)]'>
+            {table.getHeaderGroups().map((hg) => (
+              <TableRow key={hg.id} className='hover:bg-transparent'>
+                {hg.headers.map((h) => (
+                  <TableHead key={h.id} className={cn('text-muted-foreground h-10 text-xs font-semibold', h.column.columnDef.meta?.className)}>
+                    {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+            {/* Dòng tổng như KiotViet: tổng trên mọi NCC khớp lọc, không chỉ trang này. */}
+            <TableRow className='hover:bg-transparent'>
+              {visible.map((c) => (
+                <TableHead key={c.id} className={cn('h-9 text-sm font-semibold tabular-nums', c.columnDef.meta?.className)}>
+                  {c.id in summaryOf ? money(summaryOf[c.id] ?? 0) : null}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              Array.from({ length: 6 }).map((_, i) => (
+                <TableRow key={`skeleton-${i}`}>
+                  <TableCell colSpan={visible.length}><Skeleton className='h-8 w-full' /></TableCell>
+                </TableRow>
+              ))
+            ) : table.getRowModel().rows.length ? (
+              table.getRowModel().rows.map((row) => {
+                const open = expandedId === row.original.id
+                return (
+                  <Fragment key={row.id}>
+                    <TableRow
+                      className={cn('cursor-pointer', !row.original.isActive && 'text-muted-foreground', open && 'bg-primary/5 hover:bg-primary/5')}
+                      onClick={() => setExpandedId(open ? null : row.original.id)}
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id} className={cn('py-2.5', cell.column.columnDef.meta?.className)}>
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                    {open && (
+                      <TableRow className='hover:bg-transparent'>
+                        <TableCell colSpan={visible.length} className='bg-muted/30 p-0 whitespace-normal'>
+                          <SupplierRowDetail supplier={row.original} />
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
+                )
+              })
+            ) : (
+              <TableRow className='hover:bg-transparent'>
+                <TableCell colSpan={visible.length} className='text-muted-foreground py-16 text-center'>
+                  {/* Lỗi tải ≠ không có kết quả: nói rõ và cho thử lại. */}
+                  {isError ? (
+                    <>
+                      <p className='text-destructive'>Không tải được danh sách nhà cung cấp</p>
+                      <Button variant='link' size='sm' onClick={() => refetch()}>Thử lại</Button>
+                    </>
+                  ) : (
+                    'Không tìm thấy nhà cung cấp nào phù hợp'
+                  )}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      <DataTablePagination table={table} className='mt-auto' />
+    </div>
   )
 }

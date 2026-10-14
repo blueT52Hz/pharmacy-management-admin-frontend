@@ -22,6 +22,10 @@ import { salesOrderHandlers } from './sales-orders'
 import { stockCountHandlers } from './stock-counts'
 import { stockHandlers } from './stock'
 import { stockTransferHandlers } from './stock-transfers'
+import { supplierDebtAdjustmentHandlers } from './supplier-debt-adjustments'
+import { supplierDebtReadHandlers } from './supplier-debt-read'
+import { supplierGroupHandlers } from './supplier-groups'
+import { supplierPaymentHandlers } from './supplier-payments'
 import { supplierHandlers } from './suppliers'
 import { unitHandlers } from './units'
 import { userHandlers } from './users'
@@ -38,6 +42,10 @@ export const handlers: RequestHandler[] = [
   ...priceBookHandlers,
   ...storeSettingsHandlers,
   ...supplierHandlers,
+  ...supplierGroupHandlers,
+  ...supplierDebtReadHandlers,
+  ...supplierPaymentHandlers,
+  ...supplierDebtAdjustmentHandlers,
   ...customerHandlers,
   ...lotHandlers,
   // /stock/expiring khai báo cùng mảng với /stock — khác path, không đè nhau.
