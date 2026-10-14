@@ -14,6 +14,8 @@ export interface SupplierListFilter {
   /** Chi nhánh user xem được — chỉ phiếu nhập ở đó mới tính Tổng mua. */
   branchOk: (branchId: string) => boolean
   q: string
+  /** Tìm theo ghi chú NCC. */
+  note: string
   groupId: string
   status: 'active' | 'inactive' | 'all'
   purchaseMin: number | null
@@ -61,6 +63,7 @@ export function readSupplierFilter(
     debtMax: debtVisible ? num(get('debtMax')) : null,
     branchOk,
     q: get('q')?.trim() ?? '',
+    note: get('note')?.trim() ?? '',
     groupId: get('groupId') ?? '',
     status: status === 'inactive' || status === 'all' ? status : 'active',
     purchaseMin: num(get('purchaseMin')),
@@ -94,6 +97,8 @@ export function listSuppliers(f: SupplierListFilter): { items: SupplierListItem[
     .filter((s) => f.status === 'all' || (f.status === 'active') === s.isActive)
     .filter((s) => !f.groupId || s.groupId === f.groupId)
     .filter((s) => !f.q || [s.code, s.name, s.phone].some((v) => matchesText(v, f.q)))
+    // Tìm nâng cao "Theo ghi chú" (KiotViet) — kết hợp AND với ô mã/tên/SĐT.
+    .filter((s) => !f.note || matchesText(s.note, f.note))
     .map((s) => ({
       ...s,
       groupName: groupName(s.groupId),

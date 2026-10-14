@@ -1,6 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import type { SupplierListItem, SupplierSort } from '@/api/contract'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
 import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 
 export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
@@ -33,6 +34,27 @@ const debtColumn = (sort: string, onSort: Opts['onSort']): ColumnDef<SupplierLis
 /** Cột như KiotViet: Mã NCC · Tên NCC · Điện thoại · Email · Nợ cần trả hiện tại · Tổng mua (+ cột bật thêm). */
 export function buildSuppliersColumns({ sort, onSort, showDebt }: Opts): ColumnDef<SupplierListItem>[] {
   return [
+    {
+      // Chọn nhiều để thao tác hàng loạt (KiotViet). Bấm ô không mở/đóng chi tiết dòng.
+      id: 'select',
+      enableHiding: false,
+      meta: { className: 'w-9 pe-0' },
+      header: ({ table }) => (
+        <Checkbox
+          aria-label='Chọn tất cả nhà cung cấp trên trang'
+          checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')}
+          onCheckedChange={(v) => table.toggleAllPageRowsSelected(v === true)}
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          aria-label={`Chọn ${row.original.code}`}
+          checked={row.getIsSelected()}
+          onClick={(e) => e.stopPropagation()}
+          onCheckedChange={(v) => row.toggleSelected(v === true)}
+        />
+      ),
+    },
     {
       accessorKey: 'code',
       enableHiding: false,

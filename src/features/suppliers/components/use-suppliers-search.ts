@@ -16,6 +16,7 @@ export function suppliersParams(search: SuppliersSearch): SupplierListParams {
       : {}
   return {
     q: search.q?.trim() || undefined,
+    note: search.note?.trim() || undefined,
     groupId: search.groupId,
     status: search.status ?? 'active',
     purchaseMin: search.purchaseMin,
@@ -36,7 +37,10 @@ export function useSuppliersSearch() {
     navigate({ search: (prev: SuppliersSearch) => ({ ...prev, ...next, page: undefined }), replace: true })
   // Bỏ lọc giữ pageSize + sắp xếp + ô tìm (ô tìm nằm ở toolbar, không phải cột lọc).
   const reset = () =>
-    navigate({ search: (prev: SuppliersSearch) => ({ pageSize: prev.pageSize, sort: prev.sort, q: prev.q }), replace: true })
+    navigate({
+      search: (prev: SuppliersSearch) => ({ pageSize: prev.pageSize, sort: prev.sort, q: prev.q, note: prev.note }),
+      replace: true,
+    })
   const activeCount = [
     search.groupId,
     search.status,

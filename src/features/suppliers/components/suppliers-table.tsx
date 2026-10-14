@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
-import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table'
+import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import type { SupplierListItem, SupplierSort } from '@/api/contract'
 import { useSupplierList } from '@/api/hooks/use-suppliers'
 import { useCan } from '@/hooks/use-can'
@@ -25,6 +25,7 @@ export function SuppliersTable() {
   const navigate = route.useNavigate()
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('suppliers-columns', SUPPLIERS_DEFAULT_HIDDEN)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
   const { pagination, onPaginationChange, ensurePageInRange } = useTableUrlState({
     search,
@@ -38,6 +39,17 @@ export function SuppliersTable() {
   useEffect(() => {
     ensurePageInRange(pageCount)
   }, [pageCount, ensurePageInRange])
+  // Đổi trang / lọc / sắp → bỏ chọn: tránh thao tác hàng loạt lên NCC không còn thấy trên màn hình.
+  const viewKey = JSON.stringify([params, pagination.pageIndex, pagination.pageSize])
+  useEffect(() => {
+    setRowSelection({})
+  }, [viewKey])
+
+  // Tìm ra đúng 1 NCC → mở sẵn chi tiết (KiotViet).
+  const onlyId = (params.q || params.note) && data?.total === 1 ? data.items[0]?.id : undefined
+  useEffect(() => {
+    if (onlyId) setExpandedId(onlyId)
+  }, [onlyId])
 
   const sort = search.sort ?? '-createdAt'
   const showDebt = useCan('supplier_debt:view')
@@ -65,8 +77,10 @@ export function SuppliersTable() {
     getRowId: (r) => r.id,
     manualPagination: true,
     manualFiltering: true,
-    state: { columnVisibility, pagination },
+    enableRowSelection: true,
+    state: { columnVisibility, pagination, rowSelection },
     onColumnVisibilityChange: setColumnVisibility,
+    onRowSelectionChange: setRowSelection,
     onPaginationChange,
     getCoreRowModel: getCoreRowModel(),
   })

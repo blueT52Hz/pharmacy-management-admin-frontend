@@ -1,35 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Table } from '@tanstack/react-table'
-import { FileDown, Plus, Search } from 'lucide-react'
+import { FileDown, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import type { SupplierListItem } from '@/api/contract'
 import { fetchAllSuppliers, type SupplierListParams } from '@/api/hooks/use-suppliers'
 import { useCan } from '@/hooks/use-can'
-import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { DataTableViewOptions } from '@/components/data-table/view-options'
 import { SupplierFormDialog } from './supplier-form-dialog'
+import { SuppliersBulkActions } from './suppliers-bulk-actions'
 import { downloadSuppliersCsv } from './suppliers-export'
-import { useSuppliersSearch } from './use-suppliers-search'
+import { SuppliersSearchBox } from './suppliers-search-box'
 
-/** Ô tìm "Theo mã, tên, số điện thoại" · + Nhà cung cấp · Xuất file · Ẩn hiện cột — như KiotViet. */
+/** Ô tìm (kèm tìm nâng cao) · + Nhà cung cấp · Xuất file · Ẩn hiện cột — như KiotViet. */
 export function SuppliersToolbar({ table, params }: { table: Table<SupplierListItem>; params: SupplierListParams }) {
   const canCreate = useCan('supplier:create')
   const canSeeDebt = useCan('supplier_debt:view')
-  const { search, patch } = useSuppliersSearch()
-  const [text, setText] = useState(search.q ?? '')
-  const q = useDebouncedValue(text.trim(), 300)
   const [creating, setCreating] = useState(false)
   const [exporting, setExporting] = useState(false)
-  // Gõ xong mới ghi URL (debounce) — tránh mỗi phím một lần gọi API.
-  useEffect(() => {
-    if ((search.q ?? '') !== q) patch({ q: q || undefined })
-  }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Ô tìm đổi từ ngoài (back/forward) → hiện đúng giá trị mới.
-  useEffect(() => {
-    if ((search.q ?? '') !== q) setText(search.q ?? '')
-  }, [search.q]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const selected = table.getSelectedRowModel().rows.map((r) => r.original)
 
   const exportFile = async () => {
     setExporting(true)
@@ -44,16 +34,8 @@ export function SuppliersToolbar({ table, params }: { table: Table<SupplierListI
 
   return (
     <div role='toolbar' className='flex flex-wrap items-center gap-2'>
-      <div className='relative w-full max-w-md'>
-        <Search className='text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2' />
-        <Input
-          className='h-8 ps-8'
-          placeholder='Theo mã, tên, số điện thoại'
-          aria-label='Tìm nhà cung cấp theo mã, tên, số điện thoại'
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-      </div>
+      <SuppliersSearchBox />
+      {selected.length > 0 && <SuppliersBulkActions selected={selected} onDone={() => table.resetRowSelection()} />}
       <div className='ms-auto flex flex-wrap items-center gap-2'>
         {canCreate && (
           <Button size='sm' onClick={() => setCreating(true)}>

@@ -14,6 +14,8 @@ const KEY = ['suppliers']
 
 export interface SupplierListParams {
   q?: string
+  /** Tìm nâng cao "Theo ghi chú". */
+  note?: string
   groupId?: string
   /** Không có = 'active' (mặc định KiotViet). */
   status?: 'active' | 'inactive' | 'all'
