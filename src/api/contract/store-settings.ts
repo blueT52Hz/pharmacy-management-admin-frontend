@@ -7,6 +7,8 @@ import { z } from 'zod'
  */
 export const storeSettingsSchema = z.object({
   trackLotsEnabled: z.boolean(),
+  /** "Quản lý chi phí nhập hàng" (Thiết lập → Mua hàng). Tắt → ẩn mọi chi phí nhập, server bỏ qua expenses. */
+  purchaseExpenseEnabled: z.boolean().default(false),
 })
 export type StoreSettings = z.infer<typeof storeSettingsSchema>
 
