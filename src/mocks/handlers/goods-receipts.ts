@@ -1,18 +1,21 @@
 import { http, HttpResponse } from 'msw'
 import {
   createGoodsReceiptSchema,
+  updateGoodsReceiptMetaSchema,
   type GoodsReceipt,
   type GoodsReceiptLine,
   type Session,
 } from '@/api/contract'
-import { can, canAccessBranch, visibleBranchIds } from '@/lib/authz'
+import { can, canAccessBranch } from '@/lib/authz'
 import { recordAudit } from '@/mocks/domain/audit'
 import { enqueueStockIn } from '@/mocks/domain/dqg-draft-builders'
 import { computeLine, confirmReceipt } from '@/mocks/domain/goods-receipt'
+import { filterGoodsReceipts, readGoodsReceiptFilter } from '@/mocks/domain/goods-receipt-list'
 import { priceReceipt } from '@/mocks/domain/goods-receipt-pricing'
-import { createReceiptPayment, receiptDebtInfo } from '@/mocks/domain/supplier-debt'
+import { toReceiptDetail, toReceiptSummary } from '@/mocks/domain/goods-receipt-view'
+import { createReceiptPayment } from '@/mocks/domain/supplier-debt'
 import { apiError } from '@/mocks/lib/crud-handlers'
-import { matchesText } from '@/mocks/lib/paginate'
+import { paginate } from '@/mocks/lib/paginate'
 import { SUPER_ADMIN_ROLE_ID } from '@/mocks/seed/roles'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
@@ -26,17 +29,6 @@ const FORBIDDEN_WRITE = () =>
 
 let receiptSeq = 8000
 let lineSeq = 9000
-
-const linesOf = (receiptId: string) =>
-  store.goodsReceiptLines.filter((l) => l.receiptId === receiptId)
-
-/** Trả về kèm dòng + Đã trả / Còn nợ NCC tính lại từ phiếu thanh toán (không tin số lưu). */
-const withLines = (r: GoodsReceipt, s: Session) => ({
-  ...r,
-  // Không có quyền xem công nợ NCC → không lộ số đã trả / còn nợ.
-  ...(can(s, 'supplier_debt:view') ? receiptDebtInfo(r) : { paidAmount: 0, debtAmount: 0 }),
-  lines: linesOf(r.id),
-})
 
 /** Mã phiếu PN + ngày nhập + số thứ tự trong ngày, ví dụ PN20261002-001. */
 function nextCode(receiptDate: string): string {
@@ -116,43 +108,25 @@ export const goodsReceiptHandlers = [
   http.get('/api/goods-receipts', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-
     const url = new URL(request.url)
-    const branchId = url.searchParams.get('branchId')
-    const status = url.searchParams.get('status')
-    const q = url.searchParams.get('q') ?? ''
-
+    const q = (k: string) => url.searchParams.get(k)
+    const branchId = q('branchId')
     if (branchId && !canAccessBranch(auth.session, branchId)) {
       return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem chi nhánh này')
     }
-    // Không có branchId: chỉ trả chi nhánh user được thấy.
-    const allowed = visibleBranchIds(auth.session, store.branches.map((b) => b.id))
-
-    const supplierName = (id: string) =>
-      store.suppliers.find((s) => s.id === id)?.name ?? ''
-
-    const items = store.goodsReceipts
-      .filter((r) => {
-        if (branchId ? r.branchId !== branchId : !allowed.includes(r.branchId)) return false
-        if (status && r.status !== status) return false
-        if (
-          q &&
-          !(
-            matchesText(r.code, q) ||
-            matchesText(r.invoiceNo ?? '', q) ||
-            matchesText(supplierName(r.supplierId), q)
-          )
-        ) {
-          return false
-        }
-        return true
-      })
-      .sort(
-        (a, b) =>
-          b.receiptDate.localeCompare(a.receiptDate) || b.code.localeCompare(a.code)
-      )
-      .map((r) => withLines(r, auth.session))
-    return HttpResponse.json(items)
+    const filter = readGoodsReceiptFilter(q, (b) => (branchId ? b === branchId : canAccessBranch(auth.session, b)))
+    const all = filterGoodsReceipts(filter).map((r) => toReceiptSummary(r, auth.session))
+    // Dòng tổng tính trên MỌI phiếu khớp lọc; phiếu hủy không cộng tiền (KiotViet).
+    const counted = all.filter((r) => r.status !== 'cancelled')
+    const sum = (k: 'totalAmount' | 'goodsAmount' | 'discount' | 'paidAmount' | 'totalQty') =>
+      counted.reduce((s, r) => s + (r[k] ?? 0), 0)
+    return HttpResponse.json({
+      ...paginate(all, Number(q('page') ?? 1), Number(q('pageSize') ?? 15)),
+      summary: {
+        totalAmount: sum('totalAmount'), goodsAmount: sum('goodsAmount'), discount: sum('discount'),
+        paidAmount: sum('paidAmount'), totalQty: sum('totalQty'),
+      },
+    })
   }),
 
   http.get('/api/goods-receipts/:id', ({ request, params }) => {
@@ -164,7 +138,51 @@ export const goodsReceiptHandlers = [
     if (!canAccessBranch(auth.session, receipt.branchId)) {
       return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem chi nhánh này')
     }
-    return HttpResponse.json(withLines(receipt, auth.session))
+    return HttpResponse.json(toReceiptDetail(receipt, auth.session))
+  }),
+
+  // Tab "Lịch sử thanh toán": phiếu thanh toán có phân bổ vào phiếu nhập này (kể cả đã hủy, để đối chiếu).
+  http.get('/api/goods-receipts/:id/payments', ({ request, params }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'supplier_debt:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem công nợ nhà cung cấp')
+    const receipt = store.goodsReceipts.find((r) => r.id === params.id)
+    if (!receipt) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu nhập')
+    if (!canAccessBranch(auth.session, receipt.branchId)) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem chi nhánh này')
+    const rows = store.supplierPayments
+      .filter((p) => p.allocations.some((a) => a.receiptId === receipt.id))
+      .map((p) => ({
+        id: p.id, code: p.code, paidAt: p.paidAt, method: p.method, status: p.status,
+        amount: p.allocations.filter((a) => a.receiptId === receipt.id).reduce((s, a) => s + a.amount, 0),
+        createdByName: store.users.find((u) => u.id === p.createdBy)?.fullName ?? '',
+      }))
+      .sort((a, b) => b.paidAt.localeCompare(a.paidAt))
+    return HttpResponse.json(rows)
+  }),
+
+  // Phiếu ĐÃ NHẬP: chỉ sửa Người nhập, Ngày nhập, Ghi chú (KiotViet). Không đổi tồn/giá vốn/nợ.
+  http.patch('/api/goods-receipts/:id/meta', async ({ request, params }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'goods_receipt:write')) return FORBIDDEN_WRITE()
+    const receipt = store.goodsReceipts.find((r) => r.id === params.id)
+    if (!receipt) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu nhập')
+    if (!canAccessBranch(auth.session, receipt.branchId)) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền với chi nhánh này')
+    if (receipt.status !== 'confirmed') {
+      return apiError(409, 'INVALID_STATUS', 'Chỉ sửa thông tin phiếu đã nhập hàng; phiếu tạm sửa ở màn nhập hàng')
+    }
+    const parsed = updateGoodsReceiptMetaSchema.safeParse(await request.json())
+    if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
+    const { receiverId, receiptDate, note } = parsed.data
+    if (receiverId && !store.users.some((u) => u.id === receiverId && u.isActive)) {
+      return apiError(400, 'RECEIVER_INVALID', 'Người nhập không tồn tại hoặc đã ngừng hoạt động')
+    }
+    Object.assign(receipt, { receiverId: receiverId ?? receipt.receiverId, receiptDate, note: note?.trim() || undefined })
+    recordAudit({
+      actor: auth.user, action: 'update', entityType: 'goods_receipt', entityId: receipt.id,
+      entityLabel: `Phiếu nhập ${receipt.code}`, summary: 'Sửa người nhập / ngày nhập / ghi chú', branchId: receipt.branchId,
+    })
+    return HttpResponse.json(toReceiptDetail(receipt, auth.session))
   }),
 
   // Tạo phiếu NHÁP — chưa đụng tới tồn kho.
@@ -197,13 +215,13 @@ export const goodsReceiptHandlers = [
       note: input.note,
       createdBy: auth.user.id,
       payNow: input.payNow,
-      // Tính lại mỗi lần trả về (withLines) — lưu 0 cho đủ kiểu.
+      // Tính lại mỗi lần trả về (toReceiptDetail) — lưu 0 cho đủ kiểu.
       paidAmount: 0,
       debtAmount: 0,
     }
     store.goodsReceipts.push(receipt)
     replaceLines(id, lines)
-    return HttpResponse.json(withLines(receipt, auth.session), { status: 201 })
+    return HttpResponse.json(toReceiptDetail(receipt, auth.session), { status: 201 })
   }),
 
   http.put('/api/goods-receipts/:id', async ({ request, params }) => {
@@ -247,7 +265,7 @@ export const goodsReceiptHandlers = [
       ...head,
     })
     replaceLines(receipt.id, lines)
-    return HttpResponse.json(withLines(receipt, auth.session))
+    return HttpResponse.json(toReceiptDetail(receipt, auth.session))
   }),
 
   http.post('/api/goods-receipts/:id/confirm', ({ request, params }) => {
@@ -290,7 +308,7 @@ export const goodsReceiptHandlers = [
         branchId: receipt.branchId,
       })
     }
-    return HttpResponse.json(withLines(result.receipt, auth.session))
+    return HttpResponse.json(toReceiptDetail(result.receipt, auth.session))
   }),
 
   http.post('/api/goods-receipts/:id/cancel', ({ request, params }) => {
@@ -317,6 +335,6 @@ export const goodsReceiptHandlers = [
       summary: 'Phiếu tạm → Đã hủy',
       branchId: receipt.branchId,
     })
-    return HttpResponse.json(withLines(receipt, auth.session))
+    return HttpResponse.json(toReceiptDetail(receipt, auth.session))
   }),
 ]

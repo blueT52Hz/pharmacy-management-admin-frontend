@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { idSchema } from './common'
+import { paginatedSchema } from './pagination'
 import { amountValueTypeSchema, receiptExpenseInputSchema, receiptExpenseSchema } from './purchase-expense-type'
+import { debtDocStatusSchema, supplierPaymentMethodSchema } from './supplier-payment'
 
 export const goodsReceiptStatusSchema = z.enum(['draft', 'confirmed', 'cancelled'])
 export type GoodsReceiptStatus = z.infer<typeof goodsReceiptStatusSchema>
@@ -66,10 +68,59 @@ export const goodsReceiptSchema = z.object({
 })
 export type GoodsReceipt = z.infer<typeof goodsReceiptSchema>
 
-export const goodsReceiptWithLinesSchema = goodsReceiptSchema.extend({
-  lines: z.array(goodsReceiptLineSchema),
+/** Dòng kèm tên tra sẵn (server) — panel chi tiết, xuất file. Default '' để parse phản hồi cũ. */
+export const goodsReceiptLineViewSchema = goodsReceiptLineSchema.extend({
+  drugCode: z.string().default(''),
+  drugName: z.string().default(''),
+  unitName: z.string().default(''),
+})
+export type GoodsReceiptLineView = z.infer<typeof goodsReceiptLineViewSchema>
+
+/** Phiếu kèm tên tra sẵn cho danh sách (KiotViet: Mã NCC, Nhà cung cấp, Người nhập…). */
+export const goodsReceiptSummarySchema = goodsReceiptSchema.extend({
+  supplierCode: z.string().default(''),
+  supplierName: z.string().default(''),
+  branchName: z.string().default(''),
+  createdByName: z.string().default(''),
+  receiverName: z.string().default(''),
+  /** Tổng SL (theo ĐVT từng dòng) và số mặt hàng (thuốc + ĐVT, không đếm lô). */
+  totalQty: z.number().default(0),
+  itemCount: z.number().int().default(0),
+})
+export type GoodsReceiptSummary = z.infer<typeof goodsReceiptSummarySchema>
+
+export const goodsReceiptWithLinesSchema = goodsReceiptSummarySchema.extend({
+  lines: z.array(goodsReceiptLineViewSchema),
 })
 export type GoodsReceiptWithLines = z.infer<typeof goodsReceiptWithLinesSchema>
+
+/** Trang danh sách + dòng tổng của MỌI phiếu khớp lọc (không chỉ trang hiện tại). */
+export const goodsReceiptPageSchema = paginatedSchema(goodsReceiptSummarySchema).extend({
+  summary: z.object({
+    totalAmount: z.number(),
+    goodsAmount: z.number(),
+    discount: z.number(),
+    paidAmount: z.number(),
+    totalQty: z.number(),
+  }),
+})
+export type GoodsReceiptPage = z.infer<typeof goodsReceiptPageSchema>
+
+/** Cột sắp xếp được (KiotViet: Mã nhập hàng, Thời gian). */
+export const goodsReceiptSortSchema = z.enum(['code', 'receiptDate'])
+export type GoodsReceiptSort = z.infer<typeof goodsReceiptSortSchema>
+
+/** Một phiếu thanh toán NCC đã phân bổ vào phiếu nhập (tab Lịch sử thanh toán). amount = phần phân bổ. */
+export const goodsReceiptPaymentRowSchema = z.object({
+  id: idSchema,
+  code: z.string(),
+  paidAt: z.string(),
+  method: supplierPaymentMethodSchema,
+  amount: z.number(),
+  status: debtDocStatusSchema,
+  createdByName: z.string(),
+})
+export type GoodsReceiptPaymentRow = z.infer<typeof goodsReceiptPaymentRowSchema>
 
 /** Dòng lúc nhập liệu: chưa có id, chưa có qtyInBase và lineAmount (server tính). */
 export const goodsReceiptLineInputSchema = goodsReceiptLineSchema.omit({
