@@ -1,57 +1,57 @@
-import { Cross2Icon } from '@radix-ui/react-icons'
-import { type Table } from '@tanstack/react-table'
-import {
-  GOODS_RECEIPT_STATUS_LABELS,
-  type GoodsReceiptStatus,
-  type GoodsReceiptWithLines,
-} from '@/api/contract'
+import { useEffect, useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import type { Table } from '@tanstack/react-table'
+import { Plus, Search, X } from 'lucide-react'
+import type { GoodsReceiptSummary } from '@/api/contract'
+import type { GoodsReceiptsParams } from '@/api/hooks/use-goods-receipts'
+import { useCan } from '@/hooks/use-can'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { DataTableFacetedFilter } from '@/components/data-table/faceted-filter'
 import { DataTableViewOptions } from '@/components/data-table/view-options'
+import { GoodsReceiptsAdvancedSearch } from './goods-receipts-advanced-search'
+import { GoodsReceiptsExportMenu } from './goods-receipts-export-menu'
+import { useGoodsReceiptsSearch } from './use-goods-receipts-search'
 
-const STATUS_OPTIONS = (
-  Object.keys(GOODS_RECEIPT_STATUS_LABELS) as GoodsReceiptStatus[]
-).map((value) => ({ value, label: GOODS_RECEIPT_STATUS_LABELS[value] }))
-
-export function GoodsReceiptsToolbar({
-  table,
-}: {
-  table: Table<GoodsReceiptWithLines>
-}) {
-  const globalFilter = (table.getState().globalFilter as string) ?? ''
-  const isFiltered =
-    table.getState().columnFilters.length > 0 || globalFilter !== ''
+/** Ô "Theo mã phiếu nhập" ▾ · [Đã chọn n] · + Nhập hàng · Xuất file · Ẩn hiện cột — như KiotViet. */
+export function GoodsReceiptsToolbar({ table, params }: { table: Table<GoodsReceiptSummary>; params: GoodsReceiptsParams }) {
+  const canWrite = useCan('goods_receipt:write')
+  const { search, patch } = useGoodsReceiptsSearch()
+  const [text, setText] = useState(search.code ?? '')
+  const q = useDebouncedValue(text.trim(), 300)
+  useEffect(() => {
+    if ((search.code ?? '') !== q) patch({ code: q || undefined })
+  }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if ((search.code ?? '') !== q) setText(search.code ?? '')
+  }, [search.code]) // eslint-disable-line react-hooks/exhaustive-deps
+  const selected = table.getSelectedRowModel().rows.map((r) => r.original)
 
   return (
-    <div className='flex items-center justify-between'>
-      <div className='flex flex-1 flex-col-reverse items-start gap-y-2 sm:flex-row sm:items-center sm:space-x-2'>
-        <Input
-          placeholder='Tìm theo mã phiếu, số hoá đơn, nhà cung cấp...'
-          value={globalFilter}
-          onChange={(e) => table.setGlobalFilter(e.target.value)}
-          className='h-8 w-full sm:w-72'
-        />
-        <DataTableFacetedFilter
-          column={table.getColumn('status')}
-          title='Trạng thái'
-          options={STATUS_OPTIONS}
-        />
-        {isFiltered && (
-          <Button
-            variant='ghost'
-            onClick={() => {
-              table.resetColumnFilters()
-              table.setGlobalFilter('')
-            }}
-            className='h-8 px-2 lg:px-3'
-          >
-            Bỏ lọc
-            <Cross2Icon className='ms-2 h-4 w-4' />
+    <div role='toolbar' className='flex flex-wrap items-center gap-2'>
+      <div className='relative w-full max-w-md'>
+        <Search className='text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2' />
+        <div className='absolute top-0 right-0'><GoodsReceiptsAdvancedSearch /></div>
+        <Input className='h-8 ps-8 pe-9' placeholder='Theo mã phiếu nhập' aria-label='Tìm theo mã phiếu nhập'
+          value={text} onChange={(e) => setText(e.target.value)} />
+      </div>
+      {selected.length > 0 && (
+        <div className='bg-primary/10 text-primary flex h-8 items-center gap-2 rounded-md ps-3 pe-1 text-sm font-medium'>
+          Đã chọn {selected.length} phiếu
+          <Button variant='ghost' size='icon' className='size-6' aria-label='Bỏ chọn' onClick={() => table.resetRowSelection()}>
+            <X className='size-3.5' />
+          </Button>
+        </div>
+      )}
+      <div className='ms-auto flex flex-wrap items-center gap-2'>
+        {canWrite && (
+          <Button size='sm' asChild>
+            <Link to='/goods-receipts/new'><Plus className='size-4' /> Nhập hàng</Link>
           </Button>
         )}
+        <GoodsReceiptsExportMenu params={params} selected={selected} />
+        <DataTableViewOptions table={table} />
       </div>
-      <DataTableViewOptions table={table} />
     </div>
   )
 }
