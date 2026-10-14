@@ -103,7 +103,7 @@ Phiếu xuất — v1.1 tr.42 (mục 6.4.2.1): `sale-retail` (xuất bán lẻ),
 
 Phiếu kiểm kho: **không có trường `reason`** (v1.1 tr.35-37).
 
-Plan 10 chỉ dùng `supplier` (nhập) và `sale-retail` (xuất). Điều chuyển giữa chi nhánh, trả hàng NCC, xuất huỷ, nhập đầu kỳ nằm ngoài phạm vi.
+Plan 10 chỉ dùng `supplier` (nhập) và `sale-retail` (xuất); xuất dùng nội bộ dùng `other` (mục 7.4), xuất hủy dùng `destroy` (mục 7.5). Điều chuyển giữa chi nhánh, trả hàng NCC, nhập đầu kỳ nằm ngoài phạm vi.
 
 ## 7. Bảng map 3 loại chứng từ
 
@@ -188,6 +188,22 @@ Quy ước: **"không gửi"** = cố ý bỏ qua (trường tuỳ chọn trong 
 | `InternalUseLine.unitCost` | `items[].price` | float, 2 chữ số | Giá vốn chụp lúc Hoàn thành (không có giá bán). **[GIẢ ĐỊNH #32]** | tr.31 |
 
 Mã chứng từ nội bộ dùng lại `docType = stock_out` (cùng endpoint với hoá đơn bán lẻ; id phiếu `iu-…` khác id hoá đơn nên không trùng bản ghi). Hủy phiếu đã Hoàn thành: chỉ khi giao dịch `not_sent | skipped | rejected` (DQG chưa ghi nhận); giao dịch chuyển `skipped`, không xoá. Đã gửi → người dùng hủy trên cổng DQG (xem #18).
+
+### 7.5 Phiếu xuất hủy — `stock_out` → `POST /transactions/stock-out` (tr.28-31)
+
+| Field nội bộ | Field DQG | Kiểu / độ dài / bắt buộc | Ghi chú | Nguồn |
+|---|---|---|---|---|
+| `Disposal.disposedAt` | `transaction_date` | datetime, **bắt buộc** | Đổi sang giờ Hà Nội (GMT+7), giữ giờ phút | tr.29, 41 |
+| (cố định `destroy`) | `reason` | string(20), **bắt buộc** | "Xuất huỷ" — mục 6.4.2.1 | tr.42 |
+| `Disposal.code` | `reference_number` | string(50), **bắt buộc** | Mã XH… nội bộ. **[GIẢ ĐỊNH #16]** | tr.30 |
+| **KHÔNG map** `Disposal.note` | `note` | string(500) | Không gửi: ghi chú tự do | tr.30 |
+| các `DisposalLine` | `items[]` | array, **bắt buộc** | Mỗi lô = 1 phần tử (kể cả lô đã hết hạn); bỏ hàng `type = goods` | tr.30 |
+| `Drug.baseUnitId` → `nationalUnitId` | `items[].unit_id` | string(20), **bắt buộc** | SL nội bộ theo đơn vị gốc. **[GIẢ ĐỊNH #4]** | tr.30 |
+| `DisposalLine.qty` | `items[].quantity` | integer, **bắt buộc** | | tr.30 |
+| `Lot.lotNumber` / `Lot.expDate` | `items[].batch_no` / `expiry_date` | string(20) / date, **bắt buộc** | Giới hạn 20 ký tự như phiếu xuất. **[GIẢ ĐỊNH #11]** | tr.30-31 |
+| `DisposalLine.unitCost` | `items[].price` | float, 2 chữ số | Giá vốn chụp lúc Hoàn thành (như #32) | tr.31 |
+
+Id phiếu `dp-…` không trùng hoá đơn / `iu-…` nên dùng chung `docType = stock_out`. Hủy phiếu đã Hoàn thành: cùng luật mục 7.4.
 
 ## 8. Danh mục quốc gia dùng để ghép mã
 
