@@ -1,0 +1,104 @@
+import { useMemo, useState } from 'react'
+import { useStock } from '@/api/hooks/use-stock'
+import { containsVi } from '@/lib/text'
+import { formatIsoDate } from '@/lib/format-display'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { DocQtyInput } from '@/components/stock-doc/doc-qty-input'
+import { lotIssue, newKey, type LotDraft } from './goods-receipt-draft'
+
+/** "Nhập lô, hạn sử dụng": thêm hoặc sửa một lô (Lô, NSX, HSD, Số lượng). */
+export function LotFormDialog({ open, onOpenChange, initial, takenNumbers, onSubmit }: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  initial?: LotDraft
+  /** Số lô đã có trên dòng (trừ chính lô đang sửa) — chặn trùng. */
+  takenNumbers: string[]
+  onSubmit: (lot: LotDraft) => void
+}) {
+  const [lot, setLot] = useState<LotDraft>(initial ?? { key: newKey(), lotNumber: '', mfgDate: '', expDate: '', qty: 1 })
+  const [err, setErr] = useState<string | null>(null)
+  const set = (p: Partial<LotDraft>) => setLot((l) => ({ ...l, ...p }))
+  const submit = () => {
+    const issue = lotIssue(lot) ?? (takenNumbers.includes(lot.lotNumber.trim()) ? 'Lô này đã có trên dòng hàng' : null)
+    if (issue) return setErr(issue)
+    onSubmit({ ...lot, lotNumber: lot.lotNumber.trim() })
+    onOpenChange(false)
+  }
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className='sm:max-w-md'>
+        <DialogHeader><DialogTitle>{initial ? 'Sửa lô' : 'Thêm lô'}</DialogTitle></DialogHeader>
+        <div className='grid grid-cols-[6rem_1fr] items-center gap-2 text-sm'>
+          <span className='text-muted-foreground'>Lô</span>
+          <Input autoFocus value={lot.lotNumber} maxLength={50} onChange={(e) => set({ lotNumber: e.target.value })} />
+          <span className='text-muted-foreground'>Ngày SX</span>
+          <Input type='date' value={lot.mfgDate} onChange={(e) => set({ mfgDate: e.target.value })} />
+          <span className='text-muted-foreground'>Hạn sử dụng</span>
+          <Input type='date' value={lot.expDate} onChange={(e) => set({ expDate: e.target.value })} />
+          <span className='text-muted-foreground'>Số lượng</span>
+          <DocQtyInput inputKey={lot.key} ariaLabel='Số lượng lô' emptyHint={false} value={String(lot.qty)}
+            onChange={(v) => set({ qty: Number(v || 0) })} />
+        </div>
+        {err && <p className='text-destructive text-sm'>{err}</p>}
+        <DialogFooter>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>Hủy</Button>
+          <Button onClick={submit}>{initial ? 'Lưu' : 'Thêm'}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** "Chọn lô": lô đã có của thuốc ở chi nhánh (Lô – HSD – Tồn), nhập SL cho lô muốn nhập thêm. */
+export function PickLotDialog({ open, onOpenChange, branchId, drugId, takenNumbers, onSubmit }: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  branchId: string | null
+  drugId: string
+  takenNumbers: string[]
+  onSubmit: (lots: LotDraft[]) => void
+}) {
+  const { data: rows = [] } = useStock({ branchId })
+  const [q, setQ] = useState('')
+  const [qty, setQty] = useState<Record<string, string>>({})
+  const lots = useMemo(
+    () => rows.filter((r) => r.drugId === drugId && r.lot.lotNumber.trim() && !takenNumbers.includes(r.lot.lotNumber))
+      .sort((a, b) => a.lot.expDate.localeCompare(b.lot.expDate)),
+    [rows, drugId, takenNumbers]
+  )
+  const shown = lots.filter((r) => !q || containsVi(`${r.lot.lotNumber} ${r.lot.expDate}`, q))
+  const submit = () => {
+    onSubmit(
+      lots.filter((r) => Number(qty[r.lot.id] || 0) > 0).map((r) => ({
+        key: newKey(), lotNumber: r.lot.lotNumber, mfgDate: r.lot.mfgDate, expDate: r.lot.expDate, qty: Number(qty[r.lot.id]),
+      }))
+    )
+    onOpenChange(false)
+  }
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className='sm:max-w-md'>
+        <DialogHeader><DialogTitle>Chọn lô</DialogTitle></DialogHeader>
+        <Input placeholder='Tìm lô, hạn sử dụng' value={q} onChange={(e) => setQ(e.target.value)} />
+        <ul className='max-h-80 space-y-1 overflow-y-auto text-sm'>
+          {shown.length === 0 && <li className='text-muted-foreground py-6 text-center'>Không có lô nào</li>}
+          {shown.map((r) => (
+            <li key={r.lot.id} className='flex items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted/50'>
+              <span>
+                <span className='font-medium'>{r.lot.lotNumber}</span> – {formatIsoDate(r.lot.expDate)} – Tồn {r.qtyOnHand.toLocaleString('vi-VN')} {r.baseUnitName}
+              </span>
+              <DocQtyInput inputKey={r.lot.id} ariaLabel={`SL nhập lô ${r.lot.lotNumber}`} emptyHint={false} placeholder='0'
+                value={qty[r.lot.id] ?? ''} onChange={(v) => setQty((m) => ({ ...m, [r.lot.id]: v }))} />
+            </li>
+          ))}
+        </ul>
+        <DialogFooter>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>Hủy</Button>
+          <Button onClick={submit}>Xong</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
