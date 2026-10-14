@@ -19,9 +19,13 @@ export function LotFormDialog({ open, onOpenChange, initial, takenNumbers, onSub
 }) {
   const [lot, setLot] = useState<LotDraft>(initial ?? { key: newKey(), lotNumber: '', mfgDate: '', expDate: '', qty: 1 })
   const [err, setErr] = useState<string | null>(null)
-  const set = (p: Partial<LotDraft>) => setLot((l) => ({ ...l, ...p }))
+  const set = (p: Partial<LotDraft>) => {
+    setErr(null)
+    setLot((l) => ({ ...l, ...p }))
+  }
+  const norm = (s: string) => s.trim().toLowerCase()
   const submit = () => {
-    const issue = lotIssue(lot) ?? (takenNumbers.includes(lot.lotNumber.trim()) ? 'Lô này đã có trên dòng hàng' : null)
+    const issue = lotIssue(lot) ?? (takenNumbers.some((n) => norm(n) === norm(lot.lotNumber)) ? 'Lô này đã có trên dòng hàng' : null)
     if (issue) return setErr(issue)
     onSubmit({ ...lot, lotNumber: lot.lotNumber.trim() })
     onOpenChange(false)
@@ -64,14 +68,21 @@ export function PickLotDialog({ open, onOpenChange, branchId, drugId, takenNumbe
   const [q, setQ] = useState('')
   const [qty, setQty] = useState<Record<string, string>>({})
   const lots = useMemo(
-    () => rows.filter((r) => r.drugId === drugId && r.lot.lotNumber.trim() && !takenNumbers.includes(r.lot.lotNumber))
+    () => rows.filter((r) => r.drugId === drugId && r.lot.lotNumber.trim() && !takenNumbers.some((n) => n.trim().toLowerCase() === r.lot.lotNumber.trim().toLowerCase()))
       .sort((a, b) => a.lot.expDate.localeCompare(b.lot.expDate)),
     [rows, drugId, takenNumbers]
   )
   const shown = lots.filter((r) => !q || containsVi(`${r.lot.lotNumber} ${r.lot.expDate}`, q))
   const submit = () => {
+    const seen = new Set<string>()
     onSubmit(
-      lots.filter((r) => Number(qty[r.lot.id] || 0) > 0).map((r) => ({
+      lots.filter((r) => Number(qty[r.lot.id] || 0) > 0).filter((r) => {
+        // Hai lô tồn trùng số lô: chỉ lấy lô đầu có SL > 0.
+        const k = r.lot.lotNumber.trim().toLowerCase()
+        if (seen.has(k)) return false
+        seen.add(k)
+        return true
+      }).map((r) => ({
         key: newKey(), lotNumber: r.lot.lotNumber, mfgDate: r.lot.mfgDate, expDate: r.lot.expDate, qty: Number(qty[r.lot.id]),
       }))
     )
