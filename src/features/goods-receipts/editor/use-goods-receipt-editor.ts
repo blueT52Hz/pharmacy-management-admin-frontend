@@ -1,0 +1,157 @@
+import { useMemo, useState } from 'react'
+import type { CreateGoodsReceiptInput, DrugListItem, GoodsReceiptWithLines } from '@/api/contract'
+import { useDrugs } from '@/api/hooks/use-drugs'
+import { usePurchaseExpenseTypes } from '@/api/hooks/use-purchase-expense-types'
+import { useStoreSettings } from '@/api/hooks/use-store-settings'
+import { useUnits } from '@/api/hooks/use-units'
+import { todayIso } from '@/lib/format-display'
+import { receiptAmounts, type ExpenseKind } from '@/lib/goods-receipt-amounts'
+import {
+  headerFromDoc, itemQty, itemsFromDoc, linesFromItems, newKey,
+  type ExpenseDraft, type HeaderDraft, type ItemDraft, type LotDraft,
+} from './goods-receipt-draft'
+
+/**
+ * Bản nháp phía client của phiếu nhập (mẫu use-disposal-editor): local null = theo server;
+ * lưu xong gọi resetLocal(). Lưu = gửi TOÀN BỘ phiếu (PUT thay hết dòng).
+ */
+export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, branchId: string | null, meId: string) {
+  // Danh mục nhỏ (mock): tải một lần theo chi nhánh để có ĐVT, giá nhập cuối, trackLots.
+  const { data: drugPage } = useDrugs({ branchId: branchId ?? undefined, page: 1, pageSize: 1000 })
+  const { data: units = [] } = useUnits()
+  const { data: expenseTypes = [] } = usePurchaseExpenseTypes()
+  const { settings } = useStoreSettings()
+  const [today] = useState(todayIso)
+
+  const drugs = useMemo(() => new Map((drugPage?.items ?? []).map((d) => [d.id, d])), [drugPage])
+  const server = useMemo(
+    () => ({ header: headerFromDoc(doc, meId, today), items: doc ? itemsFromDoc(doc) : [] }),
+    [doc, meId, today]
+  )
+  const [headerPatch, setHeaderPatch] = useState<Partial<HeaderDraft>>({})
+  const [localItems, setLocalItems] = useState<ItemDraft[] | null>(null)
+  const [expensesTouched, setExpensesTouched] = useState(false)
+  const header: HeaderDraft = { ...server.header, ...headerPatch }
+  const items = localItems ?? server.items
+
+  const drugOf = (id: string) => drugs.get(id)
+  const tracksLots = (id: string) => drugs.get(id)?.trackLots ?? true
+  const unitsOf = (id: string) =>
+    (drugs.get(id)?.conversions ?? [])
+      .map((c) => ({ id: c.unitId, factor: c.factor, name: units.find((u) => u.id === c.unitId)?.name ?? c.unitId }))
+      .sort((a, b) => a.factor - b.factor)
+  /** Giá nhập cuối (theo đv gốc) × hệ số ĐVT. */
+  const defaultCost = (d: DrugListItem, unitId: string) =>
+    Math.round(d.lastPurchaseCost * (d.conversions.find((c) => c.unitId === unitId)?.factor ?? 1))
+
+  const setHeader = (patch: Partial<HeaderDraft>) => setHeaderPatch((h) => ({ ...h, ...patch }))
+  const setItems = (fn: (xs: ItemDraft[]) => ItemDraft[]) => setLocalItems((xs) => fn(xs ?? server.items))
+
+  const availableExpenseTypes = (kind: ExpenseKind) =>
+    expenseTypes.filter((t) => t.isActive && t.kind === kind && (t.scope === 'all' || (!!branchId && t.branchIds.includes(branchId))))
+  const setExpenses = (kind: ExpenseKind, list: ExpenseDraft[]) => {
+    setExpensesTouched(true)
+    setHeader({ expenses: [...header.expenses.filter((e) => e.kind !== kind), ...list] })
+  }
+
+  /**
+   * Như KiotViet: chọn lại hàng không lô = +qty; hàng lô đã có → 'exists' để nháy dòng. Hàng mới lên ĐẦU lưới.
+   * `opts` (Excel, Sao chép) chỉ áp cho dòng mới. Ghi bằng updater để gọi nhiều lần liên tiếp không thêm trùng.
+   */
+  const addDrug = (drugId: string, qty = 1, opts?: { unitCost?: number; discount?: number }): 'added' | 'bumped' | 'exists' | 'missing' => {
+    const d = drugs.get(drugId)
+    if (!d) return 'missing'
+    const before = items.find((i) => i.drugId === drugId)
+    if (before && d.trackLots) return 'exists'
+    // Phiếu mới, hàng đầu tiên: tự áp các chi phí "Tự động áp dụng khi nhập hàng".
+    if (!before && items.length === 0 && !doc && !expensesTouched && settings.purchaseExpenseEnabled) {
+      const auto = (['supplier', 'other'] as const).flatMap((k) => availableExpenseTypes(k).filter((t) => t.autoApply))
+      setHeader({ expenses: auto.map((t) => ({ expenseTypeId: t.id, code: t.code, name: t.name, kind: t.kind, valueType: t.valueType, value: t.value })) })
+    }
+    setItems((xs) => {
+      const ex = xs.find((i) => i.drugId === drugId)
+      if (ex) return d.trackLots ? xs : xs.map((i) => (i.key === ex.key ? { ...i, qty: i.qty + qty } : i))
+      const unitId = d.baseUnitId
+      const unitCost = opts?.unitCost ?? defaultCost(d, unitId)
+      return [{ key: newKey(), drugId, unitId, qty, unitCost, discount: Math.min(opts?.discount ?? 0, unitCost), lots: [] }, ...xs]
+    })
+    return before ? 'bumped' : 'added'
+  }
+
+  /** Sửa dòng; giảm giá luôn bị kẹp ≤ đơn giá (đổi đơn giá xuống thấp hơn giảm giá). */
+  const updateItem = (key: string, patch: Partial<Omit<ItemDraft, 'key' | 'drugId' | 'lots'>>) =>
+    setItems((xs) => xs.map((i) => {
+      if (i.key !== key) return i
+      const next = { ...i, ...patch }
+      return { ...next, discount: Math.min(next.discount, next.unitCost) }
+    }))
+  /** Đổi ĐVT: đơn giá tính lại theo hệ số, giảm giá về 0 (đơn vị khác). SL lô giữ nguyên. */
+  const changeUnit = (key: string, unitId: string) =>
+    setItems((xs) => xs.map((i) => {
+      const d = drugs.get(i.drugId)
+      return i.key === key && d ? { ...i, unitId, unitCost: defaultCost(d, unitId), discount: 0 } : i
+    }))
+  const removeItem = (key: string) => {
+    const it = items.find((i) => i.key === key)
+    setItems((xs) => xs.filter((i) => i.key !== key))
+    // Ghi chú hàng chỉ bỏ khi không còn dòng nào của thuốc đó.
+    if (it && !items.some((i) => i.key !== key && i.drugId === it.drugId) && header.itemNotes[it.drugId]) {
+      const { [it.drugId]: _drop, ...rest } = header.itemNotes
+      setHeader({ itemNotes: rest })
+    }
+  }
+  const setLots = (key: string, lots: LotDraft[]) => setItems((xs) => xs.map((i) => (i.key === key ? { ...i, lots } : i)))
+  const findDrugByCode = (code: string) =>
+    [...drugs.values()].find((d) => d.code.trim().toLowerCase() === code.trim().toLowerCase())
+
+  const expensesOn = settings.purchaseExpenseEnabled
+  const amounts = receiptAmounts({
+    lines: items.map((i) => ({ qty: itemQty(i), unitCost: i.unitCost, discount: i.discount })),
+    discountType: header.discountType,
+    discountValue: header.discountValue,
+    expenses: expensesOn ? header.expenses : [],
+  })
+  const payNow = header.payNow ?? amounts.payable
+
+  const saveIssue =
+    items.length === 0 ? 'Phiếu chưa có hàng nào'
+      : !header.supplierId ? 'Chọn nhà cung cấp'
+        : items.some((i) => !(itemQty(i) > 0) || i.lots.some((l) => !(l.qty > 0))) ? 'Số lượng phải lớn hơn 0'
+          : header.discountType === 'pct' && header.discountValue > 100 ? 'Giảm giá phiếu không vượt quá 100%'
+            : null
+  const missingLot = items.find((i) => tracksLots(i.drugId) && i.lots.length === 0)
+  const completeIssue = saveIssue
+    ? { message: saveIssue, drugId: null as string | null }
+    : missingLot ? { message: `${drugs.get(missingLot.drugId)?.code ?? ''}: chưa nhập Lô cho sản phẩm`, drugId: missingLot.drugId } : null
+
+  const strip = (xs: ItemDraft[]) => JSON.stringify(xs.map(({ key: _k, lots, ...r }) => ({ ...r, lots: lots.map(({ key: _l, ...x }) => x) })))
+  const dirty = JSON.stringify(header) !== JSON.stringify(server.header) || strip(items) !== strip(server.items)
+
+  const toInput = (forBranch: string): CreateGoodsReceiptInput => ({
+    branchId: forBranch,
+    supplierId: header.supplierId,
+    receiverId: header.receiverId || undefined,
+    invoiceNo: header.invoiceNo.trim() || undefined,
+    receiptDate: header.receiptDate,
+    note: header.note.trim() || undefined,
+    payNow,
+    discountType: header.discountType,
+    discountValue: header.discountValue,
+    expenses: expensesOn ? header.expenses.map((e) => ({ expenseTypeId: e.expenseTypeId, valueType: e.valueType, value: e.value })) : [],
+    itemNotes: Object.keys(header.itemNotes).length ? header.itemNotes : undefined,
+    lines: linesFromItems(items, tracksLots),
+  })
+
+  const resetLocal = () => {
+    setHeaderPatch({})
+    setLocalItems(null)
+    setExpensesTouched(false)
+  }
+
+  return {
+    header, setHeader, items, drugOf, unitsOf, tracksLots, addDrug, updateItem, changeUnit, removeItem, setLots,
+    findDrugByCode, availableExpenseTypes, setExpenses, amounts, payNow, expensesOn,
+    saveIssue, completeIssue, dirty, toInput, resetLocal, loaded: !!drugPage,
+  }
+}
+export type GoodsReceiptEditor = ReturnType<typeof useGoodsReceiptEditor>
