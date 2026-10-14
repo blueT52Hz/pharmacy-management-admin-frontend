@@ -13,13 +13,13 @@ import { api } from '@/api/client'
 const KEY = ['supplier-debt']
 
 /** Sổ nợ NCC (mới nhất trước). */
-export function useSupplierLedger(supplierId: string, page: number) {
+export function useSupplierLedger(supplierId: string, page: number, kind?: SupplierLedgerRow['kind']) {
   return useQuery({
-    queryKey: [...KEY, 'ledger', supplierId, page],
+    queryKey: [...KEY, 'ledger', supplierId, page, kind ?? 'all'],
     placeholderData: (prev) => prev,
     queryFn: async () =>
       supplierLedgerPageSchema.parse(
-        (await api.get(`/suppliers/${supplierId}/debt-ledger`, { params: { page, pageSize: 10 } })).data
+        (await api.get(`/suppliers/${supplierId}/debt-ledger`, { params: { page, pageSize: 10, kind } })).data
       ),
   })
 }

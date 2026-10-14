@@ -11,13 +11,13 @@ const label = (s: Supplier) => `Nhà cung cấp ${s.name}`
 const FORBIDDEN = () => apiError(403, 'FORBIDDEN', 'Bạn không có quyền với nhà cung cấp')
 const NOT_FOUND = () => apiError(404, 'NOT_FOUND', 'Không tìm thấy nhà cung cấp')
 
-/** Mã kế tiếp: max số của mã dạng NCC<số> (không phân biệt hoa thường) + 1, tối thiểu 3 chữ số. */
+/** Mã kế tiếp: max số của mã dạng NCC<số> (không phân biệt hoa thường) + 1, tối thiểu 4 chữ số như KiotViet (NCC0001). */
 export function nextSupplierCode(): string {
   const max = store.suppliers.reduce((m, s) => {
     const hit = /^NCC(\d+)$/i.exec(s.code)
     return hit ? Math.max(m, Number(hit[1])) : m
   }, 0)
-  return `NCC${String(max + 1).padStart(3, '0')}`
+  return `NCC${String(max + 1).padStart(4, '0')}`
 }
 
 /** Trùng mã (không phân biệt hoa thường), trùng MST (khi có), nhóm không tồn tại. */

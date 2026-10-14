@@ -3,7 +3,8 @@ import { useCan } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { DocDateFilterSection, isCustomDateRange } from '@/components/stock-doc/doc-date-filter-section'
 import { DocFilterAside } from '@/components/stock-doc/doc-filter-aside'
-import { FilterSection, RadioList } from '@/features/drugs/components/products-filter-sections'
+import { cn } from '@/lib/utils'
+import { FilterSection } from '@/features/drugs/components/products-filter-sections'
 import { AmountInput } from './amount-input'
 import { SupplierGroupFilterSection } from './supplier-group-filter-section'
 import { useSuppliersSearch } from './use-suppliers-search'
@@ -77,11 +78,27 @@ function FilterContent() {
         </FilterSection>
       )}
       <FilterSection title='Trạng thái' active={Boolean(search.status)}>
-        <RadioList
-          options={STATUS}
-          value={search.status ?? 'active'}
-          onChange={(v) => patch({ status: v === 'inactive' || v === 'all' ? v : undefined })}
-        />
+        {/* Nút pill như KiotViet (Tất cả · Đang hoạt động · Ngừng hoạt động). */}
+        <div role='radiogroup' aria-label='Trạng thái' className='flex flex-wrap gap-1.5'>
+          {STATUS.map((s) => {
+            const on = (search.status ?? 'active') === s.value
+            return (
+              <button
+                key={s.value}
+                type='button'
+                role='radio'
+                aria-checked={on}
+                onClick={() => patch({ status: s.value === 'inactive' || s.value === 'all' ? s.value : undefined })}
+                className={cn(
+                  'rounded-full border px-3 py-1 text-sm transition-colors',
+                  on ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-accent'
+                )}
+              >
+                {s.label}
+              </button>
+            )
+          })}
+        </div>
       </FilterSection>
     </div>
   )

@@ -19,7 +19,10 @@ export const supplierDebtReadHandlers = [
     if (!can(a.session, 'supplier_debt:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem công nợ nhà cung cấp')
     if (!store.suppliers.some((s) => s.id === params.id)) return apiError(404, 'NOT_FOUND', 'Không tìm thấy nhà cung cấp')
     const url = new URL(request.url)
+    // Lọc loại giao dịch SAU khi cộng dồn → số dư từng dòng vẫn đúng như sổ đầy đủ.
+    const kind = url.searchParams.get('kind')
     const rows = supplierLedger(String(params.id), (b) => canAccessBranch(a.session, b), can(a.session, 'branch:access_all'))
+      .filter((r) => !kind || r.kind === kind)
     return HttpResponse.json(paginate(rows, intOr(url.searchParams.get('page'), 1), intOr(url.searchParams.get('pageSize'), 10)))
   }),
 

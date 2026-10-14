@@ -66,6 +66,12 @@ export function useSupplierReceipts(id: string, page: number) {
   })
 }
 
+/** Toàn bộ lịch sử nhập của NCC — cho Xuất file ở tab Lịch sử. */
+export async function fetchSupplierReceiptsAll(id: string) {
+  const { data } = await api.get(`/suppliers/${id}/receipts`, { params: { page: 1, pageSize: 100_000 } })
+  return supplierReceiptPageSchema.parse(data).items
+}
+
 function useInvalidate() {
   const qc = useQueryClient()
   return () => qc.invalidateQueries({ queryKey: KEY })

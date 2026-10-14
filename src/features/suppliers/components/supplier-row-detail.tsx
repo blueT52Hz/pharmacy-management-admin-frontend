@@ -34,7 +34,7 @@ export function SupplierRowDetail({ supplier: s }: { supplier: SupplierListItem 
         </TabsList>
         <TabsContent value='info'><SupplierInfoTab supplier={s} /></TabsContent>
         {canSeeReceipts && (
-          <TabsContent value='receipts'><SupplierReceiptsTab supplierId={s.id} /></TabsContent>
+          <TabsContent value='receipts'><SupplierReceiptsTab supplierId={s.id} supplierCode={s.code} /></TabsContent>
         )}
         {canSeeDebt && (
           <TabsContent value='debt'><SupplierDebtTab supplier={s} /></TabsContent>

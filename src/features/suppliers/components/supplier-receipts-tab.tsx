@@ -1,17 +1,37 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { GOODS_RECEIPT_STATUS_LABELS } from '@/api/contract'
-import { useSupplierReceipts } from '@/api/hooks/use-suppliers'
+import { FileDown } from 'lucide-react'
+import { toast } from 'sonner'
+import { fetchSupplierReceiptsAll, useSupplierReceipts } from '@/api/hooks/use-suppliers'
+import { downloadCsv } from '@/lib/download-csv'
 import { formatIsoDate } from '@/lib/format-display'
+import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { money } from './suppliers-columns'
 
 /** Tab "Lịch sử nhập hàng": phiếu nhập của NCC ở mọi chi nhánh user xem được; bấm mã mở phiếu. */
-export function SupplierReceiptsTab({ supplierId }: { supplierId: string }) {
+export function SupplierReceiptsTab({ supplierId, supplierCode }: { supplierId: string; supplierCode: string }) {
   const [page, setPage] = useState(1)
   const { data, isLoading, isError, refetch } = useSupplierReceipts(supplierId, page)
+  /** Xuất file lịch sử nhập (KiotViet có nút này dưới tab). */
+  const exportFile = async () => {
+    try {
+      const rows = await fetchSupplierReceiptsAll(supplierId)
+      downloadCsv(
+        `LichSuNhapHang_${supplierCode}`,
+        ['Mã phiếu', 'Thời gian', 'Chi nhánh', 'Người tạo', 'Tổng cộng', 'Trạng thái'],
+        rows.map((r) => [
+          r.code, r.at.length > 10 ? formatDocDateTime(r.at) : formatIsoDate(r.receiptDate), r.branchName,
+          r.createdByName, Math.round(r.totalAmount), GOODS_RECEIPT_STATUS_LABELS[r.status],
+        ])
+      )
+    } catch {
+      toast.error('Không xuất được file lịch sử nhập')
+    }
+  }
   if (isError && !data)
     return (
       <div className='py-8 text-center text-sm'>
@@ -40,7 +60,8 @@ export function SupplierReceiptsTab({ supplierId }: { supplierId: string }) {
                 <td>
                   <Link to='/goods-receipts' search={{ view: r.id }} className='text-primary font-medium hover:underline'>{r.code}</Link>
                 </td>
-                <td>{formatIsoDate(r.receiptDate)}</td>
+                {/* Có giờ (lúc xác nhận) như KiotViet; phiếu chưa xác nhận chỉ có ngày nhập. */}
+                <td>{r.at.length > 10 ? formatDocDateTime(r.at) : formatIsoDate(r.receiptDate)}</td>
                 <td>{r.branchName}</td>
                 <td>{r.createdByName || '—'}</td>
                 <td className='text-end tabular-nums'>{money(r.totalAmount)}</td>
@@ -50,10 +71,13 @@ export function SupplierReceiptsTab({ supplierId }: { supplierId: string }) {
           </tbody>
         </table>
       </div>
-      <div className='flex items-center justify-end gap-2 text-sm'>
-        <span className='text-muted-foreground'>{start} - {start + data.items.length - 1} trong {data.total} phiếu</span>
-        <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => setPage(page - 1)}>Trước</Button>
-        <Button variant='outline' size='sm' disabled={page >= last} onClick={() => setPage(page + 1)}>Sau</Button>
+      <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
+        <div className='flex items-center gap-2'>
+          <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => setPage(page - 1)}>Trước</Button>
+          <Button variant='outline' size='sm' disabled={page >= last} onClick={() => setPage(page + 1)}>Sau</Button>
+          <span className='text-muted-foreground'>{start} - {start + data.items.length - 1} trong {data.total} phiếu</span>
+        </div>
+        <Button variant='outline' size='sm' onClick={exportFile}><FileDown className='size-4' /> Xuất file</Button>
       </div>
     </div>
   )

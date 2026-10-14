@@ -8,6 +8,7 @@ import { useCan } from '@/hooks/use-can'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { SupplierAdjustmentDialog } from './supplier-adjustment-dialog'
@@ -16,6 +17,7 @@ import { downloadSupplierLedgerCsv } from './supplier-debt-export'
 import { SupplierPaymentDialog } from './supplier-payment-dialog'
 import { money } from './suppliers-columns'
 
+const ALL = '__all'
 const signed = (n: number) => `${n > 0 ? '' : n < 0 ? '-' : ''}${money(Math.abs(n))}`
 
 /** Tab "Nợ cần trả nhà cung cấp" (KiotViet): sổ nợ theo giao dịch + Xuất file công nợ / Thanh toán / Điều chỉnh. */
@@ -25,7 +27,8 @@ export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
   const chainWide = useCan('branch:access_all')
   const canAdjust = chainWide && canWrite
   const [page, setPage] = useState(1)
-  const { data, isLoading } = useSupplierLedger(supplier.id, page)
+  const [kind, setKind] = useState<SupplierLedgerRow['kind'] | undefined>()
+  const { data, isLoading } = useSupplierLedger(supplier.id, page, kind)
   const [paying, setPaying] = useState(false)
   const [adjusting, setAdjusting] = useState(false)
   const [openPayment, setOpenPayment] = useState<string | null>(null)
@@ -53,6 +56,16 @@ export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
   const last = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
   return (
     <div className='space-y-2'>
+      {/* Lọc loại giao dịch như KiotViet ("Tất cả giao dịch"). */}
+      <Select value={kind ?? ALL} onValueChange={(v) => { setKind(v === ALL ? undefined : (v as SupplierLedgerRow['kind'])); setPage(1) }}>
+        <SelectTrigger aria-label='Lọc loại giao dịch' className='h-8 w-48'><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>Tất cả giao dịch</SelectItem>
+          {(Object.keys(SUPPLIER_LEDGER_KIND_LABELS) as SupplierLedgerRow['kind'][]).map((k) => (
+            <SelectItem key={k} value={k}>{SUPPLIER_LEDGER_KIND_LABELS[k]}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {isLoading || !data ? (
         <Skeleton className='h-32' />
       ) : data.total === 0 ? (

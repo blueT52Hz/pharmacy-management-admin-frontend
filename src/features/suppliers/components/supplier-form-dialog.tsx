@@ -16,7 +16,8 @@ const EMPTY: CreateSupplierInput = {
   groupId: null, note: '', companyName: '', taxCode: '', idNumber: '',
 }
 
-const toInput = (s: Supplier): CreateSupplierInput => ({
+/** Bản ghi → ô nhập (dùng cả cho sửa ghi chú tại chỗ ở tab Thông tin). */
+export const toInput = (s: Supplier): CreateSupplierInput => ({
   code: s.code, name: s.name, phone: s.phone, email: s.email, address: s.address,
   contactPerson: s.contactPerson, groupId: s.groupId, note: s.note,
   companyName: s.companyName, taxCode: s.taxCode, idNumber: s.idNumber,
