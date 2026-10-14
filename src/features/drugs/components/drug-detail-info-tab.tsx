@@ -12,8 +12,8 @@ import { DrugImageGallery, DrugTitleBlock } from './drug-detail-info-header'
 
 const isEmpty = (v: ReactNode) => v === undefined || v === null || v === ''
 
-/** Ô số liệu chính: nhãn trên, giá trị đậm dưới. */
-function Stat({ label, children }: { label: string; children?: ReactNode }) {
+/** Ô số liệu chính: nhãn trên, giá trị đậm dưới. Dùng chung cho chi tiết NCC. */
+export function Stat({ label, children }: { label: string; children?: ReactNode }) {
   return (
     <div className='min-w-0'>
       <dt className='text-muted-foreground text-xs'>{label}</dt>
@@ -23,7 +23,7 @@ function Stat({ label, children }: { label: string; children?: ReactNode }) {
 }
 
 /** Dòng nhãn – giá trị nằm ngang trong thẻ phụ (gọn chiều cao). */
-function Row({ label, children }: { label: string; children?: ReactNode }) {
+export function Row({ label, children }: { label: string; children?: ReactNode }) {
   return (
     <div className='flex items-baseline justify-between gap-3 py-1 text-sm'>
       <dt className='text-muted-foreground shrink-0'>{label}</dt>
@@ -33,7 +33,7 @@ function Row({ label, children }: { label: string; children?: ReactNode }) {
 }
 
 /** Thẻ phụ có tiêu đề. */
-function InfoCard({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+export function InfoCard({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn('bg-background rounded-lg border p-3', className)}>
       <h4 className='mb-1 text-sm font-semibold'>{title}</h4>
