@@ -108,6 +108,8 @@ export function confirmReceipt(
   }
 
   receipt.status = 'confirmed'
+  // Mốc của dòng "Nhập hàng" trong sổ nợ NCC.
+  receipt.confirmedAt = new Date().toISOString()
   return { ok: true, receipt }
 }
 

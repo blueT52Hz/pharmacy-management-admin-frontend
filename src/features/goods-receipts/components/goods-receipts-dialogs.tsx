@@ -4,6 +4,7 @@ import {
   useCancelGoodsReceipt,
   useConfirmGoodsReceipt,
 } from '@/api/hooks/use-goods-receipts'
+import { formatMoney } from '@/lib/format-display'
 import { getApiError } from '@/lib/get-api-error'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { GoodsReceiptFormDrawer } from './goods-receipt-form-drawer'
@@ -44,6 +45,13 @@ function ConfirmReceiptDialog({ open, onOpenChange, receipt }: DialogProps) {
           Xác nhận phiếu sẽ cộng hàng vào tồn kho và{' '}
           <strong>không thể sửa hay huỷ phiếu nữa</strong>. Kiểm tra lại số lô
           và hạn dùng trước khi tiếp tục.
+          {receipt.payNow > 0 && (
+            <span className='mt-2 block'>
+              Sẽ ghi nhận trả nhà cung cấp{' '}
+              <strong>{formatMoney(Math.min(receipt.payNow, receipt.totalAmount))}</strong>
+              {receipt.payNow < receipt.totalAmount && <> · còn nợ {formatMoney(receipt.totalAmount - receipt.payNow)}</>}.
+            </span>
+          )}
         </>
       }
       confirmText='Xác nhận nhập kho'

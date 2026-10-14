@@ -5,6 +5,7 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { GoodsReceiptNewForLauncher } from './components/goods-receipt-new-for-launcher'
+import { GoodsReceiptViewLauncher } from './components/goods-receipt-view-launcher'
 import { GoodsReceiptsDialogs } from './components/goods-receipts-dialogs'
 import { GoodsReceiptsPrimaryButtons } from './components/goods-receipts-primary-buttons'
 import { GoodsReceiptsProvider } from './components/goods-receipts-provider'
@@ -34,6 +35,7 @@ export function GoodsReceipts() {
       </Main>
 
       <GoodsReceiptNewForLauncher />
+      <GoodsReceiptViewLauncher />
       <GoodsReceiptsDialogs />
     </GoodsReceiptsProvider>
   )

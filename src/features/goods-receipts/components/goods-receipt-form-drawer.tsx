@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/sheet'
 import { GoodsReceiptHeaderFields } from './goods-receipt-header-fields'
 import { GoodsReceiptLineEditor } from './goods-receipt-line-editor'
+import { GoodsReceiptPayNowField } from './goods-receipt-pay-now-field'
 import {
   emptyLine,
   headerDefaults,
@@ -63,6 +64,9 @@ const toDraft = (r: GoodsReceiptWithLines): LineDraft[] =>
     mfgDate: l.mfgDate,
     expDate: l.expDate,
   }))
+
+/** Phiếu đã lưu với Tiền trả ≠ tổng = người dùng đã sửa tay → giữ số đó; bằng tổng → tiếp tục theo tổng. */
+const payWasEdited = (r?: GoodsReceiptWithLines) => Boolean(r && r.payNow !== r.totalAmount)
 
 export function GoodsReceiptFormDrawer({
   open,
@@ -99,6 +103,11 @@ export function GoodsReceiptFormDrawer({
     currentRow ? toDraft(currentRow) : [emptyLine()]
   )
   const [submitted, setSubmitted] = useState(false)
+  // Tiền trả NCC: phiếu mới mặc định = tổng (theo tổng cho tới khi sửa tay); phiếu đã lưu giữ số đã lưu.
+  const [payNow, setPayNow] = useState(currentRow?.payNow ?? 0)
+  const [payTouched, setPayTouched] = useState(payWasEdited(currentRow))
+  const total = lines.reduce((sum, l) => sum + l.qty * l.unitCost, 0)
+  const effectivePay = payTouched ? payNow : total
 
   const allDrugs = drugPage?.items ?? []
   useNewForInitialLine({
@@ -126,6 +135,8 @@ export function GoodsReceiptFormDrawer({
     form.reset()
     setLines(currentRow ? toDraft(currentRow) : [emptyLine()])
     setSubmitted(false)
+    setPayNow(currentRow?.payNow ?? 0)
+    setPayTouched(payWasEdited(currentRow))
   }
 
   const onSubmit = async (header: HeaderValues) => {
@@ -145,6 +156,7 @@ export function GoodsReceiptFormDrawer({
       branchId,
       invoiceNo: header.invoiceNo?.trim() || undefined,
       note: header.note?.trim() || undefined,
+      payNow: effectivePay,
       // Chuẩn hoá: dòng hàng không lô gửi chuỗi rỗng, server gán lô mặc định.
       lines: lines.map((l) =>
         tracksLots(l) ? l : { ...l, lotNumber: '', mfgDate: '', expDate: '' }
@@ -205,6 +217,13 @@ export function GoodsReceiptFormDrawer({
               units={units}
               showAllErrors={submitted}
               disabled={readOnly}
+            />
+            <GoodsReceiptPayNowField
+              total={total}
+              value={effectivePay}
+              onChange={(v) => { setPayNow(v); setPayTouched(true) }}
+              readOnly={readOnly}
+              receipt={currentRow}
             />
           </form>
         </Form>

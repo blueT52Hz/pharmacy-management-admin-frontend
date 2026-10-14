@@ -51,6 +51,10 @@ function useInvalidate() {
       qc.invalidateQueries({ queryKey: ['stock'] }),
       qc.invalidateQueries({ queryKey: ['drugs'] }),
       qc.invalidateQueries({ queryKey: ['drug-detail'] }),
+      // Xác nhận/hủy phiếu đổi Tổng mua + lịch sử nhập của NCC.
+      qc.invalidateQueries({ queryKey: ['suppliers'] }),
+      // Xác nhận phiếu có "Tiền trả NCC" sinh phiếu thanh toán → sổ nợ đổi.
+      qc.invalidateQueries({ queryKey: ['supplier-debt'] }),
     ])
 }
 
