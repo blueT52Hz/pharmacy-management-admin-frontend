@@ -41,6 +41,7 @@ import { Route as AuthenticatedDrugCategoriesIndexRouteImport } from './routes/_
 import { Route as AuthenticatedDqgQueueIndexRouteImport } from './routes/_authenticated/dqg-queue/index'
 import { Route as AuthenticatedDqgMappingIndexRouteImport } from './routes/_authenticated/dqg-mapping/index'
 import { Route as AuthenticatedDqgConnectionsIndexRouteImport } from './routes/_authenticated/dqg-connections/index'
+import { Route as AuthenticatedDisposalsIndexRouteImport } from './routes/_authenticated/disposals/index'
 import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated/customers/index'
 import { Route as AuthenticatedAuditLogsIndexRouteImport } from './routes/_authenticated/audit-logs/index'
 import { Route as AuthenticatedStockCountsNewRouteImport } from './routes/_authenticated/stock-counts/new'
@@ -53,6 +54,8 @@ import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_auth
 import { Route as AuthenticatedInternalUsesNewRouteImport } from './routes/_authenticated/internal-uses/new'
 import { Route as AuthenticatedInternalUsesIdRouteImport } from './routes/_authenticated/internal-uses/$id'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
+import { Route as AuthenticatedDisposalsNewRouteImport } from './routes/_authenticated/disposals/new'
+import { Route as AuthenticatedDisposalsIdRouteImport } from './routes/_authenticated/disposals/$id'
 import { Route as AuthenticatedComingSoonFeatureRouteImport } from './routes/_authenticated/coming-soon/$feature'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -231,6 +234,12 @@ const AuthenticatedDqgConnectionsIndexRoute =
     path: '/dqg-connections/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedDisposalsIndexRoute =
+  AuthenticatedDisposalsIndexRouteImport.update({
+    id: '/disposals/',
+    path: '/disposals/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCustomersIndexRoute =
   AuthenticatedCustomersIndexRouteImport.update({
     id: '/customers/',
@@ -303,6 +312,18 @@ const AuthenticatedErrorsErrorRoute =
     path: '/errors/$error',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedDisposalsNewRoute =
+  AuthenticatedDisposalsNewRouteImport.update({
+    id: '/disposals/new',
+    path: '/disposals/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDisposalsIdRoute =
+  AuthenticatedDisposalsIdRouteImport.update({
+    id: '/disposals/$id',
+    path: '/disposals/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedComingSoonFeatureRoute =
   AuthenticatedComingSoonFeatureRouteImport.update({
     id: '/coming-soon/$feature',
@@ -322,6 +343,8 @@ export interface FileRoutesByFullPath {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
+  '/disposals/$id': typeof AuthenticatedDisposalsIdRoute
+  '/disposals/new': typeof AuthenticatedDisposalsNewRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/internal-uses/$id': typeof AuthenticatedInternalUsesIdRoute
   '/internal-uses/new': typeof AuthenticatedInternalUsesNewRoute
@@ -334,6 +357,7 @@ export interface FileRoutesByFullPath {
   '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
   '/customers/': typeof AuthenticatedCustomersIndexRoute
+  '/disposals/': typeof AuthenticatedDisposalsIndexRoute
   '/dqg-connections/': typeof AuthenticatedDqgConnectionsIndexRoute
   '/dqg-mapping/': typeof AuthenticatedDqgMappingIndexRoute
   '/dqg-queue/': typeof AuthenticatedDqgQueueIndexRoute
@@ -367,6 +391,8 @@ export interface FileRoutesByTo {
   '/503': typeof errors503Route
   '/': typeof AuthenticatedIndexRoute
   '/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
+  '/disposals/$id': typeof AuthenticatedDisposalsIdRoute
+  '/disposals/new': typeof AuthenticatedDisposalsNewRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/internal-uses/$id': typeof AuthenticatedInternalUsesIdRoute
   '/internal-uses/new': typeof AuthenticatedInternalUsesNewRoute
@@ -379,6 +405,7 @@ export interface FileRoutesByTo {
   '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/audit-logs': typeof AuthenticatedAuditLogsIndexRoute
   '/customers': typeof AuthenticatedCustomersIndexRoute
+  '/disposals': typeof AuthenticatedDisposalsIndexRoute
   '/dqg-connections': typeof AuthenticatedDqgConnectionsIndexRoute
   '/dqg-mapping': typeof AuthenticatedDqgMappingIndexRoute
   '/dqg-queue': typeof AuthenticatedDqgQueueIndexRoute
@@ -415,6 +442,8 @@ export interface FileRoutesById {
   '/(errors)/503': typeof errors503Route
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
+  '/_authenticated/disposals/$id': typeof AuthenticatedDisposalsIdRoute
+  '/_authenticated/disposals/new': typeof AuthenticatedDisposalsNewRoute
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/_authenticated/internal-uses/$id': typeof AuthenticatedInternalUsesIdRoute
   '/_authenticated/internal-uses/new': typeof AuthenticatedInternalUsesNewRoute
@@ -427,6 +456,7 @@ export interface FileRoutesById {
   '/_authenticated/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/_authenticated/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
   '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
+  '/_authenticated/disposals/': typeof AuthenticatedDisposalsIndexRoute
   '/_authenticated/dqg-connections/': typeof AuthenticatedDqgConnectionsIndexRoute
   '/_authenticated/dqg-mapping/': typeof AuthenticatedDqgMappingIndexRoute
   '/_authenticated/dqg-queue/': typeof AuthenticatedDqgQueueIndexRoute
@@ -463,6 +493,8 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/coming-soon/$feature'
+    | '/disposals/$id'
+    | '/disposals/new'
     | '/errors/$error'
     | '/internal-uses/$id'
     | '/internal-uses/new'
@@ -475,6 +507,7 @@ export interface FileRouteTypes {
     | '/stock-counts/new'
     | '/audit-logs/'
     | '/customers/'
+    | '/disposals/'
     | '/dqg-connections/'
     | '/dqg-mapping/'
     | '/dqg-queue/'
@@ -508,6 +541,8 @@ export interface FileRouteTypes {
     | '/503'
     | '/'
     | '/coming-soon/$feature'
+    | '/disposals/$id'
+    | '/disposals/new'
     | '/errors/$error'
     | '/internal-uses/$id'
     | '/internal-uses/new'
@@ -520,6 +555,7 @@ export interface FileRouteTypes {
     | '/stock-counts/new'
     | '/audit-logs'
     | '/customers'
+    | '/disposals'
     | '/dqg-connections'
     | '/dqg-mapping'
     | '/dqg-queue'
@@ -555,6 +591,8 @@ export interface FileRouteTypes {
     | '/(errors)/503'
     | '/_authenticated/'
     | '/_authenticated/coming-soon/$feature'
+    | '/_authenticated/disposals/$id'
+    | '/_authenticated/disposals/new'
     | '/_authenticated/errors/$error'
     | '/_authenticated/internal-uses/$id'
     | '/_authenticated/internal-uses/new'
@@ -567,6 +605,7 @@ export interface FileRouteTypes {
     | '/_authenticated/stock-counts/new'
     | '/_authenticated/audit-logs/'
     | '/_authenticated/customers/'
+    | '/_authenticated/disposals/'
     | '/_authenticated/dqg-connections/'
     | '/_authenticated/dqg-mapping/'
     | '/_authenticated/dqg-queue/'
@@ -828,6 +867,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDqgConnectionsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/disposals/': {
+      id: '/_authenticated/disposals/'
+      path: '/disposals'
+      fullPath: '/disposals/'
+      preLoaderRoute: typeof AuthenticatedDisposalsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/customers/': {
       id: '/_authenticated/customers/'
       path: '/customers'
@@ -912,6 +958,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/disposals/new': {
+      id: '/_authenticated/disposals/new'
+      path: '/disposals/new'
+      fullPath: '/disposals/new'
+      preLoaderRoute: typeof AuthenticatedDisposalsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/disposals/$id': {
+      id: '/_authenticated/disposals/$id'
+      path: '/disposals/$id'
+      fullPath: '/disposals/$id'
+      preLoaderRoute: typeof AuthenticatedDisposalsIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/coming-soon/$feature': {
       id: '/_authenticated/coming-soon/$feature'
       path: '/coming-soon/$feature'
@@ -951,6 +1011,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedComingSoonFeatureRoute: typeof AuthenticatedComingSoonFeatureRoute
+  AuthenticatedDisposalsIdRoute: typeof AuthenticatedDisposalsIdRoute
+  AuthenticatedDisposalsNewRoute: typeof AuthenticatedDisposalsNewRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
   AuthenticatedInternalUsesIdRoute: typeof AuthenticatedInternalUsesIdRoute
   AuthenticatedInternalUsesNewRoute: typeof AuthenticatedInternalUsesNewRoute
@@ -958,6 +1020,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStockCountsNewRoute: typeof AuthenticatedStockCountsNewRoute
   AuthenticatedAuditLogsIndexRoute: typeof AuthenticatedAuditLogsIndexRoute
   AuthenticatedCustomersIndexRoute: typeof AuthenticatedCustomersIndexRoute
+  AuthenticatedDisposalsIndexRoute: typeof AuthenticatedDisposalsIndexRoute
   AuthenticatedDqgConnectionsIndexRoute: typeof AuthenticatedDqgConnectionsIndexRoute
   AuthenticatedDqgMappingIndexRoute: typeof AuthenticatedDqgMappingIndexRoute
   AuthenticatedDqgQueueIndexRoute: typeof AuthenticatedDqgQueueIndexRoute
@@ -984,6 +1047,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedComingSoonFeatureRoute: AuthenticatedComingSoonFeatureRoute,
+  AuthenticatedDisposalsIdRoute: AuthenticatedDisposalsIdRoute,
+  AuthenticatedDisposalsNewRoute: AuthenticatedDisposalsNewRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
   AuthenticatedInternalUsesIdRoute: AuthenticatedInternalUsesIdRoute,
   AuthenticatedInternalUsesNewRoute: AuthenticatedInternalUsesNewRoute,
@@ -991,6 +1056,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStockCountsNewRoute: AuthenticatedStockCountsNewRoute,
   AuthenticatedAuditLogsIndexRoute: AuthenticatedAuditLogsIndexRoute,
   AuthenticatedCustomersIndexRoute: AuthenticatedCustomersIndexRoute,
+  AuthenticatedDisposalsIndexRoute: AuthenticatedDisposalsIndexRoute,
   AuthenticatedDqgConnectionsIndexRoute: AuthenticatedDqgConnectionsIndexRoute,
   AuthenticatedDqgMappingIndexRoute: AuthenticatedDqgMappingIndexRoute,
   AuthenticatedDqgQueueIndexRoute: AuthenticatedDqgQueueIndexRoute,

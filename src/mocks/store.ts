@@ -5,6 +5,7 @@ import type {
   SalesOrder, SalesOrderAllocation, SalesOrderLine,
   StockCount, StockCountLine, StockTransfer, StockTransferLine,
   InternalUse, InternalUseLine, InternalUseType,
+  Disposal, DisposalLine,
   ShelfLocation, StoreSettings, Supplier, Unit, User,
 } from '@/api/contract'
 import type {
@@ -76,6 +77,8 @@ export interface MockStore {
   internalUseLines: InternalUseLine[]
   /** Danh mục Loại xuất (dùng chung toàn nhà thuốc). */
   internalUseTypes: InternalUseType[]
+  disposals: Disposal[]
+  disposalLines: DisposalLine[]
   auditLogs: AuditLog[]
   /** Bảng tra cứu cặp hoạt chất — nguồn quyết định cảnh báo tương tác. */
   interactionPairs: InteractionPair[]
@@ -107,6 +110,7 @@ export const store: MockStore = {
   stockTransfers: [], stockTransferLines: [],
   stockCounts: [], stockCountLines: [],
   internalUses: [], internalUseLines: [], internalUseTypes: [],
+  disposals: [], disposalLines: [],
   auditLogs: [],
   interactionPairs: [],
   dqgNationalDrugs: [], dqgNationalUnits: [],
@@ -151,6 +155,9 @@ export function resetStore(): void {
   store.internalUses = []
   store.internalUseLines = []
   store.internalUseTypes = seedInternalUseTypes()
+  // Không seed phiếu xuất hủy — tồn seed đã có lô hết hạn để thử.
+  store.disposals = []
+  store.disposalLines = []
   store.auditLogs = []
   store.interactionPairs = seedInteractionPairs()
   // Sau khi seed thuốc: danh mục quốc gia dựng từ thuốc của ta.

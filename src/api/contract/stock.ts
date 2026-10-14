@@ -15,7 +15,8 @@ export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
   adjustment: 'Điều chỉnh',
   transfer_out: 'Chuyển đi',
   transfer_in: 'Chuyển đến',
-  disposal: 'Hủy',
+  // Âm khi Hoàn thành phiếu xuất hủy, dương khi hủy phiếu (hoàn đúng lô) — refType phân biệt.
+  disposal: 'Xuất hủy',
   opening: 'Tồn đầu kỳ',
   // Âm khi Hoàn thành phiếu, dương khi hủy phiếu (hoàn đúng lô) — refType phân biệt.
   internal_use: 'Xuất dùng nội bộ',

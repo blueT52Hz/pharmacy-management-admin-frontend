@@ -11,7 +11,7 @@ const CREATED_AT = '2026-10-01T00:00:00.000Z'
 const VIEW_BASIC: PermissionCode[] = [
   'drug:view', 'drug_category:view', 'supplier:view', 'customer:view',
   'goods_receipt:view', 'sales_order:view', 'stock:view',
-  'stock_count:view', 'stock_transfer:view', 'internal_use:view',
+  'stock_count:view', 'stock_transfer:view', 'internal_use:view', 'disposal:view',
 ]
 
 const CATALOG_WRITE: PermissionCode[] = [
@@ -60,6 +60,7 @@ export const seedRoles = (): StoredRole[] => [
       'goods_receipt:write', 'sales_order:sell',
       'stock_count:count', 'stock_count:complete',
       'internal_use:create', 'internal_use:complete',
+      'disposal:create', 'disposal:complete',
       'stock_transfer:draft', 'stock_transfer:submit',
       'stock_transfer:approve', 'stock_transfer:receive',
       'report:view', 'audit_log:view', 'dqg:view', 'dqg:write',
@@ -82,7 +83,7 @@ export const seedRoles = (): StoredRole[] => [
     description: 'Thủ kho',
     permissions: [
       ...VIEW_BASIC,
-      'goods_receipt:write', 'stock_count:count', 'internal_use:create',
+      'goods_receipt:write', 'stock_count:count', 'internal_use:create', 'disposal:create',
       'stock_transfer:draft', 'stock_transfer:submit', 'stock_transfer:receive',
     ],
     isSystem: false,

@@ -1,0 +1,143 @@
+import { Fragment, useEffect, useMemo, useState } from 'react'
+import { getRouteApi } from '@tanstack/react-router'
+import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
+import type { DisposalSort, DisposalSummary } from '@/api/contract'
+import { useDisposals, useToggleDisposalFavourite } from '@/api/hooks/use-disposals'
+import { useTableUrlState } from '@/hooks/use-table-url-state'
+import { cn } from '@/lib/utils'
+import { useBranchStore } from '@/stores/branch-store'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTablePagination } from '@/components/data-table'
+import { DocListEmptyState } from '@/components/stock-doc/doc-list-empty-state'
+import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
+import { DisposalRowDetail } from './disposal-row-detail'
+import { DISPOSALS_DEFAULT_HIDDEN, buildDisposalsColumns } from './disposals-columns'
+import { DisposalsToolbar } from './disposals-toolbar'
+import { disposalsParams, useDisposalsSearch } from './use-disposals-search'
+
+const route = getRouteApi('/_authenticated/disposals/')
+const EMPTY: DisposalSummary[] = []
+
+/** Bảng phiếu xuất hủy: phân trang + lọc + sắp xếp ở server; bấm dòng mở chi tiết ngay dưới (KiotViet). */
+export function DisposalsTable() {
+  const { search, patch } = useDisposalsSearch()
+  const navigate = route.useNavigate()
+  const branchId = useBranchStore((s) => s.selectedBranchId)
+  const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility(
+    'disposals-columns',
+    DISPOSALS_DEFAULT_HIDDEN
+  )
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const favourite = useToggleDisposalFavourite()
+
+  const { pagination, onPaginationChange, ensurePageInRange } = useTableUrlState({
+    search,
+    navigate,
+    pagination: { defaultPage: 1, defaultPageSize: 15 },
+    globalFilter: { enabled: false },
+  })
+  const params = disposalsParams(search, branchId)
+  const { data, isLoading } = useDisposals({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
+  const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
+  useEffect(() => {
+    ensurePageInRange(pageCount)
+  }, [pageCount, ensurePageInRange])
+
+  const sort = search.sort ?? '-disposedAt'
+  const toggleFav = favourite.mutate
+  const columns = useMemo(
+    () =>
+      buildDisposalsColumns({
+        sort,
+        // Bấm cột đang sắp → đảo chiều; cột khác → giảm dần trước (mới nhất lên đầu).
+        onSort: (key: DisposalSort) => patch({ sort: sort === `-${key}` ? key : `-${key}` }),
+        onToggleFavourite: toggleFav,
+      }),
+    [sort, toggleFav] // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const table = useReactTable({
+    data: data?.items ?? EMPTY,
+    columns,
+    pageCount,
+    getRowId: (r) => r.id,
+    manualPagination: true,
+    manualFiltering: true,
+    enableRowSelection: true,
+    state: { columnVisibility, pagination, rowSelection },
+    onColumnVisibilityChange: setColumnVisibility,
+    onRowSelectionChange: setRowSelection,
+    onPaginationChange,
+    getCoreRowModel: getCoreRowModel(),
+  })
+  const visibleCount = table.getVisibleLeafColumns().length
+
+  return (
+    <div className='flex min-h-0 min-w-0 flex-1 flex-col gap-4'>
+      <DisposalsToolbar table={table} params={params} />
+      <div className='min-h-0 flex-1 overflow-hidden rounded-md border'>
+        <Table className='min-w-3xl' containerClassName='h-full overflow-auto'>
+          <TableHeader className='sticky top-0 z-10 [&_th]:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))] [&_tr]:border-0 [&_tr>*]:shadow-[inset_0_-1px_0_var(--color-border)]'>
+            {table.getHeaderGroups().map((hg) => (
+              <TableRow key={hg.id} className='hover:bg-transparent'>
+                {hg.headers.map((h) => (
+                  <TableHead
+                    key={h.id}
+                    className={cn('text-muted-foreground h-10 text-xs font-semibold', h.column.columnDef.meta?.className)}
+                  >
+                    {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {isLoading || !branchId ? (
+              Array.from({ length: 6 }).map((_, i) => (
+                <TableRow key={`skeleton-${i}`}>
+                  <TableCell colSpan={visibleCount}><Skeleton className='h-8 w-full' /></TableCell>
+                </TableRow>
+              ))
+            ) : table.getRowModel().rows.length ? (
+              table.getRowModel().rows.map((row) => {
+                const open = expandedId === row.original.id
+                return (
+                  <Fragment key={row.id}>
+                    <TableRow
+                      data-state={row.getIsSelected() ? 'selected' : undefined}
+                      className={cn('cursor-pointer', open && 'bg-primary/5 hover:bg-primary/5')}
+                      onClick={() => setExpandedId(open ? null : row.original.id)}
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id} className={cn('py-2.5', cell.column.columnDef.meta?.className)}>
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                    {open && (
+                      <TableRow className='hover:bg-transparent'>
+                        <TableCell colSpan={visibleCount} className='p-0 whitespace-normal'>
+                          <DisposalRowDetail id={row.original.id} />
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
+                )
+              })
+            ) : (
+              <TableRow className='hover:bg-transparent'>
+                <TableCell colSpan={visibleCount} className='whitespace-normal'>
+                  <DocListEmptyState value={search} onWiden={(period) => patch({ period })} />
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      <DataTablePagination table={table} className='mt-auto' />
+    </div>
+  )
+}

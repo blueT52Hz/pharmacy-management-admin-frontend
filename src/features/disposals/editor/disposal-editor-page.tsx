@@ -1,0 +1,165 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowLeft } from 'lucide-react'
+import { toast } from 'sonner'
+import type { DisposalDetail } from '@/api/contract'
+import { useDisposal } from '@/api/hooks/use-disposals'
+import { useSession } from '@/hooks/use-can'
+import { canCompleteDisposal, canCreateDisposal } from '@/lib/disposal-permissions'
+import { useAuthStore } from '@/stores/auth-store'
+import { useBranchStore } from '@/stores/branch-store'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
+import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
+import { ExcelButton, ExcelEmptyBlock } from '@/components/stock-doc/doc-excel-import-ui'
+import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
+import { DisposalEditorActions } from './disposal-editor-actions'
+import { DisposalEditorTable } from './disposal-editor-table'
+import { DisposalSidePanel } from './disposal-side-panel'
+import { downloadDpTemplate, useDisposalExcelImport } from './use-disposal-excel-import'
+import { useDisposalEditor } from './use-disposal-editor'
+
+/** /disposals/new (id undefined, có thể ?copyFrom=) và /disposals/$id. */
+export function DisposalEditorPage({ id, copyFrom }: { id?: string; copyFrom?: string }) {
+  const { data: doc, isLoading, isError } = useDisposal(id)
+  const { data: source } = useDisposal(id ? undefined : copyFrom)
+  return (
+    <>
+      <Header fixed>
+        <span className='me-auto' />
+        <ThemeSwitch />
+        <ProfileDropdown />
+      </Header>
+      <Main fixed className='gap-3 px-3 py-3 @3xl/content:px-4 @5xl/content:px-4'>
+        {id && isLoading ? (
+          <Skeleton className='h-full w-full' />
+        ) : id && (isError || !doc) ? (
+          <div className='m-auto text-center'>
+            <p className='font-medium'>Không tìm thấy phiếu xuất hủy</p>
+            <Button variant='link' asChild><Link to='/disposals'>Về danh sách</Link></Button>
+          </div>
+        ) : (
+          <DisposalEditorBody doc={doc} copySource={source} />
+        )}
+      </Main>
+    </>
+  )
+}
+
+function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefined; copySource: DisposalDetail | undefined }) {
+  const navigate = useNavigate()
+  const session = useSession()
+  const me = useAuthStore((s) => s.auth.user)
+  const selectedBranch = useBranchStore((s) => s.selectedBranchId)
+  // Phiếu mới GHIM chi nhánh lúc mở trang (chi nhánh có thể nạp trễ: null → giá trị) — như Kiểm kho.
+  const [pinnedBranch, setPinnedBranch] = useState(selectedBranch)
+  useEffect(() => {
+    if (!pinnedBranch && selectedBranch) setPinnedBranch(selectedBranch)
+  }, [pinnedBranch, selectedBranch])
+  const branchId = doc?.branchId ?? pinnedBranch
+  const mayCreate = !!session && !!branchId && canCreateDisposal(session, { branchId })
+  const mayComplete = !!session && !!branchId && canCompleteDisposal(session, { branchId })
+  const readOnly = (doc ? doc.status !== 'draft' : false) || !mayCreate
+  const editor = useDisposalEditor(doc, branchId, me?.id ?? '', readOnly)
+  const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
+    editor.dirty && !readOnly,
+    'Phiếu xuất hủy có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.'
+  )
+  const excel = useDisposalExcelImport(editor)
+  const [highlight, setHighlight] = useState<string | null>(null)
+
+  // Phiếu mới: đổi chi nhánh → về danh sách (có hỏi nếu dirty).
+  useEffect(() => {
+    if (!doc && pinnedBranch && selectedBranch && selectedBranch !== pinnedBranch) navigate({ to: '/disposals' })
+  }, [doc, pinnedBranch, selectedBranch, navigate])
+
+  // Phiếu vừa bị người khác hoàn thành / hủy: bỏ số chưa lưu để trang chỉ xem hiện đúng server.
+  const { dirty, resetLocal } = editor
+  useEffect(() => {
+    if (doc && doc.status !== 'draft' && dirty) resetLocal()
+  }, [doc, dirty, resetLocal])
+
+  // Sao chép: khi tồn đã tải, thêm các thuốc của phiếu nguồn với cùng tổng SL (rải lại theo tồn hiện tại).
+  // `editor` là object mới mỗi render — cờ `copied` bảo đảm chỉ chạy một lần.
+  const copied = useRef(false)
+  useEffect(() => {
+    if (doc || !copySource || copied.current || editor.stockRows.length === 0) return
+    copied.current = true
+    const totals: Record<string, number> = {}
+    for (const l of copySource.lines) totals[l.drugId] = (totals[l.drugId] ?? 0) + l.qty
+    const r = editor.addDrugs(totals)
+    editor.setHeader({ note: copySource.note ?? '', itemNotes: copySource.itemNotes ?? {} })
+    if (r.noStock.length) toast.warning(`${r.noStock.length} hàng của phiếu ${copySource.code} không còn tồn, đã bỏ qua`)
+  }, [doc, copySource, editor])
+
+  /** Cuộn tới + nháy dòng thuốc. */
+  const focusDrug = (drugId: string) => {
+    setHighlight(drugId)
+    setTimeout(() => setHighlight((h) => (h === drugId ? null : h)), 1500)
+    // Chờ React vẽ dòng vừa thêm.
+    setTimeout(() => document.getElementById(`dp-drug-${drugId}`)?.scrollIntoView({ block: 'center' }), 30)
+  }
+  // Như KiotViet: chọn thuốc (kể cả đã có) = +1; con trỏ ở lại ô tìm để quét tiếp.
+  const pick = (d: PickedDrug) => {
+    const r = editor.addDrugs({ [d.id]: 1 })
+    if (r.noStock.length) toast.error(`${d.name} không còn lô tồn ở chi nhánh`)
+    else focusDrug(d.id)
+  }
+
+  return (
+    <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
+      {excel.element}
+      {leaveDialog}
+      <section className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
+        <div className='flex flex-wrap items-center gap-2'>
+          <Button variant='ghost' size='icon' aria-label='Về danh sách phiếu xuất hủy' onClick={() => navigate({ to: '/disposals' })}>
+            <ArrowLeft className='size-5' />
+          </Button>
+          <h2 className='me-2 text-xl font-bold tracking-tight'>Xuất hủy</h2>
+          {!readOnly && (
+            <>
+              <DocDrugSearch branchId={branchId} onPick={pick} />
+              {editor.groups.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
+            </>
+          )}
+        </div>
+        <DisposalEditorTable
+          groups={editor.groups}
+          readOnly={readOnly}
+          itemNotes={editor.header.itemNotes}
+          onNote={editor.setItemNote}
+          highlightId={highlight}
+          onTotal={editor.setTotal}
+          onLot={editor.setLotQty}
+          onRemove={editor.removeDrug}
+          emptyContent={
+            <ExcelEmptyBlock open={excel.open} busy={excel.busy} onTemplate={downloadDpTemplate} hint='hoặc thêm hàng bằng ô tìm kiếm (F3)' />
+          }
+        />
+      </section>
+      <DocCollapsiblePanel storageKey='disposal-panel-collapsed'>
+        <DisposalSidePanel
+          doc={doc}
+          editor={editor}
+          branchId={branchId}
+          readOnly={readOnly}
+          actions={
+            <DisposalEditorActions
+              doc={doc}
+              editor={editor}
+              branchId={branchId}
+              canCreate={mayCreate}
+              canComplete={mayComplete}
+              allowNextLeave={allowNextLeave}
+            />
+          }
+        />
+      </DocCollapsiblePanel>
+    </div>
+  )
+}

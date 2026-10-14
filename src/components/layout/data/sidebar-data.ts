@@ -41,7 +41,7 @@ export const sidebarData: SidebarData = {
             { title: 'Kiểm kho', url: '/stock-counts', group: 'Kho hàng', permission: 'stock_count:view' },
             { title: 'Điều chuyển', url: '/stock-transfers', group: 'Kho hàng', permission: 'stock_transfer:view' },
             { title: 'Xuất dùng nội bộ', url: '/internal-uses', group: 'Kho hàng', permission: 'internal_use:view' },
-            soon('Xuất hủy', 'damage-items', 'Kho hàng'),
+            { title: 'Xuất hủy', url: '/disposals', group: 'Kho hàng', permission: 'disposal:view' },
           ],
         },
         {
