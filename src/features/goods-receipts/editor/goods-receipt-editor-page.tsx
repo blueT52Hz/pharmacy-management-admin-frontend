@@ -1,0 +1,144 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowLeft } from 'lucide-react'
+import { toast } from 'sonner'
+import type { GoodsReceiptWithLines } from '@/api/contract'
+import { useGoodsReceipt } from '@/api/hooks/use-goods-receipts'
+import { useCan } from '@/hooks/use-can'
+import { useAuthStore } from '@/stores/auth-store'
+import { useBranchStore } from '@/stores/branch-store'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
+import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
+import { ExcelButton, ExcelEmptyBlock } from '@/components/stock-doc/doc-excel-import-ui'
+import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
+import { itemQty } from './goods-receipt-draft'
+import { GoodsReceiptEditorActions } from './goods-receipt-editor-actions'
+import { GoodsReceiptEditorTable } from './goods-receipt-editor-table'
+import { GoodsReceiptSidePanel } from './goods-receipt-side-panel'
+import { downloadGrTemplate, useGoodsReceiptExcelImport } from './use-goods-receipt-excel-import'
+import { useGoodsReceiptEditor } from './use-goods-receipt-editor'
+
+/** /goods-receipts/new (?copyFrom, ?drugIds) và /goods-receipts/$id. */
+export function GoodsReceiptEditorPage({ id, copyFrom, drugIds }: { id?: string; copyFrom?: string; drugIds?: string }) {
+  const { data: doc, isLoading, isError } = useGoodsReceipt(id)
+  const { data: source } = useGoodsReceipt(id ? undefined : copyFrom)
+  return (
+    <>
+      <Header fixed>
+        <span className='me-auto' />
+        <ThemeSwitch />
+        <ProfileDropdown />
+      </Header>
+      <Main fixed className='gap-3 px-3 py-3 @3xl/content:px-4 @5xl/content:px-4'>
+        {id && isLoading ? <Skeleton className='h-full w-full' />
+          : id && (isError || !doc) ? (
+            <div className='m-auto text-center'>
+              <p className='font-medium'>Không tìm thấy phiếu nhập hàng</p>
+              <Button variant='link' asChild><Link to='/goods-receipts'>Về danh sách</Link></Button>
+            </div>
+          ) : <EditorBody doc={doc} copySource={source} drugIds={drugIds} />}
+      </Main>
+    </>
+  )
+}
+
+function EditorBody({ doc, copySource, drugIds }: { doc: GoodsReceiptWithLines | undefined; copySource: GoodsReceiptWithLines | undefined; drugIds?: string }) {
+  const navigate = useNavigate()
+  const me = useAuthStore((s) => s.auth.user)
+  const canWrite = useCan('goods_receipt:write')
+  const selectedBranch = useBranchStore((s) => s.selectedBranchId)
+  // Phiếu mới GHIM chi nhánh lúc mở trang (như Xuất hủy).
+  const [pinnedBranch, setPinnedBranch] = useState(selectedBranch)
+  useEffect(() => { if (!pinnedBranch && selectedBranch) setPinnedBranch(selectedBranch) }, [pinnedBranch, selectedBranch])
+  const branchId = doc?.branchId ?? pinnedBranch
+  const readOnly = (doc ? doc.status !== 'draft' : false) || !canWrite
+  const editor = useGoodsReceiptEditor(doc, branchId, me?.id ?? '')
+  const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
+    editor.dirty && !readOnly,
+    'Phiếu nhập hàng có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.'
+  )
+  const excel = useGoodsReceiptExcelImport(editor)
+  const [highlight, setHighlight] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!doc && pinnedBranch && selectedBranch && selectedBranch !== pinnedBranch) navigate({ to: '/goods-receipts' })
+  }, [doc, pinnedBranch, selectedBranch, navigate])
+
+  // Phiếu vừa bị hoàn thành/hủy ở nơi khác: bỏ số chưa lưu để hiện đúng server.
+  const { dirty, resetLocal } = editor
+  useEffect(() => { if (doc && doc.status !== 'draft' && dirty) resetLocal() }, [doc, dirty, resetLocal])
+
+  // Điền sẵn một lần khi danh mục đã tải: ?drugIds (nút "Nhập hàng" ở Hàng hóa) hoặc ?copyFrom (Sao chép).
+  const prefilled = useRef(false)
+  useEffect(() => {
+    if (doc || prefilled.current || !editor.loaded) return
+    if (copySource) {
+      prefilled.current = true
+      // Thêm theo thứ tự ngược để dòng đầu phiếu nguồn vẫn ở đầu (addDrug đưa dòng mới lên đầu).
+      const src = [...new Map(copySource.lines.map((l) => [l.drugId, l])).values()].reverse()
+      let missing = 0
+      for (const l of src) {
+        const total = copySource.lines.filter((x) => x.drugId === l.drugId).reduce((s, x) => s + x.qty, 0)
+        if (editor.addDrug(l.drugId, total, { unitCost: l.unitCost, discount: l.discount }) === 'missing') missing++
+      }
+      editor.setHeader({
+        supplierId: copySource.supplierId, note: copySource.note ?? '', itemNotes: copySource.itemNotes ?? {},
+        discountType: copySource.discountType, discountValue: copySource.discountValue,
+        expenses: copySource.expenses.map(({ amount: _a, ...e }) => e),
+      })
+      if (missing) toast.warning(`${missing} hàng của phiếu ${copySource.code} đã ngừng kinh doanh, đã bỏ qua`)
+    } else if (drugIds) {
+      prefilled.current = true
+      const missing = drugIds.split(',').filter(Boolean).reverse().filter((id) => editor.addDrug(id) === 'missing')
+      if (missing.length) toast.error('Không tìm thấy hàng hóa để nhập')
+    }
+  }, [doc, copySource, drugIds, editor])
+
+  const focusDrug = (drugId: string) => {
+    setHighlight(drugId)
+    setTimeout(() => setHighlight((h) => (h === drugId ? null : h)), 1500)
+    setTimeout(() => document.getElementById(`gr-drug-${drugId}`)?.scrollIntoView({ block: 'center' }), 30)
+  }
+  const pick = (d: PickedDrug) => {
+    const r = editor.addDrug(d.id)
+    if (r === 'missing') toast.error(`${d.name} không còn kinh doanh`)
+    else focusDrug(d.id)
+  }
+  const title = doc ? `Phiếu nhập ${doc.code}` : 'Nhập hàng'
+  const totalQty = editor.items.reduce((s, i) => s + itemQty(i), 0)
+
+  return (
+    <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
+      {excel.element}
+      {leaveDialog}
+      <section className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
+        <div className='flex flex-wrap items-center gap-2'>
+          <Button variant='ghost' size='icon' aria-label='Về danh sách phiếu nhập' onClick={() => navigate({ to: '/goods-receipts' })}>
+            <ArrowLeft className='size-5' />
+          </Button>
+          <h2 className='me-2 text-xl font-bold tracking-tight'>{title}</h2>
+          {!readOnly && (
+            <>
+              <DocDrugSearch branchId={branchId} onPick={pick} />
+              {editor.items.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
+            </>
+          )}
+          <span className='text-muted-foreground ms-auto text-sm'>Tổng SL: {totalQty.toLocaleString('vi-VN')}</span>
+        </div>
+        <GoodsReceiptEditorTable editor={editor} branchId={branchId} readOnly={readOnly} highlightId={highlight}
+          emptyContent={<ExcelEmptyBlock open={excel.open} busy={excel.busy} onTemplate={downloadGrTemplate} hint='hoặc thêm hàng bằng ô tìm kiếm (F3)' />} />
+      </section>
+      <DocCollapsiblePanel storageKey='goods-receipt-panel-collapsed'>
+        <GoodsReceiptSidePanel doc={doc} editor={editor} branchId={branchId} readOnly={readOnly}
+          actions={<GoodsReceiptEditorActions doc={doc} editor={editor} branchId={branchId} canWrite={canWrite}
+            allowNextLeave={allowNextLeave} onHighlight={focusDrug} />} />
+      </DocCollapsiblePanel>
+    </div>
+  )
+}
