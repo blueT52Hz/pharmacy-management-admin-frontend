@@ -25,8 +25,8 @@ export async function readReceiptFile(file: File) {
     const qty = parseNonNegativeInt(cells.qty)
     if (!qty) { errors.push({ rowNo, code, message: 'Số lượng phải là số nguyên lớn hơn 0' }); continue }
     const cost = cells.cost === undefined || cells.cost === '' ? null : Number(cells.cost)
-    const discount = Number(cells.discount ?? 0) || 0
-    if ((cost !== null && !(cost >= 0)) || discount < 0 || (cost !== null && discount > cost)) {
+    const discount = cells.discount === undefined || cells.discount === '' ? 0 : Number(cells.discount)
+    if ((cost !== null && !(cost >= 0)) || !(discount >= 0) || (cost !== null && discount > cost)) {
       errors.push({ rowNo, code, message: 'Đơn giá / giảm giá không hợp lệ' }); continue
     }
     ok.push({ rowNo, code, qty, cost, discount })

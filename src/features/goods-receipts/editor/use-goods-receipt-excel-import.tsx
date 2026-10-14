@@ -18,12 +18,19 @@ export function useGoodsReceiptExcelImport(editor: GoodsReceiptEditor) {
     try {
       const { ok, errors } = await readReceiptFile(file)
       const more: ImportRowError[] = []
-      let imported = 0
+      // Gộp theo thuốc (cộng SL, giữ giá/giảm giá/số dòng của dòng đầu) rồi addDrug MỘT lần mỗi thuốc.
+      const byDrug = new Map<string, { rowNo: number; code: string; qty: number; cost: number | null; discount: number; rows: number }>()
       for (const r of ok) {
         const d = editor.findDrugByCode(r.code)
         if (!d || d.status !== 'active') { more.push({ rowNo: r.rowNo, code: r.code, message: 'Mã hàng không có hoặc đã ngừng kinh doanh' }); continue }
-        editor.addDrug(d.id, r.qty, { unitCost: r.cost ?? undefined, discount: r.discount })
-        imported++
+        const g = byDrug.get(d.id)
+        if (g) { g.qty += r.qty; g.rows++ } else byDrug.set(d.id, { ...r, rows: 1 })
+      }
+      let imported = 0
+      for (const [drugId, g] of byDrug) {
+        const res = editor.addDrug(drugId, g.qty, { unitCost: g.cost ?? undefined, discount: g.discount })
+        if (res === 'exists') more.push({ rowNo: g.rowNo, code: g.code, message: 'Hàng theo lô đã có trên phiếu — nhập thêm lô trên màn hình' })
+        else imported += g.rows
       }
       setResult({ fileName: file.name, imported, errors: [...errors, ...more] })
     } catch (e) {

@@ -78,6 +78,10 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     return before ? 'bumped' : 'added'
   }
 
+  /** Sao chép phiếu: nối nguyên dòng (ĐVT, giá, giảm giá giữ như nguồn) theo thứ tự đã cho. */
+  const appendItems = (drafts: Omit<ItemDraft, 'key'>[]) =>
+    setItems((xs) => [...xs, ...drafts.map((d) => ({ ...d, key: newKey() }))])
+
   /** Sửa dòng; giảm giá luôn bị kẹp ≤ đơn giá (đổi đơn giá xuống thấp hơn giảm giá). */
   const updateItem = (key: string, patch: Partial<Omit<ItemDraft, 'key' | 'drugId' | 'lots'>>) =>
     setItems((xs) => xs.map((i) => {
@@ -149,7 +153,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   }
 
   return {
-    header, setHeader, items, drugOf, unitsOf, tracksLots, addDrug, updateItem, changeUnit, removeItem, setLots,
+    header, setHeader, items, drugOf, unitsOf, tracksLots, addDrug, appendItems, updateItem, changeUnit, removeItem, setLots,
     findDrugByCode, availableExpenseTypes, setExpenses, amounts, payNow, expensesOn,
     saveIssue, completeIssue, dirty, toInput, resetLocal, loaded: !!drugPage,
   }

@@ -17,7 +17,7 @@ import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-pane
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
 import { ExcelButton, ExcelEmptyBlock } from '@/components/stock-doc/doc-excel-import-ui'
 import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
-import { itemQty } from './goods-receipt-draft'
+import { itemQty, itemsFromDoc } from './goods-receipt-draft'
 import { GoodsReceiptEditorActions } from './goods-receipt-editor-actions'
 import { GoodsReceiptEditorTable } from './goods-receipt-editor-table'
 import { GoodsReceiptSidePanel } from './goods-receipt-side-panel'
@@ -42,13 +42,13 @@ export function GoodsReceiptEditorPage({ id, copyFrom, drugIds }: { id?: string;
               <p className='font-medium'>Không tìm thấy phiếu nhập hàng</p>
               <Button variant='link' asChild><Link to='/goods-receipts'>Về danh sách</Link></Button>
             </div>
-          ) : <EditorBody doc={doc} copySource={source} drugIds={drugIds} />}
+          ) : <EditorBody doc={doc} copySource={source} copyFrom={copyFrom} drugIds={drugIds} />}
       </Main>
     </>
   )
 }
 
-function EditorBody({ doc, copySource, drugIds }: { doc: GoodsReceiptWithLines | undefined; copySource: GoodsReceiptWithLines | undefined; drugIds?: string }) {
+function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptWithLines | undefined; copySource: GoodsReceiptWithLines | undefined; copyFrom?: string; drugIds?: string }) {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.auth.user)
   const canWrite = useCan('goods_receipt:write')
@@ -77,28 +77,28 @@ function EditorBody({ doc, copySource, drugIds }: { doc: GoodsReceiptWithLines |
   // Điền sẵn một lần khi danh mục đã tải: ?drugIds (nút "Nhập hàng" ở Hàng hóa) hoặc ?copyFrom (Sao chép).
   const prefilled = useRef(false)
   useEffect(() => {
-    if (doc || prefilled.current || !editor.loaded) return
+    if (doc || prefilled.current || !editor.loaded || (copyFrom && !copySource)) return
     if (copySource) {
       prefilled.current = true
-      // Thêm theo thứ tự ngược để dòng đầu phiếu nguồn vẫn ở đầu (addDrug đưa dòng mới lên đầu).
-      const src = [...new Map(copySource.lines.map((l) => [l.drugId, l])).values()].reverse()
+      // Giữ nguyên ĐVT/đơn giá/giảm giá của phiếu nguồn; lô không sao chép (nhập lại trên màn hình).
       let missing = 0
-      for (const l of src) {
-        const total = copySource.lines.filter((x) => x.drugId === l.drugId).reduce((s, x) => s + x.qty, 0)
-        if (editor.addDrug(l.drugId, total, { unitCost: l.unitCost, discount: l.discount }) === 'missing') missing++
-      }
+      const drafts = itemsFromDoc(copySource).flatMap((it) => {
+        if (editor.drugOf(it.drugId)?.status !== 'active') { missing++; return [] }
+        return [{ drugId: it.drugId, unitId: it.unitId, unitCost: it.unitCost, discount: it.discount, qty: itemQty(it), lots: [] }]
+      })
+      editor.appendItems(drafts)
       editor.setHeader({
         supplierId: copySource.supplierId, note: copySource.note ?? '', itemNotes: copySource.itemNotes ?? {},
         discountType: copySource.discountType, discountValue: copySource.discountValue,
         expenses: copySource.expenses.map(({ amount: _a, ...e }) => e),
       })
       if (missing) toast.warning(`${missing} hàng của phiếu ${copySource.code} đã ngừng kinh doanh, đã bỏ qua`)
-    } else if (drugIds) {
+    } else if (drugIds && !copyFrom) {
       prefilled.current = true
-      const missing = drugIds.split(',').filter(Boolean).reverse().filter((id) => editor.addDrug(id) === 'missing')
+      const missing = drugIds.split(',').filter(Boolean).reverse().filter((drugId) => editor.addDrug(drugId) === 'missing')
       if (missing.length) toast.error('Không tìm thấy hàng hóa để nhập')
     }
-  }, [doc, copySource, drugIds, editor])
+  }, [doc, copySource, copyFrom, drugIds, editor])
 
   const focusDrug = (drugId: string) => {
     setHighlight(drugId)
