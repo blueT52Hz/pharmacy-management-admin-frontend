@@ -27,13 +27,22 @@ const fmt = (ymd?: string) => (ymd ? ymd.split('-').reverse().join('/') : '…')
  * Lọc thời gian như KiotViet: [● Tháng này  >] mở bảng mốc ngày/tuần/tháng/quý/năm;
  * [○ Tùy chỉnh  📅] mở ô chọn từ–đến. Không tự đọc URL — trang truyền `value` + `onChange`.
  */
-export function DocDateFilterSection({ title = 'Ngày tạo', value, onChange }: {
+/** Mốc trong ô: preset thường, hoặc 'all-time' khi trang bật allTime (không ghi lên URL — là mặc định). */
+type PresetChoice = DatePreset | 'all-time'
+const presetLabel = (p: PresetChoice) => (p === 'all-time' ? 'Toàn thời gian' : DATE_PRESET_LABELS[p])
+
+export function DocDateFilterSection({ title = 'Ngày tạo', value, onChange, allTime = false, bare = false }: {
   title?: string
   value: DocDateFilterValue
   onChange: (next: DocDateFilterValue) => void
+  /** Có mốc "Toàn thời gian" và lấy nó làm mặc định (danh sách NCC). */
+  allTime?: boolean
+  /** Chỉ phần chọn mốc, không bọc thẻ — để nhúng vào thẻ khác (Tổng mua của NCC). */
+  bare?: boolean
 }) {
   const custom = isCustomDateRange(value)
-  const preset: DatePreset = value.period ?? 'this-month'
+  const fallback: PresetChoice = allTime ? 'all-time' : 'this-month'
+  const preset: PresetChoice = value.period ?? fallback
   const [presetOpen, setPresetOpen] = useState(false)
   const [customOpen, setCustomOpen] = useState(false)
   // Nháp từ–đến: chỉ ghi URL khi bấm Áp dụng.
@@ -41,22 +50,22 @@ export function DocDateFilterSection({ title = 'Ngày tạo', value, onChange }:
   const [to, setTo] = useState(value.to ?? '')
   const invalid = Boolean(from && to && from > to)
 
-  const choosePreset = (p: DatePreset) => {
-    onChange({ period: p === 'this-month' ? undefined : p, from: undefined, to: undefined })
+  const choosePreset = (p: PresetChoice) => {
+    // Đúng mặc định thì xoá khỏi URL.
+    onChange({ period: p === fallback || p === 'all-time' ? undefined : p, from: undefined, to: undefined })
     setPresetOpen(false)
   }
   const openCustom = (open: boolean) => {
     if (open && !custom) {
-      // Gợi ý sẵn khoảng của mốc đang chọn.
-      const r = datePresetRange(preset)
+      // Gợi ý sẵn khoảng của mốc đang chọn ("Toàn thời gian" → gợi ý tháng này).
+      const r = datePresetRange(preset === 'all-time' ? 'this-month' : preset)
       setFrom(r.from)
       setTo(r.to)
     }
     setCustomOpen(open)
   }
 
-  return (
-    <FilterSection title={title} active={custom || preset !== 'this-month'}>
+  const body = (
       <div className='space-y-2'>
         <Popover open={presetOpen} onOpenChange={setPresetOpen}>
           <div className='flex items-center gap-2'>
@@ -65,13 +74,28 @@ export function DocDateFilterSection({ title = 'Ngày tạo', value, onChange }:
             </button>
             <PopoverTrigger asChild>
               <button type='button' className={cn(BOX, !custom && 'border-primary/60')}>
-                <span className='truncate'>{DATE_PRESET_LABELS[preset]}</span>
+                <span className='truncate'>{presetLabel(preset)}</span>
                 <ChevronRight className='text-muted-foreground size-4 shrink-0' />
               </button>
             </PopoverTrigger>
           </div>
           <PopoverContent side='right' align='start' sideOffset={12} className='w-auto p-4'>
             <div className='flex gap-6'>
+              {allTime && (
+                <div className='space-y-2'>
+                  <p className='text-sm font-semibold whitespace-nowrap'>Tất cả</p>
+                  <button
+                    type='button'
+                    onClick={() => choosePreset('all-time')}
+                    className={cn(
+                      'rounded-full border px-3 py-1 text-sm whitespace-nowrap transition-colors',
+                      !custom && preset === 'all-time' ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-accent'
+                    )}
+                  >
+                    Toàn thời gian
+                  </button>
+                </div>
+              )}
               {DATE_PRESET_GROUPS.map((g) => (
                 <div key={g.title} className='space-y-2'>
                   <p className='text-sm font-semibold whitespace-nowrap'>{g.title}</p>
@@ -135,6 +159,11 @@ export function DocDateFilterSection({ title = 'Ngày tạo', value, onChange }:
           </PopoverContent>
         </Popover>
       </div>
+  )
+  if (bare) return body
+  return (
+    <FilterSection title={title} active={custom || preset !== fallback}>
+      {body}
     </FilterSection>
   )
 }
