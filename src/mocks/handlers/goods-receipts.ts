@@ -1,7 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import {
   createGoodsReceiptSchema,
-  type CreateGoodsReceiptInput,
   type GoodsReceipt,
   type GoodsReceiptLine,
   type Session,
@@ -10,11 +9,17 @@ import { can, canAccessBranch, visibleBranchIds } from '@/lib/authz'
 import { recordAudit } from '@/mocks/domain/audit'
 import { enqueueStockIn } from '@/mocks/domain/dqg-draft-builders'
 import { computeLine, confirmReceipt } from '@/mocks/domain/goods-receipt'
+import { priceReceipt } from '@/mocks/domain/goods-receipt-pricing'
 import { createReceiptPayment, receiptDebtInfo } from '@/mocks/domain/supplier-debt'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { matchesText } from '@/mocks/lib/paginate'
+import { SUPER_ADMIN_ROLE_ID } from '@/mocks/seed/roles'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
+import { worksAt } from './disposals'
+
+// Input đã qua zod: các trường có default luôn có mặt.
+type ParsedReceiptInput = ReturnType<typeof createGoodsReceiptSchema.parse>
 
 const FORBIDDEN_WRITE = () =>
   apiError(403, 'FORBIDDEN', 'Bạn không có quyền nhập kho')
@@ -47,7 +52,7 @@ function nextCode(receiptDate: string): string {
  * (server tính, không tin client) hoặc Response lỗi.
  */
 function buildLines(
-  input: CreateGoodsReceiptInput,
+  input: ParsedReceiptInput,
   session: Session,
   receiptId: string
 ): Omit<GoodsReceiptLine, 'id'>[] | Response {
@@ -83,10 +88,30 @@ function replaceLines(receiptId: string, lines: Omit<GoodsReceiptLine, 'id'>[]) 
   store.goodsReceiptLines.push(...lines.map((l) => ({ ...l, id: `grl-${++lineSeq}` })))
 }
 
-const totalOf = (lines: { lineAmount: number }[]) =>
-  lines.reduce((sum, l) => sum + l.lineAmount, 0)
+/** Đầu phiếu server tính: tiền (pricing) + người nhập hợp lệ + ghi chú hàng chỉ của hàng còn trong phiếu. */
+function buildHead(input: ParsedReceiptInput, lines: Omit<GoodsReceiptLine, 'id'>[], meId: string) {
+  const priced = priceReceipt(input, lines)
+  if ('error' in priced) return apiError(400, priced.code, priced.error)
+  const receiverId = input.receiverId && store.users.some((u) => u.id === input.receiverId) ? input.receiverId : meId
+  const drugIds = new Set(lines.map((l) => l.drugId))
+  const notes = Object.fromEntries(Object.entries(input.itemNotes ?? {}).filter(([id, v]) => drugIds.has(id) && v.trim()))
+  return { ...priced, receiverId, itemNotes: Object.keys(notes).length ? notes : undefined }
+}
 
 export const goodsReceiptHandlers = [
+  // Người nhập: nhân viên của chi nhánh. Chỉ cần goods_receipt:view (không đụng quyền quản lý user).
+  http.get('/api/goods-receipts/staff', ({ request }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'goods_receipt:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem phiếu nhập')
+    const branchId = new URL(request.url).searchParams.get('branchId')
+    return HttpResponse.json(
+      store.users
+        .filter((u) => u.isActive && !u.roleIds.includes(SUPER_ADMIN_ROLE_ID) && worksAt(u.id, branchId))
+        .map((u) => ({ id: u.id, fullName: u.fullName }))
+    )
+  }),
+
   http.get('/api/goods-receipts', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
@@ -156,6 +181,8 @@ export const goodsReceiptHandlers = [
     const id = `gr-${++receiptSeq}`
     const lines = buildLines(input, auth.session, id)
     if (lines instanceof Response) return lines
+    const head = buildHead(input, lines, auth.user.id)
+    if (head instanceof Response) return head
 
     const receipt: GoodsReceipt = {
       id,
@@ -165,7 +192,7 @@ export const goodsReceiptHandlers = [
       invoiceNo: input.invoiceNo,
       receiptDate: input.receiptDate,
       status: 'draft',
-      totalAmount: totalOf(lines),
+      ...head,
       note: input.note,
       createdBy: auth.user.id,
       payNow: input.payNow,
@@ -205,6 +232,8 @@ export const goodsReceiptHandlers = [
 
     const lines = buildLines(input, auth.session, receipt.id)
     if (lines instanceof Response) return lines
+    const head = buildHead(input, lines, auth.user.id)
+    if (head instanceof Response) return head
 
     // Mã phiếu giữ nguyên dù đổi ngày nhập — mã đã được in/ghi nhận.
     Object.assign(receipt, {
@@ -213,8 +242,8 @@ export const goodsReceiptHandlers = [
       invoiceNo: input.invoiceNo,
       receiptDate: input.receiptDate,
       note: input.note,
-      totalAmount: totalOf(lines),
       payNow: input.payNow,
+      ...head,
     })
     replaceLines(receipt.id, lines)
     return HttpResponse.json(withLines(receipt, auth.session))
@@ -233,7 +262,8 @@ export const goodsReceiptHandlers = [
 
     const result = confirmReceipt(receipt.id, auth.user.id)
     if (!('ok' in result)) {
-      return apiError(result.code === 'NOT_FOUND' ? 404 : 409, result.code, result.error)
+      return apiError(result.code === 'NOT_FOUND' ? 404 : 409, result.code, result.error,
+        result.drugId ? { drugId: result.drugId } : undefined)
     }
     recordAudit({
       actor: auth.user,
@@ -241,7 +271,7 @@ export const goodsReceiptHandlers = [
       entityType: 'goods_receipt',
       entityId: receipt.id,
       entityLabel: `Phiếu nhập ${receipt.code}`,
-      summary: 'Nháp → Đã xác nhận',
+      summary: 'Phiếu tạm → Đã nhập hàng',
       branchId: receipt.branchId,
     })
     // Xếp vào hàng đợi liên thông ở trạng thái 'Chưa gửi'; KHÔNG tự gửi.
@@ -283,7 +313,7 @@ export const goodsReceiptHandlers = [
       entityType: 'goods_receipt',
       entityId: receipt.id,
       entityLabel: `Phiếu nhập ${receipt.code}`,
-      summary: 'Nháp → Đã huỷ',
+      summary: 'Phiếu tạm → Đã hủy',
       branchId: receipt.branchId,
     })
     return HttpResponse.json(withLines(receipt, auth.session))

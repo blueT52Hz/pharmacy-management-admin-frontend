@@ -14,6 +14,7 @@ import { disposalHandlers } from './disposals'
 import { lotHandlers } from './lots'
 import { nationalDrugHandlers } from './national-drugs'
 import { priceBookHandlers } from './price-books'
+import { purchaseExpenseTypeHandlers } from './purchase-expense-types'
 import { storeSettingsHandlers } from './store-settings'
 import { reportHandlers } from './reports'
 import { locationHandlers, routeHandlers } from './routes-and-locations'
@@ -41,6 +42,7 @@ export const handlers: RequestHandler[] = [
   ...nationalDrugHandlers,
   ...priceBookHandlers,
   ...storeSettingsHandlers,
+  ...purchaseExpenseTypeHandlers,
   ...supplierHandlers,
   ...supplierGroupHandlers,
   ...supplierDebtReadHandlers,
