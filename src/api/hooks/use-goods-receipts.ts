@@ -97,3 +97,15 @@ export function useCancelGoodsReceipt() {
     onError: handledByCaller,
   })
 }
+
+const staffSchema = z.array(z.object({ id: z.string(), fullName: z.string() }))
+
+/** Nhân viên chi nhánh để chọn "Người nhập". */
+export function useGoodsReceiptStaff(branchId: string | null | undefined) {
+  return useQuery({
+    queryKey: [...KEY, 'staff', branchId],
+    enabled: Boolean(branchId),
+    staleTime: 60_000,
+    queryFn: async () => staffSchema.parse((await api.get('/goods-receipts/staff', { params: { branchId } })).data),
+  })
+}
