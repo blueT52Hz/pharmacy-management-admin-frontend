@@ -45,7 +45,7 @@ export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
   /** Mã phiếu: PN mở drawer phiếu nhập; TTPN/DCN mở dialog chi tiết. */
   const codeCell = (r: SupplierLedgerRow) =>
     r.kind === 'receipt' ? (
-      <Link to='/goods-receipts' search={{ view: r.id }} className='text-primary font-medium hover:underline'>{r.code}</Link>
+      <Link to='/goods-receipts/$id' params={{ id: r.id }} className='text-primary font-medium hover:underline'>{r.code}</Link>
     ) : (
       <button type='button' className='text-primary font-medium hover:underline'
         onClick={() => (r.kind === 'payment' ? setOpenPayment(r.id) : setOpenAdjustment(r.id))}>

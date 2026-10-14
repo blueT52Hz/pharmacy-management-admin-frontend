@@ -58,7 +58,7 @@ export function SupplierReceiptsTab({ supplierId, supplierCode }: { supplierId: 
             {data.items.map((r) => (
               <tr key={r.id} className='border-t [&>td]:px-3 [&>td]:py-1.5'>
                 <td>
-                  <Link to='/goods-receipts' search={{ view: r.id }} className='text-primary font-medium hover:underline'>{r.code}</Link>
+                  <Link to='/goods-receipts/$id' params={{ id: r.id }} className='text-primary font-medium hover:underline'>{r.code}</Link>
                 </td>
                 {/* Có giờ (lúc xác nhận) như KiotViet; phiếu chưa xác nhận chỉ có ngày nhập. */}
                 <td>{r.at.length > 10 ? formatDocDateTime(r.at) : formatIsoDate(r.receiptDate)}</td>
