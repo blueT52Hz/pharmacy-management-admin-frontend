@@ -1,103 +1,75 @@
-import { type Column, type ColumnDef } from '@tanstack/react-table'
-import {
-  GOODS_RECEIPT_STATUS_LABELS,
-  type GoodsReceiptStatus,
-  type GoodsReceiptWithLines,
-} from '@/api/contract'
-import { formatIsoDate, formatMoney } from '@/lib/format-display'
-import { cn } from '@/lib/utils'
-import { Badge } from '@/components/ui/badge'
-import { DataTableColumnHeader } from '@/components/data-table'
-import { DataTableRowActions } from './data-table-row-actions'
+import type { ColumnDef } from '@tanstack/react-table'
+import type { GoodsReceiptSort, GoodsReceiptSummary } from '@/api/contract'
+import { formatIsoDate } from '@/lib/format-display'
+import { Checkbox } from '@/components/ui/checkbox'
+import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
+import { GoodsReceiptStatusBadge } from './goods-receipt-status-badge'
 
-const header =
-  (title: string) =>
-  ({ column }: { column: Column<GoodsReceiptWithLines, unknown> }) => (
-    <DataTableColumnHeader column={column} title={title} />
-  )
+export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
+const dash = <span className='text-muted-foreground'>—</span>
 
-const STATUS_CLASS: Record<GoodsReceiptStatus, string> = {
-  draft: 'bg-muted text-muted-foreground',
-  confirmed:
-    'bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:text-emerald-400',
-  cancelled: 'bg-destructive/10 text-destructive border-destructive/20',
+/** Cột tùy chọn của KiotViet — ẩn mặc định, bật ở "Ẩn hiện cột". */
+export const GOODS_RECEIPTS_DEFAULT_HIDDEN = {
+  branchName: false, receiverName: false, createdByName: false, totalQty: false, goodsAmount: false,
+  discount: false, paidAmount: false, invoiceNo: false, note: false,
 }
 
-/** Cột "Còn nợ" NCC — chỉ khi có quyền xem công nợ. */
-const debtColumn: ColumnDef<GoodsReceiptWithLines> = {
-  accessorKey: 'debtAmount',
-  header: header('Còn nợ'),
-  cell: ({ row }) =>
-    row.original.status === 'confirmed' ? (
-      <span className={cn('tabular-nums', row.original.debtAmount > 0 && 'text-destructive')}>
-        {formatMoney(row.original.debtAmount)}
-      </span>
-    ) : (
-      <span className='text-muted-foreground'>—</span>
-    ),
-}
+/** Cột có ô ở dòng tổng (khoá = field trong page.summary). */
+export const SUMMARY_KEYS = ['totalQty', 'goodsAmount', 'discount', 'totalAmount', 'paidAmount'] as const
 
-/** supplierName tra tên NCC theo id (danh sách NCC tải riêng). showDebt: có supplier_debt:view. */
-export function createGoodsReceiptsColumns(
-  supplierName: (id: string) => string,
-  showDebt: boolean
-): ColumnDef<GoodsReceiptWithLines>[] {
+type Opts = { sort: string; onSort: (key: GoodsReceiptSort) => void; showPaid: boolean }
+
+const text = (key: 'branchName' | 'receiverName' | 'createdByName' | 'invoiceNo', label: string): ColumnDef<GoodsReceiptSummary> => ({
+  accessorKey: key, header: label, meta: { label }, cell: ({ row }) => row.original[key] || dash,
+})
+const num = (key: (typeof SUMMARY_KEYS)[number], label: string): ColumnDef<GoodsReceiptSummary> => ({
+  accessorKey: key, header: label, meta: { label, className: 'text-end' },
+  cell: ({ row }) => <span className='tabular-nums'>{money(row.original[key])}</span>,
+})
+
+/** Cột như KiotViet: ☐ Mã nhập hàng · Thời gian · Mã NCC · Nhà cung cấp · Cần trả NCC · Trạng thái (+ tùy chọn). */
+export function buildGoodsReceiptsColumns({ sort, onSort, showPaid }: Opts): ColumnDef<GoodsReceiptSummary>[] {
   return [
     {
-      accessorKey: 'code',
-      header: header('Mã phiếu'),
-      cell: ({ row }) => (
-        <span className='font-mono text-sm'>{row.original.code}</span>
+      id: 'select', enableHiding: false, meta: { className: 'w-9 pe-0' },
+      header: ({ table }) => (
+        <Checkbox aria-label='Chọn tất cả phiếu trên trang'
+          checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')}
+          onCheckedChange={(v) => table.toggleAllPageRowsSelected(v === true)} />
       ),
-      enableHiding: false,
+      cell: ({ row }) => (
+        <Checkbox aria-label={`Chọn phiếu ${row.original.code}`} checked={row.getIsSelected()}
+          onClick={(e) => e.stopPropagation()} onCheckedChange={(v) => row.toggleSelected(v === true)} />
+      ),
     },
     {
-      accessorKey: 'receiptDate',
-      header: header('Ngày nhập'),
+      accessorKey: 'code', enableHiding: false, meta: { label: 'Mã nhập hàng' },
+      header: () => <DocSortHeader title='Mã nhập hàng' field='code' sort={sort} onSort={onSort} />,
+      cell: ({ row }) => <span className='text-primary font-medium'>{row.original.code}</span>,
+    },
+    {
+      accessorKey: 'receiptDate', meta: { label: 'Thời gian' },
+      header: () => <DocSortHeader title='Thời gian' field='receiptDate' sort={sort} onSort={onSort} />,
       cell: ({ row }) => formatIsoDate(row.original.receiptDate),
     },
+    { accessorKey: 'supplierCode', header: 'Mã NCC', meta: { label: 'Mã NCC' }, cell: ({ row }) => row.original.supplierCode || dash },
+    { accessorKey: 'supplierName', header: 'Nhà cung cấp', meta: { label: 'Nhà cung cấp', className: 'min-w-40' } },
+    text('branchName', 'Chi nhánh'),
+    text('receiverName', 'Người nhập'),
+    text('createdByName', 'Người tạo'),
+    num('totalQty', 'Tổng SL'),
+    num('goodsAmount', 'Tổng tiền hàng'),
+    num('discount', 'Giảm giá'),
+    { ...num('totalAmount', 'Cần trả NCC'), enableHiding: false },
+    ...(showPaid ? [num('paidAmount', 'Tiền đã trả NCC')] : []),
+    text('invoiceNo', 'Số HĐ đầu vào'),
     {
-      id: 'supplier',
-      accessorFn: (r) => supplierName(r.supplierId),
-      header: header('Nhà cung cấp'),
+      accessorKey: 'note', header: 'Ghi chú', meta: { label: 'Ghi chú', className: 'min-w-36' },
+      cell: ({ row }) => row.original.note ? <span className='block max-w-60 truncate' title={row.original.note}>{row.original.note}</span> : dash,
     },
     {
-      id: 'invoiceNo',
-      accessorFn: (r) => r.invoiceNo ?? '',
-      header: header('Số hoá đơn'),
-      cell: ({ row }) => row.original.invoiceNo || '—',
-      enableSorting: false,
-    },
-    {
-      id: 'lineCount',
-      accessorFn: (r) => r.lines.length,
-      header: header('Số dòng'),
-      enableSorting: false,
-    },
-    {
-      accessorKey: 'totalAmount',
-      header: header('Tổng tiền'),
-      cell: ({ row }) => (
-        <span className='font-medium'>{formatMoney(row.original.totalAmount)}</span>
-      ),
-    },
-    ...(showDebt ? [debtColumn] : []),
-    {
-      // id 'status' khớp với FacetedFilter ở toolbar.
-      id: 'status',
-      accessorFn: (r) => r.status,
-      filterFn: 'arrIncludesSome',
-      header: header('Trạng thái'),
-      cell: ({ row }) => (
-        <Badge variant='outline' className={cn(STATUS_CLASS[row.original.status])}>
-          {GOODS_RECEIPT_STATUS_LABELS[row.original.status]}
-        </Badge>
-      ),
-      enableSorting: false,
-    },
-    {
-      id: 'actions',
-      cell: ({ row }) => <DataTableRowActions row={row} />,
+      accessorKey: 'status', header: 'Trạng thái', enableHiding: false, meta: { label: 'Trạng thái' },
+      cell: ({ row }) => <GoodsReceiptStatusBadge status={row.original.status} />,
     },
   ]
 }
