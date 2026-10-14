@@ -1,7 +1,7 @@
 import type { StockRow } from '@/api/contract'
 import { downloadXlsxTemplate, normText, parseNonNegativeInt, readSheetByHeaders } from '@/components/stock-doc/doc-excel'
 import type { ImportRowError } from '@/components/stock-doc/doc-excel-import-ui'
-import { usableLots } from './internal-use-groups'
+import { usableLots } from '@/components/stock-doc/stock-doc-lot-groups'
 
 /** File mẫu: Mã hàng + SL xuất (tên chỉ để tham khảo). Lô do hệ thống rải FEFO, sửa được trên phiếu. */
 export const downloadInternalUseTemplate = () =>
@@ -26,7 +26,7 @@ export async function readInternalUseFile(file: File, stockRows: StockRow[]) {
       continue
     }
     const drugId = stockRows.find((r) => normText(r.drugCode) === normText(code))?.drugId
-    if (!drugId || usableLots(stockRows, drugId).length === 0) {
+    if (!drugId || usableLots(stockRows, drugId, { allowExpired: false }).length === 0) {
       fail('Mã hàng không có hoặc hết tồn còn hạn ở chi nhánh')
       continue
     }

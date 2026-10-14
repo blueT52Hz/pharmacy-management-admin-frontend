@@ -3,9 +3,12 @@ import type { CreateInternalUseInput, InternalUseDetail, UpdateInternalUseInput 
 import { useInternalUseCosts } from '@/api/hooks/use-internal-uses'
 import { useStock } from '@/api/hooks/use-stock'
 import { toLocalInput } from '@/features/stock-counts/editor/use-stock-count-editor'
-import { buildGroups, spreadFefo, toQty, usableLots } from './internal-use-groups'
+import { buildGroups, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
 
 export type Header = { code: string; usedAt: string; typeId: string; issuerId: string; receiverId: string; note: string }
+
+/** Phiếu nội bộ KHÔNG được xuất lô hết hạn. */
+const RULES: LotRules = { allowExpired: false }
 
 const unique = (xs: string[]) => [...new Set(xs)]
 /** Chỉ lô có SL > 0, khoá sắp xếp — để so "có thay đổi" không phụ thuộc thứ tự / ô '0'. */
@@ -50,7 +53,7 @@ export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchI
   const qty = localQty ?? server.qty
   const drugIds = localIds ?? server.drugIds
 
-  const groups = buildGroups({ drugIds, savedLines: doc?.lines ?? [], stockRows, qty, costs, editable: !readOnly })
+  const groups = buildGroups({ drugIds, savedLines: doc?.lines ?? [], stockRows, qty, costs, editable: !readOnly }, RULES)
   const groupOf = (drugId: string) => groups.find((g) => g.drugId === drugId)
 
   const setHeader = (patch: Partial<Header>) => setHeaderPatch((h) => ({ ...h, ...patch }))
@@ -58,7 +61,7 @@ export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchI
 
   /** Tổng SL của một thuốc → rải FEFO vào các lô (ghi đè số từng lô). */
   const setTotal = (drugId: string, total: number) => {
-    const lots = groupOf(drugId)?.lots ?? usableLots(stockRows, drugId)
+    const lots = groupOf(drugId)?.lots ?? usableLots(stockRows, drugId, RULES)
     patchQty(spreadFefo(lots, total))
   }
   const setLotQty = (lotId: string, value: string) => patchQty({ [lotId]: value })
@@ -73,7 +76,7 @@ export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchI
     const nextQty: Record<string, string> = {}
     for (const [id, n] of Object.entries(totals)) {
       const existing = groupOf(id)
-      const lots = existing?.lots ?? usableLots(stockRows, id)
+      const lots = existing?.lots ?? usableLots(stockRows, id, RULES)
       if (lots.length === 0) {
         noStock.push(id)
         continue

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DocQtyInput } from '@/components/stock-doc/doc-qty-input'
 import { money } from '../components/internal-uses-columns'
-import type { GroupLot, LotGroup } from './internal-use-groups'
+import type { GroupLot, LotGroup } from '@/components/stock-doc/stock-doc-lot-groups'
 
 type Props = {
   groups: LotGroup[]
