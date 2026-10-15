@@ -132,6 +132,13 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
     if (r === 'missing') toast.error(`${d.name} không còn kinh doanh`)
     else focusDrug(d.id)
   }
+  // Thêm mọi hàng đang KD của nhóm chưa có trên lưới (SL 1, giá nhập cuối); đảo ngược vì addDrug chèn lên đầu → giữ thứ tự danh mục.
+  const pickGroups = (categoryIds: string[]) => {
+    const fresh = editor.newDrugsInCategories(categoryIds)
+    if (fresh.length === 0) { toast.info('Không có hàng mới để thêm'); return }
+    for (const d of [...fresh].reverse()) editor.addDrug(d.id)
+    toast.success(`Đã thêm ${fresh.length} hàng từ ${categoryIds.length} nhóm`)
+  }
   const title = doc ? `Phiếu nhập ${doc.code}` : 'Nhập hàng'
   const totalQty = editor.items.reduce((s, i) => s + itemQty(i), 0)
 
@@ -148,7 +155,7 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
           <h2 className='me-2 text-xl font-bold tracking-tight'>{title}</h2>
           {!readOnly && (
             <>
-              <DocDrugSearch branchId={branchId} onPick={pick} showCost />
+              <DocDrugSearch branchId={branchId} onPick={pick} showCost onPickGroups={pickGroups} />
               {editor.items.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
             </>
           )}

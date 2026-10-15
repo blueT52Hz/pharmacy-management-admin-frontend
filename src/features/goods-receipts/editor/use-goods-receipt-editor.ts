@@ -111,6 +111,9 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     }
   }
   const setLots = (key: string, lots: LotDraft[]) => setItems((xs) => xs.map((i) => (i.key === key ? { ...i, lots } : i)))
+  /** Hàng đang KD thuộc các nhóm, chưa có trên lưới — theo thứ tự danh mục. */
+  const newDrugsInCategories = (categoryIds: string[]) =>
+    [...drugs.values()].filter((d) => d.status === 'active' && categoryIds.includes(d.categoryId) && !items.some((i) => i.drugId === d.id))
   const findDrugByCode = (code: string) =>
     [...drugs.values()].find((d) => d.code.trim().toLowerCase() === code.trim().toLowerCase())
 
@@ -173,7 +176,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   }
 
   return {
-    header, setHeader, items, drugOf, unitsOf, tracksLots, addDrug, appendItems, updateItem, changeUnit, removeItem, setLots,
+    header, setHeader, items, drugOf, unitsOf, tracksLots, addDrug, appendItems, newDrugsInCategories, updateItem, changeUnit, removeItem, setLots,
     findDrugByCode, availableExpenseTypes, setExpenses, amounts, payNow, expensesOn, staleExpenses,
     saveIssue, completeIssue, dirty, localDirty, toInput, resetLocal, loaded: !!drugPage, draftSnapshot, restoreDraft,
   }
