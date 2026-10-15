@@ -51,7 +51,7 @@ export const sidebarData: SidebarData = {
             { title: 'Nhà cung cấp', url: '/suppliers', group: 'Nhà cung cấp', permission: 'supplier:view' },
             soon('Hóa đơn đầu vào', 'purchase-einvoices', 'Nhà cung cấp'),
             { title: 'Nhập hàng', url: '/goods-receipts', group: 'Mua hàng', permission: 'goods_receipt:view' },
-            soon('Trả hàng nhập', 'purchase-returns', 'Mua hàng'),
+            { title: 'Trả hàng nhập', url: '/purchase-returns', group: 'Mua hàng', permission: 'purchase_return:view' },
           ],
         },
         {

@@ -14,6 +14,9 @@ function refCodeOf(m: StockMovement): string {
       return store.stockTransfers.find((t) => t.id === m.refId)?.code ?? m.refId
     case 'stock_count':
       return store.stockCounts.find((c) => c.id === m.refId)?.code ?? m.refId
+    case 'purchase_return':
+    case 'purchase_return_cancel':
+      return store.purchaseReturns.find((r) => r.id === m.refId)?.code ?? m.refId
     case 'seed':
       return 'Dữ liệu mẫu'
     case 'opening':

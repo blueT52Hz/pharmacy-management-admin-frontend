@@ -11,6 +11,7 @@ import { goodsReceiptHandlers } from './goods-receipts'
 import { internalUseTypeHandlers } from './internal-use-types'
 import { internalUseHandlers } from './internal-uses'
 import { disposalHandlers } from './disposals'
+import { purchaseReturnHandlers } from './purchase-returns'
 import { lotHandlers } from './lots'
 import { nationalDrugHandlers } from './national-drugs'
 import { priceBookHandlers } from './price-books'
@@ -53,6 +54,7 @@ export const handlers: RequestHandler[] = [
   // /stock/expiring khai báo cùng mảng với /stock — khác path, không đè nhau.
   ...stockHandlers,
   ...goodsReceiptHandlers,
+  ...purchaseReturnHandlers,
   ...salesOrderHandlers,
   ...stockTransferHandlers,
   ...stockCountHandlers,

@@ -5,7 +5,7 @@ import type {
   SalesOrder, SalesOrderAllocation, SalesOrderLine,
   StockCount, StockCountLine, StockTransfer, StockTransferLine,
   InternalUse, InternalUseLine, InternalUseType,
-  Disposal, DisposalLine,
+  Disposal, DisposalLine, PurchaseReturn, PurchaseReturnLine,
   PurchaseExpenseType, ShelfLocation, StoreSettings, Supplier, SupplierDebtAdjustment, SupplierGroup, SupplierPayment, Unit, User,
 } from '@/api/contract'
 import type {
@@ -87,6 +87,8 @@ export interface MockStore {
   internalUseTypes: InternalUseType[]
   disposals: Disposal[]
   disposalLines: DisposalLine[]
+  purchaseReturns: PurchaseReturn[]
+  purchaseReturnLines: PurchaseReturnLine[]
   auditLogs: AuditLog[]
   /** Bảng tra cứu cặp hoạt chất — nguồn quyết định cảnh báo tương tác. */
   interactionPairs: InteractionPair[]
@@ -118,7 +120,7 @@ export const store: MockStore = {
   stockTransfers: [], stockTransferLines: [],
   stockCounts: [], stockCountLines: [],
   internalUses: [], internalUseLines: [], internalUseTypes: [],
-  disposals: [], disposalLines: [],
+  disposals: [], disposalLines: [], purchaseReturns: [], purchaseReturnLines: [],
   auditLogs: [],
   interactionPairs: [],
   dqgNationalDrugs: [], dqgNationalUnits: [],
@@ -172,6 +174,9 @@ export function resetStore(): void {
   // Không seed phiếu xuất hủy — tồn seed đã có lô hết hạn để thử.
   store.disposals = []
   store.disposalLines = []
+  // Không seed phiếu trả hàng nhập.
+  store.purchaseReturns = []
+  store.purchaseReturnLines = []
   store.auditLogs = []
   store.interactionPairs = seedInteractionPairs()
   // Sau khi seed thuốc: danh mục quốc gia dựng từ thuốc của ta.

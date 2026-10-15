@@ -21,6 +21,7 @@ export const ENTITY_TYPE_LABELS: Record<string, string> = {
   internal_use: 'Phiếu xuất dùng nội bộ',
   internal_use_type: 'Loại xuất',
   disposal: 'Phiếu xuất hủy',
+  purchase_return: 'Phiếu trả hàng nhập',
   user: 'Người dùng',
   role: 'Vai trò',
 }

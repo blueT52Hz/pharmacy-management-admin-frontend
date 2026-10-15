@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Ban, Copy, ExternalLink, FileDown, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCancelGoodsReceipt, useGoodsReceipt } from '@/api/hooks/use-goods-receipts'
+import { useReturnableReceipt } from '@/api/hooks/use-purchase-returns'
 import { useCan } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
@@ -41,6 +42,9 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
   const { data: d, isLoading } = useGoodsReceipt(id)
   const canWrite = useCan('goods_receipt:write')
   const canSeeDebt = useCan('supplier_debt:view')
+  const canReturn = useCan('purchase_return:write')
+  // Chỉ hỏi "còn trả được" khi phiếu đã nhập và có quyền; ẩn nút nếu đã trả hết / hết tồn.
+  const { data: returnable } = useReturnableReceipt(d?.status === 'confirmed' && canReturn ? id : undefined)
   const navigate = useNavigate()
   const cancel = useCancelGoodsReceipt()
   const [asking, setAsking] = useState(false)
@@ -109,8 +113,8 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
         <Button variant='outline' size='sm' onClick={() => downloadGoodsReceiptDetailsCsv([d])}>
           <FileDown className='size-4' /> Xuất file
         </Button>
-        {d.status === 'confirmed' && (
-          <Button variant='outline' size='sm' disabled title='Sắp có'>
+        {d.status === 'confirmed' && canReturn && returnable?.lines.some((l) => l.maxReturnable > 0) && (
+          <Button variant='outline' size='sm' onClick={() => navigate({ to: '/purchase-returns/new', search: { receiptId: d.id } })}>
             <Undo2 className='size-4' /> Trả hàng nhập
           </Button>
         )}

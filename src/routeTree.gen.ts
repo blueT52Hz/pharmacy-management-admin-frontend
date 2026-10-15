@@ -29,6 +29,7 @@ import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedSalesOrdersIndexRouteImport } from './routes/_authenticated/sales-orders/index'
 import { Route as AuthenticatedRolesIndexRouteImport } from './routes/_authenticated/roles/index'
 import { Route as AuthenticatedReportsIndexRouteImport } from './routes/_authenticated/reports/index'
+import { Route as AuthenticatedPurchaseReturnsIndexRouteImport } from './routes/_authenticated/purchase-returns/index'
 import { Route as AuthenticatedProductsIndexRouteImport } from './routes/_authenticated/products/index'
 import { Route as AuthenticatedPriceBookIndexRouteImport } from './routes/_authenticated/price-book/index'
 import { Route as AuthenticatedPosIndexRouteImport } from './routes/_authenticated/pos/index'
@@ -52,6 +53,8 @@ import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes
 import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
+import { Route as AuthenticatedPurchaseReturnsNewRouteImport } from './routes/_authenticated/purchase-returns/new'
+import { Route as AuthenticatedPurchaseReturnsIdRouteImport } from './routes/_authenticated/purchase-returns/$id'
 import { Route as AuthenticatedInternalUsesNewRouteImport } from './routes/_authenticated/internal-uses/new'
 import { Route as AuthenticatedInternalUsesIdRouteImport } from './routes/_authenticated/internal-uses/$id'
 import { Route as AuthenticatedGoodsReceiptsNewRouteImport } from './routes/_authenticated/goods-receipts/new'
@@ -165,6 +168,12 @@ const AuthenticatedReportsIndexRoute =
   AuthenticatedReportsIndexRouteImport.update({
     id: '/reports/',
     path: '/reports/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPurchaseReturnsIndexRoute =
+  AuthenticatedPurchaseReturnsIndexRouteImport.update({
+    id: '/purchase-returns/',
+    path: '/purchase-returns/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedProductsIndexRoute =
@@ -303,6 +312,18 @@ const AuthenticatedSettingsAccountRoute =
     path: '/account',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
+const AuthenticatedPurchaseReturnsNewRoute =
+  AuthenticatedPurchaseReturnsNewRouteImport.update({
+    id: '/purchase-returns/new',
+    path: '/purchase-returns/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPurchaseReturnsIdRoute =
+  AuthenticatedPurchaseReturnsIdRouteImport.update({
+    id: '/purchase-returns/$id',
+    path: '/purchase-returns/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedInternalUsesNewRoute =
   AuthenticatedInternalUsesNewRouteImport.update({
     id: '/internal-uses/new',
@@ -371,6 +392,8 @@ export interface FileRoutesByFullPath {
   '/goods-receipts/new': typeof AuthenticatedGoodsReceiptsNewRoute
   '/internal-uses/$id': typeof AuthenticatedInternalUsesIdRoute
   '/internal-uses/new': typeof AuthenticatedInternalUsesNewRoute
+  '/purchase-returns/$id': typeof AuthenticatedPurchaseReturnsIdRoute
+  '/purchase-returns/new': typeof AuthenticatedPurchaseReturnsNewRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
@@ -394,6 +417,7 @@ export interface FileRoutesByFullPath {
   '/pos/': typeof AuthenticatedPosIndexRoute
   '/price-book/': typeof AuthenticatedPriceBookIndexRoute
   '/products/': typeof AuthenticatedProductsIndexRoute
+  '/purchase-returns/': typeof AuthenticatedPurchaseReturnsIndexRoute
   '/reports/': typeof AuthenticatedReportsIndexRoute
   '/roles/': typeof AuthenticatedRolesIndexRoute
   '/sales-orders/': typeof AuthenticatedSalesOrdersIndexRoute
@@ -422,6 +446,8 @@ export interface FileRoutesByTo {
   '/goods-receipts/new': typeof AuthenticatedGoodsReceiptsNewRoute
   '/internal-uses/$id': typeof AuthenticatedInternalUsesIdRoute
   '/internal-uses/new': typeof AuthenticatedInternalUsesNewRoute
+  '/purchase-returns/$id': typeof AuthenticatedPurchaseReturnsIdRoute
+  '/purchase-returns/new': typeof AuthenticatedPurchaseReturnsNewRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
@@ -445,6 +471,7 @@ export interface FileRoutesByTo {
   '/pos': typeof AuthenticatedPosIndexRoute
   '/price-book': typeof AuthenticatedPriceBookIndexRoute
   '/products': typeof AuthenticatedProductsIndexRoute
+  '/purchase-returns': typeof AuthenticatedPurchaseReturnsIndexRoute
   '/reports': typeof AuthenticatedReportsIndexRoute
   '/roles': typeof AuthenticatedRolesIndexRoute
   '/sales-orders': typeof AuthenticatedSalesOrdersIndexRoute
@@ -476,6 +503,8 @@ export interface FileRoutesById {
   '/_authenticated/goods-receipts/new': typeof AuthenticatedGoodsReceiptsNewRoute
   '/_authenticated/internal-uses/$id': typeof AuthenticatedInternalUsesIdRoute
   '/_authenticated/internal-uses/new': typeof AuthenticatedInternalUsesNewRoute
+  '/_authenticated/purchase-returns/$id': typeof AuthenticatedPurchaseReturnsIdRoute
+  '/_authenticated/purchase-returns/new': typeof AuthenticatedPurchaseReturnsNewRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
@@ -499,6 +528,7 @@ export interface FileRoutesById {
   '/_authenticated/pos/': typeof AuthenticatedPosIndexRoute
   '/_authenticated/price-book/': typeof AuthenticatedPriceBookIndexRoute
   '/_authenticated/products/': typeof AuthenticatedProductsIndexRoute
+  '/_authenticated/purchase-returns/': typeof AuthenticatedPurchaseReturnsIndexRoute
   '/_authenticated/reports/': typeof AuthenticatedReportsIndexRoute
   '/_authenticated/roles/': typeof AuthenticatedRolesIndexRoute
   '/_authenticated/sales-orders/': typeof AuthenticatedSalesOrdersIndexRoute
@@ -530,6 +560,8 @@ export interface FileRouteTypes {
     | '/goods-receipts/new'
     | '/internal-uses/$id'
     | '/internal-uses/new'
+    | '/purchase-returns/$id'
+    | '/purchase-returns/new'
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/display'
@@ -553,6 +585,7 @@ export interface FileRouteTypes {
     | '/pos/'
     | '/price-book/'
     | '/products/'
+    | '/purchase-returns/'
     | '/reports/'
     | '/roles/'
     | '/sales-orders/'
@@ -581,6 +614,8 @@ export interface FileRouteTypes {
     | '/goods-receipts/new'
     | '/internal-uses/$id'
     | '/internal-uses/new'
+    | '/purchase-returns/$id'
+    | '/purchase-returns/new'
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/display'
@@ -604,6 +639,7 @@ export interface FileRouteTypes {
     | '/pos'
     | '/price-book'
     | '/products'
+    | '/purchase-returns'
     | '/reports'
     | '/roles'
     | '/sales-orders'
@@ -634,6 +670,8 @@ export interface FileRouteTypes {
     | '/_authenticated/goods-receipts/new'
     | '/_authenticated/internal-uses/$id'
     | '/_authenticated/internal-uses/new'
+    | '/_authenticated/purchase-returns/$id'
+    | '/_authenticated/purchase-returns/new'
     | '/_authenticated/settings/account'
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/display'
@@ -657,6 +695,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pos/'
     | '/_authenticated/price-book/'
     | '/_authenticated/products/'
+    | '/_authenticated/purchase-returns/'
     | '/_authenticated/reports/'
     | '/_authenticated/roles/'
     | '/_authenticated/sales-orders/'
@@ -822,6 +861,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/purchase-returns/': {
+      id: '/_authenticated/purchase-returns/'
+      path: '/purchase-returns'
+      fullPath: '/purchase-returns/'
+      preLoaderRoute: typeof AuthenticatedPurchaseReturnsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/products/': {
       id: '/_authenticated/products/'
       path: '/products'
@@ -983,6 +1029,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/purchase-returns/new': {
+      id: '/_authenticated/purchase-returns/new'
+      path: '/purchase-returns/new'
+      fullPath: '/purchase-returns/new'
+      preLoaderRoute: typeof AuthenticatedPurchaseReturnsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/purchase-returns/$id': {
+      id: '/_authenticated/purchase-returns/$id'
+      path: '/purchase-returns/$id'
+      fullPath: '/purchase-returns/$id'
+      preLoaderRoute: typeof AuthenticatedPurchaseReturnsIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/internal-uses/new': {
       id: '/_authenticated/internal-uses/new'
       path: '/internal-uses/new'
@@ -1080,6 +1140,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGoodsReceiptsNewRoute: typeof AuthenticatedGoodsReceiptsNewRoute
   AuthenticatedInternalUsesIdRoute: typeof AuthenticatedInternalUsesIdRoute
   AuthenticatedInternalUsesNewRoute: typeof AuthenticatedInternalUsesNewRoute
+  AuthenticatedPurchaseReturnsIdRoute: typeof AuthenticatedPurchaseReturnsIdRoute
+  AuthenticatedPurchaseReturnsNewRoute: typeof AuthenticatedPurchaseReturnsNewRoute
   AuthenticatedStockCountsIdRoute: typeof AuthenticatedStockCountsIdRoute
   AuthenticatedStockCountsNewRoute: typeof AuthenticatedStockCountsNewRoute
   AuthenticatedAuditLogsIndexRoute: typeof AuthenticatedAuditLogsIndexRoute
@@ -1097,6 +1159,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPosIndexRoute: typeof AuthenticatedPosIndexRoute
   AuthenticatedPriceBookIndexRoute: typeof AuthenticatedPriceBookIndexRoute
   AuthenticatedProductsIndexRoute: typeof AuthenticatedProductsIndexRoute
+  AuthenticatedPurchaseReturnsIndexRoute: typeof AuthenticatedPurchaseReturnsIndexRoute
   AuthenticatedReportsIndexRoute: typeof AuthenticatedReportsIndexRoute
   AuthenticatedRolesIndexRoute: typeof AuthenticatedRolesIndexRoute
   AuthenticatedSalesOrdersIndexRoute: typeof AuthenticatedSalesOrdersIndexRoute
@@ -1118,6 +1181,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGoodsReceiptsNewRoute: AuthenticatedGoodsReceiptsNewRoute,
   AuthenticatedInternalUsesIdRoute: AuthenticatedInternalUsesIdRoute,
   AuthenticatedInternalUsesNewRoute: AuthenticatedInternalUsesNewRoute,
+  AuthenticatedPurchaseReturnsIdRoute: AuthenticatedPurchaseReturnsIdRoute,
+  AuthenticatedPurchaseReturnsNewRoute: AuthenticatedPurchaseReturnsNewRoute,
   AuthenticatedStockCountsIdRoute: AuthenticatedStockCountsIdRoute,
   AuthenticatedStockCountsNewRoute: AuthenticatedStockCountsNewRoute,
   AuthenticatedAuditLogsIndexRoute: AuthenticatedAuditLogsIndexRoute,
@@ -1136,6 +1201,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPosIndexRoute: AuthenticatedPosIndexRoute,
   AuthenticatedPriceBookIndexRoute: AuthenticatedPriceBookIndexRoute,
   AuthenticatedProductsIndexRoute: AuthenticatedProductsIndexRoute,
+  AuthenticatedPurchaseReturnsIndexRoute:
+    AuthenticatedPurchaseReturnsIndexRoute,
   AuthenticatedReportsIndexRoute: AuthenticatedReportsIndexRoute,
   AuthenticatedRolesIndexRoute: AuthenticatedRolesIndexRoute,
   AuthenticatedSalesOrdersIndexRoute: AuthenticatedSalesOrdersIndexRoute,

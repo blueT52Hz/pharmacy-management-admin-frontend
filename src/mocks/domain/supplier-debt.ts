@@ -40,6 +40,10 @@ export function debtBySupplier(branchOk: BranchOk, chainWide: boolean): Map<stri
       if (r && branchOk(r.branchId)) add(p.supplierId, -a.amount)
     }
   }
+  // Trả hàng nhập: giảm nợ đúng phần "Tính vào công nợ", theo chi nhánh của phiếu trả.
+  for (const r of store.purchaseReturns) {
+    if (r.status === 'completed' && branchOk(r.branchId)) add(r.supplierId, -r.debtAmount)
+  }
   if (chainWide) {
     for (const d of store.supplierDebtAdjustments) if (d.status === 'completed') add(d.supplierId, d.delta)
   }
@@ -84,6 +88,12 @@ export function supplierLedger(supplierId: string, branchOk: BranchOk, chainWide
   for (const d of store.supplierDebtAdjustments) {
     if (d.supplierId !== supplierId || !chainWide) continue
     rows.push({ kind: 'adjustment', id: d.id, code: d.code, at: d.adjustedAt, amount: d.delta, status: d.status, created: d.createdAt })
+  }
+  // Phiếu trả đã từng Hoàn thành (có completedAt): còn hiệu lực hoặc đã hủy sau đó. Phiếu tạm hủy không vào sổ.
+  for (const r of store.purchaseReturns) {
+    if (r.supplierId !== supplierId || !r.completedAt || !branchOk(r.branchId)) continue
+    const status = r.status === 'cancelled' ? 'cancelled' : 'completed'
+    rows.push({ kind: 'return', id: r.id, code: r.code, at: r.completedAt, amount: -r.debtAmount, status, created: r.completedAt })
   }
   // Điều chỉnh xếp theo LÚC LẬP (delta tính theo nợ tại lúc lập) — lùi ngày không làm số dư dòng DCN lệch
   // "Nợ sau điều chỉnh" (M3). Cột Thời gian vẫn hiện ngày điều chỉnh người dùng chọn.
