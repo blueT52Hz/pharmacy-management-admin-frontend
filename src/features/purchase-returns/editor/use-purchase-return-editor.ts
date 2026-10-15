@@ -1,0 +1,139 @@
+import { useMemo, useState } from 'react'
+import type { CreatePurchaseReturnInput, PurchaseReturnDetail, SupplierPaymentMethod, UpdatePurchaseReturnInput } from '@/api/contract'
+import { usePurchaseReturnCosts, useReturnableReceipt } from '@/api/hooks/use-purchase-returns'
+import { useStock } from '@/api/hooks/use-stock'
+import type { AmountValueType } from '@/lib/goods-receipt-amounts'
+import { toLocalInput } from '@/lib/local-datetime-input'
+import { proRataRefund, purchaseReturnAmounts } from '@/lib/purchase-return-amounts'
+import { spreadFefo, toQty, type EditorLot } from '@/components/stock-doc/stock-doc-lot-groups'
+import { groupsFromReceipt, groupsFromSaved, groupsFromStock } from './purchase-return-groups'
+
+export type PrHeader = {
+  code: string; returnedAt: string; returnerId: string; supplierId: string; note: string
+  itemNotes: Record<string, string>; discountType: AmountValueType; discountValue: number
+  supplierPaid: number; payMethod: SupplierPaymentMethod
+  /** Chi phí hoàn lại người dùng sửa tay: expenseTypeId → VND. Không có = mặc định theo tỷ lệ. */
+  refundOverrides: Record<string, number>
+}
+/** Bản vá cục bộ trên dữ liệu server; null = lấy theo server. Cũng là bản nháp tự lưu. */
+export type PrDraftSnapshot = { header: Partial<PrHeader>; qty: Record<string, string> | null; drugIds: string[] | null; prices: Record<string, string> | null }
+const EMPTY_LOCAL: PrDraftSnapshot = { header: {}, qty: null, drugIds: null, prices: null }
+
+const unique = (xs: string[]) => [...new Set(xs)]
+const normQty = (q: Record<string, string>) =>
+  JSON.stringify(Object.entries(q).filter(([, v]) => toQty(v) > 0).map(([k, v]) => [k, toQty(v)]).sort())
+const keyOf = (l: { goodsReceiptLineId?: string; lotId: string }) => l.goodsReceiptLineId ?? l.lotId
+
+/** State phiếu trả hàng nhập. `receiptId` có = trả theo phiếu nhập. Lưu = gửi TOÀN BỘ (PUT thay hết). */
+export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; branchId: string | null; meId: string; readOnly: boolean; receiptId?: string }) {
+  const { doc, branchId, meId, readOnly, receiptId } = opts
+  const { data: stockRows = [] } = useStock({ branchId: receiptId ? null : branchId })
+  const { data: costs = {} } = usePurchaseReturnCosts(receiptId ? null : branchId)
+  const returnable = useReturnableReceipt(readOnly ? undefined : receiptId)
+  const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
+
+  const server = useMemo(() => {
+    const header: PrHeader = {
+      code: doc?.code ?? '', returnedAt: doc ? toLocalInput(doc.returnedAt) : openedAt, returnerId: doc?.returnerId ?? meId,
+      supplierId: doc?.supplierId ?? returnable.data?.supplierId ?? '', note: doc?.note ?? '', itemNotes: doc?.itemNotes ?? {},
+      discountType: doc?.discountType ?? 'vnd', discountValue: doc?.discountValue ?? 0, supplierPaid: doc?.supplierPaid ?? 0,
+      payMethod: doc?.payMethod ?? 'cash',
+      refundOverrides: Object.fromEntries((doc?.refundExpenses ?? []).map((e) => [e.expenseTypeId, e.amount])),
+    }
+    const lines = doc?.lines ?? []
+    return {
+      header,
+      qty: Object.fromEntries(lines.map((l) => [keyOf(l), String(l.qty)])) as Record<string, string>,
+      drugIds: unique(lines.map((l) => l.drugId)),
+      prices: Object.fromEntries(lines.map((l) => [l.drugId, String(l.returnPrice)])) as Record<string, string>,
+    }
+  }, [doc, meId, openedAt, returnable.data?.supplierId])
+
+  const [local, setLocal] = useState<PrDraftSnapshot>(EMPTY_LOCAL)
+  const header: PrHeader = { ...server.header, ...local.header }
+  const qty = local.qty ?? server.qty
+  const drugIds = local.drugIds ?? server.drugIds
+  const prices = local.prices ?? server.prices
+
+  const groups = readOnly
+    ? groupsFromSaved(doc?.lines ?? [], prices, qty)
+    : receiptId
+      ? (returnable.data ? groupsFromReceipt(returnable.data, qty, prices) : [])
+      : groupsFromStock({ drugIds, saved: doc?.lines ?? [], stockRows, costs, qty, prices })
+
+  const setHeader = (patch: Partial<PrHeader>) => setLocal((s) => ({ ...s, header: { ...s.header, ...patch } }))
+  const patchQty = (patch: Record<string, string>) => setLocal((s) => ({ ...s, qty: { ...(s.qty ?? server.qty), ...patch } }))
+  const setLotQty = (key: string, value: string) => patchQty({ [key]: value })
+  const setPrice = (drugId: string, value: number) =>
+    setLocal((s) => ({ ...s, prices: { ...(s.prices ?? server.prices), [drugId]: String(Math.max(0, Math.round(value))) } }))
+  const setItemNote = (drugId: string, value: string) => {
+    const rest = Object.fromEntries(Object.entries(header.itemNotes).filter(([id]) => id !== drugId))
+    setHeader({ itemNotes: value.trim() ? { ...rest, [drugId]: value } : rest })
+  }
+
+  /** Trả nhanh: chọn thuốc = +1 rải theo HSD tăng dần (như Xuất hủy). false = thuốc không còn lô tồn. */
+  const addDrug = (drugId: string) => {
+    const g = groups.find((x) => x.drugId === drugId)
+    // spreadFefo chỉ đọc lotId + onHand; khoá ô trả nhanh = id lô.
+    const lots = (g
+      ? g.lots.map((l) => ({ lotId: l.key, onHand: l.max }))
+      : stockRows.filter((r) => r.drugId === drugId && r.qtyOnHand > 0)
+        .sort((a, b) => a.lot.expDate.localeCompare(b.lot.expDate))
+        .map((r) => ({ lotId: r.lot.id, onHand: r.qtyOnHand }))) as EditorLot[]
+    if (lots.length === 0) return false
+    if (!drugIds.includes(drugId)) setLocal((s) => ({ ...s, drugIds: [...(s.drugIds ?? server.drugIds), drugId] }))
+    patchQty(spreadFefo(lots, (g?.total ?? 0) + 1))
+    return true
+  }
+  const removeDrug = (drugId: string) => {
+    const keys = new Set(groups.find((g) => g.drugId === drugId)?.lots.map((l) => l.key))
+    setLocal((s) => ({ ...s, drugIds: drugIds.filter((x) => x !== drugId), qty: Object.fromEntries(Object.entries(qty).filter(([k]) => !keys.has(k))) }))
+    if (header.itemNotes[drugId]) setItemNote(drugId, '')
+  }
+
+  const goodsAmount = groups.reduce((s, g) => s + g.value, 0)
+  // Chi phí hoàn lại: mặc định theo tỷ lệ tiền hàng trả / phiếu gốc, không vượt phần còn hoàn được.
+  const refundRows = (returnable.data?.expenses ?? []).map((e) => ({
+    ...e,
+    amount: header.refundOverrides[e.expenseTypeId]
+      ?? Math.min(e.remaining, proRataRefund(e.receivedAmount, goodsAmount, returnable.data?.goodsAmount ?? 0)),
+  }))
+  const lines = groups.flatMap((g) => g.lots.filter((l) => l.qty > 0).map((l) => ({
+    lotId: l.lotId, qty: l.qty, returnPrice: g.returnPrice, goodsReceiptLineId: l.goodsReceiptLineId,
+  })))
+  const amounts = purchaseReturnAmounts({
+    lines, discountType: header.discountType, discountValue: header.discountValue, refundExpenses: refundRows, supplierPaid: header.supplierPaid,
+  })
+
+  const codeChanged = header.code.trim() !== '' && header.code.trim() !== server.header.code
+  const dirty =
+    JSON.stringify({ ...header, code: '' }) !== JSON.stringify({ ...server.header, code: '' }) || codeChanged ||
+    normQty(qty) !== normQty(server.qty) || JSON.stringify(drugIds) !== JSON.stringify(server.drugIds) ||
+    JSON.stringify(prices) !== JSON.stringify(server.prices)
+
+  const body = {
+    supplierId: header.supplierId, goodsReceiptId: receiptId, returnerId: header.returnerId,
+    returnedAt: new Date(header.returnedAt).toISOString(), note: header.note.trim() || undefined,
+    itemNotes: Object.keys(header.itemNotes).length ? header.itemNotes : undefined,
+    discountType: header.discountType, discountValue: header.discountValue,
+    refundExpenses: refundRows.map((e) => ({ expenseTypeId: e.expenseTypeId, amount: e.amount })),
+    supplierPaid: header.supplierPaid, payMethod: header.payMethod, lines,
+  }
+  const toCreateInput = (forBranch: string): CreatePurchaseReturnInput => ({ ...body, code: header.code.trim() || undefined, branchId: forBranch })
+  const toUpdateInput = (): UpdatePurchaseReturnInput => ({ ...body, code: codeChanged ? header.code.trim() : undefined })
+
+  /** Sao chép phiếu khác: điền NCC, giảm giá, ghi chú, SL và giá theo cùng khoá dòng. */
+  const applyCopy = (src: PurchaseReturnDetail) => setLocal({
+    header: { supplierId: src.supplierId, discountType: src.discountType, discountValue: src.discountValue, note: src.note ?? '', itemNotes: src.itemNotes ?? {} },
+    qty: Object.fromEntries(src.lines.map((l) => [keyOf(l), String(l.qty)])),
+    drugIds: unique(src.lines.map((l) => l.drugId)),
+    prices: Object.fromEntries(src.lines.map((l) => [l.drugId, String(l.returnPrice)])),
+  })
+
+  return {
+    header, setHeader, groups, setLotQty, setPrice, setItemNote, addDrug, removeDrug, applyCopy,
+    returnable, refundRows, amounts, lines, over: groups.some((g) => g.over), dirty, toCreateInput, toUpdateInput,
+    resetLocal: () => setLocal(EMPTY_LOCAL), draftSnapshot: local, restoreDraft: (s: PrDraftSnapshot) => setLocal(s),
+  }
+}
+export type PurchaseReturnEditor = ReturnType<typeof usePurchaseReturnEditor>
