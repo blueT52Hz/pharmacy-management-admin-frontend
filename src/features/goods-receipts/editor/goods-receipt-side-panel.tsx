@@ -3,11 +3,11 @@ import { GOODS_RECEIPT_STATUS_LABELS, type GoodsReceiptWithLines } from '@/api/c
 import { useGoodsReceiptStaff } from '@/api/hooks/use-goods-receipts'
 import { useSuppliers } from '@/api/hooks/use-suppliers'
 import { useCan } from '@/hooks/use-can'
-import { formatIsoDate } from '@/lib/format-display'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
 import { DocSearchSelect } from '@/components/stock-doc/doc-search-select'
+import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { MoneyInput } from '@/features/suppliers/components/amount-input'
 import { DiscountPopover } from './goods-receipt-discount-popover'
 import { ExpenseDialog } from './goods-receipt-expense-dialog'
@@ -83,8 +83,8 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
             )}
           </Field>
           <Field label='Ngày nhập'>
-            {readOnly ? <Value>{formatIsoDate(h.receiptDate)}</Value> : (
-              <Input type='date' className='h-8' aria-label='Ngày nhập' value={h.receiptDate}
+            {readOnly ? <Value>{formatDocDateTime(doc?.receiptDate)}</Value> : (
+              <Input type='datetime-local' className='h-8' aria-label='Ngày nhập' value={h.receiptDate}
                 onChange={(e) => e.target.value && editor.setHeader({ receiptDate: e.target.value })} />
             )}
           </Field>

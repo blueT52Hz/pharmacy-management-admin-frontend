@@ -1,4 +1,5 @@
 import { goodsReceiptSortSchema, goodsReceiptStatusSchema, type GoodsReceipt } from '@/api/contract'
+import { localDay } from '@/mocks/lib/local-day'
 import { matchesText } from '@/mocks/lib/paginate'
 import { store } from '@/mocks/store'
 
@@ -61,6 +62,9 @@ function linesMatch(r: GoodsReceipt, productQ: string, lotQ: string, noteQ: stri
   })
 }
 
+/** receiptDate → 'YYYY-MM-DD' theo giờ máy (phiếu cũ đã là ngày). */
+const dayOf = (d: string) => (d.length <= 10 ? d : localDay(d))
+
 export function filterGoodsReceipts(f: GoodsReceiptListFilter): GoodsReceipt[] {
   const desc = f.sort.startsWith('-')
   const key = goodsReceiptSortSchema.catch('receiptDate').parse(desc ? f.sort.slice(1) : f.sort)
@@ -72,7 +76,7 @@ export function filterGoodsReceipts(f: GoodsReceiptListFilter): GoodsReceipt[] {
   return store.goodsReceipts
     .filter((r) => f.branchOk(r.branchId))
     .filter((r) => !f.code || matchesText(r.code, f.code))
-    .filter((r) => (!f.from || r.receiptDate >= f.from) && (!f.to || r.receiptDate <= f.to))
+    .filter((r) => (!f.from || dayOf(r.receiptDate) >= f.from) && (!f.to || dayOf(r.receiptDate) <= f.to))
     .filter((r) => f.statuses.length === 0 || f.statuses.includes(r.status))
     .filter((r) => inList(f.createdBy, r.createdBy))
     .filter((r) => inList(f.receiverIds, r.receiverId ?? r.createdBy))

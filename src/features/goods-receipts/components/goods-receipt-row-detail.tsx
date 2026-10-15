@@ -4,13 +4,13 @@ import { Ban, Copy, ExternalLink, FileDown, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCancelGoodsReceipt, useGoodsReceipt } from '@/api/hooks/use-goods-receipts'
 import { useCan } from '@/hooks/use-can'
-import { formatIsoDate } from '@/lib/format-display'
 import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
+import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { GoodsReceiptDetailLines } from './goods-receipt-detail-lines'
 import { GoodsReceiptMetaEditor } from './goods-receipt-meta-editor'
 import { GoodsReceiptPaymentsTab } from './goods-receipt-payments-tab'
@@ -60,7 +60,7 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
     <div className='space-y-4'>
       <div className='grid gap-x-8 gap-y-2 md:grid-cols-3'>
         <Info label='Mã nhập hàng'>{d.code}</Info>
-        <Info label='Thời gian'>{formatIsoDate(d.receiptDate)}</Info>
+        <Info label='Thời gian'>{formatDocDateTime(d.receiptDate)}</Info>
         <Info label='Trạng thái'><GoodsReceiptStatusBadge status={d.status} /></Info>
         <Info label='Nhà cung cấp'>{d.supplierName} <span className='text-muted-foreground'>({d.supplierCode})</span></Info>
         <Info label='Người nhập'>{d.receiverName || '—'}</Info>

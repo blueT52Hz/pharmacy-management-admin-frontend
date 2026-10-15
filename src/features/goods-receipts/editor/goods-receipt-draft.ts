@@ -1,6 +1,10 @@
 import type { GoodsReceiptLineInput, GoodsReceiptWithLines } from '@/api/contract'
 import type { AmountValueType, ExpenseKind } from '@/lib/goods-receipt-amounts'
 import { isExpired } from '@/lib/expiry'
+import { toLocalInput } from '@/features/stock-counts/editor/use-stock-count-editor'
+
+/** receiptDate (ISO; phieu cu 'YYYY-MM-DD' = 00:00 gio may) -> gia tri datetime-local 'YYYY-MM-DDTHH:mm'. */
+export const receiptToLocalInput = (s: string) => toLocalInput(s.length <= 10 ? `${s}T00:00:00` : s)
 
 /** Lô nhập mới dưới một dòng hàng. qty theo ĐVT của dòng. */
 export type LotDraft = { key: string; lotNumber: string; mfgDate: string; expDate: string; qty: number }
@@ -43,12 +47,13 @@ export function itemsFromDoc(doc: GoodsReceiptWithLines): ItemDraft[] {
   return [...map.values()]
 }
 
-export function headerFromDoc(doc: GoodsReceiptWithLines | undefined, meId: string, today: string): HeaderDraft {
+export function headerFromDoc(doc: GoodsReceiptWithLines | undefined, meId: string, openedAt: string): HeaderDraft {
   // Phiếu đã lưu: Tiền trả = Cần trả → coi như chưa sửa tay (tiếp tục theo tổng).
   const payNow = doc && doc.payNow !== doc.totalAmount ? doc.payNow : null
   return {
     receiverId: doc?.receiverId ?? doc?.createdBy ?? meId,
-    receiptDate: doc?.receiptDate ?? today,
+    // datetime-local; mac dinh = luc mo trang.
+    receiptDate: doc ? receiptToLocalInput(doc.receiptDate) : openedAt,
     supplierId: doc?.supplierId ?? '',
     invoiceNo: doc?.invoiceNo ?? '',
     note: doc?.note ?? '',

@@ -103,7 +103,8 @@ export function confirmReceipt(
       refType: 'goods_receipt',
       refId: receipt.id,
       createdBy: userId,
-      occurredAt: `${receipt.receiptDate}T00:00:00.000Z`,
+      // Phiếu cũ chỉ-ngày giữ 00:00Z; phiếu mới dùng đúng mốc giờ đã nhập.
+      occurredAt: receipt.receiptDate.length <= 10 ? `${receipt.receiptDate}T00:00:00.000Z` : receipt.receiptDate,
     })
     if ('error' in mv) return { code: 'MOVEMENT_FAILED', error: mv.error }
     applyPurchaseCost({

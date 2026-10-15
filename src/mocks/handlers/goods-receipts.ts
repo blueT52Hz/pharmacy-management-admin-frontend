@@ -15,6 +15,7 @@ import { priceReceipt } from '@/mocks/domain/goods-receipt-pricing'
 import { toReceiptDetail, toReceiptSummary } from '@/mocks/domain/goods-receipt-view'
 import { createReceiptPayment } from '@/mocks/domain/supplier-debt'
 import { apiError } from '@/mocks/lib/crud-handlers'
+import { localDay } from '@/mocks/lib/local-day'
 import { paginate } from '@/mocks/lib/paginate'
 import { SUPER_ADMIN_ROLE_ID } from '@/mocks/seed/roles'
 import { store } from '@/mocks/store'
@@ -32,7 +33,9 @@ let lineSeq = 9000
 
 /** Mã phiếu PN + ngày nhập + số thứ tự trong ngày, ví dụ PN20261002-001. */
 function nextCode(receiptDate: string): string {
-  const prefix = `PN${receiptDate.replaceAll('-', '')}-`
+  // Ngày theo giờ máy của receiptDate (ISO datetime; phiếu cũ chỉ-ngày giữ nguyên).
+  const day = receiptDate.length <= 10 ? receiptDate : localDay(receiptDate)
+  const prefix = `PN${day.replaceAll('-', '')}-`
   const maxSeq = store.goodsReceipts
     .filter((r) => r.code.startsWith(prefix))
     .reduce((m, r) => Math.max(m, Number(r.code.slice(prefix.length)) || 0), 0)

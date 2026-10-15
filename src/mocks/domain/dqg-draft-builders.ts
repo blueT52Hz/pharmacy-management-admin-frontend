@@ -16,7 +16,8 @@ export const toDqgDateTime = (iso: string): string =>
   new Date(Date.parse(iso) + HANOI_OFFSET_MS).toISOString().slice(0, 19)
 
 /**
- * Chỉ cho chứng từ lưu NGÀY (phiếu nhập: receiptDate 'YYYY-MM-DD'); spec cần cả giờ → ghép 00:00:00.
+ * Chỉ cho chứng từ lưu NGÀY (phiếu nhập cũ: receiptDate 'YYYY-MM-DD'); spec cần cả giờ → ghép 00:00:00.
+ * receiptDate mới là ISO datetime → dùng toDqgDateTime (xem enqueueStockIn).
  * Chứng từ lưu thời điểm ISO (hoá đơn, phiếu kiểm kho) dùng toDqgDateTime.
  * Giả định chưa xác minh (docs/dqg-field-mapping.md, điểm #15).
  */
@@ -43,7 +44,7 @@ export function enqueueStockIn(receiptId: string): void {
     }))
 
   const draft: DqgDraft = {
-    transactionDate: dateToDqgDateTime(receipt.receiptDate),
+    transactionDate: receipt.receiptDate.length > 10 ? toDqgDateTime(receipt.receiptDate) : dateToDqgDateTime(receipt.receiptDate),
     reason: 'supplier',
     referenceNumber: receipt.code,
     note: receipt.note,

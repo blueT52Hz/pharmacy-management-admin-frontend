@@ -1,6 +1,6 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import type { GoodsReceiptSort, GoodsReceiptSummary } from '@/api/contract'
-import { formatIsoDate } from '@/lib/format-display'
+import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 import { GoodsReceiptStatusBadge } from './goods-receipt-status-badge'
@@ -50,7 +50,7 @@ export function buildGoodsReceiptsColumns({ sort, onSort, showPaid }: Opts): Col
     {
       accessorKey: 'receiptDate', meta: { label: 'Thời gian' },
       header: () => <DocSortHeader title='Thời gian' field='receiptDate' sort={sort} onSort={onSort} />,
-      cell: ({ row }) => formatIsoDate(row.original.receiptDate),
+      cell: ({ row }) => formatDocDateTime(row.original.receiptDate),
     },
     { accessorKey: 'supplierCode', header: 'Mã NCC', meta: { label: 'Mã NCC' }, cell: ({ row }) => row.original.supplierCode || dash },
     { accessorKey: 'supplierName', header: 'Nhà cung cấp', meta: { label: 'Nhà cung cấp', className: 'min-w-40' } },

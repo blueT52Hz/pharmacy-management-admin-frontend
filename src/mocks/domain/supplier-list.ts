@@ -6,6 +6,7 @@ import {
 } from '@/api/contract'
 import { DATE_PRESETS, datePresetRange, type DatePreset } from '@/lib/date-presets'
 import { debtBySupplier } from '@/mocks/domain/supplier-debt'
+import { localDay } from '@/mocks/lib/local-day'
 import { matchesText } from '@/mocks/lib/paginate'
 import { store } from '@/mocks/store'
 
@@ -72,14 +73,16 @@ export function readSupplierFilter(
   }
 }
 
+const dayOf = (d: string) => (d.length <= 10 ? d : localDay(d))
+
 /** Phiếu nhập được tính Tổng mua: đã xác nhận, chi nhánh xem được, trong khoảng ngày. */
 function countedReceipts(f: SupplierListFilter): GoodsReceipt[] {
   return store.goodsReceipts.filter(
     (r) =>
       r.status === 'confirmed' &&
       f.branchOk(r.branchId) &&
-      (!f.from || r.receiptDate >= f.from) &&
-      (!f.to || r.receiptDate <= f.to)
+      (!f.from || dayOf(r.receiptDate) >= f.from) &&
+      (!f.to || dayOf(r.receiptDate) <= f.to)
   )
 }
 

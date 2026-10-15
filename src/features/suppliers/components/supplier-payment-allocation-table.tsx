@@ -1,5 +1,5 @@
 import type { OpenReceipt } from '@/api/contract'
-import { formatIsoDate } from '@/lib/format-display'
+import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { cn } from '@/lib/utils'
 import { MoneyInput } from './amount-input'
 import { money } from './suppliers-columns'
@@ -30,7 +30,7 @@ export function SupplierPaymentAllocationTable({ rows, amounts, onChange }: {
             return (
               <tr key={r.id} className='border-t [&>td]:px-3 [&>td]:py-1.5'>
                 <td className='text-primary font-medium whitespace-nowrap'>{r.code}</td>
-                <td>{formatIsoDate(r.receiptDate)}</td>
+                <td>{formatDocDateTime(r.receiptDate)}</td>
                 <td>{r.branchName}</td>
                 <td className='text-end tabular-nums'>{money(r.totalAmount)}</td>
                 <td className='text-end tabular-nums'>{money(r.paidAmount)}</td>

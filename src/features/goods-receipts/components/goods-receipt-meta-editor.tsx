@@ -8,12 +8,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { DocSearchSelect } from '@/components/stock-doc/doc-search-select'
+import { receiptToLocalInput } from '../editor/goods-receipt-draft'
 
 /** Phiếu ĐÃ NHẬP (KiotViet): sửa Người nhập, Ngày nhập, Ghi chú rồi "Lưu". Không đụng hàng/tiền. */
 export function GoodsReceiptMetaEditor({ doc }: { doc: GoodsReceiptWithLines }) {
   const { data: staff = [] } = useGoodsReceiptStaff(doc.branchId)
   const update = useUpdateGoodsReceiptMeta()
-  const init = { receiverId: doc.receiverId ?? doc.createdBy, receiptDate: doc.receiptDate, note: doc.note ?? '' }
+  const init = { receiverId: doc.receiverId ?? doc.createdBy, receiptDate: receiptToLocalInput(doc.receiptDate), note: doc.note ?? '' }
   const [v, setV] = useState(init)
   const changed = JSON.stringify(v) !== JSON.stringify(init)
   // Người nhập cũ đã nghỉ vẫn hiện tên.
@@ -22,7 +23,7 @@ export function GoodsReceiptMetaEditor({ doc }: { doc: GoodsReceiptWithLines }) 
 
   const save = async () => {
     try {
-      await update.mutateAsync({ id: doc.id, input: { receiverId: v.receiverId, receiptDate: v.receiptDate, note: v.note.trim() || undefined } })
+      await update.mutateAsync({ id: doc.id, input: { receiverId: v.receiverId, receiptDate: new Date(v.receiptDate).toISOString(), note: v.note.trim() || undefined } })
       toast.success(`Đã lưu phiếu ${doc.code}`)
     } catch (e) {
       toast.error(getApiError(e)?.message ?? 'Lưu thất bại')
@@ -38,7 +39,7 @@ export function GoodsReceiptMetaEditor({ doc }: { doc: GoodsReceiptWithLines }) 
       </label>
       <label className='grid gap-1 text-xs'>
         <span className='text-muted-foreground'>Ngày nhập</span>
-        <Input type='date' className='h-8' value={v.receiptDate}
+        <Input type='datetime-local' className='h-8' value={v.receiptDate}
           onChange={(e) => e.target.value && setV((x) => ({ ...x, receiptDate: e.target.value }))} />
       </label>
       <label className='grid gap-1 text-xs'>

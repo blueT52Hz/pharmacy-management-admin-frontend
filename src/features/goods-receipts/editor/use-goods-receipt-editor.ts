@@ -4,7 +4,7 @@ import { useDrugs } from '@/api/hooks/use-drugs'
 import { usePurchaseExpenseTypes } from '@/api/hooks/use-purchase-expense-types'
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { useUnits } from '@/api/hooks/use-units'
-import { todayIso } from '@/lib/format-display'
+import { toLocalInput } from '@/features/stock-counts/editor/use-stock-count-editor'
 import { receiptAmounts, type ExpenseKind } from '@/lib/goods-receipt-amounts'
 import {
   headerFromDoc, itemQty, itemsFromDoc, linesFromItems, newKey,
@@ -21,12 +21,12 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const { data: units = [] } = useUnits()
   const { data: expenseTypes = [] } = usePurchaseExpenseTypes()
   const { settings } = useStoreSettings()
-  const [today] = useState(todayIso)
+  const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
 
   const drugs = useMemo(() => new Map((drugPage?.items ?? []).map((d) => [d.id, d])), [drugPage])
   const server = useMemo(
-    () => ({ header: headerFromDoc(doc, meId, today), items: doc ? itemsFromDoc(doc) : [] }),
-    [doc, meId, today]
+    () => ({ header: headerFromDoc(doc, meId, openedAt), items: doc ? itemsFromDoc(doc) : [] }),
+    [doc, meId, openedAt]
   )
   const [headerPatch, setHeaderPatch] = useState<Partial<HeaderDraft>>({})
   const [localItems, setLocalItems] = useState<ItemDraft[] | null>(null)
@@ -142,7 +142,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     supplierId: header.supplierId,
     receiverId: header.receiverId || undefined,
     invoiceNo: header.invoiceNo.trim() || undefined,
-    receiptDate: header.receiptDate,
+    receiptDate: new Date(header.receiptDate).toISOString(),
     note: header.note.trim() || undefined,
     payNow,
     discountType: header.discountType,

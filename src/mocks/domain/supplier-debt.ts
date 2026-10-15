@@ -59,7 +59,7 @@ export function supplierLedger(supplierId: string, branchOk: BranchOk, chainWide
   for (const r of store.goodsReceipts) {
     if (r.supplierId !== supplierId || r.status !== 'confirmed' || !branchOk(r.branchId)) continue
     // Fallback đổi ra ISO để so cùng định dạng với các mốc khác (M4).
-    const at = r.confirmedAt ?? new Date(`${r.receiptDate}T00:00:00`).toISOString()
+    const at = r.confirmedAt ?? new Date(r.receiptDate.length <= 10 ? `${r.receiptDate}T00:00:00` : r.receiptDate).toISOString()
     rows.push({ kind: 'receipt', id: r.id, code: r.code, at, amount: r.totalAmount, status: 'completed', created: at })
   }
   for (const p of store.supplierPayments) {
