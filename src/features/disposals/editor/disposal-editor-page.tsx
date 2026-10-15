@@ -69,7 +69,9 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
   const editor = useDisposalEditor(doc, branchId, me?.id ?? '', readOnly)
   const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
     editor.dirty && !readOnly,
-    'Phiếu xuất hủy có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.'
+    'Phiếu xuất hủy có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.',
+    // Gọi lúc bấm "Tải lại" (sau render) nên dùng `draft` khai báo bên dưới được.
+    () => draft.clear()
   )
   const excel = useDisposalExcelImport(editor)
   const [highlight, setHighlight] = useState<string | null>(null)

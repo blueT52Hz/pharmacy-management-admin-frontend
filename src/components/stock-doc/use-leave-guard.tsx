@@ -9,13 +9,13 @@ const isReloadKey = (e: KeyboardEvent) =>
 /**
  * Hỏi trước khi rời trang khi còn thay đổi chưa lưu — bằng modal của app ở mọi chỗ bắt được:
  * - Điều hướng trong app (link, nút ←): useBlocker withResolver.
- * - Tải lại bằng phím (F5 / Ctrl+R / Cmd+R): chặn phím, hỏi bằng modal, đồng ý mới reload.
+ * - Tải lại bằng phím (F5 / Ctrl+R / Cmd+R): chặn phím, hỏi bằng modal, đồng ý → `onReload()` (xoá nháp) rồi reload.
  * - Nút reload của trình duyệt / đóng tab / gõ URL: KHÔNG hỏi (tắt hẳn hộp beforeunload mặc định
  *   của trình duyệt theo yêu cầu) — dữ liệu được giữ bằng bản nháp tự lưu (useDocDraft).
  * `allowNextLeave()`: gọi ngay trước navigate sau khi lưu/hủy thành công — lúc đó state `dirty`
  * trong closure còn là bản cũ (setState chưa áp) nên cần cờ ref để không chặn nhầm.
  */
-export function useLeaveGuard(dirty: boolean, desc: string) {
+export function useLeaveGuard(dirty: boolean, desc: string, onReload?: () => void) {
   const allow = useRef(false)
   const [askReload, setAskReload] = useState(false)
   const blocker = useBlocker({
@@ -56,6 +56,8 @@ export function useLeaveGuard(dirty: boolean, desc: string) {
       confirmText={askReload ? 'Tải lại' : 'Rời trang'}
       handleConfirm={() => {
         if (askReload) {
+          // Đồng ý bỏ thay đổi → bỏ luôn bản nháp tự lưu (khớp câu "sẽ bị bỏ").
+          onReload?.()
           window.location.reload()
           return
         }

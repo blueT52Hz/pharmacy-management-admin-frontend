@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ConfirmDialog } from '@/components/confirm-dialog'
+import {
+  AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 import { formatDocDateTime } from './format-doc-date-time'
 
 const PREFIX = 'doc-draft:'
@@ -53,11 +56,16 @@ type Options<T> = {
  * - Chưa trả lời hộp hỏi thì không ghi nháp mới (tránh đè bản cũ). `pending` = đang chờ quyết định —
  *   trang dùng để hoãn điền sẵn (?copyFrom / ?drugIds).
  * - Rời trang trong app (đã xác nhận ở useLeaveGuard) → unmount → xoá nháp.
+ * - Đóng hộp hỏi bằng Esc (không trả lời) → GIỮ nháp, lần mở sau hỏi lại; trong lúc đó không tự lưu đè.
+ *   Sửa rồi lưu được (dirty true → false) hoặc clear() → coi như Bỏ qua, xoá nháp.
  */
 export function useDocDraft<T>({ key, disabled = false, dirty, snapshot, restore, isStale }: Options<T>) {
   const [asking, setAsking] = useState<Stored<T> | null>(null)
   /** Key đã kiểm xong nháp (không có / đã trả lời) — chỉ khi đó mới được ghi. */
   const [settledKey, setSettledKey] = useState<string | null>(null)
+  /** Đã đóng hộp hỏi mà không trả lời: không hỏi nữa (tới lần mở sau), nhưng cũng không ghi đè nháp. */
+  const [dismissed, setDismissed] = useState(false)
+  const dirtyWhileDismissed = useRef(false)
   const json = JSON.stringify(snapshot)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   /** clear() đã gọi (lưu/hủy xong, sắp rời trang) → ngừng ghi tới khi dirty về false. */
@@ -76,6 +84,8 @@ export function useDocDraft<T>({ key, disabled = false, dirty, snapshot, restore
   // Mở trang / đổi key: có nháp → hỏi; phiếu không còn sửa được / nháp cũ → xoá im lặng.
   useEffect(() => {
     if (!key) return
+    setDismissed(false)
+    dirtyWhileDismissed.current = false
     const s = readDraft<T>(key)
     if (s && !disabled && !staleRef.current?.(s.savedAt)) {
       setAsking(s)
@@ -99,6 +109,20 @@ export function useDocDraft<T>({ key, disabled = false, dirty, snapshot, restore
     timer.current = setTimeout(() => writeDraft(key, JSON.parse(json)), SAVE_DELAY)
     return cancelTimer
   }, [active, key, dirty, json])
+
+  // Đã đóng hộp hỏi: sửa rồi lưu được (dirty true → false) = Bỏ qua nháp cũ, bắt đầu tự lưu lại.
+  useEffect(() => {
+    if (!dismissed || !key) return
+    if (dirty) {
+      dirtyWhileDismissed.current = true
+      return
+    }
+    if (!dirtyWhileDismissed.current) return
+    dirtyWhileDismissed.current = false
+    removeDraft(key)
+    setDismissed(false)
+    setSettledKey(key)
+  }, [dismissed, dirty, key])
 
   // Rời trang thật (reload / đóng tab): ghi ngay, không chờ debounce.
   useEffect(() => {
@@ -137,17 +161,30 @@ export function useDocDraft<T>({ key, disabled = false, dirty, snapshot, restore
     setSettledKey(key)
   }
 
+  // "Bỏ qua" là Button thường (không phải AlertDialogCancel) để tách khỏi Esc = chỉ đóng, giữ nháp.
   const dialog: ReactNode = (
-    <ConfirmDialog
+    <AlertDialog
       open={!!asking && !!key && !disabled}
-      onOpenChange={(open) => !open && answer(false)}
-      title='Mở bản nháp chưa lưu?'
-      desc={`Phiếu có thay đổi chưa được lưu lên máy chủ lúc ${formatDocDateTime(asking?.savedAt)}. Mở lại bản nháp?`}
-      cancelBtnText='Bỏ qua'
-      confirmText='Đồng ý'
-      handleConfirm={() => answer(true)}
-    />
+      onOpenChange={(open) => {
+        if (open) return
+        setAsking(null)
+        setDismissed(true)
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader className='text-start'>
+          <AlertDialogTitle>Mở bản nháp chưa lưu?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Phiếu có thay đổi chưa được lưu lên máy chủ lúc {formatDocDateTime(asking?.savedAt)}. Mở lại bản nháp?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <Button variant='outline' onClick={() => answer(false)}>Bỏ qua</Button>
+          <Button onClick={() => answer(true)}>Đồng ý</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 
-  return { dialog, clear, pending: !!key && settledKey !== key }
+  return { dialog, clear, pending: !!key && settledKey !== key && !dismissed }
 }

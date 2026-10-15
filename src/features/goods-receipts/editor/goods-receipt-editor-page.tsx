@@ -62,7 +62,9 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
   const editor = useGoodsReceiptEditor(doc, branchId, me?.id ?? '')
   const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
     editor.dirty && !readOnly,
-    'Phiếu nhập hàng có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.'
+    'Phiếu nhập hàng có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.',
+    // Gọi lúc bấm "Tải lại" (sau render) nên dùng `draft` khai báo bên dưới được.
+    () => draft.clear()
   )
   // Điền sẵn chỉ một lần; nhận bản nháp cũng tính là đã điền (nháp thắng ?copyFrom / ?drugIds).
   const prefilled = useRef(false)
