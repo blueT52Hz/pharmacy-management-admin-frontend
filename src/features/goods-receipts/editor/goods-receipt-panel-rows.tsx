@@ -10,20 +10,24 @@ export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
 /** Dòng nhãn trái / giá trị phải của panel (KiotViet): nhãn màu chữ thường, 14px. */
 export function PanelRow({ label, children, bold }: { label: ReactNode; children: ReactNode; bold?: boolean }) {
   return (
-    <div className='flex min-h-9 items-center justify-between gap-3 text-sm'>
+    <div className='flex min-h-9 items-center justify-between gap-2 text-sm'>
       <span className={cn('shrink-0', bold && 'font-semibold')}>{label}</span>
-      <div className={cn('flex min-w-0 items-center justify-end gap-2 tabular-nums', bold && 'text-base font-bold text-[#0070f4]')}>{children}</div>
+      <div className={cn('flex w-[180px] shrink-0 items-center justify-end tabular-nums', bold && 'text-base font-bold text-[#0070f4]')}>{children}</div>
     </div>
   )
 }
 
 /** Giá trị chỉ đọc, căn phải. */
+export const FieldBox = ({ children, muted }: { children: ReactNode; muted?: boolean }) => (
+  <div className={cn('bg-background flex h-9 w-full items-center justify-end truncate rounded-md border px-2.5', muted && 'text-muted-foreground')}>{children}</div>
+)
+
 export const PanelValue = ({ children }: { children: ReactNode }) => <span className='truncate text-end'>{children}</span>
 
 /** Số tiền dạng liên kết xanh (Chi phí nhập…); readOnly → chữ thường. */
 export function MoneyLink({ value, disabled, onClick }: { value: number; disabled: boolean; onClick: () => void }) {
-  return disabled ? <>{money(value)}</> : (
-    <button type='button' className='text-[#0070f4] hover:underline' onClick={onClick}>{money(value)}</button>
+  return disabled ? <PanelValue>{money(value)}</PanelValue> : (
+    <button type='button' className='bg-background hover:bg-accent h-9 w-full rounded-md border px-2.5 text-end text-[#0070f4]' onClick={onClick}>{money(value)}</button>
   )
 }
 
@@ -49,7 +53,7 @@ export function ReceiptDateField({ value, onChange }: { value: string; onChange:
 export function PayMethodSelect({ value, onChange }: { value: SupplierPaymentMethod; onChange: (v: SupplierPaymentMethod) => void }) {
   return (
     <Select value={value} onValueChange={(v) => onChange(supplierPaymentMethodSchema.parse(v))}>
-      <SelectTrigger aria-label='Hình thức trả NCC' className='h-7 w-32 gap-1 px-2 text-xs'>
+      <SelectTrigger aria-label='Hình thức trả NCC' className='h-7 w-36 gap-1 px-2 text-xs'>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
