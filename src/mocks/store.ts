@@ -72,7 +72,7 @@ export interface MockStore {
   stockMovements: StockMovement[]
   goodsReceipts: GoodsReceipt[]
   goodsReceiptLines: GoodsReceiptLine[]
-  /** Danh mục Loại chi phí nhập hàng (CPN…), dùng chung toàn nhà thuốc. */
+  /** Danh mục Loại chi phí nhập hàng (CHK…), dùng chung toàn nhà thuốc. */
   purchaseExpenseTypes: PurchaseExpenseType[]
   salesOrders: SalesOrder[]
   salesOrderLines: SalesOrderLine[]

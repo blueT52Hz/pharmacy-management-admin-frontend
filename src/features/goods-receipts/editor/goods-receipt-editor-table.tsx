@@ -30,6 +30,7 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
   // Chế độ nhập giảm giá hiển thị theo dòng (lưu luôn là VND/đơn vị).
   const [discMode, setDiscMode] = useState<Record<string, 'vnd' | 'pct'>>({})
   const { items, header } = editor
+  const nameOf = (id: string) => editor.drugOf(id)?.name ?? id
   const takenFor = (it: ItemDraft, except?: string) => it.lots.filter((l) => l.key !== except).map((l) => l.lotNumber)
 
   return (
@@ -169,14 +170,14 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
         </TableBody>
       </Table>
       {modal && modal.mode !== 'pick' && (
-        <LotFormDialog open onOpenChange={(v) => !v && setModal(null)} initial={modal.lot}
+        <LotFormDialog open onOpenChange={(v) => !v && setModal(null)} initial={modal.lot} drugName={nameOf(modal.item.drugId)}
           takenNumbers={takenFor(modal.item, modal.lot?.key)}
           onSubmit={(lot) => editor.setLots(modal.item.key, modal.lot
             ? modal.item.lots.map((x) => (x.key === lot.key ? lot : x))
             : [...modal.item.lots, lot])} />
       )}
       {modal?.mode === 'pick' && (
-        <PickLotDialog open onOpenChange={(v) => !v && setModal(null)} branchId={branchId} drugId={modal.item.drugId}
+        <PickLotDialog open onOpenChange={(v) => !v && setModal(null)} branchId={branchId} drugId={modal.item.drugId} drugName={nameOf(modal.item.drugId)}
           takenNumbers={takenFor(modal.item)}
           onSubmit={(lots) => editor.setLots(modal.item.key, [...modal.item.lots, ...lots])} />
       )}

@@ -6,7 +6,7 @@ import { useSavePurchaseExpenseType } from '@/api/hooks/use-purchase-expense-typ
 import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -46,6 +46,7 @@ export function PurchaseExpenseTypeDialog({ open, onOpenChange, row }: {
       <DialogContent className='sm:max-w-lg'>
         <DialogHeader>
           <DialogTitle>{row ? 'Sửa chi phí nhập hàng' : 'Tạo chi phí nhập hàng'}</DialogTitle>
+          <DialogDescription className='sr-only'>Khai báo mã, tên, giá trị và phạm vi áp dụng của chi phí nhập hàng.</DialogDescription>
         </DialogHeader>
         <Tabs defaultValue='info'>
           <TabsList>

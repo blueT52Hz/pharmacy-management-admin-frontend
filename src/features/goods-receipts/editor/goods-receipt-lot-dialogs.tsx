@@ -4,14 +4,15 @@ import { isExpired } from '@/lib/expiry'
 import { containsVi } from '@/lib/text'
 import { formatIsoDate } from '@/lib/format-display'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { DocQtyInput } from '@/components/stock-doc/doc-qty-input'
 import { lotIssue, newKey, type LotDraft } from './goods-receipt-draft'
 
 /** "Nhập lô, hạn sử dụng": thêm hoặc sửa một lô (Lô, NSX, HSD, Số lượng). */
-export function LotFormDialog({ open, onOpenChange, initial, takenNumbers, onSubmit }: {
+export function LotFormDialog({ open, onOpenChange, initial, drugName, takenNumbers, onSubmit }: {
   open: boolean
+  drugName: string
   onOpenChange: (v: boolean) => void
   initial?: LotDraft
   /** Số lô đã có trên dòng (trừ chính lô đang sửa) — chặn trùng. */
@@ -34,7 +35,10 @@ export function LotFormDialog({ open, onOpenChange, initial, takenNumbers, onSub
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='sm:max-w-md'>
-        <DialogHeader><DialogTitle>{initial ? 'Sửa lô' : 'Thêm lô'}</DialogTitle></DialogHeader>
+        <DialogHeader>
+          <DialogTitle>{initial ? 'Sửa lô' : 'Thêm lô'} — {drugName}</DialogTitle>
+          <DialogDescription className='sr-only'>Nhập số lô, ngày sản xuất, hạn sử dụng và số lượng của lô.</DialogDescription>
+        </DialogHeader>
         <div className='grid grid-cols-[6rem_1fr] items-center gap-2 text-sm'>
           <span className='text-muted-foreground'>Lô</span>
           <Input autoFocus value={lot.lotNumber} maxLength={50} onChange={(e) => set({ lotNumber: e.target.value })} />
@@ -57,8 +61,9 @@ export function LotFormDialog({ open, onOpenChange, initial, takenNumbers, onSub
 }
 
 /** "Chọn lô": lô đã có của thuốc ở chi nhánh (Lô – HSD – Tồn), nhập SL cho lô muốn nhập thêm. */
-export function PickLotDialog({ open, onOpenChange, branchId, drugId, takenNumbers, onSubmit }: {
+export function PickLotDialog({ open, onOpenChange, branchId, drugId, drugName, takenNumbers, onSubmit }: {
   open: boolean
+  drugName: string
   onOpenChange: (v: boolean) => void
   branchId: string | null
   drugId: string
@@ -93,7 +98,10 @@ export function PickLotDialog({ open, onOpenChange, branchId, drugId, takenNumbe
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='sm:max-w-md'>
-        <DialogHeader><DialogTitle>Chọn lô</DialogTitle></DialogHeader>
+        <DialogHeader>
+          <DialogTitle>Chọn lô — {drugName}</DialogTitle>
+          <DialogDescription className='sr-only'>Chọn các lô đã có của thuốc và nhập số lượng nhập thêm.</DialogDescription>
+        </DialogHeader>
         <Input placeholder='Tìm lô, hạn sử dụng' value={q} onChange={(e) => setQ(e.target.value)} />
         <ul className='max-h-80 space-y-1 overflow-y-auto text-sm'>
           {shown.length === 0 && <li className='text-muted-foreground py-6 text-center'>Không có lô nào</li>}

@@ -3,7 +3,7 @@ import { EXPENSE_KIND_LABELS } from '@/api/contract'
 import { toVnd, type ExpenseKind } from '@/lib/goods-receipt-amounts'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { ExpenseDraft } from './goods-receipt-draft'
 import { DiscountPopover } from './goods-receipt-discount-popover'
 import type { GoodsReceiptEditor } from './use-goods-receipt-editor'
@@ -44,7 +44,10 @@ export function ExpenseDialog({ kind, editor, open, onOpenChange }: {
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className='sm:max-w-2xl'>
-        <DialogHeader><DialogTitle>{EXPENSE_KIND_LABELS[kind]}</DialogTitle></DialogHeader>
+        <DialogHeader>
+          <DialogTitle>{EXPENSE_KIND_LABELS[kind]}</DialogTitle>
+          <DialogDescription className='sr-only'>Chọn loại chi phí và nhập giá trị áp dụng cho phiếu nhập.</DialogDescription>
+        </DialogHeader>
         <table className='w-full text-sm'>
           <thead className='text-muted-foreground border-b text-xs'>
             <tr>

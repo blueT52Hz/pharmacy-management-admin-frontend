@@ -8,11 +8,12 @@ import { requireAuth } from './auth'
 // Cùng quyền với trang Thiết lập → Hàng hóa (store-settings).
 const FORBIDDEN = () => apiError(403, 'FORBIDDEN', 'Bạn không có quyền thay đổi thiết lập mua hàng')
 let seq = 0
+const CODE_PREFIX = 'CHK'
 
-/** Mã CPN000001… tăng dần, không dùng lại mã đã xoá. */
+/** Mã CHK000001… tăng dần, không dùng lại mã đã xoá. */
 const nextCode = () => {
-  const max = store.purchaseExpenseTypes.reduce((m, t) => Math.max(m, Number(t.code.slice(3)) || 0), 0)
-  return `CPN${String(max + 1).padStart(6, '0')}`
+  const max = store.purchaseExpenseTypes.reduce((m, t) => Math.max(m, Number(t.code.replace(CODE_PREFIX, '')) || 0), 0)
+  return `${CODE_PREFIX}${String(max + 1).padStart(6, '0')}`
 }
 const inUse = (id: string) => store.goodsReceipts.some((r) => (r.expenses ?? []).some((e) => e.expenseTypeId === id))
 

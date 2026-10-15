@@ -44,13 +44,13 @@ export function SettingsPurchase() {
         </div>
 
         {settings.purchaseExpenseEnabled && (
-          <div className='space-y-2'>
+          <div className='min-w-0 space-y-2'>
             <div className='flex items-center justify-between'>
               <h3 className='text-sm font-semibold'>Chi phí nhập hàng</h3>
-              {canEdit && <Button size='sm' onClick={() => setDialog({})}><Plus className='size-4' /> Thêm chi phí</Button>}
+              {canEdit && <Button size='sm' onClick={() => setDialog({})}><Plus className='size-4' /> Tạo chi phí nhập hàng</Button>}
             </div>
-            <div className='rounded-md border'>
-              <Table>
+            <div className='max-w-full overflow-x-auto rounded-md border'>
+              <Table className='min-w-max'>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Mã chi phí</TableHead><TableHead>Tên chi phí</TableHead>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { Table } from '@tanstack/react-table'
-import { Plus, Search, X } from 'lucide-react'
+import { Plus, Search, Settings, X } from 'lucide-react'
 import type { GoodsReceiptSummary } from '@/api/contract'
 import type { GoodsReceiptsParams } from '@/api/hooks/use-goods-receipts'
 import { useCan } from '@/hooks/use-can'
@@ -16,6 +16,7 @@ import { useGoodsReceiptsSearch } from './use-goods-receipts-search'
 /** Ô "Theo mã phiếu nhập" ▾ · [Đã chọn n] · + Nhập hàng · Xuất file · Ẩn hiện cột — như KiotViet. */
 export function GoodsReceiptsToolbar({ table, params }: { table: Table<GoodsReceiptSummary>; params: GoodsReceiptsParams }) {
   const canWrite = useCan('goods_receipt:write')
+  const canSettings = useCan('drug:update')
   const { search, patch } = useGoodsReceiptsSearch()
   const [text, setText] = useState(search.code ?? '')
   const q = useDebouncedValue(text.trim(), 300)
@@ -51,6 +52,11 @@ export function GoodsReceiptsToolbar({ table, params }: { table: Table<GoodsRece
         )}
         <GoodsReceiptsExportMenu params={params} selected={selected} />
         <DataTableViewOptions table={table} />
+        {canSettings && (
+          <Button variant='outline' size='icon' className='size-8' asChild>
+            <Link to='/settings/purchase' aria-label='Thiết lập mua hàng'><Settings className='size-4' /></Link>
+          </Button>
+        )}
       </div>
     </div>
   )
