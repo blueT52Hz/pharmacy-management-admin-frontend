@@ -16,6 +16,7 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
 import { ExcelButton, ExcelEmptyBlock } from '@/components/stock-doc/doc-excel-import-ui'
+import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
 import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
 import { itemQty, itemsFromDoc } from './goods-receipt-draft'
 import { GoodsReceiptEditorActions } from './goods-receipt-editor-actions'
@@ -63,6 +64,25 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
     editor.dirty && !readOnly,
     'Phiếu nhập hàng có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.'
   )
+  // Điền sẵn chỉ một lần; nhận bản nháp cũng tính là đã điền (nháp thắng ?copyFrom / ?drugIds).
+  const prefilled = useRef(false)
+  const draft = useDocDraft({
+    key: me && branchId && canWrite ? `${me.id}:goods-receipt:${doc?.id ?? 'new'}:${branchId}` : null,
+    disabled: !!doc && doc.status !== 'draft',
+    dirty: editor.localDirty && !readOnly,
+    snapshot: editor.draftSnapshot,
+    restore: (s) => {
+      prefilled.current = true
+      editor.restoreDraft(s)
+    },
+    // Phiếu đã được sửa trên server sau lần ghi nháp cuối → nháp lỗi thời, bỏ.
+    isStale: (savedAt) => !!doc?.updatedAt && doc.updatedAt > savedAt,
+  })
+  /** Lưu/hoàn thành/hủy xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
+  const leaveAfterSave = () => {
+    draft.clear()
+    allowNextLeave()
+  }
   const excel = useGoodsReceiptExcelImport(editor)
   const [highlight, setHighlight] = useState<string | null>(null)
 
@@ -75,9 +95,9 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
   useEffect(() => { if (doc && doc.status !== 'draft' && dirty) resetLocal() }, [doc, dirty, resetLocal])
 
   // Điền sẵn một lần khi danh mục đã tải: ?drugIds (nút "Nhập hàng" ở Hàng hóa) hoặc ?copyFrom (Sao chép).
-  const prefilled = useRef(false)
+  // Chờ người dùng trả lời hộp "Mở bản nháp?" trước.
   useEffect(() => {
-    if (doc || prefilled.current || !editor.loaded || (copyFrom && !copySource)) return
+    if (doc || prefilled.current || draft.pending || !editor.loaded || (copyFrom && !copySource)) return
     if (copySource) {
       prefilled.current = true
       // Giữ nguyên ĐVT/đơn giá/giảm giá của phiếu nguồn; lô không sao chép (nhập lại trên màn hình).
@@ -98,7 +118,7 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
       const missing = drugIds.split(',').filter(Boolean).reverse().filter((drugId) => editor.addDrug(drugId) === 'missing')
       if (missing.length) toast.error('Không tìm thấy hàng hóa để nhập')
     }
-  }, [doc, copySource, copyFrom, drugIds, editor])
+  }, [doc, copySource, copyFrom, drugIds, editor, draft.pending])
 
   const focusDrug = (drugId: string) => {
     setHighlight(drugId)
@@ -117,6 +137,7 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
     <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
       {excel.element}
       {leaveDialog}
+      {draft.dialog}
       <section className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
         <div className='flex flex-wrap items-center gap-2'>
           <Button variant='ghost' size='icon' aria-label='Về danh sách phiếu nhập' onClick={() => navigate({ to: '/goods-receipts' })}>
@@ -137,7 +158,7 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
       <DocCollapsiblePanel storageKey='goods-receipt-panel-collapsed'>
         <GoodsReceiptSidePanel doc={doc} editor={editor} branchId={branchId} readOnly={readOnly}
           actions={<GoodsReceiptEditorActions doc={doc} editor={editor} branchId={branchId} canWrite={canWrite}
-            allowNextLeave={allowNextLeave} onHighlight={focusDrug} />} />
+            allowNextLeave={leaveAfterSave} onHighlight={focusDrug} />} />
       </DocCollapsiblePanel>
     </div>
   )

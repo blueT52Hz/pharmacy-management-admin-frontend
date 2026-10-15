@@ -19,6 +19,15 @@ const toInput = (lotId: string, d: LotDraft) => ({
   reason: d.reason.trim() || undefined,
 })
 
+export type StockCountDraftSnapshot = {
+  added: string[]
+  removed: string[]
+  drafts: Record<string, LotDraft>
+  note: string | null
+  code: string | null
+  countDate: string | null
+}
+
 export type RecentItem = { drugId: string; drugName: string }
 
 /**
@@ -173,10 +182,21 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
     setCountDate(null)
   }
 
+  /** Bản nháp tự lưu (useDocDraft): mọi thay đổi cục bộ (không gồm "Kiểm gần đây"). */
+  const draftSnapshot: StockCountDraftSnapshot = { added, removed, drafts, note, code, countDate }
+  const restoreDraft = (s: StockCountDraftSnapshot) => {
+    setAdded(s.added ?? [])
+    setRemoved(s.removed ?? [])
+    setDrafts(s.drafts ?? {})
+    setNote(s.note ?? null)
+    setCode(s.code ?? null)
+    setCountDate(s.countDate ?? null)
+  }
+
   return {
     lines, draftOf, addDrugs, removeDrug, setLot, applyImport, stockRows, hasDrug: (id: string) => drugIds.has(id),
     note: noteValue, setNote, code: codeValue, setCode, countDate: dateValue, setCountDate,
-    recent, dirty, toCreateInput, toUpdateInput, resetLocal,
+    recent, dirty, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }
 }
 export type StockCountEditor = ReturnType<typeof useStockCountEditor>

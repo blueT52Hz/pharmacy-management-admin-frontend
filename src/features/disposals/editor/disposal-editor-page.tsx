@@ -17,6 +17,7 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
 import { ExcelButton, ExcelEmptyBlock } from '@/components/stock-doc/doc-excel-import-ui'
+import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
 import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
 import { DisposalEditorActions } from './disposal-editor-actions'
 import { DisposalEditorTable } from './disposal-editor-table'
@@ -72,6 +73,23 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
   )
   const excel = useDisposalExcelImport(editor)
   const [highlight, setHighlight] = useState<string | null>(null)
+  // Sao chép chỉ một lần; nhận bản nháp cũng tính là đã sao chép (nháp thắng ?copyFrom).
+  const copied = useRef(false)
+  const draft = useDocDraft({
+    key: me && branchId && mayCreate ? `${me.id}:disposal:${doc?.id ?? 'new'}:${branchId}` : null,
+    disabled: !!doc && doc.status !== 'draft',
+    dirty: editor.dirty && !readOnly,
+    snapshot: editor.draftSnapshot,
+    restore: (s) => {
+      copied.current = true
+      editor.restoreDraft(s)
+    },
+  })
+  /** Lưu/hoàn thành/hủy xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
+  const leaveAfterSave = () => {
+    draft.clear()
+    allowNextLeave()
+  }
 
   // Phiếu mới: đổi chi nhánh → về danh sách (có hỏi nếu dirty).
   useEffect(() => {
@@ -86,16 +104,15 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
 
   // Sao chép: khi tồn đã tải, thêm các thuốc của phiếu nguồn với cùng tổng SL (rải lại theo tồn hiện tại).
   // `editor` là object mới mỗi render — cờ `copied` bảo đảm chỉ chạy một lần.
-  const copied = useRef(false)
   useEffect(() => {
-    if (doc || !copySource || copied.current || editor.stockRows.length === 0) return
+    if (doc || !copySource || copied.current || draft.pending || editor.stockRows.length === 0) return
     copied.current = true
     const totals: Record<string, number> = {}
     for (const l of copySource.lines) totals[l.drugId] = (totals[l.drugId] ?? 0) + l.qty
     const r = editor.addDrugs(totals)
     editor.setHeader({ note: copySource.note ?? '', itemNotes: copySource.itemNotes ?? {} })
     if (r.noStock.length) toast.warning(`${r.noStock.length} hàng của phiếu ${copySource.code} không còn tồn, đã bỏ qua`)
-  }, [doc, copySource, editor])
+  }, [doc, copySource, editor, draft.pending])
 
   /** Cuộn tới + nháy dòng thuốc. */
   const focusDrug = (drugId: string) => {
@@ -115,6 +132,7 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
     <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
       {excel.element}
       {leaveDialog}
+      {draft.dialog}
       <section className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
         <div className='flex flex-wrap items-center gap-2'>
           <Button variant='ghost' size='icon' aria-label='Về danh sách phiếu xuất hủy' onClick={() => navigate({ to: '/disposals' })}>
@@ -155,7 +173,7 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
               branchId={branchId}
               canCreate={mayCreate}
               canComplete={mayComplete}
-              allowNextLeave={allowNextLeave}
+              allowNextLeave={leaveAfterSave}
             />
           }
         />

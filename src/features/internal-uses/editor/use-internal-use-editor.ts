@@ -10,6 +10,8 @@ export type Header = { code: string; usedAt: string; typeId: string; issuerId: s
 /** Phiếu nội bộ KHÔNG được xuất lô hết hạn. */
 const RULES: LotRules = { allowExpired: false }
 
+export type InternalUseDraftSnapshot = { headerPatch: Partial<Header>; localQty: Record<string, string> | null; localIds: string[] | null }
+
 const unique = (xs: string[]) => [...new Set(xs)]
 /** Chỉ lô có SL > 0, khoá sắp xếp — để so "có thay đổi" không phụ thuộc thứ tự / ô '0'. */
 const normQty = (q: Record<string, string>) =>
@@ -128,10 +130,18 @@ export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchI
     setLocalIds(null)
   }
 
+  /** Bản nháp tự lưu (useDocDraft): chỉ các bản vá cục bộ trên dữ liệu server. */
+  const draftSnapshot: InternalUseDraftSnapshot = { headerPatch, localQty, localIds }
+  const restoreDraft = (s: InternalUseDraftSnapshot) => {
+    setHeaderPatch(s.headerPatch ?? {})
+    setLocalQty(s.localQty ?? null)
+    setLocalIds(s.localIds ?? null)
+  }
+
   return {
     header, setHeader, groups, stockRows, setTotal, setLotQty, addDrugs, removeDrug,
     hasDrug: (id: string) => drugIds.includes(id),
-    lines, totalValue, over, dirty, toCreateInput, toUpdateInput, resetLocal,
+    lines, totalValue, over, dirty, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }
 }
 export type InternalUseEditor = ReturnType<typeof useInternalUseEditor>

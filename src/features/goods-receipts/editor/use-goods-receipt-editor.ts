@@ -11,6 +11,8 @@ import {
   type ExpenseDraft, type HeaderDraft, type ItemDraft, type LotDraft,
 } from './goods-receipt-draft'
 
+export type GoodsReceiptDraftSnapshot = { headerPatch: Partial<HeaderDraft>; localItems: ItemDraft[] | null; expensesTouched: boolean }
+
 /**
  * Bản nháp phía client của phiếu nhập (mẫu use-disposal-editor): local null = theo server;
  * lưu xong gọi resetLocal(). Lưu = gửi TOÀN BỘ phiếu (PUT thay hết dòng).
@@ -135,7 +137,9 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const strip = (xs: ItemDraft[]) => JSON.stringify(xs.map(({ key: _k, lots, ...r }) => ({ ...r, lots: lots.map(({ key: _l, ...x }) => x) })))
   // R7: nháp đã lưu còn chi phí nhưng thiết lập đang TẮT → phải lưu lại (server bỏ chi phí) trước khi hoàn thành.
   const staleExpenses = !expensesOn && doc?.status === 'draft' && doc.expenses.length > 0
-  const dirty = staleExpenses || JSON.stringify(header) !== JSON.stringify(server.header) || strip(items) !== strip(server.items)
+  /** Có thay đổi cục bộ thật (không tính staleExpenses) — điều kiện tự lưu bản nháp. */
+  const localDirty = JSON.stringify(header) !== JSON.stringify(server.header) || strip(items) !== strip(server.items)
+  const dirty = staleExpenses || localDirty
 
   const toInput = (forBranch: string): CreateGoodsReceiptInput => ({
     branchId: forBranch,
@@ -159,10 +163,19 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     setExpensesTouched(false)
   }
 
+  /** Bản nháp tự lưu (useDocDraft): chỉ các bản vá cục bộ trên dữ liệu server. */
+  const draftSnapshot: GoodsReceiptDraftSnapshot = { headerPatch, localItems, expensesTouched }
+  const restoreDraft = (s: GoodsReceiptDraftSnapshot) => {
+    setHeaderPatch(s.headerPatch ?? {})
+    // Cấp lại key: bộ đếm newKey() đã về 0 sau khi tải lại trang → tránh trùng key với dòng mới.
+    setLocalItems(s.localItems ? s.localItems.map((i) => ({ ...i, key: newKey(), lots: i.lots.map((l) => ({ ...l, key: newKey() })) })) : null)
+    setExpensesTouched(!!s.expensesTouched)
+  }
+
   return {
     header, setHeader, items, drugOf, unitsOf, tracksLots, addDrug, appendItems, updateItem, changeUnit, removeItem, setLots,
     findDrugByCode, availableExpenseTypes, setExpenses, amounts, payNow, expensesOn, staleExpenses,
-    saveIssue, completeIssue, dirty, toInput, resetLocal, loaded: !!drugPage,
+    saveIssue, completeIssue, dirty, localDirty, toInput, resetLocal, loaded: !!drugPage, draftSnapshot, restoreDraft,
   }
 }
 export type GoodsReceiptEditor = ReturnType<typeof useGoodsReceiptEditor>
