@@ -1,7 +1,7 @@
 import type { GoodsReceiptLineInput, GoodsReceiptWithLines } from '@/api/contract'
 import type { AmountValueType, ExpenseKind } from '@/lib/goods-receipt-amounts'
 import { isExpired } from '@/lib/expiry'
-import { toLocalInput } from '@/features/stock-counts/editor/use-stock-count-editor'
+import { toLocalInput } from '@/lib/local-datetime-input'
 
 /** receiptDate (ISO; phieu cu 'YYYY-MM-DD' = 00:00 gio may) -> gia tri datetime-local 'YYYY-MM-DDTHH:mm'. */
 export const receiptToLocalInput = (s: string) => toLocalInput(s.length <= 10 ? `${s}T00:00:00` : s)

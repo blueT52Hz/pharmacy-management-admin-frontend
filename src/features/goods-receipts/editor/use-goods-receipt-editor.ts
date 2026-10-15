@@ -4,7 +4,7 @@ import { useDrugs } from '@/api/hooks/use-drugs'
 import { usePurchaseExpenseTypes } from '@/api/hooks/use-purchase-expense-types'
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { useUnits } from '@/api/hooks/use-units'
-import { toLocalInput } from '@/features/stock-counts/editor/use-stock-count-editor'
+import { toLocalInput } from '@/lib/local-datetime-input'
 import { receiptAmounts, type ExpenseKind } from '@/lib/goods-receipt-amounts'
 import {
   headerFromDoc, itemQty, itemsFromDoc, linesFromItems, newKey,

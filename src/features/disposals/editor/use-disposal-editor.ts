@@ -3,7 +3,7 @@ import type { CreateDisposalInput, DisposalDetail, UpdateDisposalInput } from '@
 import { useDisposalCosts } from '@/api/hooks/use-disposals'
 import { useStock } from '@/api/hooks/use-stock'
 import { buildGroups, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
-import { toLocalInput } from '@/features/stock-counts/editor/use-stock-count-editor'
+import { toLocalInput } from '@/lib/local-datetime-input'
 
 /** `itemNotes`: ghi chú theo dòng hàng, drugId → ghi chú (nằm trong header để so "có thay đổi" chung). */
 export type Header = { code: string; disposedAt: string; issuerId: string; note: string; itemNotes: Record<string, string> }

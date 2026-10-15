@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { CreateInternalUseInput, InternalUseDetail, UpdateInternalUseInput } from '@/api/contract'
 import { useInternalUseCosts } from '@/api/hooks/use-internal-uses'
 import { useStock } from '@/api/hooks/use-stock'
-import { toLocalInput } from '@/features/stock-counts/editor/use-stock-count-editor'
+import { toLocalInput } from '@/lib/local-datetime-input'
 import { buildGroups, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
 
 export type Header = { code: string; usedAt: string; typeId: string; issuerId: string; receiverId: string; note: string }

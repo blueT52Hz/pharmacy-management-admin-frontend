@@ -136,7 +136,7 @@ export function supplierReceipts(supplierId: string, branchOk: (b: string) => bo
       id: r.id,
       code: r.code,
       receiptDate: r.receiptDate,
-      at: r.confirmedAt ?? r.receiptDate,
+      at: r.receiptDate,
       branchName: store.branches.find((b) => b.id === r.branchId)?.name ?? r.branchId,
       createdByName: userName(r.createdBy),
       totalAmount: r.totalAmount,

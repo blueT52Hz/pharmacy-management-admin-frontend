@@ -69,7 +69,7 @@ export const supplierReceiptItemSchema = z.object({
   id: idSchema,
   code: z.string(),
   receiptDate: z.string(),
-  /** Thời gian hiển thị (KiotViet có giờ): lúc xác nhận nếu có, không thì ngày nhập. */
+  /** Thời gian nhập (receiptDate) — sắp xếp; hiển thị dùng receiptDate. */
   at: z.string(),
   branchName: z.string(),
   createdByName: z.string(),

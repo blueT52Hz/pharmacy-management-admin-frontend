@@ -5,14 +5,8 @@ import type {
   UpdateStockCountInput,
 } from '@/api/contract'
 import { useStock } from '@/api/hooks/use-stock'
+import { toLocalInput } from '@/lib/local-datetime-input'
 import { EMPTY_DRAFT, parseCounted, type EditorLine, type LotDraft } from './count-editor-groups'
-
-const pad = (n: number) => String(n).padStart(2, '0')
-/** ISO → giá trị ô datetime-local (giờ máy). */
-export const toLocalInput = (iso: string) => {
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
 
 const savedDraftOf = (l: StockCountDetail['lines'][number]): LotDraft => ({
   counted: l.countedQty === null ? '' : String(l.countedQty),
