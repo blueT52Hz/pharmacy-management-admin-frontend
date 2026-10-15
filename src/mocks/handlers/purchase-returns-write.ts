@@ -98,7 +98,7 @@ export const purchaseReturnWriteHandlers = [
     store.purchaseReturns.push(doc)
     store.purchaseReturnLines.push(...built.lines)
     audit(auth.user, doc, 'create', 'Tạo phiếu tạm')
-    return HttpResponse.json(toPurchaseReturnDetail(doc), { status: 201 })
+    return HttpResponse.json(toPurchaseReturnDetail(doc, auth.session), { status: 201 })
   }),
 
   // Lưu tạm các lần sau: thay toàn bộ header + dòng (chỉ phiếu tạm).
@@ -118,7 +118,7 @@ export const purchaseReturnWriteHandlers = [
     store.purchaseReturnLines = [...store.purchaseReturnLines.filter((l) => l.returnId !== doc.id), ...built.lines]
     // Ô mã để trống = giữ mã hiện tại.
     Object.assign(doc, built.head, { code: input.code || doc.code, updatedAt: new Date().toISOString() })
-    return HttpResponse.json(toPurchaseReturnDetail(doc))
+    return HttpResponse.json(toPurchaseReturnDetail(doc, auth.session))
   }),
 
   // Phiếu ĐÃ TRẢ: chỉ sửa Người trả, Thời gian, Ghi chú. Không đổi tồn/nợ.
@@ -137,7 +137,7 @@ export const purchaseReturnWriteHandlers = [
     }
     Object.assign(doc, { returnerId, returnedAt, note: note?.trim() || undefined, updatedAt: new Date().toISOString() })
     audit(auth.user, doc, 'update', 'Sửa người trả / thời gian / ghi chú')
-    return HttpResponse.json(toPurchaseReturnDetail(doc))
+    return HttpResponse.json(toPurchaseReturnDetail(doc, auth.session))
   }),
 
   // Hoàn thành: trừ tồn + xếp DQG ('Chưa gửi', KHÔNG tự gửi). Nợ NCC tự giảm (sổ nợ tính từ phiếu).
@@ -151,7 +151,7 @@ export const purchaseReturnWriteHandlers = [
     if (!('ok' in r)) return fail(r)
     audit(auth.user, doc, 'status_change', `${PURCHASE_RETURN_STATUS_LABELS.draft} → ${PURCHASE_RETURN_STATUS_LABELS.completed}`)
     enqueuePurchaseReturn(doc.id)
-    return HttpResponse.json(toPurchaseReturnDetail(doc))
+    return HttpResponse.json(toPurchaseReturnDetail(doc, auth.session))
   }),
 
   http.post('/api/purchase-returns/:id/cancel', ({ request, params }) => {
@@ -163,6 +163,6 @@ export const purchaseReturnWriteHandlers = [
     const r = cancelPurchaseReturn(doc, auth.user.id)
     if (!('ok' in r)) return fail(r)
     audit(auth.user, doc, 'status_change', `${PURCHASE_RETURN_STATUS_LABELS[r.from]} → ${PURCHASE_RETURN_STATUS_LABELS.cancelled}`)
-    return HttpResponse.json(toPurchaseReturnDetail(doc))
+    return HttpResponse.json(toPurchaseReturnDetail(doc, auth.session))
   }),
 ]

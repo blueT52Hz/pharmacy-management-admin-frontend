@@ -208,9 +208,15 @@ export const returnableReceiptSchema = z.object({
   /** Tổng tiền hàng phiếu gốc — mẫu số chia tỷ lệ chi phí hoàn lại. */
   goodsAmount: z.number(),
   lines: z.array(returnableLineSchema),
-  /** Chi phí trả NCC của phiếu gốc có loại bật "Hoàn lại khi trả hàng nhập". */
+  /**
+   * Chi phí trả NCC của phiếu gốc có loại bật "Hoàn lại khi trả hàng nhập".
+   * remaining = receivedAmount − đã hoàn ở các phiếu trả đã Hoàn thành của cùng phiếu nhập (trần "Chi trên phiếu trả").
+   */
   expenses: z.array(
-    z.object({ expenseTypeId: idSchema, code: z.string(), name: z.string(), receivedAmount: z.number() })
+    z.object({
+      expenseTypeId: idSchema, code: z.string(), name: z.string(),
+      receivedAmount: z.number(), remaining: z.number(),
+    })
   ),
 })
 export type ReturnableReceipt = z.infer<typeof returnableReceiptSchema>

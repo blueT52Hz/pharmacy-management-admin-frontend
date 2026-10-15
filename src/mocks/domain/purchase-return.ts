@@ -35,7 +35,7 @@ export function validatePurchaseReturnRefs(input: {
   return { receipt }
 }
 
-/** Chi phí hoàn lại: chỉ khi trả theo phiếu, chỉ chi phí được hoàn của phiếu gốc, ≤ "Đã tính khi nhập". */
+/** Chi phí hoàn lại: chỉ khi trả theo phiếu, chỉ chi phí được hoàn của phiếu gốc, ≤ phần CÒN hoàn được. */
 export function buildRefundExpenses(
   receipt: GoodsReceipt | undefined,
   inputs: { expenseTypeId: string; amount: number }[]
@@ -51,10 +51,13 @@ export function buildRefundExpenses(
   for (const e of wanted) {
     const a = allowed.find((x) => x.expenseTypeId === e.expenseTypeId)
     if (!a) return { code: 'REFUND_EXPENSE_INVALID', error: 'Chi phí không được hoàn lại theo phiếu nhập gốc' }
-    if (e.amount > a.receivedAmount) {
-      return { code: 'REFUND_EXPENSE_INVALID', error: `${a.name}: chi trên phiếu trả vượt số đã tính khi nhập` }
+    if (e.amount > a.remaining) {
+      return { code: 'REFUND_EXPENSE_INVALID', error: `${a.name}: chi trên phiếu trả vượt số còn hoàn được (${a.remaining})` }
     }
-    expenses.push({ ...a, amount: Math.round(e.amount) })
+    expenses.push({
+      expenseTypeId: a.expenseTypeId, code: a.code, name: a.name,
+      receivedAmount: a.receivedAmount, amount: Math.round(e.amount),
+    })
   }
   return { expenses }
 }
@@ -77,6 +80,9 @@ export function completePurchaseReturn(doc: PurchaseReturn, userId: string): { o
     receipt, true
   )
   if ('code' in check) return check
+  // Phiếu trả khác của cùng phiếu nhập có thể đã hoàn chi phí sau lúc lưu tạm → kiểm lại phần còn hoàn được.
+  const exp = buildRefundExpenses(receipt, doc.refundExpenses)
+  if ('code' in exp) return exp
 
   // recordMovement là nơi duy nhất sửa tồn.
   for (const l of lines) {

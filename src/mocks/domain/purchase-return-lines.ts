@@ -39,6 +39,15 @@ function receiptUnitCosts(receipt: GoodsReceipt, lines: GoodsReceiptLine[]): Map
 const refundable = (expenseTypeId: string) =>
   !!store.purchaseExpenseTypes.find((t) => t.id === expenseTypeId)?.refundOnReturn
 
+/** Đã hoàn một loại chi phí của phiếu nhập qua các phiếu trả đã Hoàn thành — chặn hoàn lặp nhiều phiếu. */
+function refundedExpense(receiptId: string, expenseTypeId: string): number {
+  return store.purchaseReturns
+    .filter((r) => r.goodsReceiptId === receiptId && r.status === 'completed')
+    .flatMap((r) => r.refundExpenses)
+    .filter((e) => e.expenseTypeId === expenseTypeId)
+    .reduce((s, e) => s + e.amount, 0)
+}
+
 /** Dữ liệu màn "trả theo phiếu nhập": các dòng lô + còn trả được + chi phí được hoàn. */
 export function buildReturnable(receipt: GoodsReceipt): ReturnableReceipt {
   const lines = store.goodsReceiptLines.filter((l) => l.receiptId === receipt.id)
@@ -66,7 +75,10 @@ export function buildReturnable(receipt: GoodsReceipt): ReturnableReceipt {
     supplierName: supplier?.name ?? '', goodsAmount: receipt.goodsAmount ?? 0, lines: out,
     expenses: (receipt.expenses ?? [])
       .filter((e) => e.kind === 'supplier' && e.amount > 0 && refundable(e.expenseTypeId))
-      .map((e) => ({ expenseTypeId: e.expenseTypeId, code: e.code, name: e.name, receivedAmount: e.amount })),
+      .map((e) => ({
+        expenseTypeId: e.expenseTypeId, code: e.code, name: e.name, receivedAmount: e.amount,
+        remaining: Math.max(0, e.amount - refundedExpense(receipt.id, e.expenseTypeId)),
+      })),
   }
 }
 

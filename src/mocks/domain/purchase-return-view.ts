@@ -1,4 +1,5 @@
-import type { PurchaseReturn, PurchaseReturnDetail, PurchaseReturnSummary } from '@/api/contract'
+import type { PurchaseReturn, PurchaseReturnDetail, PurchaseReturnSummary, Session } from '@/api/contract'
+import { can } from '@/lib/authz'
 import { formatLotNumber } from '@/lib/default-lot'
 import { store } from '@/mocks/store'
 import { dqgTxOfPurchaseReturn } from './purchase-return'
@@ -8,11 +9,13 @@ export const linesOfPurchaseReturn = (id: string) => store.purchaseReturnLines.f
 
 const userName = (id?: string) => (id ? (store.users.find((u) => u.id === id)?.fullName ?? id) : '—')
 
-export function toPurchaseReturnSummary(d: PurchaseReturn): PurchaseReturnSummary {
+/** Phiếu + tên tra sẵn. Tiền NCC trả / Tính vào công nợ chỉ trả khi có quyền xem công nợ NCC (như Nhập hàng). */
+export function toPurchaseReturnSummary(d: PurchaseReturn, s: Session): PurchaseReturnSummary {
   const lines = linesOfPurchaseReturn(d.id)
-  const supplier = store.suppliers.find((s) => s.id === d.supplierId)
+  const supplier = store.suppliers.find((x) => x.id === d.supplierId)
   return {
     ...d,
+    ...(can(s, 'supplier_debt:view') ? {} : { supplierPaid: 0, debtAmount: 0 }),
     supplierCode: supplier?.code ?? '',
     supplierName: supplier?.name ?? d.supplierId,
     branchName: store.branches.find((b) => b.id === d.branchId)?.name ?? d.branchId,
@@ -26,7 +29,7 @@ export function toPurchaseReturnSummary(d: PurchaseReturn): PurchaseReturnSummar
 }
 
 /** Chi tiết: ghép mã/tên thuốc, đơn vị gốc, số lô, HSD — lô đã hết tồn vẫn hiện đúng. */
-export function toPurchaseReturnDetail(d: PurchaseReturn): PurchaseReturnDetail {
+export function toPurchaseReturnDetail(d: PurchaseReturn, s: Session): PurchaseReturnDetail {
   const lines = linesOfPurchaseReturn(d.id).map((l) => {
     const drug = store.drugs.find((x) => x.id === l.drugId)
     const lot = store.lots.find((x) => x.id === l.lotId)
@@ -39,5 +42,5 @@ export function toPurchaseReturnDetail(d: PurchaseReturn): PurchaseReturnDetail 
       expDate: lot?.expDate ?? '',
     }
   })
-  return { ...toPurchaseReturnSummary(d), lines }
+  return { ...toPurchaseReturnSummary(d, s), lines }
 }

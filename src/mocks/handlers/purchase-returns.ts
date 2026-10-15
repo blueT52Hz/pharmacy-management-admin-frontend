@@ -26,7 +26,7 @@ export const purchaseReturnHandlers = [
     const branchId = q('branchId')
     if (branchId && !canAccessBranch(auth.session, branchId)) return FORBIDDEN('Bạn không có quyền xem chi nhánh này')
     const filter = readPurchaseReturnFilter(q, (b) => (branchId ? b === branchId : canAccessBranch(auth.session, b)))
-    const all = filterPurchaseReturns(filter).map(toPurchaseReturnSummary)
+    const all = filterPurchaseReturns(filter).map((d) => toPurchaseReturnSummary(d, auth.session))
     // Dòng tổng tính trên MỌI phiếu khớp lọc; phiếu hủy không cộng (KiotViet).
     const counted = all.filter((r) => r.status !== 'cancelled')
     const sum = (k: 'goodsAmount' | 'discount' | 'refundExpense' | 'totalAmount' | 'supplierPaid' | 'totalQty') =>
@@ -60,7 +60,7 @@ export const purchaseReturnHandlers = [
     const d = store.purchaseReturns.find((x) => x.id === params.id)
     if (!d) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu trả hàng nhập')
     if (!canAccessBranch(auth.session, d.branchId)) return FORBIDDEN('Bạn không có quyền xem phiếu này')
-    return HttpResponse.json(toPurchaseReturnDetail(d))
+    return HttpResponse.json(toPurchaseReturnDetail(d, auth.session))
   }),
 
   // Màn "trả theo phiếu nhập": các lô của phiếu gốc + còn trả được + chi phí được hoàn.
