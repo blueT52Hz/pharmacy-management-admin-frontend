@@ -19,6 +19,7 @@ export const goodsReceiptsSearchSchema = z.object({
   supplierQ: z.string().optional().catch(undefined),
   lotQ: z.string().optional().catch(undefined),
   noteQ: z.string().optional().catch(undefined),
+  itemNoteQ: z.string().optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
   page: z.number().int().positive().optional().catch(undefined),
   pageSize: z.number().int().positive().optional().catch(undefined),

@@ -25,6 +25,7 @@ export function goodsReceiptsParams(search: GoodsReceiptsSearch, branchId: strin
     supplierQ: t(search.supplierQ),
     lotQ: t(search.lotQ),
     noteQ: t(search.noteQ),
+    itemNoteQ: t(search.itemNoteQ),
     sort: search.sort,
   }
 }
@@ -49,6 +50,7 @@ export function useGoodsReceiptsSearch() {
     search.supplierQ,
     search.lotQ,
     search.noteQ,
+    search.itemNoteQ,
   ].filter(Boolean).length
   return { search, patch, reset, activeCount }
 }

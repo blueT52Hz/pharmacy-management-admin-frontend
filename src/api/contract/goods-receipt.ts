@@ -49,6 +49,9 @@ export const goodsReceiptSchema = z.object({
   payNow: z.number().nonnegative().default(0),
   /** Server ghi lúc xác nhận — mốc của dòng "Nhập hàng" trong sổ nợ NCC. */
   confirmedAt: z.string().optional(),
+  /** Thời gian tạo / cập nhật phiếu (ISO) — cột tùy chọn ở danh sách. Phiếu seed có thể thiếu. */
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
   /** Tính khi trả về (không lưu): đã trả NCC / còn nợ (chỉ phiếu đã xác nhận mới có nợ). */
   paidAmount: z.number().default(0),
   debtAmount: z.number().default(0),

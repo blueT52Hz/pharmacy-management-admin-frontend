@@ -6,28 +6,28 @@ import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useGoodsReceiptsSearch } from './use-goods-receipts-search'
 
-type Fields = { code: string; productQ: string; supplierQ: string; lotQ: string; noteQ: string }
-const EMPTY: Fields = { code: '', productQ: '', supplierQ: '', lotQ: '', noteQ: '' }
+type Fields = { code: string; productQ: string; supplierQ: string; lotQ: string; noteQ: string; itemNoteQ: string }
+const EMPTY: Fields = { code: '', productQ: '', supplierQ: '', lotQ: '', noteQ: '', itemNoteQ: '' }
 
-/** Nút ▾ cạnh ô tìm (KiotViet): mã phiếu, mã/tên hàng, mã/tên NCC; "Mở rộng" thêm lô/HSD, ghi chú. */
+/** Nút ▾ cạnh ô tìm (KiotViet): mã phiếu, mã/tên hàng, mã/tên NCC; "Mở rộng" thêm lô/HSD, ghi chú phiếu / ghi chú hàng hóa. */
 export function GoodsReceiptsAdvancedSearch() {
   const { search, patch } = useGoodsReceiptsSearch()
   const [open, setOpen] = useState(false)
   const [more, setMore] = useState(false)
   const [f, setF] = useState<Fields>(EMPTY)
-  const active = Boolean(search.productQ || search.supplierQ || search.lotQ || search.noteQ)
+  const active = Boolean(search.productQ || search.supplierQ || search.lotQ || search.noteQ || search.itemNoteQ)
 
   const onOpenChange = (o: boolean) => {
     if (o) {
-      setF({ code: search.code ?? '', productQ: search.productQ ?? '', supplierQ: search.supplierQ ?? '', lotQ: search.lotQ ?? '', noteQ: search.noteQ ?? '' })
-      setMore(Boolean(search.lotQ || search.noteQ))
+      setF({ code: search.code ?? '', productQ: search.productQ ?? '', supplierQ: search.supplierQ ?? '', lotQ: search.lotQ ?? '', noteQ: search.noteQ ?? '', itemNoteQ: search.itemNoteQ ?? '' })
+      setMore(Boolean(search.lotQ || search.noteQ || search.itemNoteQ))
     }
     setOpen(o)
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const v = (s: string) => s.trim() || undefined
-    patch({ code: v(f.code), productQ: v(f.productQ), supplierQ: v(f.supplierQ), lotQ: v(f.lotQ), noteQ: v(f.noteQ) })
+    patch({ code: v(f.code), productQ: v(f.productQ), supplierQ: v(f.supplierQ), lotQ: v(f.lotQ), noteQ: v(f.noteQ), itemNoteQ: v(f.itemNoteQ) })
     setOpen(false)
   }
   const field = (key: keyof Fields, label: string, placeholder: string) => (
@@ -53,14 +53,14 @@ export function GoodsReceiptsAdvancedSearch() {
           {more ? (
             <>
               {field('lotQ', 'Theo lô, hạn sử dụng', 'Số lô hoặc HSD (dd/mm/yyyy)')}
-              {field('noteQ', 'Theo ghi chú', 'Ghi chú phiếu hoặc ghi chú hàng')}
+              {field('noteQ', 'Theo ghi chú', 'Ghi chú phiếu nhập')}
+              {field('itemNoteQ', 'Theo ghi chú hàng hóa', 'Ghi chú hàng hóa')}
             </>
           ) : (
             <Button type='button' variant='link' size='sm' className='h-auto p-0' onClick={() => setMore(true)}>Mở rộng</Button>
           )}
           <div className='flex justify-end gap-2'>
-            <Button type='button' variant='ghost' size='sm' onClick={() => setF(EMPTY)}>Xoá</Button>
-            <Button type='submit' size='sm'>Tìm</Button>
+            <Button type='submit' size='sm'>Tìm kiếm</Button>
           </div>
         </form>
       </PopoverContent>

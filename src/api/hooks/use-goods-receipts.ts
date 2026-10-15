@@ -30,6 +30,7 @@ export interface GoodsReceiptsParams {
   supplierQ?: string
   lotQ?: string
   noteQ?: string
+  itemNoteQ?: string
   /** 'code' | '-code' | 'receiptDate' | '-receiptDate'; mặc định '-receiptDate'. */
   sort?: string
   page?: number

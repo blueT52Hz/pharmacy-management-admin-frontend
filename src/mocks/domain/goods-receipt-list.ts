@@ -20,6 +20,7 @@ export interface GoodsReceiptListFilter {
   supplierQ: string
   lotQ: string
   noteQ: string
+  itemNoteQ: string
   sort: string
 }
 
@@ -41,6 +42,7 @@ export function readGoodsReceiptFilter(get: (k: string) => string | null, branch
     supplierQ: text(get('supplierQ')),
     lotQ: text(get('lotQ')),
     noteQ: text(get('noteQ')),
+    itemNoteQ: text(get('itemNoteQ')),
     sort: get('sort') ?? '-receiptDate',
   }
 }
@@ -48,13 +50,13 @@ export function readGoodsReceiptFilter(get: (k: string) => string | null, branch
 const inList = (values: string[], v: string | undefined) => values.length === 0 || (!!v && values.includes(v))
 const vnDate = (ymd: string) => ymd.split('-').reverse().join('/')
 
-/** Có dòng khớp mã/tên hàng, lô/HSD và ghi chú hàng (điều kiện rỗng = khớp). */
-function linesMatch(r: GoodsReceipt, productQ: string, lotQ: string, noteQ: string): boolean {
-  if (!productQ && !lotQ && !noteQ) return true
+/** Khớp ghi chú phiếu (noteQ), ghi chú hàng (itemNoteQ) và có dòng khớp mã/tên hàng, lô/HSD (rỗng = khớp). */
+function linesMatch(r: GoodsReceipt, productQ: string, lotQ: string, noteQ: string, itemNoteQ: string): boolean {
+  if (noteQ && !matchesText(r.note ?? '', noteQ)) return false
+  if (itemNoteQ && !Object.values(r.itemNotes ?? {}).some((n) => matchesText(n, itemNoteQ))) return false
+  if (!productQ && !lotQ) return true
   const lines = store.goodsReceiptLines.filter((l) => l.receiptId === r.id)
-  const itemNoteHit = !noteQ || matchesText(r.note ?? '', noteQ) ||
-    Object.values(r.itemNotes ?? {}).some((n) => matchesText(n, noteQ))
-  return itemNoteHit && lines.some((l) => {
+  return lines.some((l) => {
     const drug = store.drugs.find((d) => d.id === l.drugId)
     const productOk = !productQ || matchesText(drug?.code ?? '', productQ) || matchesText(drug?.name ?? '', productQ)
     const lotOk = !lotQ || matchesText(l.lotNumber, lotQ) || (!!l.expDate && vnDate(l.expDate).includes(lotQ))
@@ -83,7 +85,7 @@ export function filterGoodsReceipts(f: GoodsReceiptListFilter): GoodsReceipt[] {
     .filter((r) => !f.invoiceNo || matchesText(r.invoiceNo ?? '', f.invoiceNo))
     .filter((r) => f.expenseTypeIds.length === 0 || (r.expenses ?? []).some((e) => f.expenseTypeIds.includes(e.expenseTypeId)))
     .filter((r) => supplierOk(r.supplierId))
-    .filter((r) => linesMatch(r, f.productQ, f.lotQ, f.noteQ))
+    .filter((r) => linesMatch(r, f.productQ, f.lotQ, f.noteQ, f.itemNoteQ))
     .sort((a, b) => {
       const cmp = a[key].localeCompare(b[key]) || a.code.localeCompare(b.code)
       return desc ? -cmp : cmp

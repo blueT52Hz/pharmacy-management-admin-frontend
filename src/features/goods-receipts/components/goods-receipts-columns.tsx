@@ -12,6 +12,7 @@ const dash = <span className='text-muted-foreground'>—</span>
 export const GOODS_RECEIPTS_DEFAULT_HIDDEN = {
   branchName: false, receiverName: false, createdByName: false, totalQty: false, goodsAmount: false,
   discount: false, paidAmount: false, invoiceNo: false, note: false,
+  createdAt: false, updatedAt: false, itemCount: false,
 }
 
 /** Cột có ô ở dòng tổng (khoá = field trong page.summary). */
@@ -22,7 +23,7 @@ type Opts = { sort: string; onSort: (key: GoodsReceiptSort) => void; showPaid: b
 const text = (key: 'branchName' | 'receiverName' | 'createdByName' | 'invoiceNo', label: string): ColumnDef<GoodsReceiptSummary> => ({
   accessorKey: key, header: label, meta: { label }, cell: ({ row }) => row.original[key] || dash,
 })
-const num = (key: (typeof SUMMARY_KEYS)[number], label: string): ColumnDef<GoodsReceiptSummary> => ({
+const num = (key: (typeof SUMMARY_KEYS)[number] | 'itemCount', label: string): ColumnDef<GoodsReceiptSummary> => ({
   accessorKey: key, header: label, meta: { label, className: 'text-end' },
   cell: ({ row }) => <span className='tabular-nums'>{money(row.original[key])}</span>,
 })
@@ -67,6 +68,15 @@ export function buildGoodsReceiptsColumns({ sort, onSort, showPaid }: Opts): Col
       accessorKey: 'note', header: 'Ghi chú', meta: { label: 'Ghi chú', className: 'min-w-36' },
       cell: ({ row }) => row.original.note ? <span className='block max-w-60 truncate' title={row.original.note}>{row.original.note}</span> : dash,
     },
+    {
+      accessorKey: 'createdAt', header: 'Thời gian tạo', meta: { label: 'Thời gian tạo' },
+      cell: ({ row }) => formatDocDateTime(row.original.createdAt),
+    },
+    {
+      accessorKey: 'updatedAt', header: 'Ngày cập nhật', meta: { label: 'Ngày cập nhật' },
+      cell: ({ row }) => formatDocDateTime(row.original.updatedAt),
+    },
+    num('itemCount', 'SL mặt hàng'),
     {
       accessorKey: 'status', header: 'Trạng thái', enableHiding: false, meta: { label: 'Trạng thái' },
       cell: ({ row }) => <GoodsReceiptStatusBadge status={row.original.status} />,

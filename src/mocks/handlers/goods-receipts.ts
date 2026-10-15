@@ -180,7 +180,7 @@ export const goodsReceiptHandlers = [
     if (receiverId && !store.users.some((u) => u.id === receiverId && u.isActive)) {
       return apiError(400, 'RECEIVER_INVALID', 'Người nhập không tồn tại hoặc đã ngừng hoạt động')
     }
-    Object.assign(receipt, { receiverId: receiverId ?? receipt.receiverId, receiptDate, note: note?.trim() || undefined })
+    Object.assign(receipt, { receiverId: receiverId ?? receipt.receiverId, receiptDate, note: note?.trim() || undefined, updatedAt: new Date().toISOString() })
     recordAudit({
       actor: auth.user, action: 'update', entityType: 'goods_receipt', entityId: receipt.id,
       entityLabel: `Phiếu nhập ${receipt.code}`, summary: 'Sửa người nhập / ngày nhập / ghi chú', branchId: receipt.branchId,
@@ -201,6 +201,7 @@ export const goodsReceiptHandlers = [
     const input = parsed.data
 
     const id = `gr-${++receiptSeq}`
+    const nowIso = new Date().toISOString()
     const lines = buildLines(input, auth.session, id)
     if (lines instanceof Response) return lines
     const head = buildHead(input, lines, auth.user.id)
@@ -221,6 +222,8 @@ export const goodsReceiptHandlers = [
       // Tính lại mỗi lần trả về (toReceiptDetail) — lưu 0 cho đủ kiểu.
       paidAmount: 0,
       debtAmount: 0,
+      createdAt: nowIso,
+      updatedAt: nowIso,
     }
     store.goodsReceipts.push(receipt)
     replaceLines(id, lines)
@@ -266,6 +269,7 @@ export const goodsReceiptHandlers = [
       note: input.note,
       payNow: input.payNow,
       ...head,
+      updatedAt: new Date().toISOString(),
     })
     replaceLines(receipt.id, lines)
     return HttpResponse.json(toReceiptDetail(receipt, auth.session))
@@ -329,6 +333,7 @@ export const goodsReceiptHandlers = [
       return apiError(409, 'INVALID_STATUS', 'Chỉ huỷ được phiếu nháp')
     }
     receipt.status = 'cancelled'
+    receipt.updatedAt = new Date().toISOString()
     recordAudit({
       actor: auth.user,
       action: 'status_change',
