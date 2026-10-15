@@ -53,6 +53,19 @@ export const purchaseReturnHandlers = [
     )
   }),
 
+  // Giá vốn bình quân / đơn vị gốc của chi nhánh — "Giá nhập" mặc định khi trả nhanh (không đòi disposal:view).
+  http.get('/api/purchase-returns/costs', ({ request }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!canViewPurchaseReturn(auth.session)) return NO_VIEW()
+    const branchId = new URL(request.url).searchParams.get('branchId')
+    if (!branchId) return apiError(400, 'VALIDATION_ERROR', 'Thiếu chi nhánh')
+    if (!canAccessBranch(auth.session, branchId)) return FORBIDDEN('Bạn không có quyền với chi nhánh này')
+    return HttpResponse.json(
+      Object.fromEntries(store.drugCosts.filter((c) => c.branchId === branchId).map((c) => [c.drugId, Math.round(c.avgCost)]))
+    )
+  }),
+
   http.get('/api/purchase-returns/:id', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth

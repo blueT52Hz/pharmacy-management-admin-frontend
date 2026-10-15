@@ -35,13 +35,13 @@ export function MoneyLink({ value, disabled, onClick }: { value: number; disable
  * Ngày nhập: hiện chữ dd/MM/yyyy HH:mm (24h, không phụ thuộc locale trình duyệt);
  * ô datetime-local trong suốt phủ lên để vẫn sửa được (bấm mở bộ chọn).
  */
-export function ReceiptDateField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function ReceiptDateField({ value, onChange, ariaLabel = 'Ngày nhập' }: { value: string; onChange: (v: string) => void; ariaLabel?: string }) {
   const text = formatDocDateTime(value ? new Date(value).toISOString() : undefined)
   return (
     <div className='bg-background focus-within:ring-ring/50 relative flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm whitespace-nowrap focus-within:ring-[3px]'>
       <CalendarClock className='text-muted-foreground size-4 shrink-0' />
       <span>{text}</span>
-      <input type='datetime-local' aria-label='Ngày nhập' value={value}
+      <input type='datetime-local' aria-label={ariaLabel} value={value}
         className='absolute inset-0 size-full cursor-pointer opacity-0'
         onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* trình duyệt không hỗ trợ */ } }}
         onChange={(e) => e.target.value && onChange(e.target.value)} />

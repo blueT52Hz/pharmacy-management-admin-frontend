@@ -89,6 +89,17 @@ export function usePurchaseReturnStaff(branchId: string | null | undefined) {
   })
 }
 
+/** Giá vốn / đơn vị gốc theo thuốc — "Giá nhập" khi trả nhanh. */
+export function usePurchaseReturnCosts(branchId: string | null | undefined) {
+  return useQuery({
+    queryKey: [...KEY, 'costs', branchId],
+    enabled: Boolean(branchId),
+    staleTime: 60_000,
+    queryFn: async () =>
+      z.record(z.string(), z.number()).parse((await api.get('/purchase-returns/costs', { params: { branchId } })).data),
+  })
+}
+
 /** Các lô còn trả được của phiếu nhập gốc (chế độ trả theo phiếu). Không cache lâu: tồn đổi liên tục. */
 export function useReturnableReceipt(receiptId: string | undefined) {
   return useQuery({
