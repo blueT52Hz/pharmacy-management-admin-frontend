@@ -6,11 +6,12 @@ export const SUPPLIER_LEDGER_KIND_LABELS = {
   receipt: 'Nhập hàng',
   payment: 'Thanh toán',
   adjustment: 'Điều chỉnh',
+  return: 'Trả hàng nhập',
 } as const
 
-/** Một dòng sổ nợ NCC. amount có dấu: nhập hàng +, thanh toán −, điều chỉnh ±. */
+/** Một dòng sổ nợ NCC. amount có dấu: nhập hàng +, thanh toán −, điều chỉnh ±, trả hàng nhập −. */
 export const supplierLedgerRowSchema = z.object({
-  kind: z.enum(['receipt', 'payment', 'adjustment']),
+  kind: z.enum(['receipt', 'payment', 'adjustment', 'return']),
   id: idSchema,
   code: z.string(),
   at: z.string(),

@@ -10,7 +10,7 @@ const CREATED_AT = '2026-10-01T00:00:00.000Z'
 /** Mọi vai nghiệp vụ đều thấy các màn hình này (giữ hành vi menu cũ). */
 const VIEW_BASIC: PermissionCode[] = [
   'drug:view', 'drug_category:view', 'supplier:view', 'customer:view',
-  'goods_receipt:view', 'sales_order:view', 'stock:view',
+  'goods_receipt:view', 'purchase_return:view', 'sales_order:view', 'stock:view',
   'stock_count:view', 'stock_transfer:view', 'internal_use:view', 'disposal:view',
 ]
 
@@ -57,7 +57,7 @@ export const seedRoles = (): StoredRole[] => [
       ...VIEW_BASIC,
       ...CATALOG_WRITE,
       'price:update',
-      'goods_receipt:write', 'sales_order:sell',
+      'goods_receipt:write', 'purchase_return:write', 'sales_order:sell',
       'stock_count:count', 'stock_count:complete',
       'internal_use:create', 'internal_use:complete',
       'disposal:create', 'disposal:complete',
@@ -84,7 +84,7 @@ export const seedRoles = (): StoredRole[] => [
     description: 'Thủ kho',
     permissions: [
       ...VIEW_BASIC,
-      'goods_receipt:write', 'stock_count:count', 'internal_use:create', 'disposal:create',
+      'goods_receipt:write', 'purchase_return:write', 'stock_count:count', 'internal_use:create', 'disposal:create',
       'supplier_debt:view',
       'stock_transfer:draft', 'stock_transfer:submit', 'stock_transfer:receive',
     ],
