@@ -16,8 +16,8 @@ export function Overview() {
   const { data: stock = [] } = useStock({ branchId })
   const { data: inTransit = [] } = useInTransitStock(branchId)
   const { data: transfers = [] } = useStockTransfers({ branchId })
-  const { data: receipts = [] } = useGoodsReceipts({ branchId, status: 'draft' })
-  // Chỉ cần tổng số phiếu tạm → pageSize 1, đọc total.
+  // Chỉ cần tổng số phiếu tạm (mọi thời điểm) → pageSize 1, đọc total.
+  const { data: draftReceipts } = useGoodsReceipts({ branchId, statuses: ['draft'], page: 1, pageSize: 1 })
   const { data: draftCounts } = useStockCounts({ branchId, statuses: ['draft'], page: 1, pageSize: 1 })
 
   const statuses = stock.map((r) => expiryStatus(r.lot.expDate))
@@ -31,7 +31,7 @@ export function Overview() {
   // Phiếu chờ xử lý: nhập nháp chưa xác nhận, điều chuyển chờ duyệt hoặc chờ
   // nhận về chi nhánh này, kiểm kê chưa chốt.
   const pending =
-    receipts.length +
+    (draftReceipts?.total ?? 0) +
     transfers.filter(
       (t) =>
         t.status === 'pending' ||

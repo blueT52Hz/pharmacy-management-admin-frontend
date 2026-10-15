@@ -159,7 +159,7 @@ export function useUpdateGoodsReceiptMeta() {
   })
 }
 
-const staffSchema =z.array(z.object({ id: z.string(), fullName: z.string() }))
+const staffSchema = z.array(z.object({ id: z.string(), fullName: z.string() }))
 
 /** Nhân viên chi nhánh để chọn "Người nhập". */
 export function useGoodsReceiptStaff(branchId: string | null | undefined) {

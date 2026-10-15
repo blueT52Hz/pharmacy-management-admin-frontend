@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import type { GoodsReceiptSort, GoodsReceiptSummary } from '@/api/contract'
@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DataTablePagination } from '@/components/data-table'
 import { DocListEmptyState } from '@/components/stock-doc/doc-list-empty-state'
 import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
+import type { GoodsReceiptsSearch } from '../goods-receipts-search'
 import { GoodsReceiptRowDetail } from './goods-receipt-row-detail'
 import { GOODS_RECEIPTS_DEFAULT_HIDDEN, SUMMARY_KEYS, buildGoodsReceiptsColumns, money } from './goods-receipts-columns'
 import { GoodsReceiptsToolbar } from './goods-receipts-toolbar'
@@ -29,14 +30,28 @@ export function GoodsReceiptsTable() {
   const showPaid = useCan('supplier_debt:view')
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('goods-receipts-columns', GOODS_RECEIPTS_DEFAULT_HIDDEN)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
-  // ?expand= (sau Hoàn thành) mở sẵn dòng; đổi chi nhánh → đóng panel.
+  // ?expand= (sau Hoàn thành) chỉ mở sẵn dòng lúc vào trang; sau đó state cục bộ quyết định.
   const [expandedId, setExpandedId] = useState<string | null>(search.expand ?? null)
-  useEffect(() => setExpandedId(search.expand ?? null), [branchId, search.expand])
+  const clearExpandParam = () => {
+    if (search.expand) navigate({ search: (prev: GoodsReceiptsSearch) => ({ ...prev, expand: undefined }), replace: true })
+  }
+  // Đổi chi nhánh → đóng panel và bỏ ?expand khỏi URL (không mở lại khi quay về/reload).
+  const prevBranch = useRef(branchId)
+  useEffect(() => {
+    if (prevBranch.current && prevBranch.current !== branchId) {
+      setExpandedId(null)
+      clearExpandParam()
+    }
+    prevBranch.current = branchId
+  }, [branchId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { pagination, onPaginationChange, ensurePageInRange } = useTableUrlState({
     search, navigate, pagination: { defaultPage: 1, defaultPageSize: 15 }, globalFilter: { enabled: false },
   })
   const params = goodsReceiptsParams(search, branchId)
+  // Đổi chi nhánh / bộ lọc / trang → bỏ chọn để "Đã chọn n" và xuất file khớp danh sách đang thấy.
+  const paramsKey = JSON.stringify(params)
+  useEffect(() => setRowSelection({}), [paramsKey, pagination.pageIndex, pagination.pageSize])
   const { data, isLoading } = useGoodsReceipts({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {
@@ -101,7 +116,7 @@ export function GoodsReceiptsTable() {
                   <Fragment key={row.id}>
                     <TableRow data-state={row.getIsSelected() ? 'selected' : undefined}
                       className={cn('cursor-pointer', open && 'bg-primary/5 hover:bg-primary/5')}
-                      onClick={() => setExpandedId(open ? null : row.original.id)}>
+                      onClick={() => { setExpandedId(open ? null : row.original.id); clearExpandParam() }}>
                       {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id} className={cn('py-2.5', cell.column.columnDef.meta?.className)}>
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
