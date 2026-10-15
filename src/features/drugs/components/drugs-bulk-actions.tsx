@@ -39,7 +39,7 @@ export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem
       </Button>
       {canReceive && receivable.length > 0 && (
         <Button variant='outline' size='sm' asChild>
-          <Link to='/goods-receipts' search={{ newFor: receivable.join(',') }}>
+          <Link to='/goods-receipts/new' search={{ drugIds: receivable.join(',') }}>
             <PackagePlus className='size-4' /> Nhập hàng
           </Link>
         </Button>

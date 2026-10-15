@@ -1,5 +1,5 @@
 import { Outlet } from '@tanstack/react-router'
-import { Monitor, Bell, Package, Palette, Wrench, UserCog } from 'lucide-react'
+import { Monitor, Bell, Package, Palette, ShoppingCart, Wrench, UserCog } from 'lucide-react'
 import { Separator } from '@/components/ui/separator'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -19,6 +19,11 @@ const sidebarNavItems = [
     title: 'Hàng hóa',
     href: '/settings/products',
     icon: <Package size={18} />,
+  },
+  {
+    title: 'Mua hàng',
+    href: '/settings/purchase',
+    icon: <ShoppingCart size={18} />,
   },
   {
     title: 'Tài khoản',

@@ -3,13 +3,15 @@ import type { CreateDisposalInput, DisposalDetail, UpdateDisposalInput } from '@
 import { useDisposalCosts } from '@/api/hooks/use-disposals'
 import { useStock } from '@/api/hooks/use-stock'
 import { buildGroups, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
-import { toLocalInput } from '@/features/stock-counts/editor/use-stock-count-editor'
+import { toLocalInput } from '@/lib/local-datetime-input'
 
 /** `itemNotes`: ghi chú theo dòng hàng, drugId → ghi chú (nằm trong header để so "có thay đổi" chung). */
 export type Header = { code: string; disposedAt: string; issuerId: string; note: string; itemNotes: Record<string, string> }
 
 /** Phiếu hủy ĐƯỢC chọn lô hết hạn; HSD tăng dần nên lô hết hạn lên đầu, được rải trước. */
 const RULES: LotRules = { allowExpired: true }
+
+export type DisposalDraftSnapshot = { headerPatch: Partial<Header>; localQty: Record<string, string> | null; localIds: string[] | null }
 
 const unique = (xs: string[]) => [...new Set(xs)]
 /** Chỉ lô có SL > 0, khoá sắp xếp — để so "có thay đổi" không phụ thuộc thứ tự / ô '0'. */
@@ -134,10 +136,18 @@ export function useDisposalEditor(doc: DisposalDetail | undefined, branchId: str
     setLocalIds(null)
   }
 
+  /** Bản nháp tự lưu (useDocDraft): chỉ các bản vá cục bộ trên dữ liệu server. */
+  const draftSnapshot: DisposalDraftSnapshot = { headerPatch, localQty, localIds }
+  const restoreDraft = (s: DisposalDraftSnapshot) => {
+    setHeaderPatch(s.headerPatch ?? {})
+    setLocalQty(s.localQty ?? null)
+    setLocalIds(s.localIds ?? null)
+  }
+
   return {
     header, setHeader, groups, stockRows, setTotal, setLotQty, setItemNote, addDrugs, removeDrug,
     hasDrug: (id: string) => drugIds.includes(id),
-    lines, totalValue, over, dirty, toCreateInput, toUpdateInput, resetLocal,
+    lines, totalValue, over, dirty, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }
 }
 export type DisposalEditor = ReturnType<typeof useDisposalEditor>

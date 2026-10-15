@@ -3,7 +3,7 @@ import { storeSettingsSchema, type StoreSettings, type UpdateStoreSettingsInput 
 import { api } from '@/api/client'
 
 const KEY = ['store-settings']
-const DEFAULTS: StoreSettings = { trackLotsEnabled: true }
+const DEFAULTS: StoreSettings = { trackLotsEnabled: true, purchaseExpenseEnabled: false }
 
 /** Thiết lập cửa hàng. Chưa tải xong → dùng mặc định (bật theo lô) để form không nhảy. */
 export function useStoreSettings() {

@@ -24,10 +24,12 @@ export const toInput = (s: Supplier): CreateSupplierInput => ({
 })
 
 /** Form Tạo/Sửa NCC kiểu KiotViet. Chỉ Tên bắt buộc; Mã trống = tự sinh (tạo) / giữ mã cũ (sửa). */
-export function SupplierFormDialog({ open, onOpenChange, supplier }: {
+export function SupplierFormDialog({ open, onOpenChange, supplier, onCreated }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   supplier?: Supplier
+  /** Gọi sau khi TẠO mới thành công (vd. chọn luôn NCC vừa tạo ở phiếu nhập). */
+  onCreated?: (supplier: Supplier) => void
 }) {
   const create = useCreateSupplier()
   const update = useUpdateSupplier()
@@ -55,6 +57,7 @@ export function SupplierFormDialog({ open, onOpenChange, supplier }: {
       } else {
         const saved = await create.mutateAsync(input)
         toast.success(`Đã tạo nhà cung cấp ${saved.code}`)
+        onCreated?.(saved)
       }
       onOpenChange(false)
     } catch (error) {

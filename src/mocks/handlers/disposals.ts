@@ -13,7 +13,7 @@ const FORBIDDEN = (msg: string) => apiError(403, 'FORBIDDEN', msg)
 const NO_VIEW = () => FORBIDDEN('Bạn không có quyền xem phiếu xuất hủy')
 
 /** User làm được ở chi nhánh: branchIds chứa chi nhánh, hoặc rỗng + vai trò có branch:access_all. */
-function worksAt(userId: string, branchId: string | null) {
+export function worksAt(userId: string, branchId: string | null) {
   const u = store.users.find((x) => x.id === userId)!
   if (!branchId || u.branchIds.includes(branchId)) return true
   return u.branchIds.length === 0 &&

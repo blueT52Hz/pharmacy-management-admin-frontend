@@ -6,7 +6,7 @@ import type {
   StockCount, StockCountLine, StockTransfer, StockTransferLine,
   InternalUse, InternalUseLine, InternalUseType,
   Disposal, DisposalLine,
-  ShelfLocation, StoreSettings, Supplier, SupplierDebtAdjustment, SupplierGroup, SupplierPayment, Unit, User,
+  PurchaseExpenseType, ShelfLocation, StoreSettings, Supplier, SupplierDebtAdjustment, SupplierGroup, SupplierPayment, Unit, User,
 } from '@/api/contract'
 import type {
   DqgChainAccountRecord,
@@ -72,6 +72,8 @@ export interface MockStore {
   stockMovements: StockMovement[]
   goodsReceipts: GoodsReceipt[]
   goodsReceiptLines: GoodsReceiptLine[]
+  /** Danh mục Loại chi phí nhập hàng (CHK…), dùng chung toàn nhà thuốc. */
+  purchaseExpenseTypes: PurchaseExpenseType[]
   salesOrders: SalesOrder[]
   salesOrderLines: SalesOrderLine[]
   salesOrderAllocations: SalesOrderAllocation[]
@@ -111,7 +113,7 @@ export const store: MockStore = {
   priceBooks: [], priceBookItems: [],
   suppliers: [], supplierGroups: [], supplierPayments: [], supplierDebtAdjustments: [], customers: [],
   lots: [], stockLevels: [], stockMovements: [],
-  goodsReceipts: [], goodsReceiptLines: [],
+  goodsReceipts: [], goodsReceiptLines: [], purchaseExpenseTypes: [],
   salesOrders: [], salesOrderLines: [], salesOrderAllocations: [],
   stockTransfers: [], stockTransferLines: [],
   stockCounts: [], stockCountLines: [],
@@ -122,7 +124,7 @@ export const store: MockStore = {
   dqgNationalDrugs: [], dqgNationalUnits: [],
   dqgTransactions: [], dqgMasterDataSyncedAt: undefined,
   dqgConnections: [], dqgChainAccount: undefined, dqgLoginFailures: {},
-  settings: { trackLotsEnabled: true },
+  settings: { trackLotsEnabled: true, purchaseExpenseEnabled: false },
 }
 
 export function resetStore(): void {
@@ -151,6 +153,8 @@ export function resetStore(): void {
   store.stockMovements = stockMovements
   store.goodsReceipts = []
   store.goodsReceiptLines = []
+  // Không seed loại chi phí: shop tự tạo trong Thiết lập → Mua hàng (như KiotViet).
+  store.purchaseExpenseTypes = []
   // Không seed hoá đơn: demo bắt đầu từ sổ sạch.
   store.salesOrders = []
   store.salesOrderLines = []
@@ -187,7 +191,7 @@ export function resetStore(): void {
   store.dqgChainAccount = dqgSeed.chainAccount
   store.dqgLoginFailures = {}
   // Mặc định như KiotViet nhà thuốc: bật quản lý theo lô.
-  store.settings = { trackLotsEnabled: true }
+  store.settings = { trackLotsEnabled: true, purchaseExpenseEnabled: false }
 }
 
 resetStore()

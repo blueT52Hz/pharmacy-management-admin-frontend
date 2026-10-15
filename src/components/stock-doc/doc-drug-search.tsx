@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ImageIcon, Search } from 'lucide-react'
+import { ImageIcon, LayoutGrid, Search } from 'lucide-react'
 import { useDrugs } from '@/api/hooks/use-drugs'
 import { useStock } from '@/api/hooks/use-stock'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
+import { DocCategoryPickerDialog } from './doc-category-picker-dialog'
 
 export type PickedDrug = { id: string; name: string }
 
@@ -12,14 +13,25 @@ export type PickedDrug = { id: string; name: string }
  * Ô "Tìm hàng hóa theo mã hoặc tên (F3)" như KiotViet: gợi ý ảnh, tên, mã, tồn chi nhánh;
  * Enter/bấm → thêm vào phiếu, xoá chữ, giữ focus để quét/gõ tiếp. ↑↓ chọn gợi ý.
  */
-export function DocDrugSearch({ branchId, onPick }: { branchId: string | null; onPick: (d: PickedDrug) => void }) {
+export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups }: {
+  branchId: string | null
+  onPick: (d: PickedDrug) => void
+  /** Hiện "Giá" (giá nhập cuối theo chi nhánh) ở gợi ý — chỉ phiếu nhập hàng dùng. */
+  showCost?: boolean
+  /** Có truyền → hiện nút lưới "Chọn nhóm hàng" trong ô tìm; trả về id nhóm đã chọn (đã gồm nhóm con). */
+  onPickGroups?: (categoryIds: string[]) => void
+}) {
   const [open, setOpen] = useState(false)
+  const [groupsOpen, setGroupsOpen] = useState(false)
   const [text, setText] = useState('')
   const [active, setActive] = useState(0)
   const q = useDebouncedValue(text.trim(), 200)
   const wrapRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const { data, isFetching } = useDrugs({ q, statuses: ['active'], page: 1, pageSize: 20 })
+  const { data, isFetching } = useDrugs({
+    q, statuses: ['active'], page: 1, pageSize: 20,
+    ...(showCost ? { branchId: branchId ?? undefined } : {}),
+  })
   const items = data?.items ?? []
   const { data: stockRows = [] } = useStock({ branchId })
   const onHand = useMemo(() => {
@@ -75,6 +87,17 @@ export function DocDrugSearch({ branchId, onPick }: { branchId: string | null; o
               if (e.key === 'Enter' && q === text.trim()) { e.preventDefault(); pick(active) }
             }}
           />
+          {onPickGroups && (
+            <button
+              type='button'
+              title='Chọn nhóm hàng'
+              aria-label='Chọn nhóm hàng'
+              className='text-muted-foreground hover:text-foreground shrink-0 rounded p-0.5'
+              onClick={() => setGroupsOpen(true)}
+            >
+              <LayoutGrid className='size-4' />
+            </button>
+          )}
         </div>
       </PopoverAnchor>
       <PopoverContent
@@ -102,13 +125,16 @@ export function DocDrugSearch({ branchId, onPick }: { branchId: string | null; o
               <div className='min-w-0 flex-1'>
                 <p className='truncate text-sm font-medium'>{d.name}</p>
                 <p className='text-muted-foreground text-xs'>
-                  {d.code} · Tồn: {(onHand.get(d.id) ?? 0).toLocaleString('vi-VN')}
+                  {d.code}{showCost && <> · Giá: {d.lastPurchaseCost.toLocaleString('vi-VN')}</>} · Tồn: {(onHand.get(d.id) ?? 0).toLocaleString('vi-VN')}
                 </p>
               </div>
             </li>
           ))}
         </ul>
       </PopoverContent>
+      {onPickGroups && (
+        <DocCategoryPickerDialog open={groupsOpen} onClose={() => setGroupsOpen(false)} onDone={onPickGroups} />
+      )}
     </Popover>
   )
 }

@@ -92,7 +92,7 @@ export function DrugDetailPanel({ drug }: { drug: DrugListItem; onClose: () => v
               <DropdownMenuContent align='end' side='top'>
                 {showReceive && (
                   <DropdownMenuItem asChild>
-                    <Link to='/goods-receipts' search={{ newFor: drug.id }}>
+                    <Link to='/goods-receipts/new' search={{ drugIds: drug.id }}>
                       <PackagePlus className='size-4' /> Nhập hàng
                     </Link>
                   </DropdownMenuItem>

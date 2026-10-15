@@ -16,6 +16,7 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
+import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
 import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
 import { CountCategoryAddPopover } from './count-category-add-popover'
 import { CountExcelButton, CountExcelEmptyBlock, useCountExcelImport } from './count-excel-import'
@@ -68,7 +69,9 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
   const editor = useStockCountEditor(count, branchId)
   const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
     editor.dirty,
-    'Phiếu kiểm kho có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.'
+    'Phiếu kiểm kho có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.',
+    // Gọi lúc bấm "Tải lại" (sau render) nên dùng `draft` khai báo bên dưới được.
+    () => draft.clear()
   )
   const excel = useCountExcelImport(editor)
   const [tab, setTab] = useState<CountTab>('all')
@@ -77,6 +80,18 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
   const mayCount = !!session && !!branchId && canCount(session, { branchId })
   const mayComplete = !!session && !!branchId && canCompleteCount(session, { branchId })
   const readOnly = (count ? count.status !== 'draft' : false) || !mayCount
+  const draft = useDocDraft({
+    key: me && branchId && mayCount ? `${me.id}:stock-count:${count?.id ?? 'new'}:${branchId}` : null,
+    disabled: !!count && count.status !== 'draft',
+    dirty: editor.dirty && !readOnly,
+    snapshot: editor.draftSnapshot,
+    restore: editor.restoreDraft,
+  })
+  /** Lưu/hoàn thành/hủy xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
+  const leaveAfterSave = () => {
+    draft.clear()
+    allowNextLeave()
+  }
 
   // Phiếu mới: đổi chi nhánh → về danh sách (có hỏi nếu dirty). Bấm "ở lại" thì phiếu vẫn
   // thuộc chi nhánh đã ghim — lưu vẫn vào chi nhánh đó, không lẫn sang chi nhánh mới.
@@ -132,6 +147,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
     <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
       {excel.element}
       {leaveDialog}
+      {draft.dialog}
       <section className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
         <div className='flex flex-wrap items-center gap-2'>
           <Button variant='ghost' size='icon' aria-label='Về danh sách phiếu kiểm kho' onClick={() => navigate({ to: '/stock-counts' })}>
@@ -174,7 +190,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
             canCount={mayCount}
             canComplete={mayComplete}
             blockers={completionBlockers(groups)}
-            allowNextLeave={allowNextLeave}
+            allowNextLeave={leaveAfterSave}
           />
         }
       />

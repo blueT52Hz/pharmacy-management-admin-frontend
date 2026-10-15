@@ -1,0 +1,93 @@
+import type { GoodsReceiptLineInput, GoodsReceiptWithLines, SupplierPaymentMethod } from '@/api/contract'
+import type { AmountValueType, ExpenseKind } from '@/lib/goods-receipt-amounts'
+import { isExpired } from '@/lib/expiry'
+import { toLocalInput } from '@/lib/local-datetime-input'
+
+/** receiptDate (ISO; phieu cu 'YYYY-MM-DD' = 00:00 gio may) -> gia tri datetime-local 'YYYY-MM-DDTHH:mm'. */
+export const receiptToLocalInput = (s: string) => toLocalInput(s.length <= 10 ? `${s}T00:00:00` : s)
+
+/** Lô nhập mới dưới một dòng hàng. qty theo ĐVT của dòng. */
+export type LotDraft = { key: string; lotNumber: string; mfgDate: string; expDate: string; qty: number }
+/** Dòng hàng trên lưới. Có lô → SL dòng = Σ SL lô (ô SL dòng khoá). discount = VND / đơn vị. */
+export type ItemDraft = { key: string; drugId: string; unitId: string; qty: number; unitCost: number; discount: number; lots: LotDraft[] }
+export type ExpenseDraft = { expenseTypeId: string; code: string; name: string; kind: ExpenseKind; valueType: AmountValueType; value: number }
+export type HeaderDraft = {
+  receiverId: string
+  receiptDate: string
+  supplierId: string
+  invoiceNo: string
+  note: string
+  discountType: AmountValueType
+  discountValue: number
+  expenses: ExpenseDraft[]
+  /** null = theo Cần trả NCC cho tới khi người dùng sửa tay. */
+  payNow: number | null
+  payMethod: SupplierPaymentMethod
+  itemNotes: Record<string, string>
+}
+
+let seq = 0
+export const newKey = () => `k${++seq}`
+
+export const itemQty = (it: ItemDraft) => (it.lots.length ? it.lots.reduce((s, l) => s + l.qty, 0) : it.qty)
+
+/** Dòng server (1 dòng = 1 lô) → dòng hàng: gom theo thuốc + ĐVT + đơn giá + giảm giá, giữ thứ tự gặp đầu. */
+export function itemsFromDoc(doc: GoodsReceiptWithLines): ItemDraft[] {
+  const map = new Map<string, ItemDraft>()
+  for (const l of doc.lines) {
+    const k = [l.drugId, l.unitId, l.unitCost, l.discount ?? 0].join('|')
+    let it = map.get(k)
+    if (!it) {
+      it = { key: newKey(), drugId: l.drugId, unitId: l.unitId, qty: 0, unitCost: l.unitCost, discount: l.discount ?? 0, lots: [] }
+      map.set(k, it)
+    }
+    if (l.lotNumber.trim()) {
+      it.lots.push({ key: newKey(), lotNumber: l.lotNumber, mfgDate: l.mfgDate, expDate: l.expDate, qty: l.qty })
+    } else it.qty += l.qty
+  }
+  return [...map.values()]
+}
+
+export function headerFromDoc(doc: GoodsReceiptWithLines | undefined, meId: string, openedAt: string): HeaderDraft {
+  // Phiếu đã lưu: Tiền trả = Cần trả → coi như chưa sửa tay (tiếp tục theo tổng).
+  const payNow = doc && doc.payNow !== doc.totalAmount ? doc.payNow : null
+  return {
+    receiverId: doc?.receiverId ?? doc?.createdBy ?? meId,
+    // datetime-local; mac dinh = luc mo trang.
+    receiptDate: doc ? receiptToLocalInput(doc.receiptDate) : openedAt,
+    supplierId: doc?.supplierId ?? '',
+    invoiceNo: doc?.invoiceNo ?? '',
+    note: doc?.note ?? '',
+    discountType: doc?.discountType ?? 'vnd',
+    discountValue: doc?.discountValue ?? 0,
+    expenses: (doc?.expenses ?? []).map(({ amount: _a, ...e }) => e),
+    payNow,
+    payMethod: doc?.payMethod ?? 'cash',
+    itemNotes: doc?.itemNotes ?? {},
+  }
+}
+
+/**
+ * Dòng hàng → dòng gửi server. Hàng không lô, hoặc hàng lô CHƯA nhập lô (Lưu tạm cho phép):
+ * 1 dòng lô rỗng. Hàng có lô: mỗi lô 1 dòng.
+ */
+export function linesFromItems(items: ItemDraft[], tracksLots: (drugId: string) => boolean): GoodsReceiptLineInput[] {
+  return items.flatMap((it) => {
+    const base = { drugId: it.drugId, unitId: it.unitId, unitCost: it.unitCost, discount: it.discount }
+    if (!tracksLots(it.drugId) || it.lots.length === 0) {
+      return [{ ...base, qty: itemQty(it), lotNumber: '', mfgDate: '', expDate: '' }]
+    }
+    return it.lots.map((l) => ({ ...base, qty: l.qty, lotNumber: l.lotNumber.trim(), mfgDate: l.mfgDate, expDate: l.expDate }))
+  })
+}
+
+/** Kiểm một lô ngay trong popup (server kiểm lại khi Hoàn thành). */
+export function lotIssue(l: Pick<LotDraft, 'lotNumber' | 'mfgDate' | 'expDate' | 'qty'>): string | null {
+  if (!l.lotNumber.trim()) return 'Nhập số lô'
+  if (!l.mfgDate) return 'Nhập ngày sản xuất'
+  if (!l.expDate) return 'Nhập hạn sử dụng'
+  if (l.expDate <= l.mfgDate) return 'Hạn sử dụng phải sau ngày sản xuất'
+  if (isExpired(l.expDate)) return 'Lô đã hết hạn, không thể nhập kho'
+  if (!(l.qty > 0)) return 'Số lượng phải lớn hơn 0'
+  return null
+}

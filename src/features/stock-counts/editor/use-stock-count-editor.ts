@@ -5,14 +5,8 @@ import type {
   UpdateStockCountInput,
 } from '@/api/contract'
 import { useStock } from '@/api/hooks/use-stock'
+import { toLocalInput } from '@/lib/local-datetime-input'
 import { EMPTY_DRAFT, parseCounted, type EditorLine, type LotDraft } from './count-editor-groups'
-
-const pad = (n: number) => String(n).padStart(2, '0')
-/** ISO → giá trị ô datetime-local (giờ máy). */
-export const toLocalInput = (iso: string) => {
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
 
 const savedDraftOf = (l: StockCountDetail['lines'][number]): LotDraft => ({
   counted: l.countedQty === null ? '' : String(l.countedQty),
@@ -24,6 +18,15 @@ const toInput = (lotId: string, d: LotDraft) => ({
   countedQty: parseCounted(d.counted),
   reason: d.reason.trim() || undefined,
 })
+
+export type StockCountDraftSnapshot = {
+  added: string[]
+  removed: string[]
+  drafts: Record<string, LotDraft>
+  note: string | null
+  code: string | null
+  countDate: string | null
+}
 
 export type RecentItem = { drugId: string; drugName: string }
 
@@ -179,10 +182,21 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
     setCountDate(null)
   }
 
+  /** Bản nháp tự lưu (useDocDraft): mọi thay đổi cục bộ (không gồm "Kiểm gần đây"). */
+  const draftSnapshot: StockCountDraftSnapshot = { added, removed, drafts, note, code, countDate }
+  const restoreDraft = (s: StockCountDraftSnapshot) => {
+    setAdded(s.added ?? [])
+    setRemoved(s.removed ?? [])
+    setDrafts(s.drafts ?? {})
+    setNote(s.note ?? null)
+    setCode(s.code ?? null)
+    setCountDate(s.countDate ?? null)
+  }
+
   return {
     lines, draftOf, addDrugs, removeDrug, setLot, applyImport, stockRows, hasDrug: (id: string) => drugIds.has(id),
     note: noteValue, setNote, code: codeValue, setCode, countDate: dateValue, setCountDate,
-    recent, dirty, toCreateInput, toUpdateInput, resetLocal,
+    recent, dirty, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }
 }
 export type StockCountEditor = ReturnType<typeof useStockCountEditor>

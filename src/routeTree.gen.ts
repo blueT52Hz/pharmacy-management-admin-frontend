@@ -46,6 +46,7 @@ import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedAuditLogsIndexRouteImport } from './routes/_authenticated/audit-logs/index'
 import { Route as AuthenticatedStockCountsNewRouteImport } from './routes/_authenticated/stock-counts/new'
 import { Route as AuthenticatedStockCountsIdRouteImport } from './routes/_authenticated/stock-counts/$id'
+import { Route as AuthenticatedSettingsPurchaseRouteImport } from './routes/_authenticated/settings/purchase'
 import { Route as AuthenticatedSettingsProductsRouteImport } from './routes/_authenticated/settings/products'
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
 import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
@@ -53,6 +54,8 @@ import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_a
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
 import { Route as AuthenticatedInternalUsesNewRouteImport } from './routes/_authenticated/internal-uses/new'
 import { Route as AuthenticatedInternalUsesIdRouteImport } from './routes/_authenticated/internal-uses/$id'
+import { Route as AuthenticatedGoodsReceiptsNewRouteImport } from './routes/_authenticated/goods-receipts/new'
+import { Route as AuthenticatedGoodsReceiptsIdRouteImport } from './routes/_authenticated/goods-receipts/$id'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
 import { Route as AuthenticatedDisposalsNewRouteImport } from './routes/_authenticated/disposals/new'
 import { Route as AuthenticatedDisposalsIdRouteImport } from './routes/_authenticated/disposals/$id'
@@ -264,6 +267,12 @@ const AuthenticatedStockCountsIdRoute =
     path: '/stock-counts/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSettingsPurchaseRoute =
+  AuthenticatedSettingsPurchaseRouteImport.update({
+    id: '/purchase',
+    path: '/purchase',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
 const AuthenticatedSettingsProductsRoute =
   AuthenticatedSettingsProductsRouteImport.update({
     id: '/products',
@@ -306,6 +315,18 @@ const AuthenticatedInternalUsesIdRoute =
     path: '/internal-uses/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedGoodsReceiptsNewRoute =
+  AuthenticatedGoodsReceiptsNewRouteImport.update({
+    id: '/goods-receipts/new',
+    path: '/goods-receipts/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedGoodsReceiptsIdRoute =
+  AuthenticatedGoodsReceiptsIdRouteImport.update({
+    id: '/goods-receipts/$id',
+    path: '/goods-receipts/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedErrorsErrorRoute =
   AuthenticatedErrorsErrorRouteImport.update({
     id: '/errors/$error',
@@ -346,6 +367,8 @@ export interface FileRoutesByFullPath {
   '/disposals/$id': typeof AuthenticatedDisposalsIdRoute
   '/disposals/new': typeof AuthenticatedDisposalsNewRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/goods-receipts/$id': typeof AuthenticatedGoodsReceiptsIdRoute
+  '/goods-receipts/new': typeof AuthenticatedGoodsReceiptsNewRoute
   '/internal-uses/$id': typeof AuthenticatedInternalUsesIdRoute
   '/internal-uses/new': typeof AuthenticatedInternalUsesNewRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
@@ -353,6 +376,7 @@ export interface FileRoutesByFullPath {
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/settings/products': typeof AuthenticatedSettingsProductsRoute
+  '/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
@@ -394,6 +418,8 @@ export interface FileRoutesByTo {
   '/disposals/$id': typeof AuthenticatedDisposalsIdRoute
   '/disposals/new': typeof AuthenticatedDisposalsNewRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/goods-receipts/$id': typeof AuthenticatedGoodsReceiptsIdRoute
+  '/goods-receipts/new': typeof AuthenticatedGoodsReceiptsNewRoute
   '/internal-uses/$id': typeof AuthenticatedInternalUsesIdRoute
   '/internal-uses/new': typeof AuthenticatedInternalUsesNewRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
@@ -401,6 +427,7 @@ export interface FileRoutesByTo {
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/settings/products': typeof AuthenticatedSettingsProductsRoute
+  '/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/audit-logs': typeof AuthenticatedAuditLogsIndexRoute
@@ -445,6 +472,8 @@ export interface FileRoutesById {
   '/_authenticated/disposals/$id': typeof AuthenticatedDisposalsIdRoute
   '/_authenticated/disposals/new': typeof AuthenticatedDisposalsNewRoute
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/_authenticated/goods-receipts/$id': typeof AuthenticatedGoodsReceiptsIdRoute
+  '/_authenticated/goods-receipts/new': typeof AuthenticatedGoodsReceiptsNewRoute
   '/_authenticated/internal-uses/$id': typeof AuthenticatedInternalUsesIdRoute
   '/_authenticated/internal-uses/new': typeof AuthenticatedInternalUsesNewRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
@@ -452,6 +481,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/_authenticated/settings/products': typeof AuthenticatedSettingsProductsRoute
+  '/_authenticated/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
   '/_authenticated/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/_authenticated/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/_authenticated/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
@@ -496,6 +526,8 @@ export interface FileRouteTypes {
     | '/disposals/$id'
     | '/disposals/new'
     | '/errors/$error'
+    | '/goods-receipts/$id'
+    | '/goods-receipts/new'
     | '/internal-uses/$id'
     | '/internal-uses/new'
     | '/settings/account'
@@ -503,6 +535,7 @@ export interface FileRouteTypes {
     | '/settings/display'
     | '/settings/notifications'
     | '/settings/products'
+    | '/settings/purchase'
     | '/stock-counts/$id'
     | '/stock-counts/new'
     | '/audit-logs/'
@@ -544,6 +577,8 @@ export interface FileRouteTypes {
     | '/disposals/$id'
     | '/disposals/new'
     | '/errors/$error'
+    | '/goods-receipts/$id'
+    | '/goods-receipts/new'
     | '/internal-uses/$id'
     | '/internal-uses/new'
     | '/settings/account'
@@ -551,6 +586,7 @@ export interface FileRouteTypes {
     | '/settings/display'
     | '/settings/notifications'
     | '/settings/products'
+    | '/settings/purchase'
     | '/stock-counts/$id'
     | '/stock-counts/new'
     | '/audit-logs'
@@ -594,6 +630,8 @@ export interface FileRouteTypes {
     | '/_authenticated/disposals/$id'
     | '/_authenticated/disposals/new'
     | '/_authenticated/errors/$error'
+    | '/_authenticated/goods-receipts/$id'
+    | '/_authenticated/goods-receipts/new'
     | '/_authenticated/internal-uses/$id'
     | '/_authenticated/internal-uses/new'
     | '/_authenticated/settings/account'
@@ -601,6 +639,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/display'
     | '/_authenticated/settings/notifications'
     | '/_authenticated/settings/products'
+    | '/_authenticated/settings/purchase'
     | '/_authenticated/stock-counts/$id'
     | '/_authenticated/stock-counts/new'
     | '/_authenticated/audit-logs/'
@@ -902,6 +941,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStockCountsIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/settings/purchase': {
+      id: '/_authenticated/settings/purchase'
+      path: '/purchase'
+      fullPath: '/settings/purchase'
+      preLoaderRoute: typeof AuthenticatedSettingsPurchaseRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
     '/_authenticated/settings/products': {
       id: '/_authenticated/settings/products'
       path: '/products'
@@ -951,6 +997,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInternalUsesIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/goods-receipts/new': {
+      id: '/_authenticated/goods-receipts/new'
+      path: '/goods-receipts/new'
+      fullPath: '/goods-receipts/new'
+      preLoaderRoute: typeof AuthenticatedGoodsReceiptsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/goods-receipts/$id': {
+      id: '/_authenticated/goods-receipts/$id'
+      path: '/goods-receipts/$id'
+      fullPath: '/goods-receipts/$id'
+      preLoaderRoute: typeof AuthenticatedGoodsReceiptsIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/errors/$error': {
       id: '/_authenticated/errors/$error'
       path: '/errors/$error'
@@ -988,6 +1048,7 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsDisplayRoute: typeof AuthenticatedSettingsDisplayRoute
   AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
   AuthenticatedSettingsProductsRoute: typeof AuthenticatedSettingsProductsRoute
+  AuthenticatedSettingsPurchaseRoute: typeof AuthenticatedSettingsPurchaseRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
 }
 
@@ -999,6 +1060,7 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
     AuthenticatedSettingsNotificationsRoute:
       AuthenticatedSettingsNotificationsRoute,
     AuthenticatedSettingsProductsRoute: AuthenticatedSettingsProductsRoute,
+    AuthenticatedSettingsPurchaseRoute: AuthenticatedSettingsPurchaseRoute,
     AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
   }
 
@@ -1014,6 +1076,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDisposalsIdRoute: typeof AuthenticatedDisposalsIdRoute
   AuthenticatedDisposalsNewRoute: typeof AuthenticatedDisposalsNewRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
+  AuthenticatedGoodsReceiptsIdRoute: typeof AuthenticatedGoodsReceiptsIdRoute
+  AuthenticatedGoodsReceiptsNewRoute: typeof AuthenticatedGoodsReceiptsNewRoute
   AuthenticatedInternalUsesIdRoute: typeof AuthenticatedInternalUsesIdRoute
   AuthenticatedInternalUsesNewRoute: typeof AuthenticatedInternalUsesNewRoute
   AuthenticatedStockCountsIdRoute: typeof AuthenticatedStockCountsIdRoute
@@ -1050,6 +1114,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDisposalsIdRoute: AuthenticatedDisposalsIdRoute,
   AuthenticatedDisposalsNewRoute: AuthenticatedDisposalsNewRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
+  AuthenticatedGoodsReceiptsIdRoute: AuthenticatedGoodsReceiptsIdRoute,
+  AuthenticatedGoodsReceiptsNewRoute: AuthenticatedGoodsReceiptsNewRoute,
   AuthenticatedInternalUsesIdRoute: AuthenticatedInternalUsesIdRoute,
   AuthenticatedInternalUsesNewRoute: AuthenticatedInternalUsesNewRoute,
   AuthenticatedStockCountsIdRoute: AuthenticatedStockCountsIdRoute,

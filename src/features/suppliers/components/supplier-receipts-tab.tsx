@@ -5,7 +5,6 @@ import { FileDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { fetchSupplierReceiptsAll, useSupplierReceipts } from '@/api/hooks/use-suppliers'
 import { downloadCsv } from '@/lib/download-csv'
-import { formatIsoDate } from '@/lib/format-display'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -24,7 +23,7 @@ export function SupplierReceiptsTab({ supplierId, supplierCode }: { supplierId: 
         `LichSuNhapHang_${supplierCode}`,
         ['Mã phiếu', 'Thời gian', 'Chi nhánh', 'Người tạo', 'Tổng cộng', 'Trạng thái'],
         rows.map((r) => [
-          r.code, r.at.length > 10 ? formatDocDateTime(r.at) : formatIsoDate(r.receiptDate), r.branchName,
+          r.code, formatDocDateTime(r.receiptDate), r.branchName,
           r.createdByName, Math.round(r.totalAmount), GOODS_RECEIPT_STATUS_LABELS[r.status],
         ])
       )
@@ -58,10 +57,10 @@ export function SupplierReceiptsTab({ supplierId, supplierCode }: { supplierId: 
             {data.items.map((r) => (
               <tr key={r.id} className='border-t [&>td]:px-3 [&>td]:py-1.5'>
                 <td>
-                  <Link to='/goods-receipts' search={{ view: r.id }} className='text-primary font-medium hover:underline'>{r.code}</Link>
+                  <Link to='/goods-receipts/$id' params={{ id: r.id }} className='text-primary font-medium hover:underline'>{r.code}</Link>
                 </td>
                 {/* Có giờ (lúc xác nhận) như KiotViet; phiếu chưa xác nhận chỉ có ngày nhập. */}
-                <td>{r.at.length > 10 ? formatDocDateTime(r.at) : formatIsoDate(r.receiptDate)}</td>
+                <td>{formatDocDateTime(r.receiptDate)}</td>
                 <td>{r.branchName}</td>
                 <td>{r.createdByName || '—'}</td>
                 <td className='text-end tabular-nums'>{money(r.totalAmount)}</td>
