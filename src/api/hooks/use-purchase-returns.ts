@@ -180,6 +180,15 @@ export function useCompletePurchaseReturn() {
   })
 }
 
+/** Ngôi sao ở danh sách. Chỉ làm mới danh sách. */
+export function useTogglePurchaseReturnFavourite() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => (await api.post(`/purchase-returns/${id}/favourite`)).data as { isFavourite: boolean },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'list'] }),
+  })
+}
+
 export function useCancelPurchaseReturn() {
   const after = useStoreDocAndEffects()
   return useMutation({

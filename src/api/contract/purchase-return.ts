@@ -89,8 +89,10 @@ export const purchaseReturnSchema = z.object({
   completedAt: z.string().optional(),
   cancelledBy: idSchema.optional(),
   cancelledAt: z.string().optional(),
+  /** ☆ đánh dấu ở danh sách (KiotViet). */
+  isFavourite: z.boolean().optional(),
 })
-export type PurchaseReturn = z.infer<typeof purchaseReturnSchema>
+export type PurchaseReturn =z.infer<typeof purchaseReturnSchema>
 
 export const purchaseReturnSummarySchema = purchaseReturnSchema.extend({
   supplierCode: z.string(),

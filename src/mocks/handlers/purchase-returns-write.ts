@@ -8,7 +8,8 @@ import {
   type User,
 } from '@/api/contract'
 import { purchaseReturnAmounts } from '@/lib/purchase-return-amounts'
-import { canWritePurchaseReturn } from '@/lib/purchase-return-permissions'
+import { canAccessBranch } from '@/lib/authz'
+import { canViewPurchaseReturn, canWritePurchaseReturn } from '@/lib/purchase-return-permissions'
 import { recordAudit } from '@/mocks/domain/audit'
 import { enqueuePurchaseReturn } from '@/mocks/domain/dqg-purchase-return-draft'
 import {
@@ -152,6 +153,19 @@ export const purchaseReturnWriteHandlers = [
     audit(auth.user, doc, 'status_change', `${PURCHASE_RETURN_STATUS_LABELS.draft} → ${PURCHASE_RETURN_STATUS_LABELS.completed}`)
     enqueuePurchaseReturn(doc.id)
     return HttpResponse.json(toPurchaseReturnDetail(doc, auth.session))
+  }),
+
+  // ☆ đánh dấu: ai xem được chi nhánh của phiếu đều bật/tắt được (như Xuất hủy).
+  http.post('/api/purchase-returns/:id/favourite', ({ request, params }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    const doc = find(params.id)
+    if (!doc) return NOT_FOUND()
+    if (!canViewPurchaseReturn(auth.session) || !canAccessBranch(auth.session, doc.branchId)) {
+      return FORBIDDEN('Bạn không có quyền với phiếu này')
+    }
+    doc.isFavourite = !doc.isFavourite
+    return HttpResponse.json({ isFavourite: doc.isFavourite })
   }),
 
   http.post('/api/purchase-returns/:id/cancel', ({ request, params }) => {

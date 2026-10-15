@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import type { PurchaseReturnSummary } from '@/api/contract'
-import { usePurchaseReturns } from '@/api/hooks/use-purchase-returns'
+import { usePurchaseReturns, useTogglePurchaseReturnFavourite } from '@/api/hooks/use-purchase-returns'
 import { useCan } from '@/hooks/use-can'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
@@ -59,8 +59,12 @@ export function PurchaseReturnsTable() {
   }, [pageCount, ensurePageInRange])
 
   const sort = search.sort ?? '-returnedAt'
+  const toggleFav = useTogglePurchaseReturnFavourite().mutate
   const columns = useMemo(
-    () => buildPurchaseReturnsColumns({ sort, showPaid, onSort: (key) => patch({ sort: sort === `-${key}` ? key : `-${key}` }) }),
+    () => buildPurchaseReturnsColumns({
+      sort, showPaid, onToggleFavourite: toggleFav,
+      onSort: (key) => patch({ sort: sort === `-${key}` ? key : `-${key}` }),
+    }),
     [sort, showPaid] // eslint-disable-line react-hooks/exhaustive-deps
   )
   // eslint-disable-next-line react-hooks/incompatible-library

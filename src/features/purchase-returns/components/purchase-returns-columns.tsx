@@ -1,5 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table'
+import { Star } from 'lucide-react'
 import type { PurchaseReturnSummary } from '@/api/contract'
+import { cn } from '@/lib/utils'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
@@ -19,7 +21,7 @@ export const PURCHASE_RETURNS_DEFAULT_HIDDEN = {
 /** Cột có ô ở dòng tổng (khoá = field trong page.summary). */
 export const SUMMARY_KEYS = ['totalQty', 'goodsAmount', 'discount', 'refundExpense', 'totalAmount', 'supplierPaid'] as const
 
-type Opts = { sort: string; onSort: (key: SortKey) => void; showPaid: boolean }
+type Opts = { sort: string; onSort: (key: SortKey) => void; showPaid: boolean; onToggleFavourite: (id: string) => void }
 
 const text = (key: 'goodsReceiptCode' | 'branchName' | 'returnerName' | 'createdByName', label: string): ColumnDef<PurchaseReturnSummary> => ({
   accessorKey: key, header: label, meta: { label }, cell: ({ row }) => row.original[key] || dash,
@@ -29,8 +31,8 @@ const num = (key: (typeof SUMMARY_KEYS)[number] | 'itemCount', label: string): C
   cell: ({ row }) => <span className='tabular-nums'>{money(row.original[key])}</span>,
 })
 
-/** Cột như KiotViet: ☐ Mã trả hàng nhập · Thời gian · NCC · Tổng tiền hàng · Giảm giá · NCC cần trả · NCC đã trả · Trạng thái (+ tùy chọn). */
-export function buildPurchaseReturnsColumns({ sort, onSort, showPaid }: Opts): ColumnDef<PurchaseReturnSummary>[] {
+/** Cột như KiotViet: ☐ ☆ Mã trả hàng nhập · Thời gian · NCC · Tổng tiền hàng · Giảm giá · NCC cần trả · NCC đã trả · Trạng thái (+ tùy chọn). */
+export function buildPurchaseReturnsColumns({ sort, onSort, showPaid, onToggleFavourite }: Opts): ColumnDef<PurchaseReturnSummary>[] {
   return [
     {
       id: 'select', enableHiding: false, meta: { className: 'w-9 pe-0' },
@@ -42,6 +44,16 @@ export function buildPurchaseReturnsColumns({ sort, onSort, showPaid }: Opts): C
       cell: ({ row }) => (
         <Checkbox aria-label={`Chọn phiếu ${row.original.code}`} checked={row.getIsSelected()}
           onClick={(e) => e.stopPropagation()} onCheckedChange={(v) => row.toggleSelected(v === true)} />
+      ),
+    },
+    {
+      id: 'favourite', enableHiding: false, meta: { className: 'w-9 px-0' },
+      header: () => <Star className='text-muted-foreground size-4' aria-label='Đánh dấu' />,
+      cell: ({ row }) => (
+        <button type='button' aria-label={row.original.isFavourite ? 'Bỏ đánh dấu' : 'Đánh dấu'}
+          onClick={(e) => { e.stopPropagation(); onToggleFavourite(row.original.id) }}>
+          <Star className={cn('size-4', row.original.isFavourite ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/50 hover:text-amber-400')} />
+        </button>
       ),
     },
     {
