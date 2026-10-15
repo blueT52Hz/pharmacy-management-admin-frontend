@@ -1,13 +1,16 @@
+import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { GOODS_RECEIPT_STATUS_LABELS, type GoodsReceiptWithLines } from '@/api/contract'
 import { useGoodsReceiptStaff } from '@/api/hooks/use-goods-receipts'
 import { useSuppliers } from '@/api/hooks/use-suppliers'
 import { useCan } from '@/hooks/use-can'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
 import { DocSearchSelect } from '@/components/stock-doc/doc-search-select'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
+import { SupplierFormDialog } from '@/features/suppliers/components/supplier-form-dialog'
 import { MoneyInput } from '@/features/suppliers/components/amount-input'
 import { DiscountPopover } from './goods-receipt-discount-popover'
 import { ExpenseDialog } from './goods-receipt-expense-dialog'
@@ -51,6 +54,8 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
     : editor.amounts
   const showExpenses = saved ? saved.expenses.length > 0 : editor.expensesOn
   const canSeeDebt = useCan('supplier_debt:view')
+  const canCreateSupplier = useCan('supplier:create')
+  const [creatingSupplier, setCreatingSupplier] = useState(false)
   const { data: staff = [] } = useGoodsReceiptStaff(branchId)
   const { data: suppliers = [] } = useSuppliers()
   const [expenseKind, setExpenseKind] = useState<'supplier' | 'other' | null>(null)
@@ -90,9 +95,17 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
           </Field>
           <Field label='Nhà cung cấp'>
             {readOnly ? <Value>{supplierOptions.find((o) => o.value === h.supplierId)?.label ?? '—'}</Value> : (
-              <div ref={supplierRef}>
-                <DocSearchSelect ariaLabel='Nhà cung cấp' placeholder='Tìm nhà cung cấp (F4)' emptyText='Không tìm thấy nhà cung cấp'
-                  options={supplierOptions} value={h.supplierId} onChange={(supplierId) => editor.setHeader({ supplierId })} />
+              <div className='flex items-center gap-1.5'>
+                <div ref={supplierRef} className='min-w-0 flex-1'>
+                  <DocSearchSelect ariaLabel='Nhà cung cấp' placeholder='Tìm nhà cung cấp (F4)' emptyText='Không tìm thấy nhà cung cấp'
+                    options={supplierOptions} value={h.supplierId} onChange={(supplierId) => editor.setHeader({ supplierId })} />
+                </div>
+                {canCreateSupplier && (
+                  <Button type='button' variant='outline' size='icon' className='size-8 shrink-0' aria-label='Thêm nhà cung cấp'
+                    title='Thêm nhà cung cấp' onClick={() => setCreatingSupplier(true)}>
+                    <Plus className='size-4' />
+                  </Button>
+                )}
               </div>
             )}
           </Field>
@@ -159,6 +172,10 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
         {doc?.status === 'confirmed' && <DqgStatusBlock docType='stock_in' docId={doc.id} />}
       </div>
       <footer className='border-t px-4 py-3 empty:hidden'>{actions}</footer>
+      {!readOnly && canCreateSupplier && (
+        <SupplierFormDialog open={creatingSupplier} onOpenChange={setCreatingSupplier}
+          onCreated={(s) => editor.setHeader({ supplierId: s.id })} />
+      )}
       {expenseKind && (
         <ExpenseDialog key={expenseKind} kind={expenseKind} editor={editor} open onOpenChange={(v) => !v && setExpenseKind(null)} />
       )}
