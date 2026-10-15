@@ -219,6 +219,7 @@ export const goodsReceiptHandlers = [
       note: input.note,
       createdBy: auth.user.id,
       payNow: input.payNow,
+      payMethod: input.payMethod,
       // Tính lại mỗi lần trả về (toReceiptDetail) — lưu 0 cho đủ kiểu.
       paidAmount: 0,
       debtAmount: 0,
@@ -268,6 +269,7 @@ export const goodsReceiptHandlers = [
       receiptDate: input.receiptDate,
       note: input.note,
       payNow: input.payNow,
+      payMethod: input.payMethod,
       ...head,
       updatedAt: new Date().toISOString(),
     })

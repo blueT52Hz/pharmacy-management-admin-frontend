@@ -143,7 +143,7 @@ export function createReceiptPayment(receipt: GoodsReceipt, userId: string): Sup
     supplierId: receipt.supplierId,
     branchId: receipt.branchId,
     paidAt: now,
-    method: 'cash',
+    method: receipt.payMethod ?? 'cash',
     amount,
     allocations: [{ receiptId: receipt.id, amount }],
     note: `Trả khi nhập hàng ${receipt.code}`,

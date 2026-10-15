@@ -1,4 +1,4 @@
-import type { GoodsReceiptLineInput, GoodsReceiptWithLines } from '@/api/contract'
+import type { GoodsReceiptLineInput, GoodsReceiptWithLines, SupplierPaymentMethod } from '@/api/contract'
 import type { AmountValueType, ExpenseKind } from '@/lib/goods-receipt-amounts'
 import { isExpired } from '@/lib/expiry'
 import { toLocalInput } from '@/lib/local-datetime-input'
@@ -22,6 +22,7 @@ export type HeaderDraft = {
   expenses: ExpenseDraft[]
   /** null = theo Cần trả NCC cho tới khi người dùng sửa tay. */
   payNow: number | null
+  payMethod: SupplierPaymentMethod
   itemNotes: Record<string, string>
 }
 
@@ -61,6 +62,7 @@ export function headerFromDoc(doc: GoodsReceiptWithLines | undefined, meId: stri
     discountValue: doc?.discountValue ?? 0,
     expenses: (doc?.expenses ?? []).map(({ amount: _a, ...e }) => e),
     payNow,
+    payMethod: doc?.payMethod ?? 'cash',
     itemNotes: doc?.itemNotes ?? {},
   }
 }

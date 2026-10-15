@@ -47,6 +47,8 @@ export const goodsReceiptSchema = z.object({
   createdBy: idSchema,
   /** "Tiền trả NCC" dự định; khi xác nhận mới thành phiếu thanh toán TTPN. */
   payNow: z.number().nonnegative().default(0),
+  /** Hình thức trả NCC khi xác nhận (KiotViet: Tiền mặt / Chuyển khoản). */
+  payMethod: supplierPaymentMethodSchema.default('cash'),
   /** Server ghi lúc xác nhận — mốc của dòng "Nhập hàng" trong sổ nợ NCC. */
   confirmedAt: z.string().optional(),
   /** Thời gian tạo / cập nhật phiếu (ISO) — cột tùy chọn ở danh sách. Phiếu seed có thể thiếu. */
@@ -142,6 +144,7 @@ export const createGoodsReceiptSchema = z.object({
   receiptDate: z.string().min(1, 'Thiếu ngày nhập'),
   note: z.string().optional(),
   payNow: z.number().nonnegative('Tiền trả NCC không được âm').default(0),
+  payMethod: supplierPaymentMethodSchema.default('cash'),
   discountType: amountValueTypeSchema.default('vnd'),
   discountValue: z.number().nonnegative('Giảm giá không được âm').default(0),
   expenses: z.array(receiptExpenseInputSchema).default([]),

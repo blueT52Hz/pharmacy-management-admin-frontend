@@ -97,13 +97,13 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
   return (
     <div className='space-y-2'>
       <div className='grid grid-cols-2 gap-2'>
-        <Button variant='outline' className='h-12' disabled={busy || !!editor.saveIssue || (!!doc && !editor.dirty)}
+        <Button variant='outline' className='h-12 rounded-xl border-[#0070f4] text-base font-semibold text-[#0070f4] hover:bg-[#0070f4]/10 hover:text-[#0070f4]' disabled={busy || !!editor.saveIssue || (!!doc && !editor.dirty)}
           onClick={() => void save().then((s) => s && toast.success(`Đã lưu phiếu tạm ${s.code}`))}>
-          {saving ? <Loader2 className='size-4 animate-spin' /> : <Save className='size-4' />} Lưu tạm
+          {saving ? <Loader2 className='size-5 animate-spin' /> : <Save className='size-5' />} Lưu tạm
         </Button>
         <span title={block} className='grid'>
-          <Button className='h-12' disabled={busy || !!block} onClick={() => setAsk('complete')}>
-            <Check className='size-4' /> Hoàn thành
+          <Button className='h-12 rounded-xl bg-[#0070f4] text-base font-semibold text-white hover:bg-[#005fd0]' disabled={busy || !!block} onClick={() => setAsk('complete')}>
+            <Check className='size-5' /> Hoàn thành
           </Button>
         </span>
       </div>

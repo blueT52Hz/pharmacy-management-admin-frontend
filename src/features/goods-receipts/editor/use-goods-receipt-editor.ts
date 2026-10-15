@@ -152,6 +152,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     receiptDate: new Date(header.receiptDate).toISOString(),
     note: header.note.trim() || undefined,
     payNow,
+    payMethod: header.payMethod,
     discountType: header.discountType,
     // Tổng tiền hàng có thể giảm sau khi đã nhập giảm giá VND → kẹp lại để server không báo DISCOUNT_EXCEEDS.
     discountValue: header.discountType === 'vnd' ? Math.min(header.discountValue, amounts.goodsAmount) : header.discountValue,
