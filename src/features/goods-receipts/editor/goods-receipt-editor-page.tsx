@@ -125,7 +125,7 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
           <h2 className='me-2 text-xl font-bold tracking-tight'>{title}</h2>
           {!readOnly && (
             <>
-              <DocDrugSearch branchId={branchId} onPick={pick} />
+              <DocDrugSearch branchId={branchId} onPick={pick} showCost />
               {editor.items.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
             </>
           )}

@@ -12,14 +12,22 @@ export type PickedDrug = { id: string; name: string }
  * Ô "Tìm hàng hóa theo mã hoặc tên (F3)" như KiotViet: gợi ý ảnh, tên, mã, tồn chi nhánh;
  * Enter/bấm → thêm vào phiếu, xoá chữ, giữ focus để quét/gõ tiếp. ↑↓ chọn gợi ý.
  */
-export function DocDrugSearch({ branchId, onPick }: { branchId: string | null; onPick: (d: PickedDrug) => void }) {
+export function DocDrugSearch({ branchId, onPick, showCost = false }: {
+  branchId: string | null
+  onPick: (d: PickedDrug) => void
+  /** Hiện "Giá" (giá nhập cuối theo chi nhánh) ở gợi ý — chỉ phiếu nhập hàng dùng. */
+  showCost?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [active, setActive] = useState(0)
   const q = useDebouncedValue(text.trim(), 200)
   const wrapRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const { data, isFetching } = useDrugs({ q, statuses: ['active'], page: 1, pageSize: 20 })
+  const { data, isFetching } = useDrugs({
+    q, statuses: ['active'], page: 1, pageSize: 20,
+    ...(showCost ? { branchId: branchId ?? undefined } : {}),
+  })
   const items = data?.items ?? []
   const { data: stockRows = [] } = useStock({ branchId })
   const onHand = useMemo(() => {
@@ -102,7 +110,7 @@ export function DocDrugSearch({ branchId, onPick }: { branchId: string | null; o
               <div className='min-w-0 flex-1'>
                 <p className='truncate text-sm font-medium'>{d.name}</p>
                 <p className='text-muted-foreground text-xs'>
-                  {d.code} · Tồn: {(onHand.get(d.id) ?? 0).toLocaleString('vi-VN')}
+                  {d.code}{showCost && <> · Giá: {d.lastPurchaseCost.toLocaleString('vi-VN')}</>} · Tồn: {(onHand.get(d.id) ?? 0).toLocaleString('vi-VN')}
                 </p>
               </div>
             </li>
