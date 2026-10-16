@@ -6,6 +6,7 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { SalesOrdersDialogs } from './components/sales-orders-dialogs'
 import { SalesOrdersProvider } from './components/sales-orders-provider'
+import { SalesOrderViewLauncher } from './components/sales-order-view-launcher'
 import { SalesOrdersTable } from './components/sales-orders-table'
 
 export function SalesOrders() {
@@ -30,6 +31,7 @@ export function SalesOrders() {
       </Main>
 
       <SalesOrdersDialogs />
+      <SalesOrderViewLauncher />
     </SalesOrdersProvider>
   )
 }
