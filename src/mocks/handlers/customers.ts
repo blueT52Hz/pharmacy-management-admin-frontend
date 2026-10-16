@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { can, canAccessBranch } from '@/lib/authz'
+import { customerByBranchOn, findVisibleCustomer } from '@/mocks/domain/customer-branch-scope'
 import { customerOrders, listCustomers, readCustomerFilter } from '@/mocks/domain/customer-list'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { matchesText, paginate } from '@/mocks/lib/paginate'
@@ -18,12 +19,18 @@ const NOT_FOUND = () => apiError(404, 'NOT_FOUND', 'Không tìm thấy khách h�
 /** Đọc KH. Ghi ở customers-write.ts. Path tĩnh (/list) khai báo trước /:id. */
 export const customerHandlers = [
   // Mảng thô cho ô chọn ở POS / hoá đơn — giữ hành vi cũ (không lọc isActive ở server).
+  // `branchId` chỉ ô chọn KH ở POS gửi: bật "theo chi nhánh" → chỉ KH chi nhánh đó. Không gửi = như cũ
+  // (bảng/chi tiết/bản in hoá đơn tra tên KH theo id, không được mất tên KH chi nhánh khác).
   http.get('/api/customers', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    const q = new URL(request.url).searchParams.get('q') ?? ''
+    const params = new URL(request.url).searchParams
+    const q = params.get('q') ?? ''
+    const branchId = customerByBranchOn() ? params.get('branchId') : null
     return HttpResponse.json(
-      store.customers.filter((c) => (q ? [c.code, c.name, c.phone, c.address].some((f) => matchesText(f, q)) : true))
+      store.customers
+        .filter((c) => !branchId || c.branchId === branchId)
+        .filter((c) => (q ? [c.code, c.name, c.phone, c.address].some((f) => matchesText(f, q)) : true))
     )
   }),
 
@@ -59,7 +66,7 @@ export const customerHandlers = [
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
     if (!can(auth.session, 'sales_order:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem hoá đơn')
-    if (!store.customers.some((c) => c.id === params.id)) return NOT_FOUND()
+    if (!findVisibleCustomer(auth.session, params.id)) return NOT_FOUND()
     const url = new URL(request.url)
     const items = customerOrders(String(params.id), (b) => canAccessBranch(auth.session, b))
     return HttpResponse.json(
@@ -73,7 +80,7 @@ export const customerHandlers = [
     if (auth instanceof Response) return auth
     if (!can(auth.session, 'customer_debt:view'))
       return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem công nợ khách hàng')
-    if (!store.customers.some((c) => c.id === params.id)) return NOT_FOUND()
+    if (!findVisibleCustomer(auth.session, params.id)) return NOT_FOUND()
     const url = new URL(request.url)
     return HttpResponse.json({
       items: [],

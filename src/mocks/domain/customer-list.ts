@@ -17,6 +17,8 @@ type Range = { from: string; to: string }
 export interface CustomerListFilter {
   /** Chi nhánh user xem được — chỉ hoá đơn ở đó mới tính Tổng bán. */
   branchOk: (branchId: string) => boolean
+  /** Lọc KH theo chi nhánh tạo — chỉ khi bật "Quản lý KH theo chi nhánh"; tắt thì luôn true. */
+  customerBranchOk: (branchId: string) => boolean
   /** Có quyền customer_debt:view — không có thì bỏ qua lọc nợ. */
   debtVisible: boolean
   q: string
@@ -63,8 +65,14 @@ export function readCustomerFilter(
   debtVisible: boolean
 ): CustomerListFilter {
   const status = get('status')
+  // `branchIds`: rỗng / 'all' = mọi chi nhánh user truy cập được; còn lại = id phân cách dấu phẩy.
+  const raw = get('branchIds') ?? ''
+  const picked = raw && raw !== 'all' ? raw.split(',').filter(Boolean) : null
+  const customerBranchOk = (b: string) =>
+    !store.settings.customerByBranch || (branchOk(b) && (!picked || picked.includes(b)))
   return {
     branchOk,
+    customerBranchOk,
     debtVisible,
     q: get('q')?.trim() ?? '',
     groupId: get('groupId') ?? '',
@@ -111,7 +119,9 @@ export function listCustomers(f: CustomerListFilter): {
   const desc = f.sort.startsWith('-')
   const key = customerSortSchema.catch('createdAt').parse(desc ? f.sort.slice(1) : f.sort)
 
+  const branchName = (id: string) => store.branches.find((b) => b.id === id)?.name ?? id
   const items = store.customers
+    .filter((c) => f.customerBranchOk(c.branchId))
     .filter((c) => f.status === 'all' || (f.status === 'active') === c.isActive)
     .filter((c) => !f.groupId || c.groupId === f.groupId)
     .filter((c) => !f.createdBy || c.createdBy === f.createdBy)
@@ -128,6 +138,7 @@ export function listCustomers(f: CustomerListFilter): {
         ...c,
         groupName: groupName(c.groupId),
         createdByName: userName(c.createdBy),
+        branchName: branchName(c.branchId),
         totalSales,
         // Chưa có trả hàng bán — sau này trừ trả hàng tại đây.
         totalSalesNet: totalSales,

@@ -1,8 +1,12 @@
 import { http, HttpResponse } from 'msw'
-import { createCustomerSchema, type CreateCustomerInput, type Customer, type PermissionCode } from '@/api/contract'
-import { can } from '@/lib/authz'
+import {
+  createCustomerSchema, missingRequiredCustomerFields,
+  type CreateCustomerInput, type Customer, type PermissionCode, type Session,
+} from '@/api/contract'
+import { can, canAccessBranch } from '@/lib/authz'
 import { todayIso } from '@/lib/format-display'
 import { recordAudit } from '@/mocks/domain/audit'
+import { customerByBranchOn, findVisibleCustomer } from '@/mocks/domain/customer-branch-scope'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
@@ -21,13 +25,34 @@ export function nextCustomerCode(): string {
   return `KH${String(max + 1).padStart(6, '0')}`
 }
 
-/** Trùng mã / SĐT / MST (khi có), nhóm không tồn tại, ngày sinh tương lai. */
-function checkInput(input: CreateCustomerInput, editingId?: string) {
-  const others = store.customers.filter((c) => c.id !== editingId)
+/**
+ * Chi nhánh không hợp lệ, thiếu trường bắt buộc, trùng mã / SĐT / MST (khi có),
+ * nhóm không tồn tại, ngày sinh tương lai. `prev` = KH đang sửa.
+ */
+function checkInput(session: Session, input: CreateCustomerInput, prev?: Customer) {
+  // Chỉ kiểm quyền chi nhánh khi tạo / chuyển chi nhánh: tắt "theo chi nhánh" thì KH dùng chung,
+  // nhân viên chi nhánh khác vẫn sửa được thông tin khác của KH.
+  const branchChanged = !prev || prev.branchId !== input.branchId
+  if (
+    !store.branches.some((b) => b.id === input.branchId) ||
+    (branchChanged && !canAccessBranch(session, input.branchId))
+  )
+    return apiError(400, 'BRANCH_NOT_ALLOWED', 'Chi nhánh không hợp lệ')
+  const missing = missingRequiredCustomerFields(input, store.settings.customerRequiredFields)
+  if (missing.length > 0) return apiError(400, 'VALIDATION_ERROR', 'Thiếu thông tin bắt buộc', missing)
+  const others = store.customers.filter((c) => c.id !== prev?.id)
   if (others.some((c) => c.code.toLowerCase() === input.code.toLowerCase()))
     return apiError(409, 'DUPLICATE_CODE', `Mã ${input.code} đã tồn tại`)
   // Nhiều khách lẻ KHÔNG có SĐT là hợp lệ — chỉ chặn trùng khi thực sự có số.
-  if (input.phone && others.some((c) => c.phone === input.phone))
+  // Chỉ kiểm khi SĐT/chi nhánh đổi: trùng sinh ra lúc đang bật "theo chi nhánh" không chặn việc sửa trường khác.
+  // Bật → chỉ trùng trong cùng chi nhánh (khách sang chi nhánh khác thì tạo mới).
+  const phoneChanged = !prev || prev.phone !== input.phone || prev.branchId !== input.branchId
+  const byBranch = customerByBranchOn()
+  if (
+    input.phone &&
+    phoneChanged &&
+    others.some((c) => c.phone === input.phone && (!byBranch || c.branchId === input.branchId))
+  )
     return apiError(409, 'DUPLICATE_PHONE', 'Số điện thoại đã có khách khác dùng')
   if (input.taxCode && others.some((c) => c.taxCode === input.taxCode))
     return apiError(409, 'DUPLICATE_TAX_CODE', 'Mã số thuế đã tồn tại')
@@ -45,7 +70,7 @@ function load(request: Request, id: unknown, perm: PermissionCode) {
   const auth = requireAuth(request)
   if (auth instanceof Response) return auth
   if (!can(auth.session, perm)) return FORBIDDEN()
-  const customer = store.customers.find((c) => c.id === id)
+  const customer = findVisibleCustomer(auth.session, id)
   return customer ? { auth, customer } : NOT_FOUND()
 }
 
@@ -75,7 +100,7 @@ export const customerWriteHandlers = [
     const parsed = createCustomerSchema.safeParse(await request.json())
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
     const input = { ...parsed.data, code: parsed.data.code || nextCustomerCode() }
-    const bad = checkInput(input)
+    const bad = checkInput(auth.session, input)
     if (bad) return bad
     const customer: Customer = {
       ...input,
@@ -96,7 +121,7 @@ export const customerWriteHandlers = [
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
     // Ô Mã để trống khi sửa = giữ mã cũ (không sinh mã mới).
     const input = { ...parsed.data, code: parsed.data.code || r.customer.code }
-    const bad = checkInput(input, r.customer.id)
+    const bad = checkInput(r.auth.session, input, r.customer)
     if (bad) return bad
     const prev = r.customer
     const next: Customer = { ...input, id: prev.id, isActive: prev.isActive, createdAt: prev.createdAt, createdBy: prev.createdBy }

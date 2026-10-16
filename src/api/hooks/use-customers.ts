@@ -17,11 +17,16 @@ const KEY = ['customers']
 /** Tham số `GET /customers/list` — đúng tên query string trên URL trang (customers-search.ts). */
 export type CustomerListParams = Record<string, string | number | undefined>
 
-/** Mảng thô cho ô chọn KH (POS, hoá đơn). */
-export function useCustomers(q?: string) {
+/**
+ * Mảng thô cho ô chọn KH (POS, hoá đơn). `branchId` chỉ ô chọn KH ở POS truyền khi bật
+ * "Quản lý KH theo chi nhánh"; các nơi tra tên KH theo id gọi không lọc.
+ */
+export function useCustomers(q?: string, opts?: { branchId?: string }) {
+  const branchId = opts?.branchId
   return useQuery<Customer[]>({
-    queryKey: [...KEY, q ?? ''],
-    queryFn: async () => z.array(customerSchema).parse((await api.get('/customers', { params: { q } })).data),
+    queryKey: [...KEY, q ?? '', branchId ?? ''],
+    queryFn: async () =>
+      z.array(customerSchema).parse((await api.get('/customers', { params: { q, branchId } })).data),
   })
 }
 
