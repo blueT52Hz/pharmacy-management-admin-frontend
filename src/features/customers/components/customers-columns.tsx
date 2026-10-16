@@ -1,66 +1,113 @@
-import { type Column, type ColumnDef } from '@tanstack/react-table'
-import type { Customer } from '@/api/contract'
-import { activeStatusValue } from '@/lib/client-table-filters'
+import type { ColumnDef } from '@tanstack/react-table'
+import { CUSTOMER_GENDER_LABELS, CUSTOMER_TYPE_LABELS, type CustomerListItem, type CustomerSort } from '@/api/contract'
+import { money } from '@/lib/format-money'
 import { Badge } from '@/components/ui/badge'
-import { DataTableColumnHeader } from '@/components/data-table'
-import { LongText } from '@/components/long-text'
-import { DataTableRowActions } from './data-table-row-actions'
+import { Checkbox } from '@/components/ui/checkbox'
+import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
+import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
+import { birthdayText, dateOnly, fullAddress } from '../lib/customer-display'
 
-const header =
-  (title: string) =>
-  ({ column }: { column: Column<Customer, unknown> }) => (
-    <DataTableColumnHeader column={column} title={title} />
-  )
+const dash = <span className='text-muted-foreground'>—</span>
 
-export const customersColumns: ColumnDef<Customer>[] = [
-  {
-    accessorKey: 'name',
-    header: header('Tên khách hàng'),
-    cell: ({ row }) => <span className='font-medium'>{row.original.name}</span>,
-    enableHiding: false,
-  },
-  {
-    accessorKey: 'phone',
-    header: header('Điện thoại'),
-    cell: ({ row }) => (
-      <span className='tabular-nums'>{row.original.phone || '—'}</span>
-    ),
-    enableSorting: false,
-  },
-  {
-    accessorKey: 'address',
-    header: header('Địa chỉ'),
-    cell: ({ row }) => (
-      <LongText className='max-w-56'>{row.original.address || '—'}</LongText>
-    ),
-    enableSorting: false,
-  },
-  {
-    accessorKey: 'note',
-    header: header('Ghi chú'),
-    cell: ({ row }) => (
-      <LongText className='max-w-56'>{row.original.note || '—'}</LongText>
-    ),
-    enableSorting: false,
-  },
-  {
-    // id 'isActive' khớp với cột mà ClientTableToolbar tìm để lọc trạng thái.
-    id: 'isActive',
-    accessorFn: (row) => activeStatusValue(row.isActive),
-    filterFn: 'arrIncludesSome',
-    header: header('Trạng thái'),
-    cell: ({ row }) =>
-      row.original.isActive ? (
-        <Badge variant='outline'>Đang theo dõi</Badge>
-      ) : (
-        <Badge variant='secondary' className='text-muted-foreground'>
-          Ngừng theo dõi
-        </Badge>
+/** Ẩn mặc định — bật được ở "Ẩn hiện cột" (danh sách cột KiotViet). */
+export const CUSTOMERS_DEFAULT_HIDDEN = {
+  groupName: false, type: false, gender: false, birthday: false, email: false, address: false,
+  province: false, createdByName: false, createdAt: false, lastTransactionAt: false, note: false, isActive: false,
+}
+
+/** showDebt: có quyền customer_debt:view — không có thì bỏ hẳn cột nợ. */
+type Opts = { sort: string; onSort: (key: CustomerSort) => void; showDebt: boolean }
+type Row = CustomerListItem
+
+/** Cột chữ thường: hiện '—' khi rỗng. */
+const text = (id: string, label: string, value: (r: Row) => string): ColumnDef<Row> => ({
+  id,
+  accessorFn: value,
+  header: label,
+  meta: { label },
+  cell: ({ row }) => value(row.original) || dash,
+})
+
+/** Cột tiền căn phải, có thể sắp xếp. */
+const moneyColumn = (
+  key: 'currentDebt' | 'totalSales' | 'totalSalesNet',
+  label: string,
+  { sort, onSort }: Opts
+): ColumnDef<Row> => ({
+  accessorKey: key,
+  enableHiding: false,
+  meta: { label, className: 'text-end' },
+  header: () =>
+    key === 'totalSalesNet' ? label : <DocSortHeader title={label} field={key} sort={sort} onSort={onSort} />,
+  cell: ({ row }) => <span className='tabular-nums'>{money(row.original[key])}</span>,
+})
+
+/** Cột như KiotViet: Mã KH · Tên KH · Điện thoại · Nợ hiện tại · Tổng bán · Tổng bán trừ trả hàng (+ cột bật thêm). */
+export function buildCustomersColumns(opts: Opts): ColumnDef<Row>[] {
+  const { sort, onSort, showDebt } = opts
+  return [
+    {
+      // Chọn nhiều để thao tác hàng loạt (KiotViet). Bấm ô không mở/đóng chi tiết dòng.
+      id: 'select',
+      enableHiding: false,
+      meta: { className: 'w-9 pe-0' },
+      header: ({ table }) => (
+        <Checkbox
+          aria-label='Chọn tất cả khách hàng trên trang'
+          checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')}
+          onCheckedChange={(v) => table.toggleAllPageRowsSelected(v === true)}
+        />
       ),
-    enableSorting: false,
-  },
-  {
-    id: 'actions',
-    cell: ({ row }) => <DataTableRowActions row={row} />,
-  },
-]
+      cell: ({ row }) => (
+        <Checkbox
+          aria-label={`Chọn ${row.original.code}`}
+          checked={row.getIsSelected()}
+          onClick={(e) => e.stopPropagation()}
+          onCheckedChange={(v) => row.toggleSelected(v === true)}
+        />
+      ),
+    },
+    {
+      accessorKey: 'code',
+      enableHiding: false,
+      meta: { label: 'Mã khách hàng' },
+      header: () => <DocSortHeader title='Mã khách hàng' field='code' sort={sort} onSort={onSort} />,
+      cell: ({ row }) => <span className='text-primary font-medium'>{row.original.code}</span>,
+    },
+    {
+      accessorKey: 'name',
+      enableHiding: false,
+      meta: { label: 'Tên khách hàng', className: 'min-w-48' },
+      header: () => <DocSortHeader title='Tên khách hàng' field='name' sort={sort} onSort={onSort} />,
+      cell: ({ row }) => <span className='font-medium'>{row.original.name}</span>,
+    },
+    text('phone', 'Điện thoại', (r) => r.phone),
+    text('groupName', 'Nhóm khách hàng', (r) => r.groupName ?? ''),
+    text('type', 'Loại khách hàng', (r) => CUSTOMER_TYPE_LABELS[r.type]),
+    text('gender', 'Giới tính', (r) => (r.gender ? CUSTOMER_GENDER_LABELS[r.gender] : '')),
+    text('birthday', 'Ngày sinh', (r) => birthdayText(r.birthday)),
+    text('email', 'Email', (r) => r.email),
+    text('address', 'Địa chỉ', fullAddress),
+    text('province', 'Khu vực', (r) => r.province),
+    text('createdByName', 'Người tạo', (r) => r.createdByName),
+    text('createdAt', 'Ngày tạo', (r) => dateOnly(r.createdAt)),
+    text('lastTransactionAt', 'Ngày giao dịch cuối', (r) =>
+      r.lastTransactionAt ? formatDocDateTime(r.lastTransactionAt) : ''
+    ),
+    text('note', 'Ghi chú', (r) => r.note),
+    ...(showDebt ? [moneyColumn('currentDebt', 'Nợ hiện tại', opts)] : []),
+    moneyColumn('totalSales', 'Tổng bán', opts),
+    moneyColumn('totalSalesNet', 'Tổng bán trừ trả hàng', opts),
+    {
+      accessorKey: 'isActive',
+      header: 'Trạng thái',
+      meta: { label: 'Trạng thái' },
+      cell: ({ row }) =>
+        row.original.isActive ? (
+          <Badge variant='outline'>Đang hoạt động</Badge>
+        ) : (
+          <Badge variant='secondary' className='text-muted-foreground'>Ngừng hoạt động</Badge>
+        ),
+    },
+  ]
+}

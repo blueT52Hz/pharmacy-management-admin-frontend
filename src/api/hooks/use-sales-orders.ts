@@ -43,12 +43,13 @@ export function useSalesOrder(id: string | undefined) {
 /** main.tsx có mutations.onError toàn cục bật toast; caller tự xử lý nên tắt. */
 const handledByCaller = () => {}
 
-/** Bán/huỷ làm tồn kho đổi → làm mới cả hoá đơn lẫn tồn kho. */
+/** Bán/huỷ làm tồn kho đổi → làm mới cả hoá đơn lẫn tồn kho; Tổng bán / lịch sử của KH cũng đổi. */
 function useInvalidate() {
   const qc = useQueryClient()
   return () =>
     Promise.all([
       qc.invalidateQueries({ queryKey: ['sales-orders'] }),
+      qc.invalidateQueries({ queryKey: ['customers'] }),
       qc.invalidateQueries({ queryKey: ['stock'] }),
       qc.invalidateQueries({ queryKey: ['drugs'] }),
       qc.invalidateQueries({ queryKey: ['drug-detail'] }),

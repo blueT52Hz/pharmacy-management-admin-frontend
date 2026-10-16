@@ -24,12 +24,13 @@ type Props = {
   disabled?: boolean
 }
 
-/** Chọn khách theo tên/số điện thoại (không cần gõ dấu). Bỏ trống = khách lẻ. */
+/** Chọn khách theo mã/tên/số điện thoại (không cần gõ dấu). Bỏ trống = khách lẻ. */
 export function CustomerCombobox({ value, onChange, disabled }: Props) {
   const [open, setOpen] = useState(false)
   const { data } = useCustomers()
+  // KH ngừng hoạt động không chọn mới được, nhưng nếu đang được chọn (hoá đơn cũ) vẫn hiện tên.
   const customers = (data ?? []).filter((c) => c.isActive)
-  const selected = customers.find((c) => c.id === value)
+  const selected = (data ?? []).find((c) => c.id === value)
 
   return (
     <div className='flex gap-1'>
@@ -56,15 +57,15 @@ export function CustomerCombobox({ value, onChange, disabled }: Props) {
               containsVi([v, ...(keywords ?? [])].join(' '), search) ? 1 : 0
             }
           >
-            <CommandInput placeholder='Tìm theo tên hoặc số điện thoại...' />
+            <CommandInput placeholder='Tìm theo mã, tên hoặc số điện thoại...' />
             <CommandList>
               <CommandEmpty>Không tìm thấy khách hàng</CommandEmpty>
               <CommandGroup>
                 {customers.map((c) => (
                   <CommandItem
                     key={c.id}
-                    value={`${c.name} ${c.phone ?? ''}`}
-                    keywords={[c.name, c.phone ?? '']}
+                    value={`${c.code} ${c.name} ${c.phone}`}
+                    keywords={[c.code, c.name, c.phone]}
                     onSelect={() => {
                       onChange(c.id)
                       setOpen(false)
@@ -79,7 +80,7 @@ export function CustomerCombobox({ value, onChange, disabled }: Props) {
                     <div className='flex flex-col'>
                       <span>{c.name}</span>
                       <span className='text-muted-foreground text-xs'>
-                        {c.phone ?? 'Chưa có số điện thoại'}
+                        {c.code} · {c.phone || 'Chưa có số điện thoại'}
                       </span>
                     </div>
                   </CommandItem>

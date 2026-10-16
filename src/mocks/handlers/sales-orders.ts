@@ -184,8 +184,12 @@ export const salesOrderHandlers = [
     if (!store.branches.some((b) => b.id === input.branchId)) {
       return apiError(400, 'BRANCH_NOT_FOUND', 'Chi nhánh không tồn tại')
     }
-    if (input.customerId && !store.customers.some((c) => c.id === input.customerId)) {
-      return apiError(400, 'CUSTOMER_NOT_FOUND', 'Khách hàng không tồn tại')
+    if (input.customerId) {
+      const customer = store.customers.find((c) => c.id === input.customerId)
+      if (!customer) return apiError(400, 'CUSTOMER_NOT_FOUND', 'Khách hàng không tồn tại')
+      // Giỏ POS giữ KH qua chuyển trang — KH có thể vừa bị ngừng hoạt động ở trang Khách hàng.
+      if (!customer.isActive)
+        return apiError(400, 'CUSTOMER_INACTIVE', `Khách hàng ${customer.name} đã ngừng hoạt động, hãy chọn khách khác`)
     }
 
     // Bảng giá: kiểm lại phía server, không tin client (bảng có thể vừa hết hiệu lực/bị tắt/bị xoá).

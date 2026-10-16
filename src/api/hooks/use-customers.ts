@@ -1,17 +1,79 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import {
-  customerSchema, type CreateCustomerInput, type Customer,
+  customerDebtLedgerPageSchema,
+  customerListPageSchema,
+  customerOrderPageSchema,
+  customerSchema,
+  type CreateCustomerInput,
+  type Customer,
+  type CustomerListItem,
 } from '@/api/contract'
 import { api } from '@/api/client'
 
+/** Tiền tố chung cho mọi query KH (mảng thô, danh sách, lịch sử, sổ nợ, địa chỉ) — invalidate một lần. */
 const KEY = ['customers']
 
+/** Tham số `GET /customers/list` — đúng tên query string trên URL trang (customers-search.ts). */
+export type CustomerListParams = Record<string, string | number | undefined>
+
+/** Mảng thô cho ô chọn KH (POS, hoá đơn). */
 export function useCustomers(q?: string) {
   return useQuery<Customer[]>({
     queryKey: [...KEY, q ?? ''],
+    queryFn: async () => z.array(customerSchema).parse((await api.get('/customers', { params: { q } })).data),
+  })
+}
+
+/** Danh sách trang KH: số liệu bán hàng, lọc, sắp xếp, phân trang ở server. */
+export function useCustomerList(params: CustomerListParams) {
+  return useQuery({
+    queryKey: [...KEY, 'list', params],
+    placeholderData: (prev) => prev,
+    queryFn: async () => customerListPageSchema.parse((await api.get('/customers/list', { params })).data),
+  })
+}
+
+/** Người đã tạo KH — ô lọc "Người tạo". */
+export function useCustomerCreators() {
+  return useQuery({
+    queryKey: [...KEY, 'creators'],
     queryFn: async () =>
-      z.array(customerSchema).parse((await api.get('/customers', { params: { q } })).data),
+      z.array(z.object({ id: z.string(), name: z.string() })).parse((await api.get('/customers/creators')).data),
+  })
+}
+
+/** Toàn bộ KH khớp lọc — cho Xuất file. */
+export async function fetchCustomerListAll(params: CustomerListParams): Promise<CustomerListItem[]> {
+  const { data } = await api.get('/customers/list', { params: { ...params, page: 1, pageSize: 100_000 } })
+  return customerListPageSchema.parse(data).items
+}
+
+/** Tab "Lịch sử bán hàng". */
+export function useCustomerOrders(id: string, page: number) {
+  return useQuery({
+    queryKey: [...KEY, 'orders', id, page],
+    placeholderData: (prev) => prev,
+    queryFn: async () =>
+      customerOrderPageSchema.parse((await api.get(`/customers/${id}/orders`, { params: { page, pageSize: 10 } })).data),
+  })
+}
+
+/** Toàn bộ lịch sử bán của KH — cho Xuất file ở tab Lịch sử. */
+export async function fetchCustomerOrdersAll(id: string) {
+  const { data } = await api.get(`/customers/${id}/orders`, { params: { page: 1, pageSize: 100_000 } })
+  return customerOrderPageSchema.parse(data).items
+}
+
+/** Tab "Nợ cần thu từ khách" (khối 1 luôn rỗng). */
+export function useCustomerDebtLedger(id: string, page: number) {
+  return useQuery({
+    queryKey: [...KEY, 'debt-ledger', id, page],
+    placeholderData: (prev) => prev,
+    queryFn: async () =>
+      customerDebtLedgerPageSchema.parse(
+        (await api.get(`/customers/${id}/debt-ledger`, { params: { page, pageSize: 10 } })).data
+      ),
   })
 }
 
@@ -26,8 +88,7 @@ const handledByCaller = () => {}
 export function useCreateCustomer() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (input: CreateCustomerInput) =>
-      customerSchema.parse((await api.post('/customers', input)).data),
+    mutationFn: async (input: CreateCustomerInput) => customerSchema.parse((await api.post('/customers', input)).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })
@@ -43,7 +104,20 @@ export function useUpdateCustomer() {
   })
 }
 
-export function useDeactivateCustomer() {
+/** Ngừng / cho phép hoạt động. */
+function useSetActive(action: 'activate' | 'deactivate') {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: async (id: string) => customerSchema.parse((await api.post(`/customers/${id}/${action}`)).data),
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+export const useDeactivateCustomer = () => useSetActive('deactivate')
+export const useActivateCustomer = () => useSetActive('activate')
+
+/** Xoá hẳn — server trả 409 CUSTOMER_IN_USE nếu đã có hoá đơn. */
+export function useDeleteCustomer() {
   const invalidate = useInvalidate()
   return useMutation({
     mutationFn: async (id: string) => {

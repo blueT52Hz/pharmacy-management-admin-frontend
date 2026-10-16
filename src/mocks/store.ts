@@ -1,5 +1,5 @@
 import type {
-  AdministrationRoute, AuditLog, Branch, Customer, DqgNationalDrug, DqgNationalUnit, Drug,
+  AdministrationRoute, AuditLog, Branch, Customer, CustomerAddress, CustomerGroup, DqgNationalDrug, DqgNationalUnit, Drug,
   DrugCategory, DrugCost, DrugUnitConversion, PriceBook, PriceBookItem,
   GoodsReceipt, GoodsReceiptLine, Lot, StockLevel, StockMovement,
   SalesOrder, SalesOrderAllocation, SalesOrderLine,
@@ -15,6 +15,8 @@ import type {
 } from './domain/dqg-types'
 import { seedBranches } from './seed/branches'
 import { seedDqgConnections } from './seed/dqg-connections'
+import { seedCustomerAddresses } from './seed/customer-addresses'
+import { seedCustomerGroups } from './seed/customer-groups'
 import { seedCustomers } from './seed/customers'
 import { seedDrugCategories } from './seed/drug-categories'
 import {
@@ -67,6 +69,10 @@ export interface MockStore {
   supplierPayments: SupplierPayment[]
   supplierDebtAdjustments: SupplierDebtAdjustment[]
   customers: Customer[]
+  /** Nhóm khách hàng. Customer.groupId trỏ vào đây. */
+  customerGroups: CustomerGroup[]
+  /** Địa chỉ nhận hàng của khách — lọc "Khu vực giao hàng" dựa vào đây. */
+  customerAddresses: CustomerAddress[]
   lots: Lot[]
   stockLevels: StockLevel[]
   stockMovements: StockMovement[]
@@ -114,6 +120,7 @@ export const store: MockStore = {
   drugCategories: [], routes: [], locations: [], drugs: [], drugUnitConversions: [], drugCosts: [],
   priceBooks: [], priceBookItems: [],
   suppliers: [], supplierGroups: [], supplierPayments: [], supplierDebtAdjustments: [], customers: [],
+  customerGroups: [], customerAddresses: [],
   lots: [], stockLevels: [], stockMovements: [],
   goodsReceipts: [], goodsReceiptLines: [], purchaseExpenseTypes: [],
   salesOrders: [], salesOrderLines: [], salesOrderAllocations: [],
@@ -148,6 +155,8 @@ export function resetStore(): void {
   store.supplierPayments = []
   store.supplierDebtAdjustments = []
   store.customers = seedCustomers()
+  store.customerGroups = seedCustomerGroups()
+  store.customerAddresses = seedCustomerAddresses()
   // Sau khi seed thuốc: seed tồn kho tham chiếu drugId.
   const { lots, stockLevels, stockMovements } = seedStock()
   store.lots = lots

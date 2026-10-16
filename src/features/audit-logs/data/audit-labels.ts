@@ -14,6 +14,8 @@ export const ENTITY_TYPE_LABELS: Record<string, string> = {
   supplier_payment: 'Phiếu thanh toán NCC',
   supplier_debt_adjustment: 'Phiếu điều chỉnh nợ NCC',
   customer: 'Khách hàng',
+  customer_group: 'Nhóm khách hàng',
+  customer_address: 'Địa chỉ nhận hàng',
   goods_receipt: 'Phiếu nhập',
   sales_order: 'Hoá đơn',
   stock_transfer: 'Phiếu điều chuyển',

@@ -1,26 +1,87 @@
-import { createCustomerSchema, type CreateCustomerInput, type Customer } from '@/api/contract'
-import { createCrudHandlers } from '@/mocks/lib/crud-handlers'
+import { http, HttpResponse } from 'msw'
+import { can, canAccessBranch } from '@/lib/authz'
+import { customerOrders, listCustomers, readCustomerFilter } from '@/mocks/domain/customer-list'
+import { apiError } from '@/mocks/lib/crud-handlers'
+import { matchesText, paginate } from '@/mocks/lib/paginate'
 import { store } from '@/mocks/store'
+import { requireAuth } from './auth'
+import { customerWriteHandlers } from './customers-write'
 
-export const customerHandlers = createCrudHandlers<Customer, CreateCustomerInput>({
-  permissionPrefix: 'customer',
-  path: 'customers',
-  collection: () => store.customers,
-  createSchema: createCustomerSchema,
-  idPrefix: 'k',
-  auditEntityType: 'customer',
-  auditLabel: (c) => `Khách hàng ${c.name}`,
-  searchFields: (c) => [c.name, c.phone ?? '', c.address ?? ''],
-  createDefaults: { isActive: true },
-  // Hoá đơn ở Plan 05 trỏ customerId → không xoá cứng.
-  deleteMode: 'soft',
-  checkDuplicate: (input, items, editingId) => {
-    // Nhiều khách KHÔNG có số điện thoại là hợp lệ (khách lẻ).
-    // Chỉ chặn trùng khi thực sự có số.
-    if (!input.phone) return null
-    if (items.some((c) => c.phone === input.phone && c.id !== editingId)) {
-      return { code: 'DUPLICATE_PHONE', message: 'Số điện thoại đã có khách khác dùng' }
-    }
-    return null
-  },
-})
+/** page/pageSize từ query: không phải số nguyên dương → dùng mặc định. */
+const intOr = (v: string | null, fallback: number) => {
+  const n = Number(v)
+  return Number.isInteger(n) && n > 0 ? n : fallback
+}
+
+const NOT_FOUND = () => apiError(404, 'NOT_FOUND', 'Không tìm thấy khách hàng')
+
+/** Đọc KH. Ghi ở customers-write.ts. Path tĩnh (/list) khai báo trước /:id. */
+export const customerHandlers = [
+  // Mảng thô cho ô chọn ở POS / hoá đơn — giữ hành vi cũ (không lọc isActive ở server).
+  http.get('/api/customers', ({ request }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    const q = new URL(request.url).searchParams.get('q') ?? ''
+    return HttpResponse.json(
+      store.customers.filter((c) => (q ? [c.code, c.name, c.phone, c.address].some((f) => matchesText(f, q)) : true))
+    )
+  }),
+
+  http.get('/api/customers/list', ({ request }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'customer:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem khách hàng')
+    const url = new URL(request.url)
+    const q = (k: string) => url.searchParams.get(k)
+    const filter = readCustomerFilter(
+      q,
+      (b) => canAccessBranch(auth.session, b),
+      can(auth.session, 'customer_debt:view')
+    )
+    const { items, summary } = listCustomers(filter)
+    return HttpResponse.json({ ...paginate(items, intOr(q('page'), 1), intOr(q('pageSize'), 15)), summary })
+  }),
+
+  // Ô lọc "Người tạo": chỉ những người đã tạo KH (không cần user:view như /api/users).
+  http.get('/api/customers/creators', ({ request }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'customer:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem khách hàng')
+    const ids = [...new Set(store.customers.map((c) => c.createdBy))]
+    return HttpResponse.json(
+      ids
+        .map((id) => ({ id, name: store.users.find((u) => u.id === id)?.fullName ?? id }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+    )
+  }),
+
+  http.get('/api/customers/:id/orders', ({ request, params }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'sales_order:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem hoá đơn')
+    if (!store.customers.some((c) => c.id === params.id)) return NOT_FOUND()
+    const url = new URL(request.url)
+    const items = customerOrders(String(params.id), (b) => canAccessBranch(auth.session, b))
+    return HttpResponse.json(
+      paginate(items, intOr(url.searchParams.get('page'), 1), intOr(url.searchParams.get('pageSize'), 10))
+    )
+  }),
+
+  // Khối 1 chưa có công nợ KH — trả sổ rỗng; khối 2 thay bằng sổ nợ thật.
+  http.get('/api/customers/:id/debt-ledger', ({ request, params }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'customer_debt:view'))
+      return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem công nợ khách hàng')
+    if (!store.customers.some((c) => c.id === params.id)) return NOT_FOUND()
+    const url = new URL(request.url)
+    return HttpResponse.json({
+      items: [],
+      total: 0,
+      page: intOr(url.searchParams.get('page'), 1),
+      pageSize: intOr(url.searchParams.get('pageSize'), 10),
+    })
+  }),
+
+  ...customerWriteHandlers,
+]
