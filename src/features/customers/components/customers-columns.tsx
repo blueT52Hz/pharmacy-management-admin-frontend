@@ -13,10 +13,14 @@ const dash = <span className='text-muted-foreground'>—</span>
 export const CUSTOMERS_DEFAULT_HIDDEN = {
   groupName: false, type: false, gender: false, birthday: false, email: false, address: false,
   province: false, createdByName: false, createdAt: false, lastTransactionAt: false, note: false, isActive: false,
+  branchName: false,
 }
 
-/** showDebt: có quyền customer_debt:view — không có thì bỏ hẳn cột nợ. */
-type Opts = { sort: string; onSort: (key: CustomerSort) => void; showDebt: boolean }
+/**
+ * showDebt: có quyền customer_debt:view — không có thì bỏ hẳn cột nợ.
+ * showBranch: bật "Quản lý KH theo chi nhánh" — có thêm cột Chi nhánh (ẩn mặc định).
+ */
+type Opts = { sort: string; onSort: (key: CustomerSort) => void; showDebt: boolean; showBranch: boolean }
 type Row = CustomerListItem
 
 /** Cột chữ thường: hiện '—' khi rỗng. */
@@ -44,7 +48,7 @@ const moneyColumn = (
 
 /** Cột như KiotViet: Mã KH · Tên KH · Điện thoại · Nợ hiện tại · Tổng bán · Tổng bán trừ trả hàng (+ cột bật thêm). */
 export function buildCustomersColumns(opts: Opts): ColumnDef<Row>[] {
-  const { sort, onSort, showDebt } = opts
+  const { sort, onSort, showDebt, showBranch } = opts
   return [
     {
       // Chọn nhiều để thao tác hàng loạt (KiotViet). Bấm ô không mở/đóng chi tiết dòng.
@@ -89,6 +93,7 @@ export function buildCustomersColumns(opts: Opts): ColumnDef<Row>[] {
     text('email', 'Email', (r) => r.email),
     text('address', 'Địa chỉ', fullAddress),
     text('province', 'Khu vực', (r) => r.province),
+    ...(showBranch ? [text('branchName', 'Chi nhánh', (r) => r.branchName)] : []),
     text('createdByName', 'Người tạo', (r) => r.createdByName),
     text('createdAt', 'Ngày tạo', (r) => dateOnly(r.createdAt)),
     text('lastTransactionAt', 'Ngày giao dịch cuối', (r) =>

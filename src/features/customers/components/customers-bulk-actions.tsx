@@ -3,6 +3,7 @@ import { FileDown, Lock, Tags, Trash2, Unlock, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { CustomerListItem } from '@/api/contract'
 import { useCustomerGroups } from '@/api/hooks/use-customer-groups'
+import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { useActivateCustomer, useDeactivateCustomer, useDeleteCustomer, useUpdateCustomer } from '@/api/hooks/use-customers'
 import { useCan } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
@@ -22,6 +23,7 @@ export function CustomersBulkActions({ selected, onDone }: { selected: CustomerL
   const canUpdate = useCan('customer:update')
   const canDelete = useCan('customer:delete')
   const canSeeDebt = useCan('customer_debt:view')
+  const byBranch = useStoreSettings().settings.customerByBranch
   const { data: groups = [] } = useCustomerGroups()
   const update = useUpdateCustomer()
   const deactivate = useDeactivateCustomer()
@@ -51,8 +53,20 @@ export function CustomersBulkActions({ selected, onDone }: { selected: CustomerL
     else toast.warning(`Đã ${verb} ${ok}/${total} khách hàng — ${total - ok} ${failNote}`)
   }
 
-  const changeGroup = async (groupId: string | null) =>
-    report(await runEach(selected, (c) => update.mutateAsync({ id: c.id, input: { ...toInput(c), groupId } })), selected.length, 'đổi nhóm')
+  // KH thiếu thông tin bắt buộc (Thiết lập → Khách hàng) bị server từ chối khi lưu → báo riêng lý do.
+  const changeGroup = async (groupId: string | null) => {
+    let missing = 0
+    const ok = await runEach(selected, (c) =>
+      update.mutateAsync({ id: c.id, input: { ...toInput(c), groupId } }).catch((e) => {
+        if (getApiError(e)?.code === 'VALIDATION_ERROR') missing++
+        throw e
+      })
+    )
+    const note = missing > 0 && missing === selected.length - ok
+      ? 'thiếu thông tin bắt buộc, hãy mở từng khách để bổ sung'
+      : 'không thành công'
+    report(ok, selected.length, 'đổi nhóm', note)
+  }
 
   // Chỉ gọi cho KH chưa ở trạng thái đích.
   const targets = (kind: 'deactivate' | 'activate') => selected.filter((c) => (kind === 'deactivate' ? c.isActive : !c.isActive))
@@ -80,7 +94,7 @@ export function CustomersBulkActions({ selected, onDone }: { selected: CustomerL
   return (
     <div className='bg-primary/10 text-primary flex h-8 items-center gap-1 rounded-md ps-3 pe-1 text-sm font-medium'>
       <span className='me-1'>Đã chọn {selected.length} khách hàng</span>
-      <Button variant='ghost' size='sm' className='h-6 px-2' onClick={() => downloadCustomersCsv(selected, canSeeDebt)}>
+      <Button variant='ghost' size='sm' className='h-6 px-2' onClick={() => downloadCustomersCsv(selected, canSeeDebt, byBranch)}>
         <FileDown className='size-3.5' /> Xuất file
       </Button>
       {canUpdate && (

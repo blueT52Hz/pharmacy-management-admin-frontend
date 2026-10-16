@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { CUSTOMER_GENDER_LABELS, CUSTOMER_TYPE_LABELS, type CustomerListItem } from '@/api/contract'
+import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { useCan } from '@/hooks/use-can'
 import { money } from '@/lib/format-money'
 import { Badge } from '@/components/ui/badge'
@@ -28,6 +29,7 @@ const Stat = ({ label, value }: { label: string; value: number }) => (
 /** Tab "Thông tin" theo bố cục KiotViet; thao tác (Xóa/Chỉnh sửa/Ngừng) ở footer CustomerRowDetail. */
 export function CustomerInfoTab({ customer: c }: { customer: CustomerListItem }) {
   const canSeeDebt = useCan('customer_debt:view')
+  const byBranch = useStoreSettings().settings.customerByBranch
   const hasInvoice = Boolean(c.companyName || c.taxCode || c.idNumber)
   return (
     <div className='space-y-4'>
@@ -41,8 +43,9 @@ export function CustomerInfoTab({ customer: c }: { customer: CustomerListItem })
           {!c.isActive && <Badge variant='secondary' className='text-muted-foreground'>Ngừng hoạt động</Badge>}
         </div>
       </div>
-      {/* KH dùng chung toàn chuỗi nên không hiện chi nhánh tạo như KiotViet. */}
+      {/* Chi nhánh tạo chỉ có ý nghĩa khi bật "Quản lý KH theo chi nhánh" (tắt = KH dùng chung toàn chuỗi). */}
       <p className='text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm'>
+        {byBranch && <span>Chi nhánh tạo: <span className='text-foreground'>{c.branchName}</span></span>}
         <span>Người tạo: <span className='text-foreground'>{c.createdByName || '—'}</span></span>
         <span>Ngày tạo: <span className='text-foreground'>{dateOnly(c.createdAt)}</span></span>
         <span>Nhóm khách: {c.groupName ? <span className='text-foreground'>{c.groupName}</span> : 'Chưa có'}</span>

@@ -11,6 +11,7 @@ import { can, canAccessBranch, visibleBranchIds } from '@/lib/authz'
 import { todayIso } from '@/lib/format-display'
 import type { PriceBookRef } from '@/lib/pricing'
 import { recordAudit } from '@/mocks/domain/audit'
+import { customerBranchMismatch } from '@/mocks/domain/customer-branch-scope'
 import { enqueueStockOut } from '@/mocks/domain/dqg-draft-builders'
 import { allocateFefo, reserveAllocations, type ReservedByLot } from '@/mocks/domain/fefo'
 import { bookItemsOf, priceBookUnavailableReason } from '@/mocks/domain/price-book'
@@ -72,7 +73,8 @@ function runTransition(
 
   const result = run(order.id, auth.user.id)
   if (!('ok' in result)) {
-    return apiError(result.code === 'NOT_FOUND' ? 404 : 409, result.code, result.error)
+    const status = result.code === 'NOT_FOUND' ? 404 : result.code === 'CUSTOMER_OTHER_BRANCH' ? 400 : 409
+    return apiError(status, result.code, result.error)
   }
   recordAudit({
     actor: auth.user,
@@ -190,6 +192,9 @@ export const salesOrderHandlers = [
       // Giỏ POS giữ KH qua chuyển trang — KH có thể vừa bị ngừng hoạt động ở trang Khách hàng.
       if (!customer.isActive)
         return apiError(400, 'CUSTOMER_INACTIVE', `Khách hàng ${customer.name} đã ngừng hoạt động, hãy chọn khách khác`)
+      // Bật "Quản lý KH theo chi nhánh": chỉ bán cho KH của chi nhánh lập hoá đơn.
+      if (customerBranchMismatch(input.customerId, input.branchId))
+        return apiError(400, 'CUSTOMER_OTHER_BRANCH', 'Khách hàng thuộc chi nhánh khác')
     }
 
     // Bảng giá: kiểm lại phía server, không tin client (bảng có thể vừa hết hiệu lực/bị tắt/bị xoá).

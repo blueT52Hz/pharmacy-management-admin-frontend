@@ -5,6 +5,7 @@ import { DocDateFilterSection } from '@/components/stock-doc/doc-date-filter-sec
 import { DocFilterAside } from '@/components/stock-doc/doc-filter-aside'
 import { FilterSection } from '@/features/drugs/components/products-filter-sections'
 import type { CustomersSearch } from '../customers-search'
+import { CustomerBranchFilterSection } from './customer-branch-filter-section'
 import { CustomerGroupFilterSection } from './customer-group-filter-section'
 import {
   CreatorFilterSection, PillChoice, ProvinceFilterSection, RangeInputs,
@@ -22,7 +23,7 @@ const SubLabel = ({ children }: { children: string }) => <p className='text-mute
  * Tổng bán (Giá trị + Thời gian), Nợ hiện tại, Khu vực giao hàng, Trạng thái.
  */
 function FilterContent() {
-  const { search, patch, patchDate, reset, activeCount } = useCustomersSearch()
+  const { search, patch, patchDate, reset, activeCount, byBranch } = useCustomersSearch()
   const canSeeDebt = useCan('customer_debt:view')
   const [resetTick, setResetTick] = useState(0)
   const { salesMin, salesMax, debtMin, debtMax } = search
@@ -39,6 +40,7 @@ function FilterContent() {
           </Button>
         )}
       </div>
+      {byBranch && <CustomerBranchFilterSection value={search.branchIds} onChange={(branchIds) => patch({ branchIds })} />}
       <CustomerGroupFilterSection value={search.groupId} onChange={(groupId) => patch({ groupId })} />
       <DocDateFilterSection key={`created-${resetTick}`} title='Ngày tạo' allTime
         value={dateValueOf(search, 'created')} onChange={(v) => patchDate('created', v)} />

@@ -1,6 +1,7 @@
 import type { SalesOrder, SalesOrderAllocation } from '@/api/contract'
 import { resolveBookPrice, type PriceBookRef } from '@/lib/pricing'
 import { store } from '@/mocks/store'
+import { customerBranchMismatch } from './customer-branch-scope'
 import {
   allocateFefo,
   reserveAllocations,
@@ -58,6 +59,11 @@ export function completeOrder(
       code: 'INVALID_STATUS',
       error: `Hoá đơn đang ở trạng thái "${order.status}", chỉ hoàn tất được hoá đơn nháp`,
     }
+  }
+
+  // Nháp có thể tạo trước khi bật "Quản lý KH theo chi nhánh" / trước khi KH bị chuyển chi nhánh.
+  if (customerBranchMismatch(order.customerId, order.branchId)) {
+    return { code: 'CUSTOMER_OTHER_BRANCH', error: 'Khách hàng thuộc chi nhánh khác' }
   }
 
   const lines = store.salesOrderLines.filter((l) => l.orderId === orderId)

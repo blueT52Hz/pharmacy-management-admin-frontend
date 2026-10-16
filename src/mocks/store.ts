@@ -8,6 +8,7 @@ import type {
   Disposal, DisposalLine, PurchaseReturn, PurchaseReturnLine,
   PurchaseExpenseType, ShelfLocation, StoreSettings, Supplier, SupplierDebtAdjustment, SupplierGroup, SupplierPayment, Unit, User,
 } from '@/api/contract'
+import { NO_REQUIRED_CUSTOMER_FIELDS } from '@/api/contract/customer-required-fields'
 import type {
   DqgChainAccountRecord,
   DqgConnectionRecord,
@@ -115,6 +116,14 @@ export interface MockStore {
   settings: StoreSettings
 }
 
+/** Thiết lập cửa hàng mặc định — bản mới mỗi lần để reset không dùng chung object. */
+const defaultStoreSettings = (): StoreSettings => ({
+  trackLotsEnabled: true,
+  purchaseExpenseEnabled: false,
+  customerByBranch: false,
+  customerRequiredFields: { ...NO_REQUIRED_CUSTOMER_FIELDS },
+})
+
 export const store: MockStore = {
   branches: [], users: [], roles: [], passwords: {}, units: [],
   drugCategories: [], routes: [], locations: [], drugs: [], drugUnitConversions: [], drugCosts: [],
@@ -133,7 +142,7 @@ export const store: MockStore = {
   dqgNationalDrugs: [], dqgNationalUnits: [],
   dqgTransactions: [], dqgMasterDataSyncedAt: undefined,
   dqgConnections: [], dqgChainAccount: undefined, dqgLoginFailures: {},
-  settings: { trackLotsEnabled: true, purchaseExpenseEnabled: false },
+  settings: defaultStoreSettings(),
 }
 
 export function resetStore(): void {
@@ -205,7 +214,7 @@ export function resetStore(): void {
   store.dqgChainAccount = dqgSeed.chainAccount
   store.dqgLoginFailures = {}
   // Mặc định như KiotViet nhà thuốc: bật quản lý theo lô.
-  store.settings = { trackLotsEnabled: true, purchaseExpenseEnabled: false }
+  store.settings = defaultStoreSettings()
 }
 
 resetStore()

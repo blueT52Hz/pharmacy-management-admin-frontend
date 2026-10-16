@@ -16,6 +16,7 @@ export const ENTITY_TYPE_LABELS: Record<string, string> = {
   customer: 'Khách hàng',
   customer_group: 'Nhóm khách hàng',
   customer_address: 'Địa chỉ nhận hàng',
+  store_settings: 'Thiết lập cửa hàng',
   goods_receipt: 'Phiếu nhập',
   sales_order: 'Hoá đơn',
   stock_transfer: 'Phiếu điều chuyển',

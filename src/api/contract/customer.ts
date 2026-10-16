@@ -32,6 +32,8 @@ export const customerSchema = z.object({
   companyName: z.string(),
   taxCode: z.string(),
   idNumber: z.string(),
+  /** Chi nhánh tạo KH — luôn ghi; chỉ dùng để lọc khi bật "Quản lý KH theo chi nhánh". */
+  branchId: idSchema,
   isActive: z.boolean(),
   createdAt: z.string(),
   createdBy: idSchema,
@@ -58,6 +60,8 @@ export const createCustomerSchema = z.object({
   companyName: text(200),
   taxCode: text(20),
   idNumber: text(20),
+  /** Tạo: chi nhánh đang làm việc. Sửa: giữ nguyên hoặc chi nhánh mới (chuyển KH). */
+  branchId: z.string().min(1, 'Chọn chi nhánh'),
 })
 export type CreateCustomerInput = z.infer<typeof createCustomerSchema>
 
@@ -68,6 +72,7 @@ export type CustomerSort = z.infer<typeof customerSortSchema>
 export const customerListItemSchema = customerSchema.extend({
   groupName: z.string().nullable(),
   createdByName: z.string(),
+  branchName: z.string(),
   totalSales: z.number(),
   /** Tổng bán trừ trả hàng — chưa có trả hàng bán nên = totalSales. */
   totalSalesNet: z.number(),

@@ -1,10 +1,10 @@
 import type { CreateCustomerInput, Customer } from '@/api/contract'
 import { VN_PROVINCES } from '@/lib/vn-provinces'
 
-/** Form trống — `code` rỗng = server tự sinh mã KH. */
+/** Form trống — `code` rỗng = server tự sinh mã KH; `branchId` điền chi nhánh đang làm việc khi mở form. */
 export const EMPTY_CUSTOMER_INPUT: CreateCustomerInput = {
   code: '', name: '', phone: '', email: '', birthday: null, gender: null, address: '', ward: '', province: '',
-  groupId: null, note: '', type: 'individual', companyName: '', taxCode: '', idNumber: '',
+  groupId: null, note: '', type: 'individual', companyName: '', taxCode: '', idNumber: '', branchId: '',
 }
 
 /** KH đang có → giá trị form / body PUT (bỏ id, trạng thái, người/ngày tạo, số liệu bán hàng). */
@@ -28,5 +28,6 @@ export function toInput(c: Customer): CreateCustomerInput {
     companyName: c.companyName,
     taxCode: c.taxCode,
     idNumber: c.idNumber,
+    branchId: c.branchId,
   }
 }

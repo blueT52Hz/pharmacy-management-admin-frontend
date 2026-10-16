@@ -24,6 +24,8 @@ const rows: SeedRow[] = [
   { id: 'k-12', name: 'Khách lẻ' },
 ]
 
+const BRANCH_OF: Record<string, string> = { 'k-04': 'b2', 'k-08': 'b2', 'k-10': 'b3' }
+
 const BASE = Date.parse('2026-07-01T08:00:00.000Z')
 const WEEK = 7 * 86_400_000
 
@@ -47,5 +49,7 @@ export const seedCustomers = (): Customer[] =>
     isActive: true,
     createdAt: new Date(BASE + i * WEEK).toISOString(),
     createdBy: 'u1',
+    // Phần lớn tạo ở CN01; vài KH ở CN02/CN03 để demo "Quản lý KH theo chi nhánh".
+    branchId: BRANCH_OF[r.id] ?? 'b1',
     ...r,
   }))
