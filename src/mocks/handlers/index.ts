@@ -3,6 +3,8 @@ import { aiHandlers } from './ai'
 import { auditLogHandlers } from './audit-logs'
 import { authHandlers } from './auth'
 import { branchHandlers } from './branches'
+import { customerAddressHandlers } from './customer-addresses'
+import { customerGroupHandlers } from './customer-groups'
 import { customerHandlers } from './customers'
 import { drugCategoryHandlers } from './drug-categories'
 import { dqgHandlers } from './dqg'
@@ -49,6 +51,8 @@ export const handlers: RequestHandler[] = [
   ...supplierDebtReadHandlers,
   ...supplierPaymentHandlers,
   ...supplierDebtAdjustmentHandlers,
+  ...customerGroupHandlers,
+  ...customerAddressHandlers,
   ...customerHandlers,
   ...lotHandlers,
   // /stock/expiring khai báo cùng mảng với /stock — khác path, không đè nhau.
