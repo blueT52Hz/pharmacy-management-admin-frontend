@@ -1,5 +1,5 @@
 import type { UseFormReturn } from 'react-hook-form'
-import type { CreateCustomerInput, CustomerGroup } from '@/api/contract'
+import type { Branch, CreateCustomerInput, CustomerGroup } from '@/api/contract'
 import { todayIso } from '@/lib/format-display'
 import { VN_PROVINCES } from '@/lib/vn-provinces'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
@@ -15,6 +15,11 @@ type TextName = 'code' | 'name' | 'phone' | 'email' | 'address' | 'ward' | 'note
 /** Select không nhận value rỗng → NONE đại diện "chưa chọn" (null hoặc ''). */
 const NONE = '__none'
 
+/** Nhãn ô + dấu * khi trường bắt buộc (Tên luôn bắt buộc; còn lại theo Thiết lập → Khách hàng). */
+const FieldLabel = ({ text, required }: { text: string; required?: boolean }) => (
+  <FormLabel>{text}{required && <span className='text-destructive'> *</span>}</FormLabel>
+)
+
 export function TextField({ form, name, label, placeholder, required, multiline }: {
   form: Form
   name: TextName
@@ -29,7 +34,7 @@ export function TextField({ form, name, label, placeholder, required, multiline 
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{label}{required && <span className='text-destructive'> *</span>}</FormLabel>
+          <FieldLabel text={label} required={required} />
           <FormControl>
             {multiline ? <Textarea rows={2} placeholder={placeholder} {...field} /> : <Input placeholder={placeholder} {...field} />}
           </FormControl>
@@ -41,7 +46,7 @@ export function TextField({ form, name, label, placeholder, required, multiline 
 }
 
 /** Dropdown chung cho các ô chọn của form: rỗng ↔ NONE. */
-function SelectField<N extends 'groupId' | 'gender' | 'province'>({ form, name, label, placeholder, noneLabel, options, toValue }: {
+function SelectField<N extends 'groupId' | 'gender' | 'province'>({ form, name, label, placeholder, noneLabel, options, toValue, required }: {
   form: Form
   name: N
   label: string
@@ -50,6 +55,7 @@ function SelectField<N extends 'groupId' | 'gender' | 'province'>({ form, name, 
   options: { value: string; label: string }[]
   /** NONE → giá trị rỗng của trường (null / ''); còn lại giữ nguyên. */
   toValue: (v: string | null) => CreateCustomerInput[N]
+  required?: boolean
 }) {
   return (
     <FormField
@@ -57,7 +63,7 @@ function SelectField<N extends 'groupId' | 'gender' | 'province'>({ form, name, 
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{label}</FormLabel>
+          <FieldLabel text={label} required={required} />
           <Select
             value={(field.value as string | null) || NONE}
             onValueChange={(v) => {
@@ -80,16 +86,40 @@ function SelectField<N extends 'groupId' | 'gender' | 'province'>({ form, name, 
   )
 }
 
-export const GroupField = ({ form, groups }: { form: Form; groups: CustomerGroup[] }) => (
+export const GroupField = ({ form, groups, required }: { form: Form; groups: CustomerGroup[]; required?: boolean }) => (
   <SelectField form={form} name='groupId' label='Nhóm khách hàng' placeholder='Chọn nhóm khách hàng' noneLabel='Chưa có nhóm'
-    options={groups.map((g) => ({ value: g.id, label: g.name }))} toValue={(v) => v} />
+    options={groups.map((g) => ({ value: g.id, label: g.name }))} toValue={(v) => v} required={required} />
 )
 
-export const GenderField = ({ form }: { form: Form }) => (
+export const GenderField = ({ form, required }: { form: Form; required?: boolean }) => (
   <SelectField form={form} name='gender' label='Giới tính' placeholder='Chọn giới tính' noneLabel='Chọn giới tính'
     options={[{ value: 'male', label: 'Nam' }, { value: 'female', label: 'Nữ' }]}
-    toValue={(v) => v as CreateCustomerInput['gender']} />
+    toValue={(v) => v as CreateCustomerInput['gender']} required={required} />
 )
+
+/** Chi nhánh của KH — chỉ hiện khi bật "Quản lý KH theo chi nhánh"; đổi = chuyển KH sang chi nhánh khác. */
+export function BranchField({ form, branches }: { form: Form; branches: Branch[] }) {
+  return (
+    <FormField
+      control={form.control}
+      name='branchId'
+      render={({ field }) => (
+        <FormItem>
+          <FieldLabel text='Chi nhánh' required />
+          <Select value={field.value || undefined} onValueChange={(v) => { field.onChange(v); form.clearErrors('branchId') }}>
+            <FormControl>
+              <SelectTrigger className='w-full'><SelectValue placeholder='Chọn chi nhánh' /></SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  )
+}
 
 export const ProvinceField = ({ form }: { form: Form }) => (
   <SelectField form={form} name='province' label='Khu vực' placeholder='Chọn Tỉnh/Thành phố' noneLabel='Chưa chọn'
@@ -98,14 +128,14 @@ export const ProvinceField = ({ form }: { form: Form }) => (
 )
 
 /** Ngày sinh: ô date, không chọn được ngày tương lai; rỗng → null. */
-export function BirthdayField({ form }: { form: Form }) {
+export function BirthdayField({ form, required }: { form: Form; required?: boolean }) {
   return (
     <FormField
       control={form.control}
       name='birthday'
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Sinh nhật</FormLabel>
+          <FieldLabel text='Sinh nhật' required={required} />
           <FormControl>
             <Input type='date' max={todayIso()} value={field.value ?? ''} onBlur={field.onBlur}
               onChange={(e) => field.onChange(e.target.value || null)} />

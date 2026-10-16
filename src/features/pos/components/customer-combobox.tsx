@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Check, ChevronsUpDown, X } from 'lucide-react'
 import { useCustomers } from '@/api/hooks/use-customers'
+import { useStoreSettings } from '@/api/hooks/use-store-settings'
+import { useBranchStore } from '@/stores/branch-store'
 import { containsVi } from '@/lib/text'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -27,10 +29,14 @@ type Props = {
 /** Chọn khách theo mã/tên/số điện thoại (không cần gõ dấu). Bỏ trống = khách lẻ. */
 export function CustomerCombobox({ value, onChange, disabled }: Props) {
   const [open, setOpen] = useState(false)
-  const { data } = useCustomers()
-  // KH ngừng hoạt động không chọn mới được, nhưng nếu đang được chọn (hoá đơn cũ) vẫn hiện tên.
-  const customers = (data ?? []).filter((c) => c.isActive)
-  const selected = (data ?? []).find((c) => c.id === value)
+  const byBranch = useStoreSettings().settings.customerByBranch
+  const workingBranchId = useBranchStore((s) => s.selectedBranchId)
+  // Bật "Quản lý KH theo chi nhánh" → chỉ chọn được KH của chi nhánh đang làm việc.
+  const { data: choices } = useCustomers(undefined, { branchId: byBranch ? (workingBranchId ?? undefined) : undefined })
+  const { data: all } = useCustomers()
+  // KH ngừng hoạt động / chi nhánh khác không chọn mới được, nhưng nếu đang được chọn vẫn hiện tên (tra từ danh sách không lọc).
+  const customers = (choices ?? []).filter((c) => c.isActive)
+  const selected = (all ?? []).find((c) => c.id === value)
 
   return (
     <div className='flex gap-1'>

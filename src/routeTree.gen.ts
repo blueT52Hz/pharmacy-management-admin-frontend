@@ -51,6 +51,7 @@ import { Route as AuthenticatedSettingsPurchaseRouteImport } from './routes/_aut
 import { Route as AuthenticatedSettingsProductsRouteImport } from './routes/_authenticated/settings/products'
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
 import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
+import { Route as AuthenticatedSettingsCustomersRouteImport } from './routes/_authenticated/settings/customers'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
 import { Route as AuthenticatedPurchaseReturnsNewRouteImport } from './routes/_authenticated/purchase-returns/new'
@@ -300,6 +301,12 @@ const AuthenticatedSettingsDisplayRoute =
     path: '/display',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
+const AuthenticatedSettingsCustomersRoute =
+  AuthenticatedSettingsCustomersRouteImport.update({
+    id: '/customers',
+    path: '/customers',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
 const AuthenticatedSettingsAppearanceRoute =
   AuthenticatedSettingsAppearanceRouteImport.update({
     id: '/appearance',
@@ -396,6 +403,7 @@ export interface FileRoutesByFullPath {
   '/purchase-returns/new': typeof AuthenticatedPurchaseReturnsNewRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
+  '/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/settings/products': typeof AuthenticatedSettingsProductsRoute
@@ -450,6 +458,7 @@ export interface FileRoutesByTo {
   '/purchase-returns/new': typeof AuthenticatedPurchaseReturnsNewRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
+  '/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/settings/products': typeof AuthenticatedSettingsProductsRoute
@@ -507,6 +516,7 @@ export interface FileRoutesById {
   '/_authenticated/purchase-returns/new': typeof AuthenticatedPurchaseReturnsNewRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
+  '/_authenticated/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/_authenticated/settings/products': typeof AuthenticatedSettingsProductsRoute
@@ -564,6 +574,7 @@ export interface FileRouteTypes {
     | '/purchase-returns/new'
     | '/settings/account'
     | '/settings/appearance'
+    | '/settings/customers'
     | '/settings/display'
     | '/settings/notifications'
     | '/settings/products'
@@ -618,6 +629,7 @@ export interface FileRouteTypes {
     | '/purchase-returns/new'
     | '/settings/account'
     | '/settings/appearance'
+    | '/settings/customers'
     | '/settings/display'
     | '/settings/notifications'
     | '/settings/products'
@@ -674,6 +686,7 @@ export interface FileRouteTypes {
     | '/_authenticated/purchase-returns/new'
     | '/_authenticated/settings/account'
     | '/_authenticated/settings/appearance'
+    | '/_authenticated/settings/customers'
     | '/_authenticated/settings/display'
     | '/_authenticated/settings/notifications'
     | '/_authenticated/settings/products'
@@ -1015,6 +1028,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsDisplayRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/settings/customers': {
+      id: '/_authenticated/settings/customers'
+      path: '/customers'
+      fullPath: '/settings/customers'
+      preLoaderRoute: typeof AuthenticatedSettingsCustomersRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
     '/_authenticated/settings/appearance': {
       id: '/_authenticated/settings/appearance'
       path: '/appearance'
@@ -1105,6 +1125,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute
   AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
+  AuthenticatedSettingsCustomersRoute: typeof AuthenticatedSettingsCustomersRoute
   AuthenticatedSettingsDisplayRoute: typeof AuthenticatedSettingsDisplayRoute
   AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
   AuthenticatedSettingsProductsRoute: typeof AuthenticatedSettingsProductsRoute
@@ -1116,6 +1137,7 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
   {
     AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
     AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
+    AuthenticatedSettingsCustomersRoute: AuthenticatedSettingsCustomersRoute,
     AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
     AuthenticatedSettingsNotificationsRoute:
       AuthenticatedSettingsNotificationsRoute,

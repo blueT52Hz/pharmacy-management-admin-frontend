@@ -1,16 +1,21 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
-import { createCustomerSchema, type CreateCustomerInput, type Customer } from '@/api/contract'
+import {
+  createCustomerSchema, missingRequiredCustomerFields, type CreateCustomerInput, type Customer,
+} from '@/api/contract'
+import { useBranches } from '@/api/hooks/use-branches'
 import { useCustomerGroups } from '@/api/hooks/use-customer-groups'
 import { useCreateCustomer, useUpdateCustomer } from '@/api/hooks/use-customers'
+import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { getApiError } from '@/lib/get-api-error'
+import { useBranchStore } from '@/stores/branch-store'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Form } from '@/components/ui/form'
 import {
-  BirthdayField, FormSectionTitle, GenderField, GroupField, ProvinceField, TextField, TypeField,
+  BirthdayField, BranchField, FormSectionTitle, GenderField, GroupField, ProvinceField, TextField, TypeField,
 } from './customer-form-fields'
 import { EMPTY_CUSTOMER_INPUT, toInput } from './customer-form-values'
 
@@ -20,6 +25,18 @@ const FIELD_OF_ERROR: Record<string, keyof CreateCustomerInput> = {
   DUPLICATE_PHONE: 'phone',
   DUPLICATE_TAX_CODE: 'taxCode',
   GROUP_NOT_FOUND: 'groupId',
+  BRANCH_NOT_ALLOWED: 'branchId',
+}
+
+/** `details` của VALIDATION_ERROR: [{ path: [field], message }] — chỉ lấy các ô có trong form. */
+function fieldErrorsOf(details: unknown): { field: keyof CreateCustomerInput; message: string }[] {
+  if (!Array.isArray(details)) return []
+  return details.flatMap((d: { path?: unknown[]; message?: string }) => {
+    const field = d?.path?.[0]
+    return typeof field === 'string' && field in EMPTY_CUSTOMER_INPUT
+      ? [{ field: field as keyof CreateCustomerInput, message: d.message ?? 'Không hợp lệ' }]
+      : []
+  })
 }
 
 /** Form Tạo/Sửa KH kiểu KiotViet. Chỉ Tên bắt buộc; Mã trống = tự sinh (tạo) / giữ mã cũ (sửa). */
@@ -33,12 +50,28 @@ export function CustomerFormDialog({ open, onOpenChange, customer, onCreated }: 
   const create = useCreateCustomer()
   const update = useUpdateCustomer()
   const { data: groups = [], isSuccess: groupsLoaded } = useCustomerGroups()
-  const form = useForm<CreateCustomerInput>({ resolver: zodResolver(createCustomerSchema), defaultValues: EMPTY_CUSTOMER_INPUT })
+  const { data: branches = [] } = useBranches()
+  const workingBranchId = useBranchStore((s) => s.selectedBranchId)
+  const { settings } = useStoreSettings()
+  const required = settings.customerRequiredFields
+  // Trường bắt buộc theo Thiết lập → Khách hàng — cùng hàm server dùng để kiểm.
+  const resolver = useMemo(
+    () =>
+      zodResolver(
+        createCustomerSchema.superRefine((v, ctx) =>
+          missingRequiredCustomerFields(v, required).forEach((m) =>
+            ctx.addIssue({ code: 'custom', path: m.path, message: m.message })
+          )
+        )
+      ),
+    [required]
+  )
+  const form = useForm<CreateCustomerInput>({ resolver, defaultValues: EMPTY_CUSTOMER_INPUT })
 
-  // Mỗi lần mở: nạp lại từ KH đang sửa (hoặc form trống).
+  // Mỗi lần mở: nạp lại từ KH đang sửa (hoặc form trống ở chi nhánh đang làm việc).
   useEffect(() => {
-    if (open) form.reset(customer ? toInput(customer) : EMPTY_CUSTOMER_INPUT)
-  }, [open, customer, form])
+    if (open) form.reset(customer ? toInput(customer) : { ...EMPTY_CUSTOMER_INPUT, branchId: workingBranchId ?? '' })
+  }, [open, customer, form]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Nhóm đang chọn vừa bị xoá (ở bộ lọc / tab khác) → về "Chưa có nhóm" và báo ngay dưới ô.
   const groupId = form.watch('groupId')
@@ -49,6 +82,8 @@ export function CustomerFormDialog({ open, onOpenChange, customer, onCreated }: 
   }, [open, groupsLoaded, groupId, groups, form])
 
   const isCompany = form.watch('type') === 'company'
+  // Ô Chi nhánh: khi bật "theo chi nhánh"; hoặc khi chưa có chi nhánh (chưa chọn chi nhánh làm việc) để lỗi không bị ẩn.
+  const showBranch = settings.customerByBranch || !form.watch('branchId')
 
   const onSubmit = async (input: CreateCustomerInput) => {
     // Cá nhân không có "Tên đơn vị" — không lưu giá trị còn sót khi đổi qua lại.
@@ -66,10 +101,12 @@ export function CustomerFormDialog({ open, onOpenChange, customer, onCreated }: 
     } catch (error) {
       const e = getApiError(error)
       const field = e ? FIELD_OF_ERROR[e.code] : undefined
-      if (field && e) form.setError(field, { message: e.message })
-      // Server gắn details[].path = ['birthday'] cho ngày sinh tương lai.
-      else if (e?.code === 'VALIDATION_ERROR' && JSON.stringify(e.details ?? '').includes('"birthday"'))
-        form.setError('birthday', { message: 'Ngày sinh không hợp lệ' })
+      const fieldErrors = e?.code === 'VALIDATION_ERROR' ? fieldErrorsOf(e.details) : []
+      // Ô Chi nhánh đang ẩn → lỗi gắn vào ô sẽ không ai thấy, báo bằng toast.
+      if (field === 'branchId' && !showBranch && e) toast.error(e.message)
+      else if (field && e) form.setError(field, { message: e.message })
+      // Server gắn details[].path cho ngày sinh tương lai / trường bắt buộc còn trống.
+      else if (fieldErrors.length > 0) fieldErrors.forEach((f) => form.setError(f.field, { message: f.message }))
       else toast.error(e?.message ?? 'Đã có lỗi xảy ra!')
     }
   }
@@ -79,29 +116,30 @@ export function CustomerFormDialog({ open, onOpenChange, customer, onCreated }: 
       <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-3xl'>
         <DialogHeader>
           <DialogTitle>{customer ? 'Sửa khách hàng' : 'Tạo khách hàng'}</DialogTitle>
-          <DialogDescription>Chỉ Tên là bắt buộc. Để trống Mã để hệ thống tự sinh.</DialogDescription>
+          <DialogDescription>Ô có dấu * là bắt buộc. Để trống Mã để hệ thống tự sinh.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form id='customer-form' onSubmit={form.handleSubmit(onSubmit)} className='space-y-4'>
-            <div className='grid gap-4 sm:grid-cols-2'>
+            <div className={showBranch ? 'grid gap-4 sm:grid-cols-3' : 'grid gap-4 sm:grid-cols-2'}>
               <TextField form={form} name='name' label='Tên khách hàng' placeholder='Bắt buộc' required />
               <TextField form={form} name='code' label='Mã khách hàng' placeholder='Tự động' />
+              {showBranch && <BranchField form={form} branches={branches} />}
             </div>
             <div className='grid gap-4 sm:grid-cols-3'>
-              <TextField form={form} name='phone' label='Điện thoại' />
-              <BirthdayField form={form} />
-              <GenderField form={form} />
+              <TextField form={form} name='phone' label='Điện thoại' required={required.phone} />
+              <BirthdayField form={form} required={required.birthday} />
+              <GenderField form={form} required={required.gender} />
             </div>
-            <TextField form={form} name='email' label='Email' placeholder='email@gmail.com' />
+            <TextField form={form} name='email' label='Email' placeholder='email@gmail.com' required={required.email} />
             <FormSectionTitle>Địa chỉ</FormSectionTitle>
-            <TextField form={form} name='address' label='Địa chỉ' placeholder='Nhập địa chỉ' />
+            <TextField form={form} name='address' label='Địa chỉ' placeholder='Nhập địa chỉ' required={required.address} />
             <div className='grid gap-4 sm:grid-cols-2'>
               <ProvinceField form={form} />
               <TextField form={form} name='ward' label='Phường/Xã' placeholder='Nhập Phường/Xã' />
             </div>
             <FormSectionTitle>Nhóm khách hàng, ghi chú</FormSectionTitle>
             <div className='grid gap-4 sm:grid-cols-2'>
-              <GroupField form={form} groups={groups} />
+              <GroupField form={form} groups={groups} required={required.groupId} />
               <TextField form={form} name='note' label='Ghi chú' placeholder='Nhập ghi chú' multiline />
             </div>
             <FormSectionTitle>Thông tin xuất hóa đơn</FormSectionTitle>

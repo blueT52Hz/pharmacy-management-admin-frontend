@@ -12,6 +12,11 @@ const preset = z.enum(DATE_PRESETS).optional().catch(undefined)
  */
 export const customersSearchSchema = z.object({
   q: str,
+  /**
+   * Chỉ dùng khi bật "Quản lý KH theo chi nhánh": không có = chi nhánh đang làm việc,
+   * 'all' = mọi chi nhánh được truy cập, còn lại = id phân cách dấu phẩy.
+   */
+  branchIds: str,
   groupId: str,
   createdBy: str,
   type: z.enum(['individual', 'company']).optional().catch(undefined),
