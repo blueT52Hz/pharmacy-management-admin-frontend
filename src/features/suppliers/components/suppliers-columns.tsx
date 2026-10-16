@@ -3,8 +3,9 @@ import type { SupplierListItem, SupplierSort } from '@/api/contract'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
+import { money } from '@/lib/format-money'
 
-export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
+export { money }
 const dash = <span className='text-muted-foreground'>—</span>
 
 /** Ẩn mặc định — bật được ở "Ẩn hiện cột". */
