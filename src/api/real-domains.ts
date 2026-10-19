@@ -10,7 +10,8 @@ export type MockDomain =
   | 'national-drug' | 'price-book' | 'store-settings' | 'purchase-expense-type' | 'supplier'
   | 'supplier-debt' | 'customer' | 'lot' | 'stock' | 'goods-receipt' | 'purchase-return'
   | 'sales-order' | 'stock-transfer' | 'stock-count' | 'internal-use' | 'disposal' | 'user'
-  | 'role' | 'report' | 'audit-log' | 'ai' | 'dqg'
+  | 'role' | 'report' | 'audit-log' | 'ai' | 'dqg' | 'manufacturer' | 'product'
+// `product` thật ⇒ `branch`, `unit`, `drug-category`, `manufacturer` cũng phải thật (cầu nối danh mục — đợt 3)
 
 const realDomains = new Set(
   String(import.meta.env.VITE_REAL_DOMAINS ?? '')

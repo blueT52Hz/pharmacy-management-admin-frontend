@@ -17,6 +17,7 @@ import { internalUseHandlers } from './internal-uses'
 import { disposalHandlers } from './disposals'
 import { purchaseReturnHandlers } from './purchase-returns'
 import { lotHandlers } from './lots'
+import { manufacturerHandlers } from './manufacturers'
 import { nationalDrugHandlers } from './national-drugs'
 import { priceBookHandlers } from './price-books'
 import { purchaseExpenseTypeHandlers } from './purchase-expense-types'
@@ -46,6 +47,7 @@ const handlersByDomain: [MockDomain, RequestHandler[]][] = [
   ['branch', branchHandlers],
   ['unit', unitHandlers],
   ['drug-category', drugCategoryHandlers],
+  ['manufacturer', manufacturerHandlers],
   ['route-location', [...routeHandlers, ...locationHandlers]],
   ['drug', drugHandlers],
   ['national-drug', nationalDrugHandlers],
