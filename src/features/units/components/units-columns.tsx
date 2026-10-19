@@ -1,0 +1,29 @@
+import { type ColumnDef } from '@tanstack/react-table'
+import type { Unit } from '@/api/contract'
+import { UnitRowActions } from './unit-row-actions'
+
+export const unitsColumns: ColumnDef<Unit>[] = [
+  {
+    id: 'code',
+    header: 'Mã',
+    cell: ({ row }) => <span className='font-mono text-sm'>{row.original.code}</span>,
+  },
+  {
+    id: 'name',
+    header: 'Tên đơn vị',
+    cell: ({ row }) => <span className='font-medium'>{row.original.name}</span>,
+  },
+  {
+    id: 'note',
+    header: 'Ghi chú',
+    cell: ({ row }) =>
+      row.original.note ? (
+        <span className='line-clamp-2 max-w-96' title={row.original.note}>
+          {row.original.note}
+        </span>
+      ) : (
+        <span className='text-muted-foreground'>—</span>
+      ),
+  },
+  { id: 'actions', cell: ({ row }) => <UnitRowActions unit={row.original} /> },
+]
