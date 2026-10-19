@@ -1,5 +1,10 @@
 import { DRUG_TYPE_LABELS, type DrugCategory, type DrugListItem, type Unit } from '@/api/contract'
 import { downloadCsv } from '@/lib/download-csv'
+import { CSV_ILLUSTRATIVE_SUFFIX, isBeMissingName } from './be-missing-field'
+
+/** Chế độ BE: giá trị của trường BE chưa có ghi kèm " (minh hoạ)" để file xuất không bị nhầm là dữ liệu thật. */
+const illustrative = (field: string, v: string | number): string | number =>
+  isBeMissingName(field) ? `${v}${CSV_ILLUSTRATIVE_SUFFIX}` : v
 
 /**
  * Xuất danh sách hàng ra CSV (Excel mở được nhờ BOM UTF-8) — tương đương "Xuất file" của KiotViet.
@@ -14,11 +19,13 @@ export function downloadDrugsCsv(items: DrugListItem[], categories: DrugCategory
     'Hàm lượng', 'Hãng sản xuất', 'Nước sản xuất', 'Quy cách đóng gói', 'Đang kinh doanh', 'Thời gian tạo',
   ]
   const rows = items.map((d) => [
-    DRUG_TYPE_LABELS[d.type], catName(d.categoryId), d.code, d.barcode, d.name, d.shortName,
+    illustrative('type', DRUG_TYPE_LABELS[d.type]), catName(d.categoryId), d.code, d.barcode, d.name,
+    illustrative('shortName', d.shortName),
     unitName(d.baseUnitId), d.conversions.find((c) => c.unitId === d.baseUnitId)?.sellPrice ?? 0,
-    d.avgCost, d.qtyOnHand, d.minStock, d.maxStock, d.registrationNumber, d.genericName, d.strength,
-    d.manufacturer, d.countryOfOrigin, d.packaging, d.status === 'active' ? 1 : 0,
-    new Date(d.createdAt).toLocaleString('vi-VN'),
+    illustrative('avgCost', d.avgCost), illustrative('qtyOnHand', d.qtyOnHand), d.minStock,
+    illustrative('maxStock', d.maxStock), illustrative('registrationNumber', d.registrationNumber), d.genericName,
+    d.strength, d.manufacturer, illustrative('countryOfOrigin', d.countryOfOrigin), d.packaging,
+    d.status === 'active' ? 1 : 0, new Date(d.createdAt).toLocaleString('vi-VN'),
   ])
   downloadCsv('DanhSachSanPham', header, rows)
 }

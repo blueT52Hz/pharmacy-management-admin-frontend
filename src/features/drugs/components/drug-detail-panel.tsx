@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DrugDetailDescriptionTab } from './drug-detail-description-tab'
 import { DrugDetailInfoTab } from './drug-detail-info-tab'
 import { DrugDetailMovementsTab } from './drug-detail-movements-tab'
+import { DrugStockMockNote } from './drug-detail-mock-stock-note'
 import { DrugBranchStockTab, DrugLotsTab } from './drug-detail-stock-tabs'
 import { toCopyValues } from './drug-form-values'
 import { useDrugsContext } from './drugs-provider'
@@ -46,10 +47,17 @@ export function DrugDetailPanel({ drug }: { drug: DrugListItem; onClose: () => v
         </TabsList>
         <TabsContent value='info'><DrugDetailInfoTab drug={drug} /></TabsContent>
         <TabsContent value='description'><DrugDetailDescriptionTab drug={drug} /></TabsContent>
-        <TabsContent value='movements'><DrugDetailMovementsTab drugId={drug.id} /></TabsContent>
-        <TabsContent value='stock'><DrugBranchStockTab drugId={drug.id} /></TabsContent>
+        {/* Ba tab kho: chế độ BE có thêm dòng ghi chú "dữ liệu kho minh hoạ (mock)" ở đầu. */}
+        <TabsContent value='movements'>
+          <DrugStockMockNote><DrugDetailMovementsTab drugId={drug.id} /></DrugStockMockNote>
+        </TabsContent>
+        <TabsContent value='stock'>
+          <DrugStockMockNote><DrugBranchStockTab drugId={drug.id} /></DrugStockMockNote>
+        </TabsContent>
         {drug.trackLots && (
-          <TabsContent value='lots'><DrugLotsTab drugId={drug.id} /></TabsContent>
+          <TabsContent value='lots'>
+            <DrugStockMockNote><DrugLotsTab drugId={drug.id} /></DrugStockMockNote>
+          </TabsContent>
         )}
       </Tabs>
       {/* Footer như KiotViet: trái là nút chữ (Xóa, Sao chép), phải là Chỉnh sửa + menu "…" (Nhập hàng, Ngừng/Kinh doanh lại) */}

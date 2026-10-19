@@ -4,6 +4,7 @@ import {
   DOSAGE_FORM_LABELS, DRUG_TYPE_LABELS,
   type DosageForm, type DrugStatus, type DrugType,
 } from '@/api/contract'
+import { isProductFromBe } from '@/api/contract/be-missing-fields'
 import { useSuppliers } from '@/api/hooks/use-suppliers'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,8 @@ const entries = <T extends string>(labels: Record<T, string>) =>
 function FilterContent() {
   const { search, patch, reset, activeCount } = useProductsSearch()
   const { data: suppliers = [] } = useSuppliers()
+  // Chế độ BE: lọc chạy ở mock /drugs; mục BE chưa hỗ trợ bị khoá, nhóm/dạng bào chế chỉ chọn một.
+  const beMode = isProductFromBe()
   const statusValue = search.statuses?.length === 1 ? search.statuses[0] : search.statuses ? 'all' : 'active'
 
   // Thứ tự theo panel KiotViet; Dạng bào chế, Kê đơn, Lô/HSD là mục riêng của nhà thuốc.
@@ -38,7 +41,7 @@ function FilterContent() {
       {/* key theo URL: "Bỏ lọc" xoá URL thì remount để bỏ state nháp cũ */}
       <StockFilterSection key={`${search.stock ?? ''}-${search.stockValue ?? ''}`} />
       <CreatedAtFilterSection />
-      <FilterSection title='Nhà cung cấp' active={Boolean(search.supplierIds?.length)}>
+      <FilterSection title='Nhà cung cấp' active={Boolean(search.supplierIds?.length)} beMissing={beMode}>
         <MultiSelectFilter
           placeholder='Chọn nhà cung cấp'
           options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
@@ -47,7 +50,7 @@ function FilterContent() {
         />
       </FilterSection>
       <LocationFilterSection />
-      <FilterSection title='Loại hàng' active={Boolean(search.types?.length)}>
+      <FilterSection title='Loại hàng' active={Boolean(search.types?.length)} beMissing={beMode}>
         <MultiSelectFilter
           placeholder='Chọn loại hàng'
           options={entries(DRUG_TYPE_LABELS)}
@@ -58,6 +61,7 @@ function FilterContent() {
       <FilterSection title='Dạng bào chế' active={Boolean(search.dosageForms?.length)}>
         <MultiSelectFilter
           placeholder='Chọn dạng bào chế'
+          single={beMode}
           options={entries(DOSAGE_FORM_LABELS)}
           value={search.dosageForms ?? []}
           onChange={(v) => patch({ dosageForms: v as DosageForm[] | undefined })}
@@ -71,7 +75,7 @@ function FilterContent() {
           onChange={(v) => patch({ rx: v ? (v as 'true' | 'false') : undefined })}
         />
       </FilterSection>
-      <FilterSection title='Quản lý theo lô, hạn sử dụng' active={Boolean(search.lots)}>
+      <FilterSection title='Quản lý theo lô, hạn sử dụng' active={Boolean(search.lots)} beMissing={beMode}>
         <RadioList
           inline
           options={[{ value: '', label: 'Tất cả' }, { value: 'true', label: 'Có' }, { value: 'false', label: 'Không' }]}

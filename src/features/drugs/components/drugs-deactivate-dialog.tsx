@@ -1,6 +1,8 @@
 import { toast } from 'sonner'
 import type { DrugWithUnits } from '@/api/contract'
+import { isProductFromBe } from '@/api/contract/be-missing-fields'
 import { useActivateDrug, useDeactivateDrug } from '@/api/hooks/use-drugs'
+import { useSetProductStatus } from '@/api/hooks/use-products-be'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { getApiError } from '@/lib/get-api-error'
 
@@ -15,12 +17,16 @@ type Props = {
 export function DrugsDeactivateDialog({ open, onOpenChange, currentRow, mode = 'deactivate' }: Props) {
   const deactivate = useDeactivateDrug()
   const activate = useActivateDrug()
+  // Chế độ BE: đổi trạng thái thẳng ở BE /product (PATCH status), mock toàn phần dùng /drugs.
+  const setProductStatus = useSetProductStatus()
+  const beMode = isProductFromBe()
   const isActivate = mode === 'activate'
   const mutation = isActivate ? activate : deactivate
 
   const handleConfirm = async () => {
     try {
-      await mutation.mutateAsync(currentRow.id)
+      if (beMode) await setProductStatus.mutateAsync({ id: currentRow.id, status: isActivate ? 'ACTIVE' : 'INACTIVE' })
+      else await mutation.mutateAsync(currentRow.id)
       toast.success(
         isActivate
           ? `Đã cho phép kinh doanh lại ${currentRow.name}`
@@ -38,7 +44,7 @@ export function DrugsDeactivateDialog({ open, onOpenChange, currentRow, mode = '
       open={open}
       onOpenChange={onOpenChange}
       handleConfirm={handleConfirm}
-      isLoading={mutation.isPending}
+      isLoading={beMode ? setProductStatus.isPending : mutation.isPending}
       className='max-w-md'
       title={isActivate ? `Kinh doanh lại ${currentRow.name}?` : `Ngừng kinh doanh ${currentRow.name}?`}
       desc={

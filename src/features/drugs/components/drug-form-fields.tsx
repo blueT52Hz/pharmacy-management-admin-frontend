@@ -1,5 +1,6 @@
 import type { DrugCategory } from '@/api/contract'
 import { buildCategoryTree, flattenTree } from '@/lib/category-tree'
+import { DrugFormCodeField } from './drug-form-code-field'
 import { DrugFormImageField } from './drug-form-image-field'
 import { RequiredSelectField, TextField, type DrugForm } from './drug-form-inputs'
 
@@ -9,7 +10,10 @@ import { RequiredSelectField, TextField, type DrugForm } from './drug-form-input
  */
 export function DrugFormFields({ form, categories }: { form: DrugForm; categories: DrugCategory[] }) {
   // Thụt lề bằng depth (padding trong danh sách) để ô đã chọn hiện tên sạch.
-  const options = flattenTree(buildCategoryTree(categories)).map((c) => ({
+  // Chỉ nhóm đang hoạt động (BE từ chối nhóm ngừng); nhóm đang gán vẫn giữ để ô không trống.
+  const currentId = form.getValues('categoryId')
+  const usable = categories.filter((c) => c.status === 'ACTIVE' || c.id === currentId)
+  const options = flattenTree(buildCategoryTree(usable)).map((c) => ({
     value: c.id,
     label: c.name,
     depth: c.depth,
@@ -18,7 +22,7 @@ export function DrugFormFields({ form, categories }: { form: DrugForm; categorie
   return (
     <div className='flex flex-col-reverse gap-5 md:flex-row'>
       <div className='grid min-w-0 flex-1 gap-x-6 gap-y-3 sm:grid-cols-2'>
-        <TextField form={form} name='code' label='Mã hàng' placeholder='Tự động' />
+        <DrugFormCodeField form={form} />
         <TextField form={form} name='barcode' label='Mã vạch' placeholder='Nhập mã vạch' />
         <div className='sm:col-span-2'>
           <TextField

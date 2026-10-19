@@ -3,6 +3,7 @@ import { Package } from 'lucide-react'
 import { DRUG_TYPE_LABELS, type DrugCategory, type DrugListItem } from '@/api/contract'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
+import { BeMissingIf } from './be-missing-if'
 
 /** Đường dẫn nhóm từ gốc tới nhóm của hàng: "Thuốc >> Kháng sinh >> Beta-lactam". */
 function categoryPath(categories: DrugCategory[] | undefined, id: string): string | undefined {
@@ -54,19 +55,24 @@ function DrugImageGallery({ drug }: { drug: DrugListItem }) {
 /** Tên, đường dẫn nhóm và các chip tính chất hàng. */
 function DrugTitleBlock({ drug, categories }: { drug: DrugListItem; categories?: DrugCategory[] }) {
   const path = categoryPath(categories, drug.categoryId)
+  // field = tên trường nguồn của chip: chế độ BE chip của trường BE chưa có hiện đỏ gạch ngang.
   const chips = [
-    DRUG_TYPE_LABELS[drug.type],
-    drug.isPrescriptionOnly && 'Kê đơn',
-    drug.isControlled && 'Kiểm soát đặc biệt',
-    drug.trackLots ? 'Quản lý theo lô, HSD' : 'Không theo lô',
-  ].filter(Boolean) as string[]
+    { text: DRUG_TYPE_LABELS[drug.type], field: 'type' },
+    drug.isPrescriptionOnly && { text: 'Kê đơn', field: 'isPrescriptionOnly' },
+    drug.isControlled && { text: 'Kiểm soát đặc biệt', field: 'isControlled' },
+    { text: drug.trackLots ? 'Quản lý theo lô, HSD' : 'Không theo lô', field: 'trackLots' },
+  ].filter(Boolean) as { text: string; field: string }[]
 
   return (
     <div className='space-y-1.5'>
       <h3 className='text-lg font-semibold'>{drug.name}</h3>
       <p className='text-muted-foreground text-sm'>Nhóm hàng: {path ?? '—'}</p>
       <div className='flex flex-wrap gap-1.5'>
-        {chips.map((c) => <Badge key={c} variant='secondary' className='font-normal'>{c}</Badge>)}
+        {chips.map((c) => (
+          <Badge key={c.text} variant='secondary' className='font-normal'>
+            <BeMissingIf field={c.field}>{c.text}</BeMissingIf>
+          </Badge>
+        ))}
         {drug.status === 'inactive' && <Badge variant='destructive' className='font-normal'>Ngừng kinh doanh</Badge>}
       </div>
     </div>

@@ -4,12 +4,17 @@ import {
   DRUG_SEARCH_FIELD_LABELS, type DrugListItem, type DrugSearchField,
 } from '@/api/contract'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
+import { BeMissing } from '@/components/be-missing'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DataTableViewOptions } from '@/components/data-table/view-options'
+import { isBeMissingName } from './be-missing-field'
 import { ProductsAdvancedSearchPopover } from './products-advanced-search-popover'
 import { ProductsFilterSheetButton } from './products-filter-panel'
 import { useProductsSearch } from './use-products-search'
+
+/** Trường tìm → tên trường dữ liệu tương ứng, để tra danh sách BE-missing. */
+const BE_SEARCH_FIELD_NAME: Partial<Record<DrugSearchField, string>> = { registration: 'registrationNumber' }
 
 /**
  * Ô tìm theo trường (Mã-tên / SĐK / Hoạt chất / Hãng) + nút Bộ lọc (màn hẹp) + chọn cột.
@@ -47,7 +52,10 @@ export function DrugsToolbar({ table, actions }: {
           <SelectTrigger className='h-full w-40 rounded-e-none border-0 border-e shadow-none'><SelectValue /></SelectTrigger>
           <SelectContent>
             {(Object.entries(DRUG_SEARCH_FIELD_LABELS) as [DrugSearchField, string][]).map(([v, l]) => (
-              <SelectItem key={v} value={v}>{l}</SelectItem>
+              // Chế độ BE: BE chưa có số đăng ký → không cho chọn làm trường tìm.
+              <SelectItem key={v} value={v} disabled={isBeMissingName(BE_SEARCH_FIELD_NAME[v] ?? '')}>
+                {isBeMissingName(BE_SEARCH_FIELD_NAME[v] ?? '') ? <BeMissing>{l}</BeMissing> : l}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>

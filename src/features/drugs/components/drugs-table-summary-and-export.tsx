@@ -9,6 +9,7 @@ import { useUnits } from '@/api/hooks/use-units'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { TableCell, TableRow } from '@/components/ui/table'
+import { BeMissingIf } from './be-missing-if'
 import { downloadDrugsCsv } from './drugs-export-csv'
 
 /** Cột nào có số tổng ở dòng tổng (theo id/accessorKey của cột). */
@@ -24,7 +25,8 @@ export function DrugsSummaryRow({ columns, summary }: { columns: Column<DrugList
         const get = SUMMARY_VALUE[col.id]
         return (
           <TableCell key={col.id} className={cn(col.columnDef.meta?.className, 'tabular-nums')}>
-            {get ? get(summary).toLocaleString('vi-VN') : null}
+            {/* Chế độ BE: tổng tồn cộng từ tồn minh hoạ → đỏ gạch ngang. */}
+            {get ? <BeMissingIf field={col.id}>{get(summary).toLocaleString('vi-VN')}</BeMissingIf> : null}
           </TableCell>
         )
       })}

@@ -8,6 +8,7 @@ import { useUnits } from '@/api/hooks/use-units'
 import { formatMoney } from '@/lib/format-display'
 import { Badge } from '@/components/ui/badge'
 import { DataTableColumnHeader } from '@/components/data-table'
+import { BeMissingIf } from './be-missing-if'
 
 /** Tên đơn vị gốc — tra từ useUnits trong cell (giống CategoryCell). */
 function BaseUnitCell({ unitId }: { unitId: string }) {
@@ -37,7 +38,9 @@ type TextKey = 'registrationNumber' | 'genericName' | 'strength' | 'manufacturer
 const textColumn = (key: TextKey, label: string): ColumnDef<DrugListItem> => ({
   accessorKey: key,
   header: ({ column }) => <DataTableColumnHeader column={column} title={label} />,
-  cell: ({ row }) => <span>{row.original[key] || '—'}</span>,
+  cell: ({ row }) => (
+    <span>{row.original[key] ? <BeMissingIf field={key}>{row.original[key]}</BeMissingIf> : '—'}</span>
+  ),
   enableSorting: false,
   meta: { label },
 })
@@ -60,7 +63,7 @@ export const drugsOptionalColumns: ColumnDef<DrugListItem>[] = [
   {
     id: 'route',
     header: ({ column }) => <DataTableColumnHeader column={column} title='Đường dùng' />,
-    cell: ({ row }) => <RouteCell routeId={row.original.routeId} />,
+    cell: ({ row }) => <BeMissingIf field='routeId'><RouteCell routeId={row.original.routeId} /></BeMissingIf>,
     enableSorting: false,
     meta: { label: 'Đường dùng' },
   },
@@ -88,7 +91,10 @@ export const drugsOptionalColumns: ColumnDef<DrugListItem>[] = [
       const { minStock, maxStock } = row.original
       return (
         <span className='tabular-nums'>
-          {minStock.toLocaleString('vi-VN')} – {maxStock === MAX_STOCK_DEFAULT ? '∞' : maxStock.toLocaleString('vi-VN')}
+          {minStock.toLocaleString('vi-VN')} –{' '}
+          <BeMissingIf field='maxStock'>
+            {maxStock === MAX_STOCK_DEFAULT ? '∞' : maxStock.toLocaleString('vi-VN')}
+          </BeMissingIf>
         </span>
       )
     },
@@ -98,7 +104,11 @@ export const drugsOptionalColumns: ColumnDef<DrugListItem>[] = [
   {
     accessorKey: 'lastPurchaseCost',
     header: ({ column }) => <DataTableColumnHeader column={column} title='Giá nhập cuối' />,
-    cell: ({ row }) => <span className='tabular-nums'>{formatMoney(row.original.lastPurchaseCost)}</span>,
+    cell: ({ row }) => (
+      <BeMissingIf field='lastPurchaseCost'>
+        <span className='tabular-nums'>{formatMoney(row.original.lastPurchaseCost)}</span>
+      </BeMissingIf>
+    ),
     enableSorting: false,
     meta: { label: 'Giá nhập cuối', className: 'text-end' },
   },
@@ -107,7 +117,11 @@ export const drugsOptionalColumns: ColumnDef<DrugListItem>[] = [
     header: ({ column }) => <DataTableColumnHeader column={column} title='Mã DQG' />,
     cell: ({ row }) => {
       const id = row.original.nationalDrugId
-      return id ? <span className='font-mono text-sm'>{id}</span> : <Badge variant='secondary'>Chưa ghép</Badge>
+      return (
+        <BeMissingIf field='nationalDrugId'>
+          {id ? <span className='font-mono text-sm'>{id}</span> : <Badge variant='secondary'>Chưa ghép</Badge>}
+        </BeMissingIf>
+      )
     },
     enableSorting: false,
     meta: { label: 'Mã DQG' },
@@ -120,7 +134,7 @@ export const drugsOptionalColumns: ColumnDef<DrugListItem>[] = [
         {row.original.isPrescriptionOnly && <Badge variant='secondary'>Kê đơn</Badge>}
         {row.original.isControlled && (
           <Badge variant='outline' className='border-transparent bg-destructive/10 text-destructive'>
-            Kiểm soát
+            <BeMissingIf field='isControlled'>Kiểm soát</BeMissingIf>
           </Badge>
         )}
       </div>

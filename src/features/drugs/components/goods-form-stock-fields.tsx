@@ -1,5 +1,6 @@
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { useBranchStore } from '@/stores/branch-store'
+import { BeMissingNote } from '@/components/be-missing'
 import {
   FormControl,
   FormField,
@@ -10,6 +11,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { isBeMissingName } from './be-missing-field'
 import { NumberField, cardGrid, type DrugForm } from './drug-form-inputs'
 import { DrugFormSectionCard } from './drug-form-section-card'
 
@@ -24,6 +26,9 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
   const trackLots = form.watch('trackLots')
   const opening = form.watch('openingStock')
   const opts = { shouldDirty: true, shouldValidate: form.formState.isSubmitted }
+  // Chế độ BE: BE chưa có tồn đầu và cờ theo lô → khoá ô, không gửi lên.
+  const openingMissing = isBeMissingName('openingStock')
+  const lotsMissing = isBeMissingName('trackLots')
 
   // Refine gắn lỗi vào `openingStock`; zod gắn lỗi số vào openingStock.qtyInBase/unitCost.
   const openingErr = form.formState.errors.openingStock
@@ -45,6 +50,7 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
               min={0}
               className='text-end'
               value={opening?.qtyInBase ?? ''}
+              disabled={openingMissing}
               onChange={(e) => {
                 const qty = Number(e.target.value)
                 form.setValue(
@@ -54,6 +60,7 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
                 )
               }}
             />
+            {openingMissing && <BeMissingNote />}
           </div>
           <div className='space-y-1'>
             <Label className='text-xs font-normal'>Giá vốn đầu (/đơn vị gốc)</Label>
@@ -61,7 +68,7 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
               type='number'
               min={0}
               className='text-end'
-              disabled={!opening}
+              disabled={!opening || openingMissing}
               value={opening?.unitCost ?? ''}
               onChange={(e) =>
                 opening && form.setValue('openingStock', { ...opening, unitCost: Number(e.target.value) }, opts)
@@ -87,7 +94,7 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
               <FormControl>
                 <Switch
                   checked={field.value}
-                  disabled={lotsLocked}
+                  disabled={lotsLocked || lotsMissing}
                   onCheckedChange={(v) => {
                     field.onChange(v)
                     // Hàng theo lô nhập tồn qua phiếu nhập (có số lô) — bỏ tồn đầu.
@@ -97,6 +104,7 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
               </FormControl>
               <FormLabel className='font-normal'>Quản lý theo lô, hạn sử dụng</FormLabel>
             </div>
+            {lotsMissing && <BeMissingNote />}
             {lotsLocked && (
               <p className='text-muted-foreground text-xs'>
                 Hàng đã có phát sinh nhập/xuất kho nên không đổi được cách quản lý lô.

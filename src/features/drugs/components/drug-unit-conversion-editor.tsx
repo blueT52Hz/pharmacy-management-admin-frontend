@@ -1,7 +1,9 @@
 import { useMemo, type ReactNode } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import type { DrugConversionInput, Unit } from '@/api/contract'
+import { isBeMissing } from '@/api/contract/be-missing-fields'
 import { validateConversions } from '@/lib/unit-conversion'
+import { BeMissingNote } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -38,6 +40,8 @@ const ROW = 'grid grid-cols-[minmax(0,1.3fr)_7rem_8rem_minmax(0,1fr)_7.5rem_2rem
  * Lỗi tính lại mỗi lần đổi → thấy ngay lúc gõ, không đợi server trả 400.
  */
 export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, disabled, baseUnitSelect }: Props) {
+  // Chế độ BE: BE chưa có "bán trực tiếp" → khoá checkbox, ghi chú 1 lần dưới bảng.
+  const looseLocked = isBeMissing('allowLooseSale')
   const unitName = (id: string) => units.find((u) => u.id === id)?.name ?? ''
   const baseName = unitName(baseUnitId).toLowerCase()
   const errors = useMemo(
@@ -93,7 +97,7 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
           <Checkbox
             className='rounded-[3px]'
             checked={base?.allowLooseSale ?? true}
-            disabled={disabled || !base}
+            disabled={disabled || !base || looseLocked}
             onCheckedChange={(v) => patch(baseIndex, { allowLooseSale: !!v })}
           />
           Bán trực tiếp
@@ -152,7 +156,7 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
             <Checkbox
               className='rounded-[3px]'
               checked={row.allowLooseSale}
-              disabled={disabled}
+              disabled={disabled || looseLocked}
               onCheckedChange={(v) => patch(index, { allowLooseSale: !!v })}
             />
             Bán trực tiếp
@@ -181,6 +185,12 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
       >
         <Plus className='size-4' /> Thêm đơn vị
       </Button>
+
+      {looseLocked && (
+        <div className='text-muted-foreground flex items-center gap-2 text-xs'>
+          Cột "Bán trực tiếp" <BeMissingNote />
+        </div>
+      )}
 
       {errors.length > 0 && (
         <ul className='text-destructive space-y-1 text-sm'>

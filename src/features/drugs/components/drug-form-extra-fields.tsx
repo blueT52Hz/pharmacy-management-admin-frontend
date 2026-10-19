@@ -1,8 +1,10 @@
 import { toast } from 'sonner'
 import { useCreateLocation, useLocations } from '@/api/hooks/use-locations'
+import { BeMissingNote } from '@/components/be-missing'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { SelectDropdown } from '@/components/select-dropdown'
+import { isBeMissingName } from './be-missing-field'
 import { CatalogPickerWithCreate } from './catalog-picker-with-create'
 import { reportCatalogCreateError } from './drug-form-errors'
 import type { DrugForm } from './drug-form-inputs'
@@ -15,6 +17,8 @@ const weightUnitItems = [
 
 /** Ô số + chọn đơn vị dính liền nhau như KiotViet ("0 | g ▾"). */
 function WeightField({ form }: { form: DrugForm }) {
+  // Chế độ BE: BE chưa có trọng lượng → khoá cả ô số lẫn đơn vị.
+  const beMissing = isBeMissingName('weight')
   return (
     <FormField
       control={form.control}
@@ -28,6 +32,7 @@ function WeightField({ form }: { form: DrugForm }) {
                 type='number'
                 min={0}
                 step='any'
+                disabled={beMissing}
                 className='rounded-e-none! text-end'
                 value={field.value ?? ''}
                 onChange={(e) => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
@@ -42,12 +47,14 @@ function WeightField({ form }: { form: DrugForm }) {
                   defaultValue={unit.value}
                   onValueChange={unit.onChange}
                   items={weightUnitItems}
+                  disabled={beMissing}
                   className='w-24 rounded-s-none! border-s-0'
                 />
               )}
             />
           </div>
           <FormMessage />
+          {beMissing && <BeMissingNote />}
         </FormItem>
       )}
     />
@@ -58,6 +65,7 @@ function WeightField({ form }: { form: DrugForm }) {
 export function DrugFormExtraFields({ form }: { form: DrugForm }) {
   const { data: locations = [] } = useLocations()
   const createLocation = useCreateLocation()
+  const locationsMissing = isBeMissingName('locationIds')
 
   const onCreateLocation = async (name: string) => {
     try {
@@ -93,10 +101,12 @@ export function DrugFormExtraFields({ form }: { form: DrugForm }) {
                   field.onChange(ids)
                 }}
                 placeholder='Chọn vị trí'
-                onCreate={onCreateLocation}
+                onCreate={locationsMissing ? undefined : onCreateLocation}
+                disabled={locationsMissing}
                 invalid={!!fieldState.error}
               />
               <FormMessage />
+              {locationsMissing && <BeMissingNote />}
             </FormItem>
           )}
         />

@@ -17,7 +17,7 @@ const FIELD_BY_CODE: Partial<Record<string, keyof UpdateDrugInput>> = {
 }
 
 export type DrugFormTab = 'info' | 'description'
-const DESCRIPTION_FIELDS: string[] = ['description', 'orderNote']
+const DESCRIPTION_FIELDS: string[] = ['description', 'orderNote', 'indications', 'dosageNote', 'storageNote']
 
 /** Lỗi chỉ nằm ở tab Mô tả → mở tab đó; có lỗi ở chỗ khác → mở tab Thông tin. */
 export const tabOfErrors = (errors: FieldErrors<UpdateDrugInput>): DrugFormTab =>
@@ -74,5 +74,22 @@ export function mapDrugApiError(
   const field = FIELD_BY_CODE[apiError.code]
   if (!field) return false
   form.setError(field, { type: 'server', message: apiError.message })
+  return true
+}
+
+/**
+ * Lỗi của BE `/product`: trùng mã (1601 DUPLICATE_CODE) → ô mã hàng, hoặc ô mã vạch nếu message nhắc barcode.
+ * Mã khác (INVALID_REFERENCE…) trả false để caller toast nguyên message BE.
+ */
+export function mapBeProductError(
+  form: UseFormReturn<UpdateDrugInput>,
+  apiError: ApiError | null | undefined
+): boolean {
+  if (apiError?.code !== 'DUPLICATE_CODE') return false
+  const isBarcode = /barcode/i.test(apiError.message)
+  form.setError(isBarcode ? 'barcode' : 'code', {
+    type: 'server',
+    message: isBarcode ? 'Mã vạch đã được dùng' : 'Mã hàng đã được dùng (kể cả hàng đã xoá)',
+  })
   return true
 }
