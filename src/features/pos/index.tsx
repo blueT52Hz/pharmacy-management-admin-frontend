@@ -1,68 +1,155 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Sparkles } from 'lucide-react'
+import { toast } from 'sonner'
 import type { SalesOrderDetail } from '@/api/contract'
-import { useCan } from '@/hooks/use-can'
-import { ConfigDrawer } from '@/components/config-drawer'
-import { Header } from '@/components/layout/header'
-import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { usePatientContextStore } from '@/stores/patient-context-store'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { CartPanel } from './components/cart-panel'
+import { CheckoutDialog } from './components/checkout-dialog'
 import { DrugSearchPanel } from './components/drug-search-panel'
+import { InteractionOverrideDialog } from './components/interaction-override-dialog'
+import { PosBranchMenu } from './components/pos-branch-menu'
+import { PosInvoiceTabs } from './components/pos-invoice-tabs'
+import { PosModeBar } from './components/pos-mode-bar'
+import { PosNormalSalePanel } from './components/pos-normal-sale-panel'
+import { PosPaymentPanel } from './components/pos-payment-panel'
+import { POS_PRODUCT_SEARCH_ID, PosProductSearchBox } from './components/pos-product-search-box'
 import { ReceiptPrint } from './components/receipt-print'
+import { useCheckout } from './lib/use-checkout'
+import { cn } from '@/lib/utils'
+import { POS_CUSTOMER_SEARCH_ID } from './components/customer-combobox'
+import { POS_FONT, POS_THEME, usePosTheme } from './lib/pos-theme'
+import { usePosHotkeys } from './lib/use-pos-hotkeys'
+import { usePosSale } from './lib/use-pos-sale'
+import { useSaleMode } from './lib/use-sale-mode'
 
+/** Màn bán hàng toàn trang kiểu KiotViet: Bán nhanh / Bán thường, nhiều tab hoá đơn. */
 export function Pos() {
-  const canSell = useCan('order:create')
+  usePosTheme()
+  const [mode, setMode] = useSaleMode()
+  const sale = usePosSale()
+  const resetPatient = usePatientContextStore((s) => s.reset)
   // Hoá đơn vừa bán xong, mở ra để in. Giỏ đã được xoá nên cần giữ riêng ở đây.
   const [printed, setPrinted] = useState<SalesOrderDetail | null>(null)
   const [printOpen, setPrintOpen] = useState(false)
+  const [payOpen, setPayOpen] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [overrideOpen, setOverrideOpen] = useState(false)
+  const [nluOpen, setNluOpen] = useState(false)
+
+  const checkout = useCheckout({
+    interactionOverride: sale.gate.override,
+    onCompleted: (order) => {
+      sale.gate.resetLocal()
+      setPayOpen(false)
+      setPrinted(order)
+      setPrintOpen(true)
+    },
+  })
+
+  // Giỏ về trống bằng cách xoá từng dòng cũng là hết ca bán: bỏ bối cảnh bệnh nhân.
+  const lineCount = sale.lines.length
+  useEffect(() => {
+    if (lineCount === 0) resetPatient()
+  }, [lineCount, resetPatient])
+
+  const pay = () => {
+    if (!sale.canSell || checkout.busy) return
+    if (sale.blockers.length > 0) {
+      toast.error(sale.blockers[0])
+      return
+    }
+    // Thuốc kê đơn/kiểm soát: dược sĩ xác nhận trước; còn lại trả tiền luôn như KiotViet.
+    if (sale.needsConfirm) setConfirmOpen(true)
+    else void checkout.pay({ paidAmount: sale.paid, discount: sale.discount })
+  }
+
+  usePosHotkeys({
+    onSearch: () => document.getElementById(POS_PRODUCT_SEARCH_ID)?.focus(),
+    onCustomer: () => document.getElementById(POS_CUSTOMER_SEARCH_ID)?.focus(),
+    onCustomerPaid: () => {
+      if (mode === 'normal') setPayOpen(true)
+      // Ngăn kéo cần một nhịp để mount ô nhập.
+      setTimeout(() => document.getElementById('pos-customer-paid')?.focus(), 50)
+    },
+    onPay: () => {
+      if (mode === 'normal' && !payOpen) setPayOpen(true)
+      else pay()
+    },
+  })
 
   return (
-    <>
-      <Header fixed>
-        <Search className='me-auto' />
-        <ThemeSwitch />
-        <ConfigDrawer />
-        <ProfileDropdown />
-      </Header>
-
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
-          <h2 className='text-2xl font-bold tracking-tight'>Bán hàng</h2>
-          <p className='text-muted-foreground'>
-            Hệ thống tự chọn lô theo hạn dùng gần nhất (FEFO) — lô sẽ xuất hiện
-            dưới từng dòng trong giỏ
-          </p>
+    // Màu xanh KiotViet chỉ áp cho màn bán (biến CSS cục bộ), không đổi theme các trang quản trị.
+    <div className='bg-muted/50 flex h-svh flex-col text-sm' style={{ ...POS_THEME, fontFamily: POS_FONT }}>
+      <header className='bg-primary text-primary-foreground flex h-14 shrink-0 items-end gap-4 ps-[7px] pe-4'>
+        <div className='flex shrink items-center gap-2 self-center'>
+          <PosProductSearchBox disabled={!sale.canSell} />
+          <Button
+            variant='ghost'
+            size='icon'
+            className='hover:bg-primary-foreground/15 hover:text-primary-foreground shrink-0'
+            title='Tìm thuốc bằng câu hỏi'
+            aria-label='Tìm thuốc bằng câu hỏi'
+            onClick={() => setNluOpen(true)}
+          >
+            <Sparkles className='size-5' />
+          </Button>
         </div>
+        <PosInvoiceTabs />
+        <div className='ms-auto self-center'>
+          <PosBranchMenu />
+        </div>
+      </header>
 
-        {!canSell && (
-          <Alert variant='destructive'>
-            <AlertTitle>Không có quyền bán hàng</AlertTitle>
-            <AlertDescription>
-              Chỉ dược sĩ, quản lý và chủ nhà thuốc được lập hoá đơn bán. Bạn chỉ
-              xem được tồn bán được.
-            </AlertDescription>
-          </Alert>
-        )}
+      {!sale.canSell && (
+        <p className='bg-destructive/10 text-destructive px-4 py-2 text-sm'>
+          Tài khoản của bạn không có quyền bán hàng — chỉ xem được tồn bán được.
+        </p>
+      )}
 
-        {/* Màn hình nhỏ xếp dọc, ô tìm thuốc ở trên. */}
-        <div className='grid gap-6 lg:grid-cols-5'>
-          <div className='lg:col-span-2'>
-            <DrugSearchPanel />
-          </div>
-          <div className='lg:col-span-3'>
-            <CartPanel
-              onCompleted={(order) => {
-                setPrinted(order)
-                setPrintOpen(true)
-              }}
+      <main className='flex min-h-0 flex-1 gap-3 p-3'>
+        <section className='min-w-0 flex-1'>
+          <CartPanel sale={sale} layout={mode} onOpenOverride={() => setOverrideOpen(true)} />
+        </section>
+        {/* Bán nhanh: cột phải hẹp chỉ có khung thanh toán; Bán thường: rộng hơn cho lưới hàng. */}
+        <aside className={cn('bg-card flex shrink-0 flex-col rounded-lg p-5 shadow-sm', mode === 'quick' ? 'w-[27%] min-w-[24rem]' : 'w-[38%] min-w-[26rem]')}>
+          {mode === 'quick' ? (
+            <PosPaymentPanel sale={sale} checkout={checkout} onPay={pay} variant='panel' />
+          ) : (
+            <PosNormalSalePanel
+              sale={sale}
+              checkout={checkout}
+              payOpen={payOpen}
+              onPayOpenChange={setPayOpen}
+              onPay={pay}
             />
-          </div>
-        </div>
-      </Main>
+          )}
+        </aside>
+      </main>
 
+      <PosModeBar mode={mode} onChange={setMode} />
+
+      <CheckoutDialog open={confirmOpen} onOpenChange={setConfirmOpen} sale={sale} checkout={checkout} />
+      {sale.canSell && (
+        <InteractionOverrideDialog
+          key={sale.gate.saleNo}
+          open={overrideOpen}
+          onOpenChange={setOverrideOpen}
+          majors={sale.gate.check.majors}
+          onConfirm={sale.gate.setOverride}
+        />
+      )}
+      <Dialog open={nluOpen} onOpenChange={setNluOpen}>
+        <DialogContent className='max-h-[85vh] overflow-y-auto sm:max-w-xl'>
+          <DialogHeader>
+            <DialogTitle>Tìm thuốc</DialogTitle>
+            <DialogDescription>Tìm theo tên hoặc gõ câu hỏi, bấm vào thuốc để chọn đơn vị và số lượng.</DialogDescription>
+          </DialogHeader>
+          <DrugSearchPanel />
+        </DialogContent>
+      </Dialog>
       <ReceiptPrint order={printed} open={printOpen} onOpenChange={setPrintOpen} />
-    </>
+    </div>
   )
 }

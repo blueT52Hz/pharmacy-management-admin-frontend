@@ -8,14 +8,26 @@ export function lineBlockedByBook(drug: DrugWithUnits | undefined, line: CartLin
   return !!r && r.price === null
 }
 
-/** Tạm tính của giỏ theo bảng giá đang chọn (giống cách server tính lineAmount). Dòng bị chặn tính 0. */
+/**
+ * Giá của một dòng: `listPrice` theo bảng giá, `price` là giá bán thực (đã trừ
+ * giảm giá dòng nếu người bán sửa). Cùng cách server tính trong computeSalesLine.
+ */
+export function linePrice(drug: DrugWithUnits | undefined, line: CartLine, book?: PriceBookRef) {
+  const r = resolveBookPrice(drug?.conversions ?? [], line.drugId, line.unitId, book)
+  const listPrice = r?.price ?? 0
+  return {
+    listPrice,
+    price: r?.price === null ? 0 : (line.salePrice ?? listPrice),
+    blocked: !!r && r.price === null,
+    outOfBook: !!r?.outOfBook,
+  }
+}
+
+/** Tổng tiền hàng của giỏ (giống cách server tính lineAmount). Dòng bị chặn tính 0. */
 export function computeCartSubtotal(
   lines: CartLine[],
   drugById: Map<string, DrugWithUnits>,
   book?: PriceBookRef
 ): number {
-  return lines.reduce((sum, l) => {
-    const r = resolveBookPrice(drugById.get(l.drugId)?.conversions ?? [], l.drugId, l.unitId, book)
-    return sum + l.qty * (r?.price ?? 0)
-  }, 0)
+  return lines.reduce((sum, l) => sum + l.qty * linePrice(drugById.get(l.drugId), l, book).price, 0)
 }

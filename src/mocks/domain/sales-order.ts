@@ -18,9 +18,11 @@ export function computeSalesLine(
     drugId: string
     unitId: string
     qty: number
+    /** Giá người bán sửa/giảm trên dòng (popup Đơn giá → Giảm giá → Giá bán). */
+    salePrice?: number
   },
   book?: PriceBookRef
-): { qtyInBase: number; unitPrice: number; lineAmount: number } | { error: string } {
+): { qtyInBase: number; unitPrice: number; lineAmount: number; listPrice?: number } | { error: string } {
   const convs = store.drugUnitConversions.filter((c) => c.drugId === input.drugId)
   const conv = convs.find((c) => c.unitId === input.unitId)
   if (!conv) return { error: 'Đơn vị không thuộc thuốc này' }
@@ -31,12 +33,15 @@ export function computeSalesLine(
   const priced = resolveBookPrice(convs, input.drugId, input.unitId, book)
   if (priced === null) return { error: 'Thuốc chưa có giá bán ở đơn vị này' }
   if (priced.price === null) return { error: 'hàng không có trong bảng giá đã chọn' }
-  const unitPrice = priced.price
+  // Sửa giá trên dòng: unitPrice là giá bán thực, listPrice giữ giá bảng để báo cáo thấy phần giảm.
+  const overridden = input.salePrice !== undefined && input.salePrice !== priced.price
+  const unitPrice = overridden ? (input.salePrice as number) : priced.price
 
   return {
     qtyInBase: Math.round(input.qty * conv.factor),
     unitPrice,
     lineAmount: input.qty * unitPrice,
+    ...(overridden ? { listPrice: priced.price } : {}),
   }
 }
 

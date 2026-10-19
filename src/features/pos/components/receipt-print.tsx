@@ -3,6 +3,7 @@ import { Printer } from 'lucide-react'
 import type { SalesOrderDetail } from '@/api/contract'
 import { useBranches } from '@/api/hooks/use-branches'
 import { useCustomers } from '@/api/hooks/use-customers'
+import { useUserLookup } from '@/api/hooks/use-users'
 import { useDrugCatalog } from '@/hooks/use-drug-catalog'
 import { useAuthStore } from '@/stores/auth-store'
 import { Button } from '@/components/ui/button'
@@ -41,6 +42,7 @@ export function ReceiptPrint({ order, open, onOpenChange }: Props) {
   const { data: branches } = useBranches()
   const { data: customers } = useCustomers()
   const user = useAuthStore((s) => s.auth.user)
+  const { data: users } = useUserLookup()
 
   if (!order) return null
 
@@ -50,8 +52,9 @@ export function ReceiptPrint({ order, open, onOpenChange }: Props) {
     branchName: branch?.name,
     branchAddress: branch?.address,
     customerName: customers?.find((c) => c.id === order.customerId)?.name,
-    // Chỉ có id người bán; biết tên khi chính họ đang in (hầu hết trường hợp).
-    sellerName: user?.id === order.createdBy ? user.fullName : undefined,
+    // Người bán chọn ở khung thanh toán (thiếu = người lập); tra tên trong danh sách user xem được.
+    sellerName: users?.find((u) => u.id === (order.sellerId ?? order.createdBy))?.fullName
+      ?? (user?.id === order.createdBy ? user.fullName : undefined),
     drugName,
     unitName,
   }
