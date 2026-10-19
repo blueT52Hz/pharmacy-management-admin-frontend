@@ -21,29 +21,36 @@ import {
 /** Chọn chi nhánh đang làm việc. Danh sách đã được server lọc theo quyền. */
 export function TeamSwitcher() {
   const { isMobile } = useSidebar()
-  const { data } = useBranches()
-  const chainWide = useAuthStore((s) => s.auth.session?.branchScope === 'ALL')
+  const { data, isError } = useBranches()
+  const session = useAuthStore((s) => s.auth.session)
+  const chainWide = session?.branchScope === 'ALL'
+  // Chi nhánh của người gọi phạm vi BRANCH — có sẵn trong phiên, không phụ thuộc `branch:read`.
+  const ownBranchId = session?.branchScope === 'BRANCH' ? session.user.branchIds[0] : undefined
   // Toàn chuỗi: chỉ chọn chi nhánh đang hoạt động. Phạm vi chi nhánh: BE chỉ trả đúng chi nhánh của mình —
   // giữ cả khi đã ngừng để app vẫn có chi nhánh làm việc.
   const branches = useMemo(
     () => (data ?? []).filter((b) => !chainWide || b.status === 'ACTIVE'),
     [data, chainWide]
   )
+  const settled = data !== undefined || isError
   const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
   const selectBranch = useBranchStore((s) => s.selectBranch)
+  const clearBranch = useBranchStore((s) => s.clearBranch)
 
-  // Tự chọn chi nhánh đầu tiên khi chưa chọn, hoặc khi chi nhánh đang chọn
-  // không còn nằm trong danh sách (đổi tài khoản trong cùng phiên).
+  // Tự chọn chi nhánh đầu tiên khi chưa chọn, hoặc khi chi nhánh đang chọn không còn nằm trong danh sách
+  // (đổi tài khoản trong cùng phiên, chi nhánh vừa bị ngừng/xoá). Vai trò thiếu `branch:read` (GET /branch
+  // 403) vẫn làm việc ở chi nhánh trong phiên. Hết chi nhánh hợp lệ thì bỏ chọn, đừng giữ id đã ngừng.
   useEffect(() => {
-    const next = resolveSelectedBranch(
-      selectedBranchId,
-      branches.map((b) => b.id)
-    )
-    if (next && next !== selectedBranchId) selectBranch(next)
-  }, [branches, selectedBranchId, selectBranch])
+    if (!settled) return
+    const allowedIds = branches.length > 0 ? branches.map((b) => b.id) : ownBranchId ? [ownBranchId] : []
+    const next = resolveSelectedBranch(selectedBranchId, allowedIds)
+    if (next === selectedBranchId) return
+    if (next) selectBranch(next)
+    else clearBranch()
+  }, [settled, branches, ownBranchId, selectedBranchId, selectBranch, clearBranch])
 
   const active = branches.find((b) => b.id === selectedBranchId) ?? branches[0]
-  if (!active) return null
+  if (!settled) return null
 
   const label = (
     <>
@@ -51,13 +58,21 @@ export function TeamSwitcher() {
         <Store className='size-5' />
       </div>
       <div className='grid flex-1 text-start text-sm leading-tight'>
-        <span className='truncate font-semibold'>{active.name}</span>
-        <span className='truncate text-xs'>{active.code}</span>
+        {active ? (
+          <>
+            <span className='truncate font-semibold'>{active.name}</span>
+            <span className='truncate text-xs'>{active.code}</span>
+          </>
+        ) : (
+          <span className='truncate font-semibold'>
+            {ownBranchId ? 'Chi nhánh của bạn' : 'Chưa có chi nhánh hoạt động'}
+          </span>
+        )}
       </div>
     </>
   )
 
-  // Một chi nhánh: nhãn tĩnh, không cần menu chọn.
+  // Một chi nhánh (hoặc không có danh sách): nhãn tĩnh, không cần menu chọn.
   if (branches.length <= 1) {
     return (
       <SidebarMenu>
