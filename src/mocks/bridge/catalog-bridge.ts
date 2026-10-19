@@ -1,0 +1,143 @@
+import { toast } from 'sonner'
+import { z } from 'zod'
+import {
+  bePageSchema, branchSchema, drugCategorySchema, manufacturerSchema, unitSchema, type Session,
+} from '@/api/contract'
+import { toBridgedDrug, type BridgeContext } from '@/api/adapters/be-product-adapter'
+import { api } from '@/api/client'
+import { fetchAllBeProductsWithUnits, fetchBeProduct } from '@/api/hooks/use-products-be'
+import { isRealDomain, type MockDomain } from '@/api/real-domains'
+import { store } from '@/mocks/store'
+import { addDerivedForDrug, rebuildDerivedForCatalog } from './catalog-bridge-derived'
+import { remapSeedBranchIds, seedBranchMap } from './remap-seed-branch-ids'
+
+/**
+ * Cầu nối danh mục BE → store mock (đợt 3). Khi domain `product` chạy thật, các màn còn mock (POS, tồn kho,
+ * nhập hàng, chuyển kho, kiểm kho, bảng giá) phải thấy đúng thuốc/đơn vị/nhóm/chi nhánh của BE thay vì seed.
+ * Chạy 1 lần mỗi lần tải trang (store mock cũng seed lại mỗi lần tải trang); `fetchSession` chờ xong rồi
+ * mới vào app. Lỗi/quá hạn → giữ seed cũ, báo toast, KHÔNG chặn đăng nhập.
+ */
+
+const REQUIRED: MockDomain[] = ['branch', 'unit', 'drug-category', 'manufacturer']
+const TIMEOUT_MS = 15_000
+
+let loading: Promise<void> | null = null
+
+async function listAll<T extends z.ZodTypeAny>(path: string, schema: T): Promise<z.infer<T>[]> {
+  const page = bePageSchema(schema).parse((await api.get(path, { params: { limit: 100 } })).data)
+  return page.hits
+}
+
+const ctxOf = (): BridgeContext => ({
+  routeIds: store.routes.map((r) => r.id),
+  categoryNameById: new Map(store.drugCategories.map((c) => [c.id, c.name])),
+})
+
+/**
+ * Hai bước, mỗi bước tải xong mới ghi store:
+ * 1. Chi nhánh — áp NGAY, kể cả khi bước 2 lỗi: ô chọn chi nhánh đã là UUID BE (đợt 2), seed mock phải
+ *    được ghép sang chi nhánh thật thì POS/tồn kho mới còn hàng.
+ * 2. Đơn vị, nhóm, nhà sản xuất, thuốc — áp một lần; quá hạn/lỗi thì giữ seed.
+ */
+async function loadCatalog(isAbandoned: () => boolean): Promise<void> {
+  const branches = await listAll('/branch', branchSchema)
+  if (isAbandoned()) return
+  const activeBranchIds = branches
+    .filter((b) => b.status === 'ACTIVE')
+    .sort((a, b) => a.code.localeCompare(b.code))
+    .map((b) => b.id)
+  remapSeedBranchIds(seedBranchMap(activeBranchIds))
+  store.branches = branches
+
+  const [units, categories, manufacturers, products] = await Promise.all([
+    listAll('/unit', unitSchema),
+    listAll('/category', drugCategorySchema),
+    listAll('/manufacturer', manufacturerSchema),
+    fetchAllBeProductsWithUnits(),
+  ])
+  if (isAbandoned()) return
+
+  store.units = units
+  store.drugCategories = categories.map(({ productCount: _count, ...c }) => c)
+  store.manufacturers = manufacturers
+
+  const ctx = ctxOf()
+  const bridged = products.map((p) => toBridgedDrug(p, ctx))
+  store.drugs = bridged.map((b) => b.drug)
+  store.drugUnitConversions = bridged.flatMap((b) => b.conversions)
+  rebuildDerivedForCatalog()
+}
+
+/** User phạm vi chi nhánh: user seed mà mock đóng vai (cùng vai trò) phải ở đúng chi nhánh thật của phiên. */
+function pinSessionBranch(session: Session): void {
+  const branchId = session.user.branchIds[0]
+  if (session.branchScope !== 'BRANCH' || !branchId) return
+  const role = session.roles[0]?.name
+  const sameRole = store.users.filter((u) => u.roleCode === role)
+  for (const u of sameRole.length > 0 ? sameRole : store.users.filter((u) => u.roleCode === 'SALES_STAFF')) {
+    u.branchId = branchId
+  }
+}
+
+export function ensureCatalogBridge(session: Session): Promise<void> {
+  if (!isRealDomain('product')) return Promise.resolve()
+  const missing = REQUIRED.filter((d) => !isRealDomain(d))
+  if (missing.length > 0) {
+    console.warn(`[catalog-bridge] bỏ qua: 'product' thật cần cả ${missing.join(', ')} thật`)
+    return Promise.resolve()
+  }
+  loading ??= (async () => {
+    let abandoned = false
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('quá hạn')), TIMEOUT_MS)
+    )
+    try {
+      await Promise.race([loadCatalog(() => abandoned), timeout])
+    } catch (error) {
+      abandoned = true
+      console.warn('[catalog-bridge] không nạp được danh mục BE, dùng seed mock', error)
+      // Cầu nối chạy trong beforeLoad (F5) — lúc đó <Toaster> chưa mount nên không toast ở đây.
+      failureNotice = true
+    }
+  })()
+  return loading.then(() => pinSessionBranch(session))
+}
+
+let failureNotice = false
+
+/** Layout đã mount gọi để hiện toast lỗi cầu nối đúng một lần (xem AuthenticatedLayout). */
+export function showCatalogBridgeFailure(): void {
+  if (!failureNotice) return
+  failureNotice = false
+  toast.warning('Không nạp được danh mục BE cho các màn mock')
+}
+
+/** Sau khi tạo/sửa thuốc ở /products: nạp lại đúng thuốc đó, giữ các trường chỉ mock có (DQG, yêu thích). */
+export async function upsertBridgedProduct(id: string): Promise<void> {
+  const { drug, conversions } = toBridgedDrug(await fetchBeProduct(id), ctxOf())
+  const prev = store.drugs.find((d) => d.id === id)
+  if (prev) {
+    Object.assign(prev, drug, { nationalDrugId: prev.nationalDrugId, isFavourite: prev.isFavourite })
+    // Thuốc ngừng lúc nạp không được sinh tồn; kích hoạt lại trong phiên thì sinh bù.
+    if (drug.status === 'active' && !store.stockLevels.some((l) => l.drugId === id)) {
+      addDerivedForDrug(drug, conversions)
+    }
+    const prevUnitIds = new Map(
+      store.drugUnitConversions.filter((c) => c.drugId === id).map((c) => [c.id, c.nationalUnitId])
+    )
+    store.drugUnitConversions = [
+      ...store.drugUnitConversions.filter((c) => c.drugId !== id),
+      ...conversions.map((c) => ({ ...c, nationalUnitId: prevUnitIds.get(c.id) })),
+    ]
+    return
+  }
+  store.drugs.push(drug)
+  store.drugUnitConversions.push(...conversions)
+  addDerivedForDrug(drug, conversions)
+}
+
+/** Sau khi xoá mềm ở BE: bỏ khỏi danh mục mock; dữ liệu kho cũ giữ nguyên (lịch sử không mất). */
+export function removeBridgedProduct(id: string): void {
+  store.drugs = store.drugs.filter((d) => d.id !== id)
+  store.drugUnitConversions = store.drugUnitConversions.filter((c) => c.drugId !== id)
+}

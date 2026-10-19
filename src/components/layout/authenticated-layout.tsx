@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { Outlet } from '@tanstack/react-router'
+import { isRealDomain } from '@/api/real-domains'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
 import { LayoutProvider } from '@/context/layout-provider'
@@ -13,6 +15,11 @@ type AuthenticatedLayoutProps = {
 
 export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   const defaultOpen = getCookie('sidebar_state') !== 'false'
+  // Cầu nối danh mục (đợt 3) lỗi lúc beforeLoad thì chỉ ghi cờ — toast ở đây khi <Toaster> đã mount.
+  useEffect(() => {
+    if (!isRealDomain('product')) return
+    void import('@/mocks/bridge/catalog-bridge').then((m) => m.showCatalogBridgeFailure())
+  }, [])
   return (
     <SearchProvider>
       <LayoutProvider>

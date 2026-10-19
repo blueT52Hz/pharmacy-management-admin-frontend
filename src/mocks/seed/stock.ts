@@ -15,15 +15,15 @@ function dateOffset(days: number): string {
   return `${d.getFullYear()}-${mm}-${dd}`
 }
 
-interface SeedLotSpec {
+export interface SeedLotSpec {
   drugId: string
   lotNumber: string
   /** Số ngày tới hạn so với hôm nay. Âm = đã hết hạn. */
   expInDays: number
   /** Lô mặc định của hàng không theo lô (số lô/ngày lấy từ lib/default-lot). */
   isDefault?: boolean
-  /** Tồn theo chi nhánh, đơn vị gốc. */
-  qty: Partial<Record<'b1' | 'b2' | 'b3', number>>
+  /** Tồn theo chi nhánh (id chi nhánh → số lượng), đơn vị gốc. */
+  qty: Partial<Record<string, number>>
 }
 
 /**
@@ -69,7 +69,15 @@ const SPECS: SeedLotSpec[] = [
   { drugId: 'g-006', lotNumber: 'ENS2406', expInDays: 50, qty: { b1: 24, b2: 12 } },
 ]
 
-export function seedStock(): {
+export function seedStock() {
+  return buildStock(SPECS)
+}
+
+/**
+ * Lô + tồn + movement mở kho từ danh sách spec. Cầu nối danh mục BE (mocks/bridge) dùng lại để sinh
+ * tồn minh hoạ cho thuốc thật; `idPrefix` tránh trùng id lô giữa các lần sinh.
+ */
+export function buildStock(specs: SeedLotSpec[], idPrefix = 'seed'): {
   lots: Lot[]
   stockLevels: StockLevel[]
   stockMovements: StockMovement[]
@@ -81,8 +89,8 @@ export function seedStock(): {
   let lotSeq = 0
   let mvSeq = 0
 
-  for (const spec of SPECS) {
-    const id = `lot-seed-${++lotSeq}`
+  for (const spec of specs) {
+    const id = `lot-${idPrefix}-${++lotSeq}`
     lots.push({
       id,
       drugId: spec.drugId,
@@ -99,7 +107,7 @@ export function seedStock(): {
       // Mỗi tồn ban đầu phải có movement tương ứng, nếu không sổ và bảng
       // tổng hợp lệch nhau ngay từ lúc seed.
       stockMovements.push({
-        id: `mv-seed-${++mvSeq}`,
+        id: `mv-${idPrefix}-${++mvSeq}`,
         branchId,
         drugId: spec.drugId,
         lotId: id,

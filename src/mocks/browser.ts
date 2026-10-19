@@ -23,5 +23,8 @@ export const onlyApiUnhandled =
  */
 export async function startMocks(): Promise<void> {
   if (import.meta.env.VITE_ENABLE_MOCKS === 'false') return
-  await worker.start({ onUnhandledRequest: onlyApiUnhandled('warn') })
+  // Chế độ trộn: request tới domain BE thật cố ý không có handler — cảnh báo của MSW vừa ồn vừa in cả
+  // body (kể cả mật khẩu đăng nhập) ra console, nên bỏ qua.
+  const mixed = String(import.meta.env.VITE_REAL_DOMAINS ?? '').trim() !== ''
+  await worker.start({ onUnhandledRequest: mixed ? 'bypass' : onlyApiUnhandled('warn') })
 }

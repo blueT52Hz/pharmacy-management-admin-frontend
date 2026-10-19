@@ -8,11 +8,38 @@ import {
   applyFormula, basePriceFor, bookItemsOf, priceBookUnavailableReason, setBookItemPrice, withItemCount,
 } from '@/mocks/domain/price-book'
 import { buildPriceRows, type PriceRowFilter } from '@/mocks/domain/price-book-rows'
+import { toBeUnits } from '@/api/adapters/be-product-payload'
+import { isRealDomain } from '@/api/real-domains'
 import { apiError } from '@/mocks/lib/crud-handlers'
+import { beError } from '@/mocks/lib/be-error'
 import { paginate } from '@/mocks/lib/paginate'
 import { isUserActive } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
+
+/**
+ * Ghi giá chung vào BE: `PATCH /product/:id` với ĐỦ `units` (BE thay toàn bộ cấu hình đơn vị), dòng được sửa
+ * mang giá mới. Request đi qua MSW nhưng không có handler (`product` thật) nên tới BE. Trả Response lỗi, hoặc
+ * null khi thành công.
+ */
+async function writeGeneralPriceToBe(request: Request, drugId: string, unitId: string, price: number) {
+  const drug = store.drugs.find((d) => d.id === drugId)
+  if (!drug) return apiError(400, 'INVALID_UNIT', 'Đơn vị không thuộc hàng này')
+  const rows = store.drugUnitConversions
+    .filter((c) => c.drugId === drugId)
+    .map((c) => (c.unitId === unitId ? { ...c, sellPrice: price } : c))
+  const res = await fetch(`/api/product/${drugId}`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: request.headers.get('Authorization') ?? '',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ units: toBeUnits(rows, drug.baseUnitId) }),
+  })
+  if (res.ok) return null
+  const body = (await res.json().catch(() => null)) as { errorCode?: number; message?: string } | null
+  return beError(body?.errorCode ?? 1002, body?.message ?? 'Không lưu được giá vào BE')
+}
 
 let seq = 3000
 const canRead = (s: Session) => can(s, 'product:read')
@@ -103,6 +130,11 @@ export const priceBookHandlers = [
       (c) => c.drugId === parsed.data.drugId && c.unitId === parsed.data.unitId
     )
     if (!conv) return apiError(400, 'INVALID_UNIT', 'Đơn vị không thuộc hàng này')
+    // Giá chung = salePrice của BE (user quyết, đợt 3): ghi xuyên trước, BE từ chối thì không đổi store.
+    if (isRealDomain('product')) {
+      const failed = await writeGeneralPriceToBe(request, parsed.data.drugId, conv.unitId, parsed.data.price)
+      if (failed) return failed
+    }
     conv.sellPrice = parsed.data.price
     return HttpResponse.json({ ok: true })
   }),

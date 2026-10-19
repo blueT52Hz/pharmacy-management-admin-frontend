@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { loginResponseSchema, type LoginRequest, type Session } from '@/api/contract'
 import { toSession } from '@/api/adapters/be-session-adapter'
 import { api, setAccessToken } from '@/api/client'
+import { isRealDomain } from '@/api/real-domains'
 import { useAuthStore } from '@/stores/auth-store'
 
 /** Lỗi khi tài khoản đăng nhập được nhưng vai trò không dùng trang quản trị (CUSTOMER). */
@@ -40,6 +41,12 @@ export async function fetchSession(): Promise<Session> {
   const [me, perm] = await Promise.all([api.get('/auth/me'), api.get('/permission/me')])
   const session = toSession(me.data, perm.data)
   if (session.branchScope === 'NONE') throw new NoAdminAccessError()
+  // Domain `product` thật: nạp danh mục BE vào store mock trước khi vào app (các màn còn mock dùng chung).
+  // Import lười để bundle không kéo mocks/ khi tắt; cầu nối tự nuốt lỗi/quá hạn, không chặn đăng nhập.
+  if (isRealDomain('product')) {
+    const { ensureCatalogBridge } = await import('@/mocks/bridge/catalog-bridge')
+    await ensureCatalogBridge(session)
+  }
   return session
 }
 
