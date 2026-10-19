@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
+import { illustrativeInt } from '@/lib/illustrative-values'
+import { BeMissing } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -90,7 +92,11 @@ export function DocCategoryPickerDialog({ open, onClose, onDone }: {
               <label className='hover:bg-accent flex cursor-pointer items-center gap-2 px-3 py-2 text-sm' style={{ paddingInlineStart: 12 + (needle ? 0 : depth * 20) }}>
                 <Checkbox checked={picked.has(cat.id)} onCheckedChange={() => toggle(cat.id)} />
                 <span className='min-w-0 flex-1 truncate'>{cat.name}</span>
-                <span className='text-muted-foreground text-xs'>{cat.productCount.toLocaleString('vi-VN')}</span>
+                <span className='text-muted-foreground text-xs'>
+                  {cat.productCount === undefined
+                    ? <BeMissing>{illustrativeInt(`cat:${cat.id}`, 0, 40)}</BeMissing>
+                    : cat.productCount.toLocaleString('vi-VN')}
+                </span>
               </label>
             </li>
           ))}

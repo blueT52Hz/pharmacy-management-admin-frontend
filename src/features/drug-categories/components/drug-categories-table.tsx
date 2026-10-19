@@ -3,6 +3,8 @@ import { Plus } from 'lucide-react'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useCan } from '@/hooks/use-can'
 import { buildCategoryTree } from '@/lib/category-tree'
+import { illustrativeInt } from '@/lib/illustrative-values'
+import { BeMissing } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -39,11 +41,19 @@ export function DrugCategoriesTable() {
             nodes={tree}
             search={search}
             mode='actions'
-            renderCount={(n) => (
-              <span className='text-muted-foreground w-20 text-end text-sm tabular-nums'>
-                {counts.get(n.id) ?? 0} hàng
-              </span>
-            )}
+            renderCount={(n) => {
+              const count = counts.get(n.id)
+              return (
+                <span className='text-muted-foreground w-20 text-end text-sm tabular-nums'>
+                  {/* BE không trả số hàng của nhóm → giá trị minh hoạ, kiểu "BE chưa có". */}
+                  {count === undefined ? (
+                    <BeMissing>{illustrativeInt(`cat:${n.id}`, 0, 40)} hàng</BeMissing>
+                  ) : (
+                    `${count} hàng`
+                  )}
+                </span>
+              )
+            }}
             renderActions={(n) => (
               <div className='flex items-center'>
                 {canCreate && (

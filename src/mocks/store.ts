@@ -1,12 +1,12 @@
 import type {
   AdministrationRoute, AuditLog, Customer, CustomerAddress, CustomerGroup, DqgNationalDrug, DqgNationalUnit, Drug,
-  DrugCategory, DrugCost, DrugUnitConversion, PriceBook, PriceBookItem,
+  DrugCost, DrugUnitConversion, PriceBook, PriceBookItem,
   GoodsReceipt, GoodsReceiptLine, Lot, StockLevel, StockMovement,
   SalesOrder, SalesOrderAllocation, SalesOrderLine,
   StockCount, StockCountLine, StockTransfer, StockTransferLine,
   InternalUse, InternalUseLine, InternalUseType,
   Disposal, DisposalLine, PurchaseReturn, PurchaseReturnLine,
-  PurchaseExpenseType, ShelfLocation, StoreSettings, Supplier, SupplierDebtAdjustment, SupplierGroup, SupplierPayment, Unit,
+  PurchaseExpenseType, ShelfLocation, StoreSettings, Supplier, SupplierDebtAdjustment, SupplierGroup, SupplierPayment,
 } from '@/api/contract'
 import { NO_REQUIRED_CUSTOMER_FIELDS } from '@/api/contract/customer-required-fields'
 import type {
@@ -19,11 +19,12 @@ import { seedDqgConnections } from './seed/dqg-connections'
 import { seedCustomerAddresses } from './seed/customer-addresses'
 import { seedCustomerGroups } from './seed/customer-groups'
 import { seedCustomers } from './seed/customers'
-import { seedDrugCategories } from './seed/drug-categories'
+import { seedDrugCategories, type StoredDrugCategory } from './seed/drug-categories'
 import {
   linkSeedDrugsToNational, seedDqgNationalDrugs, seedDqgNationalUnits,
 } from './seed/dqg-master-data'
 import { seedLocations } from './seed/locations'
+import { seedManufacturers, type StoredManufacturer } from './seed/manufacturers'
 import { seedRoutes } from './seed/routes'
 import { seedDrugCosts } from './seed/drug-costs'
 import { seedDrugs } from './seed/drugs'
@@ -35,7 +36,7 @@ import { seedInteractionPairs, type InteractionPair } from './seed/drug-interact
 import { seedStock } from './seed/stock'
 import { seedSupplierGroups } from './seed/supplier-groups'
 import { seedSuppliers } from './seed/suppliers'
-import { seedUnits } from './seed/units'
+import { seedUnits, type StoredUnit } from './seed/units'
 import { seedUsers, type StoredUser } from './seed/users'
 
 /**
@@ -50,13 +51,15 @@ export interface MockStore {
   roles: StoredRole[]
   /** Mật khẩu của user tạo từ UI (userId → password). User seed dùng DEMO_PASSWORD. */
   passwords: Record<string, string>
-  units: Unit[]
-  drugCategories: DrugCategory[]
+  units: StoredUnit[]
+  drugCategories: StoredDrugCategory[]
   /** Danh mục Đường dùng (tự thêm được). Drug.routeId trỏ vào đây. */
   routes: AdministrationRoute[]
   /** Danh mục Vị trí toàn chuỗi. Drug.locationIds trỏ vào đây. */
   locations: ShelfLocation[]
   drugs: Drug[]
+  /** Danh mục Nhà sản xuất (BE `/manufacturer`). Drug.manufacturer vẫn là chuỗi tên. */
+  manufacturers: StoredManufacturer[]
   drugUnitConversions: DrugUnitConversion[]
   /** Giá vốn bình quân theo (chi nhánh, hàng). Chỉ sửa qua applyPurchaseCost(). */
   drugCosts: DrugCost[]
@@ -126,7 +129,7 @@ const defaultStoreSettings = (): StoreSettings => ({
 
 export const store: MockStore = {
   branches: [], users: [], roles: [], passwords: {}, units: [],
-  drugCategories: [], routes: [], locations: [], drugs: [], drugUnitConversions: [], drugCosts: [],
+  drugCategories: [], routes: [], locations: [], drugs: [], manufacturers: [], drugUnitConversions: [], drugCosts: [],
   priceBooks: [], priceBookItems: [],
   suppliers: [], supplierGroups: [], supplierPayments: [], supplierDebtAdjustments: [], customers: [],
   customerGroups: [], customerAddresses: [],
@@ -158,6 +161,8 @@ export function resetStore(): void {
   const goods = seedGoods()
   store.drugs = [...drugs, ...goods.drugs]
   store.drugUnitConversions = [...conversions, ...goods.conversions]
+  // Sau khi seed thuốc: nhà sản xuất dựng từ tên hãng của thuốc.
+  store.manufacturers = seedManufacturers()
   store.suppliers = seedSuppliers()
   store.supplierGroups = seedSupplierGroups()
   // Không seed công nợ: phiếu thanh toán sinh khi xác nhận phiếu nhập / lập từ trang NCC.
