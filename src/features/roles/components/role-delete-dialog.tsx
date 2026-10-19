@@ -24,7 +24,7 @@ export function RoleDeleteDialog({ open, onOpenChange, currentRow }: Props) {
       toast.error(
         apiError?.message ??
           (apiError?.code === 'ROLE_IN_USE'
-            ? 'Vai trò vẫn còn được gán cho người dùng (kể cả tài khoản đã xoá)'
+            ? 'Vai trò vẫn còn được gán cho người dùng'
             : 'Đã có lỗi xảy ra!')
       )
     }
@@ -42,7 +42,7 @@ export function RoleDeleteDialog({ open, onOpenChange, currentRow }: Props) {
       desc={
         inUse
           ? `Cảnh báo: đang có ${currentRow.userCount} người dùng giữ vai trò này, hệ thống sẽ từ chối xoá cho tới khi gỡ vai trò khỏi họ.`
-          : 'Thao tác không thể hoàn tác.'
+          : 'Vai trò sẽ bị gỡ khỏi danh sách và không thể dùng được nữa.'
       }
       confirmText='Xoá'
     />

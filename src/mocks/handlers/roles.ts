@@ -19,9 +19,15 @@ const INVALID = (issues: unknown) =>
 /** Level thấp nhất của vai trò tự tạo = level CUSTOMER (20) + 1. */
 const CUSTOMER_LEVEL = 20
 
-/** Kể cả user xoá mềm: khoá ngoại BE vẫn trỏ tới vai trò (khác `userCount` chỉ đếm user chưa xoá). */
-const countUsers = (code: string, includeDeleted = false) =>
-  store.users.filter((u) => u.roleCode === code && (includeDeleted || !u.deletedAt)).length
+/** Chỉ đếm user chưa xoá mềm — user đã xoá không chặn xoá vai trò (xoá mềm vai trò như BE). */
+const countUsers = (code: string) =>
+  store.users.filter((u) => u.roleCode === code && !u.deletedAt).length
+
+/** Hậu tố 6 ký tự base36; cắt mã gốc để tổng không quá 50 ký tự — như BE. */
+const toDeletedCode = (code: string) => {
+  const suffix = `_DEL_${Date.now().toString(36).slice(-6)}`
+  return `${code.slice(0, 50 - suffix.length)}${suffix}`
+}
 
 /** Item của `GET /permission/roles` — không có `id`. */
 const toDto = (r: StoredRole) => ({
@@ -57,7 +63,7 @@ export const roleHandlers = [
       return FORBIDDEN('Bạn không có quyền xem vai trò')
     }
     // BE trả theo level giảm dần.
-    return HttpResponse.json([...store.roles].sort((a, b) => b.level - a.level).map(toDto))
+    return HttpResponse.json(store.roles.filter((r) => !r.deletedAt).sort((a, b) => b.level - a.level).map(toDto))
   }),
 
   http.get('/api/permission/roles/:code/permissions', ({ request, params }) => {
@@ -94,7 +100,8 @@ export const roleHandlers = [
     }
 
     const role: StoredRole = {
-      id: `r-${code.toLowerCase()}`,
+      // Có hậu tố thời gian: tạo lại mã đã xoá mềm không được trùng id với bản cũ.
+      id: `r-${code.toLowerCase()}-${Date.now().toString(36)}`,
       code,
       name: name.trim(),
       description: description?.trim() || null,
@@ -147,14 +154,18 @@ export const roleHandlers = [
     if (!auth.session.isSuperAdmin && role.level >= levelOfUser(auth.stored)) {
       return beError(1508, 'Không thể xoá vai trò có level ngang hoặc cao hơn bạn')
     }
-    if (countUsers(role.code, true) > 0) {
-      return beError(1510, 'Vai trò vẫn còn được gán cho người dùng (kể cả tài khoản đã xoá)')
+    if (countUsers(role.code) > 0) {
+      return beError(1510, 'Vai trò vẫn còn được gán cho người dùng')
     }
 
-    store.roles = store.roles.filter((r) => r.code !== role.code)
+    // Xoá mềm: đánh dấu + đổi mã để nhả mã cho vai trò tạo lại; bỏ quyền như BE.
+    const originalCode = role.code
+    role.deletedAt = new Date().toISOString()
+    role.code = toDeletedCode(originalCode)
+    role.permissions = []
     recordAudit({
       actor: auth.user, action: 'delete', entityType: 'role', entityId: role.id,
-      entityLabel: `Vai trò ${role.code}`, summary: 'Xoá vai trò',
+      entityLabel: `Vai trò ${originalCode}`, summary: 'Xoá vai trò',
     })
     return HttpResponse.json({ success: true })
   }),

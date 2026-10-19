@@ -13,6 +13,8 @@ export interface StoredRole {
   isSystem: boolean
   createdAt: string
   permissions: PermissionCode[]
+  /** Xoá mềm như BE: có giá trị = đã xoá, `code` bị đổi thành `<code>_DEL_<hậu tố>` để nhả mã. */
+  deletedAt?: string
 }
 
 export const SUPER_ADMIN_ROLE_ID = 'r-super'

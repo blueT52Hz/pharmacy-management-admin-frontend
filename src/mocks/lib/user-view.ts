@@ -7,8 +7,9 @@ import { store } from '@/mocks/store'
 /** Đăng nhập / làm việc được: ACTIVE và chưa xoá mềm. */
 export const isUserActive = (u: StoredUser) => u.status === 'ACTIVE' && !u.deletedAt
 
+/** Bỏ qua vai trò đã xoá mềm — như BE, user của nó (đều đã xoá) không có quyền nào. */
 export const findRole = (code: string): StoredRole | undefined =>
-  store.roles.find((r) => r.code === code)
+  store.roles.find((r) => r.code === code && !r.deletedAt)
 
 /** Level vai trò của user; vai trò không còn tồn tại thì 0. */
 export const levelOfUser = (u: StoredUser) => findRole(u.roleCode)?.level ?? 0
