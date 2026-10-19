@@ -44,6 +44,7 @@ import { Route as AuthenticatedDqgMappingIndexRouteImport } from './routes/_auth
 import { Route as AuthenticatedDqgConnectionsIndexRouteImport } from './routes/_authenticated/dqg-connections/index'
 import { Route as AuthenticatedDisposalsIndexRouteImport } from './routes/_authenticated/disposals/index'
 import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated/customers/index'
+import { Route as AuthenticatedBranchesIndexRouteImport } from './routes/_authenticated/branches/index'
 import { Route as AuthenticatedAuditLogsIndexRouteImport } from './routes/_authenticated/audit-logs/index'
 import { Route as AuthenticatedStockCountsNewRouteImport } from './routes/_authenticated/stock-counts/new'
 import { Route as AuthenticatedStockCountsIdRouteImport } from './routes/_authenticated/stock-counts/$id'
@@ -259,6 +260,12 @@ const AuthenticatedCustomersIndexRoute =
     path: '/customers/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedBranchesIndexRoute =
+  AuthenticatedBranchesIndexRouteImport.update({
+    id: '/branches/',
+    path: '/branches/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAuditLogsIndexRoute =
   AuthenticatedAuditLogsIndexRouteImport.update({
     id: '/audit-logs/',
@@ -411,6 +418,7 @@ export interface FileRoutesByFullPath {
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
+  '/branches/': typeof AuthenticatedBranchesIndexRoute
   '/customers/': typeof AuthenticatedCustomersIndexRoute
   '/disposals/': typeof AuthenticatedDisposalsIndexRoute
   '/dqg-connections/': typeof AuthenticatedDqgConnectionsIndexRoute
@@ -466,6 +474,7 @@ export interface FileRoutesByTo {
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/audit-logs': typeof AuthenticatedAuditLogsIndexRoute
+  '/branches': typeof AuthenticatedBranchesIndexRoute
   '/customers': typeof AuthenticatedCustomersIndexRoute
   '/disposals': typeof AuthenticatedDisposalsIndexRoute
   '/dqg-connections': typeof AuthenticatedDqgConnectionsIndexRoute
@@ -524,6 +533,7 @@ export interface FileRoutesById {
   '/_authenticated/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/_authenticated/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/_authenticated/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
+  '/_authenticated/branches/': typeof AuthenticatedBranchesIndexRoute
   '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
   '/_authenticated/disposals/': typeof AuthenticatedDisposalsIndexRoute
   '/_authenticated/dqg-connections/': typeof AuthenticatedDqgConnectionsIndexRoute
@@ -582,6 +592,7 @@ export interface FileRouteTypes {
     | '/stock-counts/$id'
     | '/stock-counts/new'
     | '/audit-logs/'
+    | '/branches/'
     | '/customers/'
     | '/disposals/'
     | '/dqg-connections/'
@@ -637,6 +648,7 @@ export interface FileRouteTypes {
     | '/stock-counts/$id'
     | '/stock-counts/new'
     | '/audit-logs'
+    | '/branches'
     | '/customers'
     | '/disposals'
     | '/dqg-connections'
@@ -694,6 +706,7 @@ export interface FileRouteTypes {
     | '/_authenticated/stock-counts/$id'
     | '/_authenticated/stock-counts/new'
     | '/_authenticated/audit-logs/'
+    | '/_authenticated/branches/'
     | '/_authenticated/customers/'
     | '/_authenticated/disposals/'
     | '/_authenticated/dqg-connections/'
@@ -979,6 +992,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCustomersIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/branches/': {
+      id: '/_authenticated/branches/'
+      path: '/branches'
+      fullPath: '/branches/'
+      preLoaderRoute: typeof AuthenticatedBranchesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/audit-logs/': {
       id: '/_authenticated/audit-logs/'
       path: '/audit-logs'
@@ -1167,6 +1187,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStockCountsIdRoute: typeof AuthenticatedStockCountsIdRoute
   AuthenticatedStockCountsNewRoute: typeof AuthenticatedStockCountsNewRoute
   AuthenticatedAuditLogsIndexRoute: typeof AuthenticatedAuditLogsIndexRoute
+  AuthenticatedBranchesIndexRoute: typeof AuthenticatedBranchesIndexRoute
   AuthenticatedCustomersIndexRoute: typeof AuthenticatedCustomersIndexRoute
   AuthenticatedDisposalsIndexRoute: typeof AuthenticatedDisposalsIndexRoute
   AuthenticatedDqgConnectionsIndexRoute: typeof AuthenticatedDqgConnectionsIndexRoute
@@ -1208,6 +1229,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStockCountsIdRoute: AuthenticatedStockCountsIdRoute,
   AuthenticatedStockCountsNewRoute: AuthenticatedStockCountsNewRoute,
   AuthenticatedAuditLogsIndexRoute: AuthenticatedAuditLogsIndexRoute,
+  AuthenticatedBranchesIndexRoute: AuthenticatedBranchesIndexRoute,
   AuthenticatedCustomersIndexRoute: AuthenticatedCustomersIndexRoute,
   AuthenticatedDisposalsIndexRoute: AuthenticatedDisposalsIndexRoute,
   AuthenticatedDqgConnectionsIndexRoute: AuthenticatedDqgConnectionsIndexRoute,

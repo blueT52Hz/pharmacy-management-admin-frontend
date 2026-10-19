@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Pill, ShoppingCart, Package, Truck, ReceiptText, Users,
   Stethoscope, IdCard, Wallet, BarChart3, Landmark, PlugZap, Link2, RefreshCw,
-  ScrollText, Settings,
+  ScrollText, Settings, Store,
 } from 'lucide-react'
 import { type NavSubItem, type SidebarData } from '../types'
 
@@ -16,8 +16,7 @@ function soon(title: string, slug: string, group?: string): NavSubItem {
 
 export const sidebarData: SidebarData = {
   user: { name: '', email: '', avatar: '' },
-  // Giữ đúng 1 entry để team-switcher không vỡ ở runtime (nó đọc teams[0]).
-  // Task 8 thay switcher này bằng branch switcher lấy dữ liệu từ API.
+  // Còn lại từ template; ô chọn chi nhánh (team-switcher) lấy dữ liệu từ `useBranches`, không đọc mục này.
   teams: [{ name: 'Nhà thuốc', logo: Pill, plan: 'Hệ thống quản lý' }],
   // Bố cục theo menu header KiotViet: menu chính → nhóm con (`group`) → mục.
   // Mục có `permission` chỉ hiện khi session có quyền đó (lọc ở nav-permission-filter,
@@ -115,6 +114,8 @@ export const sidebarData: SidebarData = {
     {
       title: 'Hệ thống',
       items: [
+        // Mọi vai trò có `branch:read` đều thấy; vai trò phạm vi chi nhánh chỉ xem được chi nhánh của mình.
+        { title: 'Chi nhánh', url: '/branches', icon: Store, permission: 'branch:read' },
         { title: 'Nhật ký', url: '/audit-logs', icon: ScrollText, permission: 'audit-log:read' },
         // PHẢI là nhóm có sub-items: search-provider.test.tsx có test
         // click option 'Cài đặt Tài khoản' để kiểm tra nav lồng nhau.
