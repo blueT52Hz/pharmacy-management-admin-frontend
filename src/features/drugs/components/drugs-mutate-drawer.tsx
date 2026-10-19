@@ -117,8 +117,12 @@ export function DrugsMutateDrawer({
       form.reset()
     } catch (error) {
       const apiError = getApiError(error)
-      // Mọi ô nhận lỗi server đều ở tab Thông tin.
-      if ((beMode && mapBeProductError(form, apiError)) || mapDrugApiError(form, apiError, setServerConvErrors)) setTab('info')
+      // Mọi ô nhận lỗi server đều ở tab Thông tin. Chế độ BE chỉ dùng bộ ánh xạ của BE: rơi sang bộ của mock
+      // thì DUPLICATE_CODE (trùng mã vạch) lại bị gắn vào ô Mã hàng.
+      const mapped = beMode
+        ? mapBeProductError(form, apiError)
+        : mapDrugApiError(form, apiError, setServerConvErrors)
+      if (mapped) setTab('info')
       else toast.error(apiError?.message ?? 'Đã có lỗi xảy ra!')
     }
   }
