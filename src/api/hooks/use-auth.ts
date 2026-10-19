@@ -1,31 +1,44 @@
 import { useMutation } from '@tanstack/react-query'
-import {
-  loginResponseSchema, sessionSchema,
-  type LoginRequest, type Session,
-} from '@/api/contract'
-import { api } from '@/api/client'
+import { loginResponseSchema, type LoginRequest, type Session } from '@/api/contract'
+import { toSession } from '@/api/adapters/be-session-adapter'
+import { api, setAccessToken } from '@/api/client'
 import { useAuthStore } from '@/stores/auth-store'
 
+/** Lỗi khi tài khoản đăng nhập được nhưng vai trò không dùng trang quản trị (CUSTOMER). */
+export class NoAdminAccessError extends Error {
+  constructor() {
+    super('Tài khoản không có quyền truy cập trang quản trị')
+  }
+}
+
 export function useLogin() {
-  const { setSession, setTokens } = useAuthStore((s) => s.auth)
+  const { setSession, reset } = useAuthStore((s) => s.auth)
 
   return useMutation({
     mutationFn: async (payload: LoginRequest) => {
       const { data } = await api.post('/auth/login', payload)
       // Validate bằng chính contract: response lệch hợp đồng phải nổ ngay,
       // không âm thầm chảy vào UI.
-      return loginResponseSchema.parse(data)
+      setAccessToken(loginResponseSchema.parse(data).accessToken)
+      try {
+        return await fetchSession()
+      } catch (e) {
+        // Vai trò không dùng trang quản trị: thu hồi luôn phiên BE, nếu không mỗi lần vào app lại refresh rồi bị đá ra.
+        if (e instanceof NoAdminAccessError) await logoutOnServer()
+        reset()
+        throw e
+      }
     },
-    onSuccess: (data) => {
-      setTokens(data.accessToken, data.refreshToken)
-      setSession(data.session)
-    },
+    onSuccess: (session) => setSession(session),
   })
 }
 
+/** Session = `/auth/me` + `/permission/me`. Vai trò không có phạm vi chi nhánh thì không vào app. */
 export async function fetchSession(): Promise<Session> {
-  const { data } = await api.get('/auth/me')
-  return sessionSchema.parse(data)
+  const [me, perm] = await Promise.all([api.get('/auth/me'), api.get('/permission/me')])
+  const session = toSession(me.data, perm.data)
+  if (session.branchScope === 'NONE') throw new NoAdminAccessError()
+  return session
 }
 
 /**
@@ -37,5 +50,18 @@ export async function refreshSession(): Promise<void> {
     useAuthStore.getState().auth.setSession(await fetchSession())
   } catch {
     /* giữ session cũ */
+  }
+}
+
+/**
+ * Thu hồi phiên ở server (BE xoá cookie refresh). Logout cần access token còn hạn: để interceptor
+ * refresh rồi gửi lại khi gặp 401, nếu không phiên + cookie vẫn sống và F5 tự đăng nhập lại.
+ * Lỗi (mạng, refresh hỏng) vẫn đăng xuất phía client.
+ */
+export async function logoutOnServer(): Promise<void> {
+  try {
+    await api.post('/auth/logout', {})
+  } catch {
+    /* phiên có thể đã hết hạn — không chặn đăng xuất */
   }
 }

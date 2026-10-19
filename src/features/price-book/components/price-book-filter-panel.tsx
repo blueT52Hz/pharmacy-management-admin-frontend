@@ -34,7 +34,7 @@ type Props = { onCreateBook: () => void; onEditBook: (id: string) => void }
 function FilterContent({ onCreateBook, onEditBook }: Props) {
   const { search, patch, reset, activeCount } = usePriceBookSearch()
   const { data: books = [] } = usePriceBooks()
-  const canEdit = useCan('price:update')
+  const canEdit = useCan('price-book:update')
   const bookIds = selectedBookIds(search)
 
   return (

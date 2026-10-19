@@ -52,7 +52,7 @@ export function GoodsReceiptEditorPage({ id, copyFrom, drugIds }: { id?: string;
 function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptWithLines | undefined; copySource: GoodsReceiptWithLines | undefined; copyFrom?: string; drugIds?: string }) {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.auth.user)
-  const canWrite = useCan('goods_receipt:write')
+  const canWrite = useCan('goods-receipt:create')
   const selectedBranch = useBranchStore((s) => s.selectedBranchId)
   // Phiếu mới GHIM chi nhánh lúc mở trang (như Xuất hủy).
   const [pinnedBranch, setPinnedBranch] = useState(selectedBranch)

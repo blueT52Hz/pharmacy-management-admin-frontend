@@ -15,7 +15,7 @@ import { usePurchaseReturnsSearch } from './use-purchase-returns-search'
 
 /** Ô "Theo mã phiếu trả" ▾ · [Đã chọn n] · + Trả hàng nhập · Xuất file · Ẩn hiện cột — như KiotViet. */
 export function PurchaseReturnsToolbar({ table, params }: { table: Table<PurchaseReturnSummary>; params: PurchaseReturnsParams }) {
-  const canWrite = useCan('purchase_return:write')
+  const canWrite = useCan('stock-adjustment:create')
   const { search, patch } = usePurchaseReturnsSearch()
   const [text, setText] = useState(search.code ?? '')
   const q = useDebouncedValue(text.trim(), 300)

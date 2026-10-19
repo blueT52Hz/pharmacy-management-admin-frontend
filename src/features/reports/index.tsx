@@ -23,7 +23,7 @@ import { SalesTab } from './components/sales-tab'
 const route = getRouteApi('/_authenticated/reports/')
 
 export function Reports() {
-  const canView = useCan('report:view')
+  const canView = useCan('report:read')
   return (
     <>
       <Header fixed>

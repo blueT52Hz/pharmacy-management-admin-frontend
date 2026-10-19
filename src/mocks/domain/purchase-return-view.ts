@@ -15,7 +15,7 @@ export function toPurchaseReturnSummary(d: PurchaseReturn, s: Session): Purchase
   const supplier = store.suppliers.find((x) => x.id === d.supplierId)
   return {
     ...d,
-    ...(can(s, 'supplier_debt:view') ? {} : { supplierPaid: 0, debtAmount: 0 }),
+    ...(can(s, 'supplier-debt:read') ? {} : { supplierPaid: 0, debtAmount: 0 }),
     supplierCode: supplier?.code ?? '',
     supplierName: supplier?.name ?? d.supplierId,
     branchName: store.branches.find((b) => b.id === d.branchId)?.name ?? d.branchId,

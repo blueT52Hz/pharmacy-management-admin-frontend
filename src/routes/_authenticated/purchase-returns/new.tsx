@@ -5,7 +5,7 @@ import { PurchaseReturnEditorPage } from '@/features/purchase-returns/editor/pur
 
 // Phiếu chỉ tạo trên server khi "Lưu tạm"/"Hoàn thành" lần đầu. ?receiptId= trả theo phiếu nhập; ?copyFrom= sao chép.
 export const Route = createFileRoute('/_authenticated/purchase-returns/new')({
-  beforeLoad: requirePermission('purchase_return:write'),
+  beforeLoad: requirePermission('stock-adjustment:create'),
   validateSearch: z.object({
     receiptId: z.string().optional().catch(undefined),
     copyFrom: z.string().optional().catch(undefined),

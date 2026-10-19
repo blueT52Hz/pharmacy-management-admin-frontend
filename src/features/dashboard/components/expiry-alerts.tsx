@@ -27,7 +27,7 @@ const MAX_ROWS = 10
  */
 export function ExpiryAlerts() {
   const branchId = useBranchStore((s) => s.selectedBranchId)
-  const canViewReports = useCan('report:view')
+  const canViewReports = useCan('report:read')
   const { data, isLoading } = useStock({ branchId })
 
   // HSD tăng dần: ngày âm (đã quá hạn) tự nhiên đứng đầu.
@@ -47,7 +47,7 @@ export function ExpiryAlerts() {
               : `Các lô còn dưới ${WINDOW_DAYS} ngày hoặc đã quá hạn`}
           </CardDescription>
         </div>
-        {/* Không có report:view mà hiện nút là dẫn tới 403. */}
+        {/* Không có report:read mà hiện nút là dẫn tới 403. */}
         {canViewReports && (
           <Button asChild variant='outline' size='sm'>
             <Link to='/reports' search={{ tab: 'expiring' }}>

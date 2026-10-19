@@ -3,7 +3,7 @@ import {
   createUserSchema, updateUserSchema, userStatusSchema,
   type Session, type User,
 } from '@/api/contract'
-import { can } from '@/lib/authz'
+import { can, canAccessAllBranches } from '@/lib/authz'
 import {
   canAssignBranches, canAssignRole, canManageUser, grantsAllBranches,
 } from '@/lib/rbac-guards'
@@ -18,9 +18,9 @@ const INVALID = (issues: unknown) =>
 
 let seq = 100
 
-/** Người không có access_all chỉ thấy user cùng ít nhất 1 chi nhánh (và chính mình). */
+/** Người không có phạm vi chi nhánh ALL chỉ thấy user cùng ít nhất 1 chi nhánh (và chính mình). */
 function visibleUsers(s: Session): User[] {
-  if (s.isSuperAdmin || can(s, 'branch:access_all')) return store.users
+  if (s.isSuperAdmin || canAccessAllBranches(s)) return store.users
   return store.users.filter(
     (u) => u.id === s.user.id || u.branchIds.some((id) => s.user.branchIds.includes(id))
   )
@@ -82,12 +82,12 @@ function findManageable(s: Session, id: string): User | Response {
 }
 
 export const userHandlers = [
-  // Thiếu user:view vẫn nhận [chính mình] — giữ hành vi tra tên cũ.
+  // Thiếu user:read vẫn nhận [chính mình] — giữ hành vi tra tên cũ.
   http.get('/api/users', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
     return HttpResponse.json(
-      can(auth.session, 'user:view') ? visibleUsers(auth.session) : [auth.user]
+      can(auth.session, 'user:read') ? visibleUsers(auth.session) : [auth.user]
     )
   }),
 

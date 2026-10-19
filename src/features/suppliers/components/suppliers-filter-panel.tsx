@@ -40,7 +40,7 @@ function RangeInputs({ tick, ariaPrefix, min, max, onMin, onMax }: {
 /** Thứ tự KiotViet: Nhóm NCC, Tổng mua (Giá trị + Thời gian), Nợ hiện tại, Trạng thái. */
 function FilterContent() {
   const { search, patch, reset, activeCount } = useSuppliersSearch()
-  const canSeeDebt = useCan('supplier_debt:view')
+  const canSeeDebt = useCan('supplier-debt:read')
   const [resetTick, setResetTick] = useState(0)
   const { purchaseMin, purchaseMax, debtMin, debtMax } = search
   const purchaseActive =

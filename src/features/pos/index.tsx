@@ -13,7 +13,7 @@ import { DrugSearchPanel } from './components/drug-search-panel'
 import { ReceiptPrint } from './components/receipt-print'
 
 export function Pos() {
-  const canSell = useCan('sales_order:sell')
+  const canSell = useCan('order:create')
   // Hoá đơn vừa bán xong, mở ra để in. Giỏ đã được xoá nên cần giữ riêng ở đây.
   const [printed, setPrinted] = useState<SalesOrderDetail | null>(null)
   const [printOpen, setPrintOpen] = useState(false)

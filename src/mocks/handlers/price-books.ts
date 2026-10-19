@@ -14,8 +14,8 @@ import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 
 let seq = 3000
-const canRead = (s: Session) => can(s, 'drug:view')
-const canWrite = (s: Session) => can(s, 'price:update')
+const canRead = (s: Session) => can(s, 'product:read')
+const canWrite = (s: Session) => can(s, 'price-book:update')
 const FORBIDDEN = () => apiError(403, 'FORBIDDEN', 'Bạn không có quyền thiết lập giá')
 const list = (v: string | null) => (v ? v.split(',').filter(Boolean) : [])
 
@@ -56,8 +56,8 @@ export const priceBookHandlers = [
     )
   }),
 
-  // Danh sách người bán cho tab "Phạm vi áp dụng" — chỉ {id, fullName}, không cần quyền user:view
-  // (OWNER không có user:view nhưng vẫn phải giới hạn được bảng giá theo nhân viên).
+  // Danh sách người bán cho tab "Phạm vi áp dụng" — chỉ {id, fullName}, không cần quyền user:read
+  // (vẫn phải giới hạn được bảng giá theo nhân viên khi thiếu user:read).
   http.get('/api/price-books/sellers', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth

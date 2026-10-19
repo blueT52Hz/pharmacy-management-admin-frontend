@@ -4,7 +4,7 @@ import { FileDown, SlidersHorizontal, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
 import { SUPPLIER_LEDGER_KIND_LABELS, type SupplierLedgerRow, type SupplierListItem } from '@/api/contract'
 import { fetchSupplierLedgerAll, useSupplierLedger } from '@/api/hooks/use-supplier-debt'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -22,9 +22,9 @@ const signed = (n: number) => `${n > 0 ? '' : n < 0 ? '-' : ''}${money(Math.abs(
 
 /** Tab "Nợ cần trả nhà cung cấp" (KiotViet): sổ nợ theo giao dịch + Xuất file công nợ / Thanh toán / Điều chỉnh. */
 export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
-  const canWrite = useCan('supplier_debt:write')
+  const canWrite = useCan('supplier-debt:write')
   // Điều chỉnh là chứng từ toàn chuỗi → cần xem mọi chi nhánh.
-  const chainWide = useCan('branch:access_all')
+  const chainWide = useCanAccessAllBranches()
   const canAdjust = chainWide && canWrite
   const [page, setPage] = useState(1)
   const [kind, setKind] = useState<SupplierLedgerRow['kind'] | undefined>()

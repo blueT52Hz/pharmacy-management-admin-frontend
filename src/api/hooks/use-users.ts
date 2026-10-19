@@ -8,15 +8,16 @@ import { useAuthStore } from '@/stores/auth-store'
 import { handledByCaller, useRbacInvalidate } from './use-rbac-invalidate'
 
 /**
- * Có `user:view`: danh sách trong phạm vi chi nhánh. Không có: chỉ chính mình
+ * Có `user:read`: danh sách trong phạm vi chi nhánh. Không có: chỉ chính mình
  * (server quyết định, không phải client) — vẫn đủ để tra tên theo id.
  */
 export function useUsers() {
-  const accessToken = useAuthStore((s) => s.auth.accessToken)
+  // Access token không nằm trong store nữa — có session nghĩa là đã đăng nhập xong.
+  const hasSession = useAuthStore((s) => s.auth.session !== null)
 
   return useQuery<User[]>({
     queryKey: ['users'],
-    enabled: Boolean(accessToken),
+    enabled: hasSession,
     queryFn: async () => z.array(userSchema).parse((await api.get('/users')).data),
   })
 }

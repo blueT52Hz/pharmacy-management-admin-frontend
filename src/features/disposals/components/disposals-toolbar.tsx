@@ -15,7 +15,7 @@ import { useDisposalsSearch } from './use-disposals-search'
 
 /** Ô tìm theo mã · [Đã chọn n] · + Xuất hủy · Xuất file · Ẩn hiện cột — như KiotViet. */
 export function DisposalsToolbar({ table, params }: { table: Table<DisposalSummary>; params: DisposalsParams }) {
-  const canCreate = useCan('disposal:create')
+  const canCreate = useCan('stock-adjustment:create')
   const { search, patch } = useDisposalsSearch()
   const [text, setText] = useState(search.code ?? '')
   const q = useDebouncedValue(text.trim(), 300)

@@ -3,7 +3,7 @@ import { idSchema } from './common'
 
 /**
  * branchIds rỗng chỉ có nghĩa "mọi chi nhánh" khi một trong các role của user
- * có `branch:access_all`. Ràng buộc đó cần tra role nên kiểm ở server, không ở đây.
+ * có phạm vi chi nhánh ALL. Ràng buộc đó cần tra role nên kiểm ở server, không ở đây.
  */
 export const userSchema = z.object({
   id: idSchema,

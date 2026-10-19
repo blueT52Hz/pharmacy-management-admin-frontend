@@ -15,19 +15,19 @@ const NOT_FOUND = () => apiError(404, 'NOT_FOUND', 'Không tìm thấy loại xu
 const audit = (actor: User, t: InternalUseType, action: 'create' | 'update' | 'delete', summary: string) =>
   recordAudit({ actor, action, entityType: 'internal_use_type', entityId: t.id, entityLabel: `Loại xuất ${t.name}`, summary })
 
-/** Danh mục Loại xuất. Đọc: internal_use:view; ghi: internal_use:create. */
+/** Danh mục Loại xuất. Đọc: stock-adjustment:read; ghi: stock-adjustment:create. */
 export const internalUseTypeHandlers = [
   http.get('/api/internal-use-types', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'internal_use:view')) return FORBIDDEN()
+    if (!can(auth.session, 'stock-adjustment:read')) return FORBIDDEN()
     return HttpResponse.json([...store.internalUseTypes].sort((a, b) => a.name.localeCompare(b.name, 'vi')))
   }),
 
   http.post('/api/internal-use-types', async ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'internal_use:create')) return FORBIDDEN()
+    if (!can(auth.session, 'stock-adjustment:create')) return FORBIDDEN()
     const parsed = internalUseTypeInputSchema.safeParse(await request.json())
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
     const { name } = parsed.data
@@ -41,7 +41,7 @@ export const internalUseTypeHandlers = [
   http.put('/api/internal-use-types/:id', async ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'internal_use:create')) return FORBIDDEN()
+    if (!can(auth.session, 'stock-adjustment:create')) return FORBIDDEN()
     const t = store.internalUseTypes.find((x) => x.id === params.id)
     if (!t) return NOT_FOUND()
     const parsed = internalUseTypeInputSchema.safeParse(await request.json())
@@ -58,7 +58,7 @@ export const internalUseTypeHandlers = [
   http.delete('/api/internal-use-types/:id', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'internal_use:create')) return FORBIDDEN()
+    if (!can(auth.session, 'stock-adjustment:create')) return FORBIDDEN()
     const t = store.internalUseTypes.find((x) => x.id === params.id)
     if (!t) return NOT_FOUND()
     if (store.internalUses.some((d) => d.typeId === t.id)) {

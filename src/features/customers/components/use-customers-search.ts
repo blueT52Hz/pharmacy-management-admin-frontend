@@ -41,7 +41,7 @@ const dateActive = (search: CustomersSearch, key: CustomerDateKey) =>
 export function useCustomersSearch() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
-  const canSeeDebt = useCan('customer_debt:view')
+  const canSeeDebt = useCan('customer-debt:read')
   const byBranch = useStoreSettings().settings.customerByBranch
   const workingBranchId = useBranchStore((s) => s.selectedBranchId)
   const patch = (next: Partial<CustomersSearch>) =>

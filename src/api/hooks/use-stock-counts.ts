@@ -77,7 +77,7 @@ export function useStockCount(id: string | undefined) {
   })
 }
 
-/** Người dùng cho bộ lọc "Người tạo" — không cần quyền user:view. */
+/** Người dùng cho bộ lọc "Người tạo" — không cần quyền user:read. */
 export function useStockCountCreators() {
   return useQuery({
     queryKey: [...KEY, 'creators'],

@@ -11,8 +11,8 @@ import { requireAuth } from './auth'
 
 /** Quyền cần cho từng khoá: thiết lập hàng hóa/mua hàng → sửa hàng hóa; thiết lập KH → sửa khách hàng. */
 const PERM_OF: Record<keyof UpdateStoreSettingsInput, PermissionCode> = {
-  trackLotsEnabled: 'drug:update',
-  purchaseExpenseEnabled: 'drug:update',
+  trackLotsEnabled: 'product:update',
+  purchaseExpenseEnabled: 'product:update',
   customerByBranch: 'customer:update',
   customerRequiredFields: 'customer:update',
 }

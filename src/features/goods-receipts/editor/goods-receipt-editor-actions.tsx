@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import type { GoodsReceiptWithLines } from '@/api/contract'
 import { useCancelGoodsReceipt, useConfirmGoodsReceipt, useCreateGoodsReceipt, useUpdateGoodsReceipt } from '@/api/hooks/use-goods-receipts'
 import { getApiError } from '@/lib/get-api-error'
+import { useCan } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import type { GoodsReceiptEditor } from './use-goods-receipt-editor'
@@ -28,6 +29,9 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
   const update = useUpdateGoodsReceipt()
   const confirm = useConfirmGoodsReceipt()
   const cancel = useCancelGoodsReceipt()
+  // BE tách quyền: lập/sửa nháp (canWrite = goods-receipt:create), xác nhận và huỷ là hai quyền riêng.
+  const canConfirm = useCan('goods-receipt:confirm')
+  const canCancel = useCan('goods-receipt:cancel')
   const [ask, setAsk] = useState<'complete' | 'cancel' | null>(null)
   const saving = create.isPending || update.isPending
   const busy = saving || confirm.isPending || cancel.isPending
@@ -102,7 +106,7 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
           {saving ? <Loader2 className='size-5 animate-spin' /> : <Save className='size-5' />} Lưu tạm
         </Button>
         <span title={block} className='grid'>
-          <Button className='h-12 rounded-xl bg-[#0070f4] text-base font-semibold text-white hover:bg-[#005fd0]' disabled={busy || !!block} onClick={() => setAsk('complete')}>
+          <Button className='h-12 rounded-xl bg-[#0070f4] text-base font-semibold text-white hover:bg-[#005fd0]' disabled={busy || !!block || !canConfirm} onClick={() => setAsk('complete')}>
             <Check className='size-5' /> Hoàn thành
           </Button>
         </span>
@@ -113,7 +117,7 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
           <AlertCircle className='size-3.5 shrink-0' /> {block}
         </button>
       )}
-      {doc && (
+      {doc && canCancel && (
         <Button variant='link' size='sm' className='text-destructive h-auto p-0' onClick={() => setAsk('cancel')}>Hủy phiếu</Button>
       )}
       <ConfirmDialog

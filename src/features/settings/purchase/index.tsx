@@ -19,7 +19,7 @@ const valueText = (t: PurchaseExpenseType) => (t.valueType === 'pct' ? `${t.valu
 export function SettingsPurchase() {
   const { settings, isLoading } = useStoreSettings()
   const update = useUpdateStoreSettings()
-  const canEdit = useCan('drug:update')
+  const canEdit = useCan('product:update')
   const { data: types = [] } = usePurchaseExpenseTypes()
   const toggleActive = useTogglePurchaseExpenseType()
   const remove = useDeletePurchaseExpenseType()

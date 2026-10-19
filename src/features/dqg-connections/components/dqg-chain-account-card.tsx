@@ -12,7 +12,7 @@ import { formatDateTime } from '@/features/dqg-queue/components/dqg-queue-column
 
 type Props = {
   account: DqgChainAccount
-  /** Có = hiện nút đổi mật khẩu (cần dqg:connect + branch:access_all). */
+  /** Có = hiện nút đổi mật khẩu (cần dqg:connect + phạm vi chi nhánh ALL). */
   onChangePassword?: () => void
 }
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useDqgConnections } from '@/api/hooks/use-dqg-connections'
 import { getApiError } from '@/lib/get-api-error'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -23,7 +23,7 @@ export function DqgConnections() {
   const { data, isLoading, error } = useDqgConnections()
   // Hai dòng riêng: `useCan(a) && useCan(b)` là gọi hook có điều kiện.
   const canConnect = useCan('dqg:connect')
-  const canAccessAll = useCan('branch:access_all')
+  const canAccessAll = useCanAccessAllBranches()
   const canChangeChain = canConnect && canAccessAll
   const [changingPassword, setChangingPassword] = useState(false)
   const anyConnected = data?.items.some((r) => r.status !== 'not_connected') ?? false

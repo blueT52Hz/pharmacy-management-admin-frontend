@@ -4,13 +4,13 @@ import { requirePermission } from '@/lib/require-permission'
 import { Reports } from '@/features/reports'
 
 // `tab` nằm trên URL để trang tổng quan dẫn thẳng tới tab cận hạn.
-// Cần report:view: chặn ở route, ở UI và ở handler (403).
+// Cần report:read: chặn ở route, ở UI và ở handler (403).
 const searchSchema = z.object({
   tab: z.enum(['sales', 'inventory', 'expiring']).optional(),
 })
 
 export const Route = createFileRoute('/_authenticated/reports/')({
-  beforeLoad: requirePermission('report:view'),
+  beforeLoad: requirePermission('report:read'),
   component: Reports,
   validateSearch: searchSchema,
 })

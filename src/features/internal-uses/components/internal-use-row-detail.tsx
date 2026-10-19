@@ -26,7 +26,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 export function InternalUseRowDetail({ id }: { id: string }) {
   const { data: d, isLoading } = useInternalUse(id)
   const session = useSession()
-  const canCreate = useCan('internal_use:create')
+  const canCreate = useCan('stock-adjustment:create')
   const navigate = useNavigate()
   const { request, dialog } = useCancelInternalUseDialog()
   if (isLoading || !d) return <Skeleton className='m-3 h-40' />

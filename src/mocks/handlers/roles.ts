@@ -18,11 +18,11 @@ const toDto = (r: StoredRole): Role => ({ ...r, userCount: countUsers(r.id) })
 let seq = 100
 
 export const roleHandlers = [
-  // user:view cũng cần đọc role để hiển thị badge và gán role cho user.
+  // user:read cũng cần đọc role để hiển thị badge và gán role cho user.
   http.get('/api/roles', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!canAny(auth.session, ['role:view', 'user:view'])) {
+    if (!canAny(auth.session, ['permission:read', 'user:read'])) {
       return FORBIDDEN('Bạn không có quyền xem vai trò')
     }
     return HttpResponse.json(store.roles.map(toDto))
@@ -31,7 +31,7 @@ export const roleHandlers = [
   http.post('/api/roles', async ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'role:create')) return FORBIDDEN('Bạn không có quyền tạo vai trò')
+    if (!can(auth.session, 'permission:update')) return FORBIDDEN('Bạn không có quyền tạo vai trò')
 
     const parsed = roleUpsertSchema.safeParse(await request.json())
     if (!parsed.success) {
@@ -64,7 +64,7 @@ export const roleHandlers = [
   http.put('/api/roles/:id', async ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'role:update')) return FORBIDDEN('Bạn không có quyền sửa vai trò')
+    if (!can(auth.session, 'permission:update')) return FORBIDDEN('Bạn không có quyền sửa vai trò')
 
     const role = store.roles.find((r) => r.id === params.id)
     if (!role) return apiError(404, 'NOT_FOUND', 'Không tìm thấy vai trò')
@@ -98,7 +98,7 @@ export const roleHandlers = [
   http.delete('/api/roles/:id', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'role:delete')) return FORBIDDEN('Bạn không có quyền xoá vai trò')
+    if (!can(auth.session, 'permission:update')) return FORBIDDEN('Bạn không có quyền xoá vai trò')
 
     const role = store.roles.find((r) => r.id === params.id)
     if (!role) return apiError(404, 'NOT_FOUND', 'Không tìm thấy vai trò')

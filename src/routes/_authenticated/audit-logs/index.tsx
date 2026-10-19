@@ -14,9 +14,9 @@ const searchSchema = z.object({
   branchIds: z.array(z.string()).optional(),
 })
 
-// Cần audit_log:view: chặn ở route, ở UI và ở handler (403).
+// Cần audit-log:read: chặn ở route, ở UI và ở handler (403).
 export const Route = createFileRoute('/_authenticated/audit-logs/')({
-  beforeLoad: requirePermission('audit_log:view'),
+  beforeLoad: requirePermission('audit-log:read'),
   component: AuditLogs,
   validateSearch: searchSchema,
 })

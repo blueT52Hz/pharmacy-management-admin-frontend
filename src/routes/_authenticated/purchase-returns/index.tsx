@@ -3,9 +3,9 @@ import { requirePermission } from '@/lib/require-permission'
 import { PurchaseReturns } from '@/features/purchase-returns'
 import { purchaseReturnsSearchSchema } from '@/features/purchase-returns/purchase-returns-search'
 
-// Cần purchase_return:view; quyền ghi chặn ở handler (403) và ẩn nút ở UI.
+// Cần stock-adjustment:read; quyền ghi chặn ở handler (403) và ẩn nút ở UI.
 export const Route = createFileRoute('/_authenticated/purchase-returns/')({
-  beforeLoad: requirePermission('purchase_return:view'),
+  beforeLoad: requirePermission('stock-adjustment:read'),
   component: PurchaseReturns,
   validateSearch: purchaseReturnsSearchSchema,
 })

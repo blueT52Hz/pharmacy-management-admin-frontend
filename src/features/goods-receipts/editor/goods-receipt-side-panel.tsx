@@ -32,7 +32,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
     ? { goodsAmount: saved.goodsAmount, discount: saved.discount, supplierExpense: saved.supplierExpense, otherExpense: saved.otherExpense, payable: saved.totalAmount }
     : editor.amounts
   const showExpenses = saved ? saved.expenses.length > 0 : editor.expensesOn
-  const canSeeDebt = useCan('supplier_debt:view')
+  const canSeeDebt = useCan('supplier-debt:read')
   const canCreateSupplier = useCan('supplier:create')
   const [creatingSupplier, setCreatingSupplier] = useState(false)
   const { data: staff = [] } = useGoodsReceiptStaff(branchId)

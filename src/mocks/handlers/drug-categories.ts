@@ -9,7 +9,7 @@ import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 
 const crud = createCrudHandlers<DrugCategory, CreateDrugCategoryInput>({
-  permissionPrefix: 'drug_category',
+  permissionPrefix: 'category',
   path: 'drug-categories',
   collection: () => store.drugCategories,
   setCollection: (next) => {

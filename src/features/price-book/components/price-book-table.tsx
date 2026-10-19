@@ -26,7 +26,7 @@ export function PriceBookTable({ onCreateBook }: { onCreateBook: () => void }) {
   const { search, activeCount } = usePriceBookSearch()
   const navigate = route.useNavigate()
   const branchId = useBranchStore((s) => s.selectedBranchId)
-  const canEdit = useCan('price:update')
+  const canEdit = useCan('price-book:update')
   const { data: allBooks = [] } = usePriceBooks()
   const selected = selectedBookIds(search)
   const showGeneral = selected.includes(GENERAL_BOOK_ID)

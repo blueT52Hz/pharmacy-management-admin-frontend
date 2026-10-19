@@ -22,7 +22,7 @@ const NLU_RESULT_LIMIT = 20
 
 export function DrugSearchPanel() {
   const branchId = useBranchStore((s) => s.selectedBranchId)
-  const canSell = useCan('sales_order:sell')
+  const canSell = useCan('order:create')
   const addLine = useCartStore((s) => s.addLine)
   const book = useSelectedPriceBook()
   const inputRef = useRef<HTMLInputElement>(null)

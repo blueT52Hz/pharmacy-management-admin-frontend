@@ -79,7 +79,7 @@ export function usePurchaseReturn(id: string | undefined) {
 
 const staffSchema = z.array(z.object({ id: z.string(), fullName: z.string() }))
 
-/** Nhân viên chi nhánh cho ô Người trả / Người tạo (không cần user:view). */
+/** Nhân viên chi nhánh cho ô Người trả / Người tạo (không cần user:read). */
 export function usePurchaseReturnStaff(branchId: string | null | undefined) {
   return useQuery({
     queryKey: [...KEY, 'staff', branchId ?? 'all'],

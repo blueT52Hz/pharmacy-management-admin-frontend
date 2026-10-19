@@ -41,8 +41,8 @@ function ActionButton({ label, reason, onClick, children, destructive }: ActionB
 /** Theo bản mẫu: 2 icon button inline thay vì dropdown. */
 export function RoleRowActions({ role }: { role: Role }) {
   const session = useSession()
-  const canUpdate = useCan('role:update')
-  const canDelete = useCan('role:delete')
+  const canUpdate = useCan('permission:update')
+  const canDelete = useCan('permission:update')
   const { setOpen, setCurrentRow } = useRolesContext()
   const withinReach = !!session && canAssignRole(session, role)
 

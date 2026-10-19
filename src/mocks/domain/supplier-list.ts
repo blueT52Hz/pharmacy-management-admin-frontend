@@ -23,9 +23,9 @@ export interface SupplierListFilter {
   purchaseMax: number | null
   debtMin: number | null
   debtMax: number | null
-  /** Có quyền supplier_debt:view — không có thì nợ trả 0 và bỏ qua lọc nợ. */
+  /** Có quyền supplier-debt:read — không có thì nợ trả 0 và bỏ qua lọc nợ. */
   debtVisible: boolean
-  /** Xem mọi chi nhánh (branch:access_all) — mới tính phiếu điều chỉnh nợ (chứng từ toàn chuỗi). */
+  /** Xem mọi chi nhánh (phạm vi chi nhánh ALL) — mới tính phiếu điều chỉnh nợ (chứng từ toàn chuỗi). */
   chainWide: boolean
   /** YYYY-MM-DD; rỗng = không chặn (toàn thời gian). */
   from: string

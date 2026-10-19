@@ -8,8 +8,8 @@ import { can, canAccessBranch } from '@/lib/authz'
 
 /** Tạo / bắt đầu / nhập số đếm / huỷ. */
 export const canCount = (s: Session, c: Pick<StockCount, 'branchId'>) =>
-  can(s, 'stock_count:count') && canAccessBranch(s, c.branchId)
+  can(s, 'stock-adjustment:create') && canAccessBranch(s, c.branchId)
 
 /** Hoàn tất (sinh bút toán điều chỉnh). */
 export const canCompleteCount = (s: Session, c: Pick<StockCount, 'branchId'>) =>
-  can(s, 'stock_count:complete') && canAccessBranch(s, c.branchId)
+  can(s, 'stock-adjustment:confirm') && canAccessBranch(s, c.branchId)

@@ -28,7 +28,7 @@ export const purchaseExpenseTypeHandlers = [
   http.post('/api/purchase-expense-types', async ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'drug:update')) return FORBIDDEN()
+    if (!can(auth.session, 'product:update')) return FORBIDDEN()
     const parsed = purchaseExpenseTypeInputSchema.safeParse(await request.json())
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
     const row: PurchaseExpenseType = {
@@ -47,7 +47,7 @@ export const purchaseExpenseTypeHandlers = [
   http.put('/api/purchase-expense-types/:id', async ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'drug:update')) return FORBIDDEN()
+    if (!can(auth.session, 'product:update')) return FORBIDDEN()
     const row = store.purchaseExpenseTypes.find((t) => t.id === params.id)
     if (!row) return apiError(404, 'NOT_FOUND', 'Không tìm thấy loại chi phí')
     const parsed = purchaseExpenseTypeInputSchema.safeParse(await request.json())
@@ -63,7 +63,7 @@ export const purchaseExpenseTypeHandlers = [
   http.post('/api/purchase-expense-types/:id/toggle-active', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'drug:update')) return FORBIDDEN()
+    if (!can(auth.session, 'product:update')) return FORBIDDEN()
     const row = store.purchaseExpenseTypes.find((t) => t.id === params.id)
     if (!row) return apiError(404, 'NOT_FOUND', 'Không tìm thấy loại chi phí')
     row.isActive = !row.isActive
@@ -73,7 +73,7 @@ export const purchaseExpenseTypeHandlers = [
   http.delete('/api/purchase-expense-types/:id', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'drug:update')) return FORBIDDEN()
+    if (!can(auth.session, 'product:update')) return FORBIDDEN()
     const id = String(params.id)
     if (!store.purchaseExpenseTypes.some((t) => t.id === id)) return apiError(404, 'NOT_FOUND', 'Không tìm thấy loại chi phí')
     if (inUse(id)) return apiError(409, 'EXPENSE_TYPE_IN_USE', 'Loại chi phí đã dùng trên phiếu nhập, chỉ có thể ngừng hoạt động')

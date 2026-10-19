@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { can, canAccessBranch } from '@/lib/authz'
+import { branchScopeOfRole } from '@/lib/branch-scope'
 import { filterInternalUses, readInternalUseFilter } from '@/mocks/domain/internal-use-list'
 import { toInternalUseDetail, toInternalUseSummary } from '@/mocks/domain/internal-use-view'
 import { apiError } from '@/mocks/lib/crud-handlers'
@@ -12,12 +13,12 @@ import { internalUseWriteHandlers } from './internal-uses-write'
 const FORBIDDEN = (msg: string) => apiError(403, 'FORBIDDEN', msg)
 const NO_VIEW = () => FORBIDDEN('Bạn không có quyền xem phiếu xuất dùng nội bộ')
 
-/** User làm được ở chi nhánh: branchIds chứa chi nhánh, hoặc rỗng + vai trò có branch:access_all. */
+/** User làm được ở chi nhánh: branchIds chứa chi nhánh, hoặc rỗng + vai trò có phạm vi chi nhánh ALL. */
 function worksAt(userId: string, branchId: string | null) {
   const u = store.users.find((x) => x.id === userId)!
   if (!branchId || u.branchIds.includes(branchId)) return true
   return u.branchIds.length === 0 &&
-    u.roleIds.some((r) => store.roles.find((x) => x.id === r)?.permissions.includes('branch:access_all'))
+    u.roleIds.some((r) => store.roles.some((x) => x.id === r && branchScopeOfRole(x.name) === 'ALL'))
 }
 
 /** Đọc phiếu xuất dùng nội bộ. Ghi ở internal-uses-write.ts. Path tĩnh (staff, costs) khai báo TRƯỚC /:id. */
@@ -25,7 +26,7 @@ export const internalUseHandlers = [
   http.get('/api/internal-uses', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'internal_use:view')) return NO_VIEW()
+    if (!can(auth.session, 'stock-adjustment:read')) return NO_VIEW()
     const url = new URL(request.url)
     const q = (k: string) => url.searchParams.get(k)
     const branchId = q('branchId')
@@ -35,11 +36,11 @@ export const internalUseHandlers = [
     return HttpResponse.json(paginate(items, Number(q('page') ?? 1), Number(q('pageSize') ?? 15)))
   }),
 
-  // Ô Người xuất / Người nhận / Người tạo: chỉ {id, fullName}, không đòi user:view (OWNER không có).
+  // Ô Người xuất / Người nhận / Người tạo: chỉ {id, fullName}, không đòi user:read.
   http.get('/api/internal-uses/staff', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'internal_use:view')) return NO_VIEW()
+    if (!can(auth.session, 'stock-adjustment:read')) return NO_VIEW()
     const branchId = new URL(request.url).searchParams.get('branchId')
     return HttpResponse.json(
       store.users
@@ -52,7 +53,7 @@ export const internalUseHandlers = [
   http.get('/api/internal-uses/costs', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'internal_use:view')) return NO_VIEW()
+    if (!can(auth.session, 'stock-adjustment:read')) return NO_VIEW()
     const branchId = new URL(request.url).searchParams.get('branchId')
     if (!branchId) return apiError(400, 'VALIDATION_ERROR', 'Thiếu chi nhánh')
     if (!canAccessBranch(auth.session, branchId)) return FORBIDDEN('Bạn không có quyền với chi nhánh này')

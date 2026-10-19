@@ -27,7 +27,7 @@ export function PurchaseReturnsTable() {
   const { search, patch } = usePurchaseReturnsSearch()
   const navigate = route.useNavigate()
   const branchId = useBranchStore((s) => s.selectedBranchId)
-  const showPaid = useCan('supplier_debt:view')
+  const showPaid = useCan('supplier-debt:read')
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('purchase-returns-columns', PURCHASE_RETURNS_DEFAULT_HIDDEN)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   // ?expand= (sau Hoàn thành / link ngoài) chỉ mở sẵn dòng lúc vào trang; sau đó state cục bộ quyết định.

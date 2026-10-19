@@ -5,7 +5,7 @@ import { useRolesContext } from './roles-provider'
 
 export function RolesPrimaryButtons() {
   const { setOpen } = useRolesContext()
-  const canCreate = useCan('role:create')
+  const canCreate = useCan('permission:update')
 
   if (!canCreate) return null
 

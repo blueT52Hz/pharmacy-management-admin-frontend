@@ -28,7 +28,7 @@ const Stat = ({ label, value }: { label: string; value: number }) => (
 
 /** Tab "Thông tin" theo bố cục KiotViet; thao tác (Xóa/Chỉnh sửa/Ngừng) ở footer CustomerRowDetail. */
 export function CustomerInfoTab({ customer: c }: { customer: CustomerListItem }) {
-  const canSeeDebt = useCan('customer_debt:view')
+  const canSeeDebt = useCan('customer-debt:read')
   const byBranch = useStoreSettings().settings.customerByBranch
   const hasInvoice = Boolean(c.companyName || c.taxCode || c.idNumber)
   return (

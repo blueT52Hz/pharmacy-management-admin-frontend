@@ -5,7 +5,7 @@ import { SUPPLIER_PAYMENT_METHOD_LABELS } from '@/api/contract'
 import {
   useCancelDebtAdjustment, useCancelSupplierPayment, useSupplierAdjustment, useSupplierPayment,
 } from '@/api/hooks/use-supplier-debt'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -71,7 +71,7 @@ const fail = (e: unknown) => toast.error(getApiError(e)?.message ?? 'Đã có l�
 export function SupplierPaymentDetailDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { data: p, isLoading, isError } = useSupplierPayment(id)
   const cancel = useCancelSupplierPayment()
-  const canWrite = useCan('supplier_debt:write')
+  const canWrite = useCan('supplier-debt:write')
   return (
     <DocDialog
       open={Boolean(id)} onClose={onClose} title={`Phiếu thanh toán ${p?.code ?? ''}`} loading={isLoading || !p} error={isError && !p}
@@ -114,8 +114,8 @@ export function SupplierAdjustmentDetailDialog({ id, onClose }: { id: string | n
   const { data: d, isLoading, isError } = useSupplierAdjustment(id)
   const cancel = useCancelDebtAdjustment()
   // Điều chỉnh là chứng từ toàn chuỗi → hủy cần thêm quyền xem mọi chi nhánh.
-  const canDebtWrite = useCan('supplier_debt:write')
-  const chainWide = useCan('branch:access_all')
+  const canDebtWrite = useCan('supplier-debt:write')
+  const chainWide = useCanAccessAllBranches()
   const canWrite = canDebtWrite && chainWide
   return (
     <DocDialog

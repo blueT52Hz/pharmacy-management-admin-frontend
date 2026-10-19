@@ -16,7 +16,7 @@ export function DrugCategoriesTable() {
   const [search, setSearch] = useState('')
   const { setOpen, setCurrentRow, setPresetParentId } =
     useDrugCategoriesContext()
-  const canCreate = useCan('drug_category:create')
+  const canCreate = useCan('category:create')
   const tree = useMemo(() => buildCategoryTree(data), [data])
   const counts = useMemo(
     () => new Map(data.map((c) => [c.id, c.productCount])),

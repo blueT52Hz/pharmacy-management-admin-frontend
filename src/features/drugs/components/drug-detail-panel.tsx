@@ -21,10 +21,10 @@ const TAB = UNDERLINE_TAB
 /** Nội dung dòng mở rộng: 4 tab + các thao tác trên hàng hóa. */
 export function DrugDetailPanel({ drug }: { drug: DrugListItem; onClose: () => void }) {
   const { setOpen, setCurrentRow, setPrefill, setCreateType } = useDrugsContext()
-  const canUpdate = useCan('drug:update')
-  const canCreate = useCan('drug:create')
-  const canDelete = useCan('drug:delete')
-  const canReceive = useCan('goods_receipt:write')
+  const canUpdate = useCan('product:update')
+  const canCreate = useCan('product:create')
+  const canDelete = useCan('product:delete')
+  const canReceive = useCan('goods-receipt:create')
   const showReceive = canReceive && drug.status === 'active'
 
   const act = (dialog: 'update' | 'deactivate' | 'activate' | 'delete') => {

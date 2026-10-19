@@ -10,7 +10,7 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { AuditLogsTable } from './components/audit-logs-table'
 
 export function AuditLogs() {
-  const canView = useCan('audit_log:view')
+  const canView = useCan('audit-log:read')
   return (
     <>
       <Header fixed>

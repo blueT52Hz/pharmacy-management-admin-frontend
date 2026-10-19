@@ -3,6 +3,6 @@ import { requirePermission } from '@/lib/require-permission'
 import { Roles } from '@/features/roles'
 
 export const Route = createFileRoute('/_authenticated/roles/')({
-  beforeLoad: requirePermission('role:view'),
+  beforeLoad: requirePermission('permission:read'),
   component: Roles,
 })

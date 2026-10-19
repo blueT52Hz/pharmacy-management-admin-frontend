@@ -22,7 +22,7 @@ export const reportHandlers = [
   http.get('/api/reports/sales', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'report:view')) return REPORT_FORBIDDEN()
+    if (!can(auth.session, 'report:read')) return REPORT_FORBIDDEN()
 
     const url = new URL(request.url)
     const from = url.searchParams.get('from') ?? ''
@@ -42,7 +42,7 @@ export const reportHandlers = [
   http.get('/api/reports/inventory', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'report:view')) return REPORT_FORBIDDEN()
+    if (!can(auth.session, 'report:read')) return REPORT_FORBIDDEN()
 
     const scope = resolveBranchScope(auth.session, csvParam(new URL(request.url), 'branchIds'))
     if (scope instanceof Response) return scope
@@ -52,7 +52,7 @@ export const reportHandlers = [
   http.get('/api/reports/expiring', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'report:view')) return REPORT_FORBIDDEN()
+    if (!can(auth.session, 'report:read')) return REPORT_FORBIDDEN()
 
     const url = new URL(request.url)
     const days = Number(url.searchParams.get('days') ?? 90)

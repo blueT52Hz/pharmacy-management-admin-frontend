@@ -15,8 +15,8 @@ import { useGoodsReceiptsSearch } from './use-goods-receipts-search'
 
 /** Ô "Theo mã phiếu nhập" ▾ · [Đã chọn n] · + Nhập hàng · Xuất file · Ẩn hiện cột — như KiotViet. */
 export function GoodsReceiptsToolbar({ table, params }: { table: Table<GoodsReceiptSummary>; params: GoodsReceiptsParams }) {
-  const canWrite = useCan('goods_receipt:write')
-  const canSettings = useCan('drug:update')
+  const canWrite = useCan('goods-receipt:create')
+  const canSettings = useCan('product:update')
   const { search, patch } = useGoodsReceiptsSearch()
   const [text, setText] = useState(search.code ?? '')
   const q = useDebouncedValue(text.trim(), 300)

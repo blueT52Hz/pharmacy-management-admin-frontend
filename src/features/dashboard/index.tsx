@@ -11,7 +11,7 @@ import { ExpiryAlerts } from './components/expiry-alerts'
 import { Overview } from './components/overview'
 
 export function Dashboard() {
-  const canViewReports = useCan('report:view')
+  const canViewReports = useCan('report:read')
 
   return (
     <>
@@ -32,7 +32,7 @@ export function Dashboard() {
         <DqgUnmappedBanner />
         <Overview />
         <ExpiryAlerts />
-        {/* Doanh thu cần report:view, không có thì không gọi /reports. */}
+        {/* Doanh thu cần report:read, không có thì không gọi /reports. */}
         {canViewReports && <Analytics />}
       </Main>
     </>

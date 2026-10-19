@@ -26,7 +26,7 @@ type Props = { onCompleted: (order: SalesOrderDetail) => void }
 
 export function CartPanel({ onCompleted }: Props) {
   const branchId = useBranchStore((s) => s.selectedBranchId)
-  const canSell = useCan('sales_order:sell')
+  const canSell = useCan('order:create')
   const lines = useCartStore((s) => s.lines)
   const discount = useCartStore((s) => s.discount)
   const clearCart = useCartStore((s) => s.clear)

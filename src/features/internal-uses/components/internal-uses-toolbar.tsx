@@ -14,7 +14,7 @@ import { useInternalUsesSearch } from './use-internal-uses-search'
 
 /** Ô tìm theo mã · [Đã chọn n] · + Xuất dùng nội bộ · Xuất file · Ẩn hiện cột — như KiotViet. */
 export function InternalUsesToolbar({ table, params }: { table: Table<InternalUseSummary>; params: InternalUsesParams }) {
-  const canCreate = useCan('internal_use:create')
+  const canCreate = useCan('stock-adjustment:create')
   const { search, patch } = useInternalUsesSearch()
   const [text, setText] = useState(search.code ?? '')
   const q = useDebouncedValue(text.trim(), 300)

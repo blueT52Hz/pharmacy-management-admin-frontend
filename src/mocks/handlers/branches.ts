@@ -9,7 +9,7 @@ export const branchHandlers = [
     if (auth instanceof Response) return auth
 
     // Superadmin cần đủ danh sách để gán chi nhánh cho user (tên chi nhánh không
-    // phải dữ liệu nghiệp vụ). Có branch:access_all thấy tất cả; còn lại chỉ chi nhánh được gán.
+    // phải dữ liệu nghiệp vụ). Phạm vi chi nhánh ALL thấy tất cả; còn lại chỉ chi nhánh được gán.
     if (auth.session.isSuperAdmin) return HttpResponse.json(store.branches)
     const allowed = visibleBranchIds(auth.session, store.branches.map((b) => b.id))
     return HttpResponse.json(store.branches.filter((b) => allowed.includes(b.id)))

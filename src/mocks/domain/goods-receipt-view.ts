@@ -11,7 +11,7 @@ export function toReceiptSummary(r: GoodsReceipt, s: Session): GoodsReceiptSumma
   const supplier = store.suppliers.find((x) => x.id === r.supplierId)
   return {
     ...r,
-    ...(can(s, 'supplier_debt:view') ? receiptDebtInfo(r) : { paidAmount: 0, debtAmount: 0 }),
+    ...(can(s, 'supplier-debt:read') ? receiptDebtInfo(r) : { paidAmount: 0, debtAmount: 0 }),
     supplierCode: supplier?.code ?? '',
     supplierName: supplier?.name ?? '',
     branchName: store.branches.find((b) => b.id === r.branchId)?.name ?? '',

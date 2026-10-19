@@ -76,7 +76,7 @@ export const customerListItemSchema = customerSchema.extend({
   totalSales: z.number(),
   /** Tổng bán trừ trả hàng — chưa có trả hàng bán nên = totalSales. */
   totalSalesNet: z.number(),
-  /** 0 nếu thiếu customer_debt:view. */
+  /** 0 nếu thiếu customer-debt:read. */
   currentDebt: z.number(),
   lastTransactionAt: z.string().nullable(),
 })

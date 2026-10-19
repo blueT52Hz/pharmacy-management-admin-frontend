@@ -52,7 +52,7 @@ export function SuppliersTable() {
   }, [onlyId])
 
   const sort = search.sort ?? '-createdAt'
-  const showDebt = useCan('supplier_debt:view')
+  const showDebt = useCan('supplier-debt:read')
   const columns = useMemo(
     () =>
       buildSuppliersColumns({

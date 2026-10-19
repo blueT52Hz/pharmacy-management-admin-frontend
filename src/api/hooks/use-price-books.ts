@@ -55,7 +55,7 @@ export async function fetchAllPriceRows(p: PriceRowsParams) {
   return rowPageSchema.parse(data).items
 }
 
-/** Người bán chọn được ở tab "Phạm vi áp dụng" (chỉ id + tên; cần quyền price:update). */
+/** Người bán chọn được ở tab "Phạm vi áp dụng" (chỉ id + tên; cần quyền price-book:update). */
 export function usePriceBookSellers() {
   return useQuery({
     queryKey: [...BOOKS_KEY, 'sellers'],

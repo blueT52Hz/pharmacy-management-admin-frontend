@@ -36,7 +36,7 @@ export function TransfersDialogs() {
   const clearRowLater = () => setTimeout(() => setCurrentRow(null), 500)
 
   // Lưu nháp xong thì hỏi "Gửi duyệt luôn?" — chỉ khi người dùng có quyền gửi duyệt
-  // (OWNER sửa/tạo được nháp nhưng không có stock_transfer:submit).
+  // (vai trò có transfer:create nhưng thiếu quyền với chi nhánh gửi).
   const afterSave = (saved: StockTransferDetail) => {
     if (session && canSubmit(session, saved)) {
       setCurrentRow(saved)

@@ -16,7 +16,7 @@ import { CustomersSearchBox } from './customers-search-box'
 /** Ô tìm · + Khách hàng · Xuất file · Ẩn hiện cột — như KiotViet. */
 export function CustomersToolbar({ table, params }: { table: Table<CustomerListItem>; params: CustomerListParams }) {
   const canCreate = useCan('customer:create')
-  const canSeeDebt = useCan('customer_debt:view')
+  const canSeeDebt = useCan('customer-debt:read')
   const byBranch = useStoreSettings().settings.customerByBranch
   const [creating, setCreating] = useState(false)
   const [exporting, setExporting] = useState(false)

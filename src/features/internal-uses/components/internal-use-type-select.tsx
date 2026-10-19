@@ -9,7 +9,7 @@ import { InternalUseTypeManagerDialog } from './internal-use-type-manager-dialog
 /** Ô "Loại xuất" ở panel phải: tìm được, cuối danh sách có "+ Thêm mới" (KiotViet). */
 export function InternalUseTypeSelect({ value, onChange, disabled }: { value: string; onChange: (id: string) => void; disabled?: boolean }) {
   const { data: types = [] } = useInternalUseTypes()
-  const canManage = useCan('internal_use:create')
+  const canManage = useCan('stock-adjustment:create')
   const [manage, setManage] = useState(false)
   return (
     <>

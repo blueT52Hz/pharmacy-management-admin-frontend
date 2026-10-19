@@ -27,31 +27,31 @@ export const sidebarData: SidebarData = {
       title: 'Quản lý',
       items: [
         { title: 'Tổng quan', url: '/', icon: LayoutDashboard, operational: true },
-        { title: 'Bán hàng', url: '/pos', icon: ShoppingCart, permission: 'sales_order:sell' },
+        { title: 'Bán hàng', url: '/pos', icon: ShoppingCart, permission: 'order:create' },
         {
           title: 'Hàng hóa',
           icon: Package,
           items: [
-            { title: 'Danh sách hàng hóa', url: '/products', group: 'Hàng hóa', permission: 'drug:view' },
-            { title: 'Danh sách thuốc', url: '/national-drugs', group: 'Hàng hóa', permission: 'drug:view' },
-            { title: 'Nhóm hàng', url: '/drug-categories', group: 'Hàng hóa', permission: 'drug_category:view' },
-            { title: 'Thiết lập giá', url: '/price-book', group: 'Hàng hóa', permission: 'drug:view' },
+            { title: 'Danh sách hàng hóa', url: '/products', group: 'Hàng hóa', permission: 'product:read' },
+            { title: 'Danh sách thuốc', url: '/national-drugs', group: 'Hàng hóa', permission: 'product:read' },
+            { title: 'Nhóm hàng', url: '/drug-categories', group: 'Hàng hóa', permission: 'category:read' },
+            { title: 'Thiết lập giá', url: '/price-book', group: 'Hàng hóa', permission: 'product:read' },
             { title: 'Phân tích thuốc', url: '/drug-interactions', group: 'Hàng hóa', operational: true },
-            { title: 'Tồn kho', url: '/stock', group: 'Kho hàng', permission: 'stock:view' },
-            { title: 'Kiểm kho', url: '/stock-counts', group: 'Kho hàng', permission: 'stock_count:view' },
-            { title: 'Điều chuyển', url: '/stock-transfers', group: 'Kho hàng', permission: 'stock_transfer:view' },
-            { title: 'Xuất dùng nội bộ', url: '/internal-uses', group: 'Kho hàng', permission: 'internal_use:view' },
-            { title: 'Xuất hủy', url: '/disposals', group: 'Kho hàng', permission: 'disposal:view' },
+            { title: 'Tồn kho', url: '/stock', group: 'Kho hàng', permission: 'stock:read' },
+            { title: 'Kiểm kho', url: '/stock-counts', group: 'Kho hàng', permission: 'stock-adjustment:read' },
+            { title: 'Điều chuyển', url: '/stock-transfers', group: 'Kho hàng', permission: 'transfer:read' },
+            { title: 'Xuất dùng nội bộ', url: '/internal-uses', group: 'Kho hàng', permission: 'stock-adjustment:read' },
+            { title: 'Xuất hủy', url: '/disposals', group: 'Kho hàng', permission: 'stock-adjustment:read' },
           ],
         },
         {
           title: 'Mua hàng',
           icon: Truck,
           items: [
-            { title: 'Nhà cung cấp', url: '/suppliers', group: 'Nhà cung cấp', permission: 'supplier:view' },
+            { title: 'Nhà cung cấp', url: '/suppliers', group: 'Nhà cung cấp', permission: 'supplier:read' },
             soon('Hóa đơn đầu vào', 'purchase-einvoices', 'Nhà cung cấp'),
-            { title: 'Nhập hàng', url: '/goods-receipts', group: 'Mua hàng', permission: 'goods_receipt:view' },
-            { title: 'Trả hàng nhập', url: '/purchase-returns', group: 'Mua hàng', permission: 'purchase_return:view' },
+            { title: 'Nhập hàng', url: '/goods-receipts', group: 'Mua hàng', permission: 'goods-receipt:read' },
+            { title: 'Trả hàng nhập', url: '/purchase-returns', group: 'Mua hàng', permission: 'stock-adjustment:read' },
           ],
         },
         {
@@ -59,11 +59,11 @@ export const sidebarData: SidebarData = {
           icon: ReceiptText,
           items: [
             soon('Đặt hàng', 'orders', 'Đơn hàng'),
-            { title: 'Hóa đơn', url: '/sales-orders', group: 'Đơn hàng', permission: 'sales_order:view' },
+            { title: 'Hóa đơn', url: '/sales-orders', group: 'Đơn hàng', permission: 'order:read' },
             soon('Trả hàng', 'returns', 'Đơn hàng'),
           ],
         },
-        { title: 'Khách hàng', url: '/customers', icon: Users, permission: 'customer:view' },
+        { title: 'Khách hàng', url: '/customers', icon: Users, permission: 'customer:read' },
         {
           title: 'Bác sĩ',
           icon: Stethoscope,
@@ -73,12 +73,12 @@ export const sidebarData: SidebarData = {
           title: 'Nhân viên',
           icon: IdCard,
           items: [
-            { title: 'Danh sách nhân viên', url: '/users', permission: 'user:view' },
+            { title: 'Danh sách nhân viên', url: '/users', permission: 'user:read' },
             soon('Lịch làm việc', 'work-schedule'),
             soon('Bảng chấm công', 'timesheet'),
             soon('Bảng lương', 'paysheet'),
             soon('Bảng hoa hồng', 'commission'),
-            { title: 'Vai trò & quyền', url: '/roles', permission: 'role:view' },
+            { title: 'Vai trò & quyền', url: '/roles', permission: 'permission:read' },
           ],
         },
         { title: 'Sổ quỹ', url: '/coming-soon/cash-flow', icon: Wallet, comingSoon: true, operational: true },
@@ -90,7 +90,7 @@ export const sidebarData: SidebarData = {
             soon('Hàng hóa', 'product-analysis', 'Phân tích'),
             soon('Khách hàng', 'customer-analysis', 'Phân tích'),
             soon('Hiệu quả', 'finance-analysis', 'Phân tích'),
-            { title: 'Doanh thu & tồn kho', url: '/reports', group: 'Báo cáo', permission: 'report:view' },
+            { title: 'Doanh thu & tồn kho', url: '/reports', group: 'Báo cáo', permission: 'report:read' },
             soon('Cuối ngày', 'end-of-day-report', 'Báo cáo'),
             soon('Nhà cung cấp', 'supplier-report', 'Báo cáo'),
             soon('Nhân viên', 'user-report', 'Báo cáo'),
@@ -107,15 +107,15 @@ export const sidebarData: SidebarData = {
     {
       title: 'Liên thông',
       items: [
-        { title: 'Kết nối CSDL Dược', url: '/dqg-connections', icon: PlugZap, permission: 'dqg:view' },
-        { title: 'Ghép mã thuốc', url: '/dqg-mapping', icon: Link2, permission: 'dqg:view' },
-        { title: 'Nhật ký liên thông', url: '/dqg-queue', icon: RefreshCw, permission: 'dqg:view' },
+        { title: 'Kết nối CSDL Dược', url: '/dqg-connections', icon: PlugZap, permission: 'dqg:read' },
+        { title: 'Ghép mã thuốc', url: '/dqg-mapping', icon: Link2, permission: 'dqg:read' },
+        { title: 'Nhật ký liên thông', url: '/dqg-queue', icon: RefreshCw, permission: 'dqg:read' },
       ],
     },
     {
       title: 'Hệ thống',
       items: [
-        { title: 'Nhật ký', url: '/audit-logs', icon: ScrollText, permission: 'audit_log:view' },
+        { title: 'Nhật ký', url: '/audit-logs', icon: ScrollText, permission: 'audit-log:read' },
         // PHẢI là nhóm có sub-items: search-provider.test.tsx có test
         // click option 'Cài đặt Tài khoản' để kiểm tra nav lồng nhau.
         {

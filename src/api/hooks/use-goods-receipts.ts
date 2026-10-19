@@ -140,7 +140,7 @@ export function useCancelGoodsReceipt() {
   })
 }
 
-/** Tab Lịch sử thanh toán (cần supplier_debt:view). */
+/** Tab Lịch sử thanh toán (cần supplier-debt:read). */
 export function useGoodsReceiptPayments(id: string, enabled: boolean) {
   return useQuery({
     queryKey: [...KEY, 'payments', id],

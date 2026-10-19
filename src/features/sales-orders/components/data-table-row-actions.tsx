@@ -17,7 +17,8 @@ type Props = { row: Row<SalesOrderDetail> }
 export function DataTableRowActions({ row }: Props) {
   const order = row.original
   const { setOpen, setCurrentRow } = useSalesOrdersContext()
-  const canSell = useCan('sales_order:sell')
+  const canSell = useCan('order:create')
+  const canCancel = useCan('order:cancel')
 
   const run = (type: 'view' | 'void' | 'complete' | 'cancel-draft') => {
     setCurrentRow(order)
@@ -45,7 +46,7 @@ export function DataTableRowActions({ row }: Props) {
             Hoàn tất
           </DropdownMenuItem>
         )}
-        {canSell && order.status === 'draft' && (
+        {canCancel && order.status === 'draft' && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant='destructive' onClick={() => run('cancel-draft')}>
@@ -53,7 +54,7 @@ export function DataTableRowActions({ row }: Props) {
             </DropdownMenuItem>
           </>
         )}
-        {canSell && order.status === 'completed' && (
+        {canCancel && order.status === 'completed' && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant='destructive' onClick={() => run('void')}>

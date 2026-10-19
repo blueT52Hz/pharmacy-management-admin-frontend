@@ -27,7 +27,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 export function DisposalRowDetail({ id }: { id: string }) {
   const { data: d, isLoading } = useDisposal(id)
   const session = useSession()
-  const canCreate = useCan('disposal:create')
+  const canCreate = useCan('stock-adjustment:create')
   const navigate = useNavigate()
   const { request, dialog } = useCancelDisposalDialog()
   if (isLoading || !d) return <Skeleton className='m-3 h-40' />

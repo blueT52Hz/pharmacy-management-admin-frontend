@@ -20,7 +20,7 @@ type Pending = 'deactivate' | 'activate' | 'delete' | null
 export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierListItem[]; onDone: () => void }) {
   const canUpdate = useCan('supplier:update')
   const canDelete = useCan('supplier:delete')
-  const canSeeDebt = useCan('supplier_debt:view')
+  const canSeeDebt = useCan('supplier-debt:read')
   const { data: groups = [] } = useSupplierGroups()
   const update = useUpdateSupplier()
   const deactivate = useDeactivateSupplier()

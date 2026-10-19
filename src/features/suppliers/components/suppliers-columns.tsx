@@ -13,7 +13,7 @@ export const SUPPLIERS_DEFAULT_HIDDEN = {
   groupName: false, contactPerson: false, taxCode: false, address: false, isActive: false,
 }
 
-/** showDebt: có quyền supplier_debt:view — không có thì bỏ hẳn cột nợ. */
+/** showDebt: có quyền supplier-debt:read — không có thì bỏ hẳn cột nợ. */
 type Opts = { sort: string; onSort: (key: SupplierSort) => void; showDebt: boolean }
 type TextKey = 'phone' | 'email' | 'groupName' | 'contactPerson' | 'taxCode' | 'address'
 

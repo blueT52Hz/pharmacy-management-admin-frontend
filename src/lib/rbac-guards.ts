@@ -1,5 +1,6 @@
 import type { PermissionCode, Role, Session, User } from '@/api/contract'
-import { can, canAccessBranch } from './authz'
+import { canAccessAllBranches, canAccessBranch } from './authz'
+import { branchScopeOfRole } from './branch-scope'
 
 /**
  * Luật chống leo thang quyền — UI dùng để ẩn/disable, handler dùng để trả 403.
@@ -45,15 +46,13 @@ export function canManageUser(
 ): boolean {
   if (target.id === s.user.id) return false
   if (s.isSuperAdmin) return true
-  // branchIds rỗng = "mọi chi nhánh" (hoặc không ở đâu): chỉ người có access_all
+  // branchIds rỗng = "mọi chi nhánh" (hoặc không ở đâu): chỉ vai trò toàn chuỗi (branchScope ALL)
   // mới được đụng tới. Nếu không, `every` trên mảng rỗng luôn true → lọt quyền.
-  if (target.branchIds.length === 0 && !can(s, 'branch:access_all')) return false
+  if (target.branchIds.length === 0 && !canAccessAllBranches(s)) return false
   const targetRoles = roles.filter((r) => target.roleIds.includes(r.id))
   return targetRoles.every((r) => canAssignRole(s, r)) && canAssignBranches(s, target.branchIds)
 }
 
-/** Các role đã chọn có cho truy cập mọi chi nhánh không → quyết định có bắt buộc chọn chi nhánh. */
-export const grantsAllBranches = (roleIds: string[], roles: RoleLike[]) =>
-  roles.some(
-    (r) => roleIds.includes(r.id) && (r.isSystem || r.permissions.includes('branch:access_all'))
-  )
+/** Các role đã chọn có phải vai trò toàn chuỗi không → quyết định có bắt buộc chọn chi nhánh. */
+export const grantsAllBranches = (roleIds: string[], roles: Pick<Role, 'id' | 'name'>[]) =>
+  roles.some((r) => roleIds.includes(r.id) && branchScopeOfRole(r.name) === 'ALL')

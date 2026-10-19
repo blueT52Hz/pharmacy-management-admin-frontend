@@ -6,7 +6,7 @@ import { NationalDrugs } from '@/features/national-drugs'
 
 // Tra cứu danh mục Dược quốc gia (chỉ đọc).
 export const Route = createFileRoute('/_authenticated/national-drugs/')({
-  beforeLoad: requirePermission('drug:view'),
+  beforeLoad: requirePermission('product:read'),
   component: NationalDrugs,
   validateSearch: z.object({
     page: z.number().int().positive().optional(),

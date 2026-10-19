@@ -5,11 +5,12 @@ import { api } from '@/api/client'
 import { useAuthStore } from '@/stores/auth-store'
 
 export function useBranches() {
-  const accessToken = useAuthStore((s) => s.auth.accessToken)
+  // Access token không nằm trong store nữa — có session nghĩa là đã đăng nhập xong.
+  const hasSession = useAuthStore((s) => s.auth.session !== null)
 
   return useQuery<Branch[]>({
     queryKey: ['branches'],
-    enabled: Boolean(accessToken),
+    enabled: hasSession,
     queryFn: async () => {
       const { data } = await api.get('/branches')
       return z.array(branchSchema).parse(data)

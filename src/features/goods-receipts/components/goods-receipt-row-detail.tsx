@@ -40,9 +40,10 @@ function Sum({ label, value, strong }: { label: string; value: number; strong?: 
 /** Chi tiết phiếu nhập mở ngay dưới dòng (KiotViet): tab Thông tin / Lịch sử thanh toán + thao tác theo trạng thái. */
 export function GoodsReceiptRowDetail({ id }: { id: string }) {
   const { data: d, isLoading } = useGoodsReceipt(id)
-  const canWrite = useCan('goods_receipt:write')
-  const canSeeDebt = useCan('supplier_debt:view')
-  const canReturn = useCan('purchase_return:write')
+  const canWrite = useCan('goods-receipt:create')
+  const canCancel = useCan('goods-receipt:cancel')
+  const canSeeDebt = useCan('supplier-debt:read')
+  const canReturn = useCan('stock-adjustment:create')
   // Chỉ hỏi "còn trả được" khi phiếu đã nhập và có quyền; ẩn nút nếu đã trả hết / hết tồn.
   const { data: returnable } = useReturnableReceipt(d?.status === 'confirmed' && canReturn ? id : undefined)
   const navigate = useNavigate()
@@ -100,7 +101,7 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
       ) : info}
 
       <div className='flex flex-wrap items-center justify-end gap-2'>
-        {d.status === 'draft' && canWrite && (
+        {d.status === 'draft' && canCancel && (
           <Button variant='outline' size='sm' className='text-destructive' onClick={() => setAsking(true)}>
             <Ban className='size-4' /> Hủy
           </Button>

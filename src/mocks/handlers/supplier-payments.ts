@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { createSupplierPaymentSchema, type Session, type SupplierPayment } from '@/api/contract'
-import { can, canAccessBranch } from '@/lib/authz'
+import { can, canAccessAllBranches, canAccessBranch } from '@/lib/authz'
 import { recordAudit } from '@/mocks/domain/audit'
 import { nextDocCode, nextPaymentId, receiptPaid, supplierDebt } from '@/mocks/domain/supplier-debt'
 import { apiError } from '@/mocks/lib/crud-handlers'
@@ -14,7 +14,7 @@ const nameOf = <T extends { id: string }>(list: T[], id: string, pick: (x: T) =>
 }
 
 /** Xác thực + quyền công nợ. */
-function auth(request: Request, perm: 'supplier_debt:view' | 'supplier_debt:write') {
+function auth(request: Request, perm: 'supplier-debt:read' | 'supplier-debt:write') {
   const a = requireAuth(request)
   if (a instanceof Response) return a
   return can(a.session, perm) ? a : apiError(403, 'FORBIDDEN', 'Bạn không có quyền với công nợ nhà cung cấp')
@@ -35,7 +35,7 @@ function toDetail(p: SupplierPayment, s: Session) {
     ...p,
     canCancel:
       p.status === 'completed' &&
-      can(s, 'supplier_debt:write') &&
+      can(s, 'supplier-debt:write') &&
       branchesOf(p).every((b) => canAccessBranch(s, b)),
     supplierName: nameOf(store.suppliers, p.supplierId, (s) => s.name),
     branchName: nameOf(store.branches, p.branchId, (b) => b.name),
@@ -46,7 +46,7 @@ function toDetail(p: SupplierPayment, s: Session) {
 
 export const supplierPaymentHandlers = [
   http.post('/api/supplier-payments', async ({ request }) => {
-    const a = auth(request, 'supplier_debt:write')
+    const a = auth(request, 'supplier-debt:write')
     if (a instanceof Response) return a
     const parsed = createSupplierPaymentSchema.safeParse(await request.json())
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
@@ -72,7 +72,7 @@ export const supplierPaymentHandlers = [
     // Không trả vượt nợ (vd. đã điều chỉnh giảm/chiết khấu) — tránh nợ âm. Kiểm cả phạm vi người trả
     // lẫn toàn chuỗi: người xem một phần chi nhánh không thấy điều chỉnh nhưng vẫn không được làm nợ chuỗi âm.
     const total = input.allocations.reduce((s, x) => s + x.amount, 0)
-    const scoped = supplierDebt(input.supplierId, (b) => canAccessBranch(a.session, b), can(a.session, 'branch:access_all'))
+    const scoped = supplierDebt(input.supplierId, (b) => canAccessBranch(a.session, b), canAccessAllBranches(a.session))
     if (total > scoped + 0.0001)
       return apiError(409, 'EXCEEDS_SUPPLIER_DEBT', `Tổng trả ${money(total)} vượt nợ hiện tại ${money(Math.max(0, scoped))}`)
     // Nợ toàn chuỗi thấp hơn (đã điều chỉnh/chiết khấu) — không lộ con số chuỗi cho người xem một phần.
@@ -99,7 +99,7 @@ export const supplierPaymentHandlers = [
   }),
 
   http.get('/api/supplier-payments/:id', ({ request, params }) => {
-    const a = auth(request, 'supplier_debt:view')
+    const a = auth(request, 'supplier-debt:read')
     if (a instanceof Response) return a
     const p = store.supplierPayments.find((x) => x.id === params.id)
     if (!p) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu thanh toán')
@@ -111,7 +111,7 @@ export const supplierPaymentHandlers = [
 
   // Hủy: không xoá — phần phân bổ không còn tính, phiếu nhập trở lại còn nợ.
   http.post('/api/supplier-payments/:id/cancel', ({ request, params }) => {
-    const a = auth(request, 'supplier_debt:write')
+    const a = auth(request, 'supplier-debt:write')
     if (a instanceof Response) return a
     const p = store.supplierPayments.find((x) => x.id === params.id)
     if (!p) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu thanh toán')

@@ -22,7 +22,7 @@ export const drugMutationHandlers = [
   http.post('/api/drugs', async ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'drug:create')) {
+    if (!can(auth.session, 'product:create')) {
       return apiError(403, 'FORBIDDEN', 'Bạn không có quyền sửa danh mục hàng hóa')
     }
 
@@ -82,7 +82,7 @@ export const drugMutationHandlers = [
   http.put('/api/drugs/:id', async ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'drug:update')) {
+    if (!can(auth.session, 'product:update')) {
       return apiError(403, 'FORBIDDEN', 'Bạn không có quyền sửa danh mục hàng hóa')
     }
     const index = store.drugs.findIndex((d) => d.id === params.id)
@@ -162,7 +162,7 @@ export const drugMutationHandlers = [
     http.post(`/api/drugs/:id/${action}`, ({ request, params }) => {
       const auth = requireAuth(request)
       if (auth instanceof Response) return auth
-      if (!can(auth.session, 'drug:delete')) {
+      if (!can(auth.session, 'product:delete')) {
         return apiError(403, 'FORBIDDEN', 'Bạn không có quyền sửa danh mục hàng hóa')
       }
       const drug = store.drugs.find((d) => d.id === params.id)

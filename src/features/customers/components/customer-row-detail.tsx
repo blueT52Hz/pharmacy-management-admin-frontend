@@ -15,11 +15,11 @@ import { useCustomerStatusActions } from './use-customer-status-actions'
 /**
  * Chi tiết mở ngay dưới dòng — cùng khuôn NCC: tab gạch chân (KiotViet),
  * footer: trái Xóa, phải Chỉnh sửa + Ngừng/Cho phép hoạt động.
- * Tab Lịch sử bán cần sales_order:view, tab Nợ cần customer_debt:view.
+ * Tab Lịch sử bán cần order:read, tab Nợ cần customer-debt:read.
  */
 export function CustomerRowDetail({ customer: c }: { customer: CustomerListItem }) {
-  const canSeeOrders = useCan('sales_order:view')
-  const canSeeDebt = useCan('customer_debt:view')
+  const canSeeOrders = useCan('order:read')
+  const canSeeDebt = useCan('customer-debt:read')
   const canUpdate = useCan('customer:update')
   const canDelete = useCan('customer:delete')
   const [editing, setEditing] = useState(false)

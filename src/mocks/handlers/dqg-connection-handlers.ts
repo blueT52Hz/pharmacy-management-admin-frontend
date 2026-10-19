@@ -6,7 +6,7 @@ import {
   type DqgConnectionList,
   type Session,
 } from '@/api/contract'
-import { can, canAccessBranch, visibleBranchIds } from '@/lib/authz'
+import { can, canAccessAllBranches, canAccessBranch, visibleBranchIds } from '@/lib/authz'
 import { recordAudit } from '@/mocks/domain/audit'
 import {
   chainAccountDto,
@@ -23,7 +23,7 @@ import { requireAuth } from './auth'
 import { canConnectDqg, currentMode, DISABLED, FORBIDDEN_CONNECT } from './dqg-shared'
 
 /**
- * Kết nối tài khoản CSDL Dược theo chi nhánh. Xem: `dqg:view`. Ghi: `dqg:connect`
+ * Kết nối tài khoản CSDL Dược theo chi nhánh. Xem: `dqg:read`. Ghi: `dqg:connect`
  * + quyền với chi nhánh. Audit KHÔNG chứa mật khẩu.
  */
 
@@ -54,7 +54,7 @@ export const dqgConnectionHandlers = [
   http.get(BASE, ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'dqg:view')) {
+    if (!can(auth.session, 'dqg:read')) {
       return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem kết nối CSDL Dược')
     }
 
@@ -76,7 +76,7 @@ export const dqgConnectionHandlers = [
     const auth = guardWrite(request)
     if (auth instanceof Response) return auth
     // Ảnh hưởng mọi chi nhánh chuỗi → cần quyền mọi chi nhánh.
-    if (!can(auth.session, 'branch:access_all')) {
+    if (!canAccessAllBranches(auth.session)) {
       return apiError(403, 'FORBIDDEN', 'Cần quyền truy cập mọi chi nhánh để đổi tài khoản cơ sở chính')
     }
     const parsed = updateDqgChainPasswordSchema.safeParse(await request.json())

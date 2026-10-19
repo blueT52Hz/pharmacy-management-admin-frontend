@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useLocation } from '@tanstack/react-router'
+import { logoutOnServer } from '@/api/hooks/use-auth'
 import { useAuthStore } from '@/stores/auth-store'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 
@@ -14,7 +15,9 @@ export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
   const { auth } = useAuthStore()
   const queryClient = useQueryClient()
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    // Thu hồi phiên ở server TRƯỚC khi xoá access token — logout cần Bearer để xác định phiên.
+    await logoutOnServer()
     auth.reset()
     // Xoá cache: dữ liệu (users, roles, chi nhánh…) đã lọc theo quyền người cũ,
     // không được hiện cho người đăng nhập kế tiếp trên cùng tab.

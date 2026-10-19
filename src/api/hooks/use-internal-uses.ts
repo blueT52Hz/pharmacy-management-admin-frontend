@@ -75,7 +75,7 @@ export function useInternalUse(id: string | undefined) {
 
 const staffSchema = z.array(z.object({ id: z.string(), fullName: z.string() }))
 
-/** Nhân viên của chi nhánh cho ô Người xuất / Người nhận / Người tạo (không cần user:view). */
+/** Nhân viên của chi nhánh cho ô Người xuất / Người nhận / Người tạo (không cần user:read). */
 export function useInternalUseStaff(branchId: string | null | undefined) {
   return useQuery({
     queryKey: [...KEY, 'staff', branchId ?? 'all'],

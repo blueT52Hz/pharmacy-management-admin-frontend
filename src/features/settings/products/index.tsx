@@ -9,7 +9,7 @@ import { ContentSection } from '../components/content-section'
 export function SettingsProducts() {
   const { settings, isLoading } = useStoreSettings()
   const update = useUpdateStoreSettings()
-  const canEdit = useCan('drug:update')
+  const canEdit = useCan('product:update')
 
   const toggle = async (trackLotsEnabled: boolean) => {
     try {

@@ -36,8 +36,8 @@ function Sum({ label, value, strong }: { label: string; value: number; strong?: 
 export function PurchaseReturnRowDetail({ id }: { id: string }) {
   const { data: d, isLoading } = usePurchaseReturn(id)
   const session = useSession()
-  const canWrite = useCan('purchase_return:write')
-  const canSeeDebt = useCan('supplier_debt:view')
+  const canWrite = useCan('stock-adjustment:create')
+  const canSeeDebt = useCan('supplier-debt:read')
   const navigate = useNavigate()
   const { request: requestCancel, dialog: cancelDialog } = useCancelPurchaseReturnDialog()
   if (isLoading || !d) return <Skeleton className='m-3 h-40' />

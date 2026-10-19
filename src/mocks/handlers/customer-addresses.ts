@@ -35,7 +35,7 @@ export const customerAddressHandlers = [
   http.get('/api/customers/:id/addresses', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'customer:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem khách hàng')
+    if (!can(auth.session, 'customer:read')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem khách hàng')
     if (!findVisibleCustomer(auth.session, params.id)) return NOT_FOUND_CUSTOMER()
     return HttpResponse.json(
       store.customerAddresses

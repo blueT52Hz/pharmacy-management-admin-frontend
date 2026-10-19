@@ -95,11 +95,11 @@ function buildHead(input: ParsedReceiptInput, lines: Omit<GoodsReceiptLine, 'id'
 }
 
 export const goodsReceiptHandlers = [
-  // Người nhập: nhân viên của chi nhánh. Chỉ cần goods_receipt:view (không đụng quyền quản lý user).
+  // Người nhập: nhân viên của chi nhánh. Chỉ cần goods-receipt:read (không đụng quyền quản lý user).
   http.get('/api/goods-receipts/staff', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'goods_receipt:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem phiếu nhập')
+    if (!can(auth.session, 'goods-receipt:read')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem phiếu nhập')
     const branchId = new URL(request.url).searchParams.get('branchId')
     return HttpResponse.json(
       store.users
@@ -148,7 +148,7 @@ export const goodsReceiptHandlers = [
   http.get('/api/goods-receipts/:id/payments', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'supplier_debt:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem công nợ nhà cung cấp')
+    if (!can(auth.session, 'supplier-debt:read')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem công nợ nhà cung cấp')
     const receipt = store.goodsReceipts.find((r) => r.id === params.id)
     if (!receipt) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu nhập')
     if (!canAccessBranch(auth.session, receipt.branchId)) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem chi nhánh này')
@@ -167,7 +167,7 @@ export const goodsReceiptHandlers = [
   http.patch('/api/goods-receipts/:id/meta', async ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'goods_receipt:write')) return FORBIDDEN_WRITE()
+    if (!can(auth.session, 'goods-receipt:create')) return FORBIDDEN_WRITE()
     const receipt = store.goodsReceipts.find((r) => r.id === params.id)
     if (!receipt) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu nhập')
     if (!canAccessBranch(auth.session, receipt.branchId)) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền với chi nhánh này')
@@ -192,7 +192,7 @@ export const goodsReceiptHandlers = [
   http.post('/api/goods-receipts', async ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'goods_receipt:write')) return FORBIDDEN_WRITE()
+    if (!can(auth.session, 'goods-receipt:create')) return FORBIDDEN_WRITE()
 
     const parsed = createGoodsReceiptSchema.safeParse(await request.json())
     if (!parsed.success) {
@@ -234,7 +234,7 @@ export const goodsReceiptHandlers = [
   http.put('/api/goods-receipts/:id', async ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'goods_receipt:write')) return FORBIDDEN_WRITE()
+    if (!can(auth.session, 'goods-receipt:create')) return FORBIDDEN_WRITE()
 
     const receipt = store.goodsReceipts.find((r) => r.id === params.id)
     if (!receipt) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu nhập')
@@ -280,7 +280,7 @@ export const goodsReceiptHandlers = [
   http.post('/api/goods-receipts/:id/confirm', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'goods_receipt:write')) return FORBIDDEN_WRITE()
+    if (!can(auth.session, 'goods-receipt:confirm')) return FORBIDDEN_WRITE()
 
     const receipt = store.goodsReceipts.find((r) => r.id === params.id)
     if (!receipt) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu nhập')
@@ -323,7 +323,7 @@ export const goodsReceiptHandlers = [
   http.post('/api/goods-receipts/:id/cancel', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'goods_receipt:write')) return FORBIDDEN_WRITE()
+    if (!can(auth.session, 'goods-receipt:cancel')) return FORBIDDEN_WRITE()
 
     const receipt = store.goodsReceipts.find((r) => r.id === params.id)
     if (!receipt) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu nhập')

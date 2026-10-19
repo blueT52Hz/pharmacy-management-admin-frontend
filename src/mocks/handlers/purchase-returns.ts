@@ -40,7 +40,7 @@ export const purchaseReturnHandlers = [
     })
   }),
 
-  // Ô Người trả / Người tạo: chỉ {id, fullName}, không đòi user:view.
+  // Ô Người trả / Người tạo: chỉ {id, fullName}, không đòi user:read.
   http.get('/api/purchase-returns/staff', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
@@ -53,7 +53,7 @@ export const purchaseReturnHandlers = [
     )
   }),
 
-  // Giá vốn bình quân / đơn vị gốc của chi nhánh — "Giá nhập" mặc định khi trả nhanh (không đòi disposal:view).
+  // Giá vốn bình quân / đơn vị gốc của chi nhánh — "Giá nhập" mặc định khi trả nhanh (không đòi stock-adjustment:read).
   http.get('/api/purchase-returns/costs', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth

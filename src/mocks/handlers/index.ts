@@ -1,7 +1,9 @@
 import type { RequestHandler } from 'msw'
+import { isRealDomain, type MockDomain } from '@/api/real-domains'
 import { aiHandlers } from './ai'
 import { auditLogHandlers } from './audit-logs'
 import { authHandlers } from './auth'
+import { verifyPasswordHandlers } from './auth-verify-password'
 import { branchHandlers } from './branches'
 import { customerAddressHandlers } from './customer-addresses'
 import { customerGroupHandlers } from './customer-groups'
@@ -34,41 +36,46 @@ import { supplierHandlers } from './suppliers'
 import { unitHandlers } from './units'
 import { userHandlers } from './users'
 
-export const handlers: RequestHandler[] = [
-  ...authHandlers,
-  ...branchHandlers,
-  ...unitHandlers,
-  ...drugCategoryHandlers,
-  ...routeHandlers,
-  ...locationHandlers,
-  ...drugHandlers,
-  ...nationalDrugHandlers,
-  ...priceBookHandlers,
-  ...storeSettingsHandlers,
-  ...purchaseExpenseTypeHandlers,
-  ...supplierHandlers,
-  ...supplierGroupHandlers,
-  ...supplierDebtReadHandlers,
-  ...supplierPaymentHandlers,
-  ...supplierDebtAdjustmentHandlers,
-  ...customerGroupHandlers,
-  ...customerAddressHandlers,
-  ...customerHandlers,
-  ...lotHandlers,
+/**
+ * Handler nhóm theo domain. Thứ tự giữ như cũ — MSW khớp handler đầu tiên.
+ * Domain có trong `VITE_REAL_DOMAINS` bị bỏ qua để request đi tới BE thật.
+ */
+const handlersByDomain: [MockDomain, RequestHandler[]][] = [
+  ['auth', authHandlers],
+  ['interactions', verifyPasswordHandlers],
+  ['branch', branchHandlers],
+  ['unit', unitHandlers],
+  ['drug-category', drugCategoryHandlers],
+  ['route-location', [...routeHandlers, ...locationHandlers]],
+  ['drug', drugHandlers],
+  ['national-drug', nationalDrugHandlers],
+  ['price-book', priceBookHandlers],
+  ['store-settings', storeSettingsHandlers],
+  ['purchase-expense-type', purchaseExpenseTypeHandlers],
+  ['supplier', [...supplierHandlers, ...supplierGroupHandlers]],
+  [
+    'supplier-debt',
+    [...supplierDebtReadHandlers, ...supplierPaymentHandlers, ...supplierDebtAdjustmentHandlers],
+  ],
+  ['customer', [...customerGroupHandlers, ...customerAddressHandlers, ...customerHandlers]],
+  ['lot', lotHandlers],
   // /stock/expiring khai báo cùng mảng với /stock — khác path, không đè nhau.
-  ...stockHandlers,
-  ...goodsReceiptHandlers,
-  ...purchaseReturnHandlers,
-  ...salesOrderHandlers,
-  ...stockTransferHandlers,
-  ...stockCountHandlers,
-  ...internalUseHandlers,
-  ...internalUseTypeHandlers,
-  ...disposalHandlers,
-  ...userHandlers,
-  ...roleHandlers,
-  ...reportHandlers,
-  ...auditLogHandlers,
-  ...aiHandlers,
-  ...dqgHandlers,
+  ['stock', stockHandlers],
+  ['goods-receipt', goodsReceiptHandlers],
+  ['purchase-return', purchaseReturnHandlers],
+  ['sales-order', salesOrderHandlers],
+  ['stock-transfer', stockTransferHandlers],
+  ['stock-count', stockCountHandlers],
+  ['internal-use', [...internalUseHandlers, ...internalUseTypeHandlers]],
+  ['disposal', disposalHandlers],
+  ['user', userHandlers],
+  ['role', roleHandlers],
+  ['report', reportHandlers],
+  ['audit-log', auditLogHandlers],
+  ['ai', aiHandlers],
+  ['dqg', dqgHandlers],
 ]
+
+export const handlers: RequestHandler[] = handlersByDomain.flatMap(([domain, list]) =>
+  isRealDomain(domain) ? [] : list
+)

@@ -29,7 +29,7 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
 }) {
   const h = editor.header
   const a = editor.amounts
-  const canSeeDebt = useCan('supplier_debt:view')
+  const canSeeDebt = useCan('supplier-debt:read')
   const canCreateSupplier = useCan('supplier:create')
   const [creatingSupplier, setCreatingSupplier] = useState(false)
   const [refundOpen, setRefundOpen] = useState(false)

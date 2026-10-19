@@ -13,7 +13,7 @@ type Props = { table: Table<StockCountSummary>; params: StockCountsParams }
 
 /** Ô tìm (kèm tìm nâng cao) · [Đã chọn n] · + Kiểm kho · Xuất file · Hiển thị cột — như KiotViet. */
 export function StockCountsToolbar({ table, params }: Props) {
-  const canCount = useCan('stock_count:count')
+  const canCount = useCan('stock-adjustment:create')
   const selected = table.getSelectedRowModel().rows.map((r) => r.original)
 
   return (

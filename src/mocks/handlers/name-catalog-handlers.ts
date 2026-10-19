@@ -27,7 +27,7 @@ const sameName = (a: string, b: string) =>
 
 /**
  * CRUD cho danh mục chỉ có tên (Đường dùng, Vị trí). Khác createCrudHandlers:
- * quyền ghi = drug:create HOẶC drug:update (tạo inline trong form hàng hóa),
+ * quyền ghi = product:create HOẶC product:update (tạo inline trong form hàng hóa),
  * trùng tên không phân biệt hoa thường, xoá cứng nhưng chặn khi đang dùng.
  */
 export function createNameCatalogHandlers<T extends NamedItem>(cfg: NameCatalogConfig<T>): RequestHandler[] {
@@ -35,11 +35,11 @@ export function createNameCatalogHandlers<T extends NamedItem>(cfg: NameCatalogC
   const forbidden = () => apiError(403, 'FORBIDDEN', `Bạn không có quyền sửa danh mục ${cfg.label.toLowerCase()}`)
   const duplicate = () => apiError(409, 'DUPLICATE_NAME', `${cfg.label} này đã tồn tại`)
 
-  /** Đăng nhập + quyền ghi (drug:create HOẶC drug:update); trả Response nếu lỗi. */
+  /** Đăng nhập + quyền ghi (product:create HOẶC product:update); trả Response nếu lỗi. */
   function authorizeWrite(request: Request) {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'drug:create') && !can(auth.session, 'drug:update')) return forbidden()
+    if (!can(auth.session, 'product:create') && !can(auth.session, 'product:update')) return forbidden()
     return auth
   }
 
