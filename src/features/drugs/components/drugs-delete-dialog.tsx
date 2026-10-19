@@ -15,7 +15,7 @@ type Props = {
 /** Xác nhận xoá; hàng đã có phát sinh thì server từ chối và báo dùng Ngừng kinh doanh. */
 export function DrugsDeleteDialog({ open, onOpenChange, currentRow }: Props) {
   const mutation = useDeleteDrug()
-  // Chế độ BE: xoá mềm ở BE /product (còn tồn/chứng từ dở → 1602, hiện nguyên message BE).
+  // Chế độ BE: xoá mềm ở BE /product (còn tồn/chứng từ dở → 1709 PRODUCT_HAS_STOCK, hiện nguyên message BE).
   const deleteProduct = useDeleteProduct()
   const beMode = isProductFromBe()
 

@@ -47,6 +47,9 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1603: 'ROLE_NOT_ASSIGNABLE',
   1604: 'SUPER_ADMIN_PROTECTED',
   1605: 'SELF_OPERATION_FORBIDDEN',
+
+  // Kho (đợt 3 chỉ cần 1709 — xoá/đổi đơn vị gốc của sản phẩm đã phát sinh kho)
+  1709: 'PRODUCT_HAS_STOCK',
 }
 
 /** Mã chưa có trong bảng vẫn giữ được thông tin: `BE_<số>`. */

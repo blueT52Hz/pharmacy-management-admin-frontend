@@ -86,10 +86,9 @@ export function mapBeProductError(
   apiError: ApiError | null | undefined
 ): boolean {
   if (apiError?.code !== 'DUPLICATE_CODE') return false
-  const isBarcode = /barcode/i.test(apiError.message)
-  form.setError(isBarcode ? 'barcode' : 'code', {
-    type: 'server',
-    message: isBarcode ? 'Mã vạch đã được dùng' : 'Mã hàng đã được dùng (kể cả hàng đã xoá)',
-  })
+  // Trùng mã vạch: BE báo "Mã vạch X đã được dùng ở sản phẩm/đơn vị bán khác" — có thể là mã vạch của hàng
+  // hoặc của một dòng đơn vị, không biết ô nào → để caller toast nguyên câu BE (có kèm mã vạch bị trùng).
+  if (/barcode|mã vạch/i.test(apiError.message)) return false
+  form.setError('code', { type: 'server', message: 'Mã hàng đã được dùng (kể cả hàng đã xoá)' })
   return true
 }

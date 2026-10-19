@@ -43,9 +43,15 @@ const bridge = () => import('@/mocks/bridge/catalog-bridge')
 function useAfterWrite() {
   const qc = useQueryClient()
   return async (id: string, removed = false) => {
-    const b = await bridge()
-    if (removed) b.removeBridgedProduct(id)
-    else await b.upsertBridgedProduct(id)
+    // BE đã ghi xong: đồng bộ store mock hỏng thì chỉ cảnh báo, KHÔNG làm mutation reject (form sẽ báo lỗi
+    // rồi người dùng bấm lưu lại → trùng mã).
+    try {
+      const b = await bridge()
+      if (removed) b.removeBridgedProduct(id)
+      else await b.upsertBridgedProduct(id)
+    } catch (error) {
+      console.warn('[catalog-bridge] không đồng bộ được thuốc vào store mock', id, error)
+    }
     await Promise.all(
       ['drugs', 'drug-detail', 'stock', 'drug-categories', 'price-books'].map((k) =>
         qc.invalidateQueries({ queryKey: [k] })
@@ -84,7 +90,7 @@ export function useSetProductStatus() {
   })
 }
 
-/** Xoá mềm — BE trả 1602 khi còn tồn hoặc còn chứng từ dở. */
+/** Xoá mềm — BE trả 1709 PRODUCT_HAS_STOCK khi còn tồn hoặc còn chứng từ dở. */
 export function useDeleteProduct() {
   const afterWrite = useAfterWrite()
   return useMutation({

@@ -95,7 +95,8 @@ export function toBridgedDrug(raw: unknown, ctx: BridgeContext): { drug: Drug; c
     status: p.status === 'ACTIVE' ? 'active' : 'inactive',
     createdAt: p.createdAt,
   }
-  const conversions: DrugUnitConversion[] = p.units.map((u) => ({
+  // Đơn vị bán đã ngừng (status INACTIVE) không đưa vào quy đổi để POS/phiếu mock không bán được.
+  const conversions: DrugUnitConversion[] = p.units.filter((u) => u.status !== 'INACTIVE').map((u) => ({
     id: u.id,
     drugId: p.id,
     unitId: u.unit.id,

@@ -4,6 +4,7 @@ import {
   type UpdateUnitInput,
 } from '@/api/contract'
 import { api } from '@/api/client'
+import { refreshMockCatalog } from './refresh-mock-catalog'
 import { handledByCaller } from './use-rbac-invalidate'
 
 const pageSchema = bePageSchema(unitSchema)
@@ -32,7 +33,10 @@ export function useUnitsPage(query: UnitListQuery) {
 
 function useInvalidateUnits() {
   const qc = useQueryClient()
-  return () => qc.invalidateQueries({ queryKey: ['units'] })
+  return async () => {
+    await refreshMockCatalog('unit')
+    await Promise.all(['units', 'drugs'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+  }
 }
 
 export function useCreateUnit() {

@@ -20,7 +20,12 @@ import { DrugFormManufacturerField } from './drug-form-manufacturer-field'
 import { DrugFormRouteField } from './drug-form-route-field'
 import { DrugFormSectionCard } from './drug-form-section-card'
 
-const dosageFormItems = Object.entries(DOSAGE_FORM_LABELS).map(([value, label]) => ({ value, label }))
+// Chế độ BE: bỏ viên sủi/thuốc xịt — BE không có dạng tương ứng nên lưu xong sẽ đọc lại thành dạng khác
+// (vi phạm "gõ vào rồi mất"). Mock toàn phần giữ đủ.
+const BE_UNMAPPED_FORMS = new Set(['vien-sui', 'xit'])
+const dosageFormItems = Object.entries(DOSAGE_FORM_LABELS)
+  .filter(([value]) => !isProductFromBe() || !BE_UNMAPPED_FORMS.has(value))
+  .map(([value, label]) => ({ value, label }))
 
 /** Ghép đơn vị gốc theo TÊN (DQG chỉ có tên đơn vị). Không khớp → để trống. */
 // eslint-disable-next-line react-refresh/only-export-components

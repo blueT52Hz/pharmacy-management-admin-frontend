@@ -7,7 +7,7 @@ import { toBridgedDrug, type BridgeContext } from '@/api/adapters/be-product-ada
 import { api } from '@/api/client'
 import { fetchAllBeProductsWithUnits, fetchBeProduct } from '@/api/hooks/use-products-be'
 import { isRealDomain, type MockDomain } from '@/api/real-domains'
-import { store } from '@/mocks/store'
+import { resetStore, store } from '@/mocks/store'
 import { addDerivedForDrug, rebuildDerivedForCatalog } from './catalog-bridge-derived'
 import { remapSeedBranchIds, seedBranchMap } from './remap-seed-branch-ids'
 
@@ -22,6 +22,8 @@ const REQUIRED: MockDomain[] = ['branch', 'unit', 'drug-category', 'manufacturer
 const TIMEOUT_MS = 15_000
 
 let loading: Promise<void> | null = null
+/** User đã nạp cầu nối trong tab này. */
+let loadedFor: string | null = null
 
 async function listAll<T extends z.ZodTypeAny>(path: string, schema: T): Promise<z.infer<T>[]> {
   const page = bePageSchema(schema).parse((await api.get(path, { params: { limit: 100 } })).data)
@@ -86,6 +88,13 @@ export function ensureCatalogBridge(session: Session): Promise<void> {
     console.warn(`[catalog-bridge] bỏ qua: 'product' thật cần cả ${missing.join(', ')} thật`)
     return Promise.resolve()
   }
+  // Đổi người trong cùng tab (đăng xuất rồi đăng nhập, không reload): BE trả chi nhánh theo phạm vi người
+  // gọi nên dữ liệu đã nạp thuộc người trước → seed lại store mock rồi nạp lại cho người mới.
+  if (loadedFor !== null && loadedFor !== session.user.id) {
+    resetStore()
+    loading = null
+  }
+  loadedFor = session.user.id
   loading ??= (async () => {
     let abandoned = false
     const timeout = new Promise<never>((_, reject) =>
@@ -134,6 +143,16 @@ export async function upsertBridgedProduct(id: string): Promise<void> {
   store.drugs.push(drug)
   store.drugUnitConversions.push(...conversions)
   addDerivedForDrug(drug, conversions)
+}
+
+/**
+ * Sau khi tạo/sửa/xoá đơn vị, nhóm hoặc nhà sản xuất ở BE: nạp lại cả danh sách đó vào store mock để các
+ * màn mock (tên đơn vị ở phiếu, lọc thuốc theo nhóm cha…) thấy ngay. Danh sách nhỏ (≤100) nên nạp lại cả.
+ */
+export async function refreshCatalogRefs(kind: 'unit' | 'category' | 'manufacturer'): Promise<void> {
+  if (kind === 'unit') store.units = await listAll('/unit', unitSchema)
+  else if (kind === 'manufacturer') store.manufacturers = await listAll('/manufacturer', manufacturerSchema)
+  else store.drugCategories = (await listAll('/category', drugCategorySchema)).map(({ productCount: _c, ...c }) => c)
 }
 
 /** Sau khi xoá mềm ở BE: bỏ khỏi danh mục mock; dữ liệu kho cũ giữ nguyên (lịch sử không mất). */

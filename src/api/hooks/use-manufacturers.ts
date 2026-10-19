@@ -4,6 +4,7 @@ import {
   type ManufacturerListQuery, type UpdateManufacturerInput,
 } from '@/api/contract'
 import { api } from '@/api/client'
+import { refreshMockCatalog } from './refresh-mock-catalog'
 import { handledByCaller } from './use-rbac-invalidate'
 
 const pageSchema = bePageSchema(manufacturerSchema)
@@ -32,7 +33,10 @@ export function useManufacturersPage(query: ManufacturerListQuery) {
 
 function useInvalidateManufacturers() {
   const qc = useQueryClient()
-  return () => qc.invalidateQueries({ queryKey: ['manufacturers'] })
+  return async () => {
+    await refreshMockCatalog('manufacturer')
+    await qc.invalidateQueries({ queryKey: ['manufacturers'] })
+  }
 }
 
 export function useCreateManufacturer() {

@@ -3,6 +3,7 @@ import {
   bePageSchema, drugCategorySchema, type DrugCategory, type DrugCategoryPayload,
 } from '@/api/contract'
 import { api } from '@/api/client'
+import { refreshMockCatalog } from './refresh-mock-catalog'
 
 const KEY = ['drug-categories']
 const pageSchema = bePageSchema(drugCategorySchema)
@@ -22,7 +23,10 @@ export function useDrugCategories() {
 
 function useInvalidate() {
   const qc = useQueryClient()
-  return () => qc.invalidateQueries({ queryKey: KEY })
+  return async () => {
+    await refreshMockCatalog('category')
+    await Promise.all([KEY, ['drugs']].map((queryKey) => qc.invalidateQueries({ queryKey })))
+  }
 }
 
 /** main.tsx có mutations.onError toàn cục bật toast; caller tự xử lý nên tắt. */
