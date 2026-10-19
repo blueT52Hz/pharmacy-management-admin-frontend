@@ -50,8 +50,9 @@ function withCount(c: StoredDrugCategory) {
 function checkParent(parentId: string | null | undefined, selfId?: string) {
   if (!parentId) return null
   if (!find(parentId)) return beError(1602, 'Nhóm cha không tồn tại')
+  // BE trả HTTP_BAD_REQUEST (1002) cho vòng cây, không phải 1602.
   if (selfId && (parentId === selfId || descendantCategoryIds(visible(), [selfId]).has(parentId))) {
-    return beError(1602, 'Không thể chọn chính nhóm này hoặc nhóm con của nó làm nhóm cha')
+    return beError(1002, 'Không thể chọn chính nhóm này hoặc nhóm con của nó làm nhóm cha')
   }
   return null
 }
@@ -123,7 +124,8 @@ export const drugCategoryHandlers = [
     if (!can(auth.session, 'category:delete')) return FORBIDDEN()
     const cat = find(String(params.id))
     if (!cat) return NOT_FOUND()
-    if (visible().some((c) => c.parentId === cat.id)) {
+    // Như BE: đếm cả nhóm con đã xoá mềm — nhóm từng có con thì không xoá được, chỉ ngừng.
+    if (store.drugCategories.some((c) => c.parentId === cat.id)) {
       return beError(1602, 'Nhóm còn nhóm con, không thể xoá')
     }
     if (store.drugs.some((d) => d.categoryId === cat.id)) {

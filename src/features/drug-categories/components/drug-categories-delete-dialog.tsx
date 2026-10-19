@@ -38,7 +38,7 @@ export function DrugCategoriesDeleteDialog({
       isLoading={remove.isPending}
       className='max-w-md'
       title={`Xoá nhóm ${currentRow.name}?`}
-      desc='Nhóm hàng sẽ bị xoá vĩnh viễn. Chỉ xoá được khi không còn hàng hóa nào thuộc nhóm.'
+      desc='Xoá mềm: chỉ xoá được khi nhóm chưa từng có nhóm con và không có hàng hóa nào thuộc nhóm. Muốn thôi dùng nhóm thì chuyển sang "Ngừng hoạt động". Mã nhóm vẫn bị giữ.'
       confirmText='Xoá'
     />
   )
