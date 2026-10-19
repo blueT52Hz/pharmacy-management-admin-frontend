@@ -1,5 +1,5 @@
 import type {
-  AdministrationRoute, AuditLog, Branch, Customer, CustomerAddress, CustomerGroup, DqgNationalDrug, DqgNationalUnit, Drug,
+  AdministrationRoute, AuditLog, Customer, CustomerAddress, CustomerGroup, DqgNationalDrug, DqgNationalUnit, Drug,
   DrugCategory, DrugCost, DrugUnitConversion, PriceBook, PriceBookItem,
   GoodsReceipt, GoodsReceiptLine, Lot, StockLevel, StockMovement,
   SalesOrder, SalesOrderAllocation, SalesOrderLine,
@@ -14,7 +14,7 @@ import type {
   DqgConnectionRecord,
   DqgTransactionRecord,
 } from './domain/dqg-types'
-import { seedBranches } from './seed/branches'
+import { seedBranches, type StoredBranch } from './seed/branches'
 import { seedDqgConnections } from './seed/dqg-connections'
 import { seedCustomerAddresses } from './seed/customer-addresses'
 import { seedCustomerGroups } from './seed/customer-groups'
@@ -45,7 +45,7 @@ import { seedUsers, type StoredUser } from './seed/users'
  * stockLevels CHỈ được sửa qua recordMovement() (mocks/domain/stock.ts).
  */
 export interface MockStore {
-  branches: Branch[]
+  branches: StoredBranch[]
   users: StoredUser[]
   roles: StoredRole[]
   /** Mật khẩu của user tạo từ UI (userId → password). User seed dùng DEMO_PASSWORD. */

@@ -59,7 +59,7 @@ export const dqgConnectionHandlers = [
     }
 
     const unmapped = countUnmappedDrugs()
-    const active = store.branches.filter((b) => b.isActive).map((b) => b.id)
+    const active = store.branches.filter((b) => b.status === 'ACTIVE' && !b.deletedAt).map((b) => b.id)
     const body: DqgConnectionList = {
       items: visibleBranchIds(auth.session, active).map((id) => toConnectionDto(id, unmapped)),
       chainAccount: chainAccountDto(),
