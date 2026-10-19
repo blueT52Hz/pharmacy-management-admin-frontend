@@ -30,6 +30,8 @@ export function useLogin() {
       }
     },
     onSuccess: (session) => setSession(session),
+    // Form đăng nhập tự hiện lỗi ở ô mật khẩu — tắt toast chung để không báo hai lần.
+    onError: () => {},
   })
 }
 
