@@ -11,6 +11,7 @@ export const ROUTE_BY_FORM: Record<DosageForm, string> = {
   'vien-nen': 'r-uong', 'vien-nang': 'r-uong', 'vien-sui': 'r-uong', siro: 'r-uong',
   'bot-pha': 'r-uong', 'thuoc-tiem': 'r-tiem-tinh-mach', 'kem-boi': 'r-boi-ngoai-da',
   'thuoc-nho-mat': 'r-nho-mat', 'thuoc-dat': 'r-dat-hau-mon', xit: 'r-xit-mui-hong',
+  'thuoc-mo': 'r-boi-ngoai-da', khac: 'r-uong',
 }
 
 const UNIT_NAME: Record<string, string> = {

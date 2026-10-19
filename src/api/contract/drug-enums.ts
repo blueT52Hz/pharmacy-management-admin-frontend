@@ -1,9 +1,10 @@
 import { z } from 'zod'
 
 /** Dạng bào chế — danh sách đóng để tránh nhập tự do rồi lệch nhau. */
+// `thuoc-mo`, `khac` thêm ở đợt 3 để khớp OINTMENT/OTHER của BE (xem api/adapters/dosage-form-map.ts).
 export const dosageFormSchema = z.enum([
   'vien-nen', 'vien-nang', 'vien-sui', 'siro', 'thuoc-tiem',
-  'kem-boi', 'thuoc-nho-mat', 'bot-pha', 'thuoc-dat', 'xit',
+  'kem-boi', 'thuoc-mo', 'thuoc-nho-mat', 'bot-pha', 'thuoc-dat', 'xit', 'khac',
 ])
 export type DosageForm = z.infer<typeof dosageFormSchema>
 
@@ -14,10 +15,12 @@ export const DOSAGE_FORM_LABELS: Record<DosageForm, string> = {
   siro: 'Siro',
   'thuoc-tiem': 'Thuốc tiêm',
   'kem-boi': 'Kem bôi',
+  'thuoc-mo': 'Thuốc mỡ',
   'thuoc-nho-mat': 'Thuốc nhỏ mắt',
   'bot-pha': 'Bột pha',
   'thuoc-dat': 'Thuốc đặt',
   xit: 'Thuốc xịt',
+  khac: 'Khác',
 }
 
 export const drugStatusSchema = z.enum(['active', 'inactive'])

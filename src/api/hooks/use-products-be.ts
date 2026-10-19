@@ -1,0 +1,104 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { z } from 'zod'
+import { bePageSchema } from '@/api/contract'
+import type { BeProductPayload } from '@/api/adapters/be-product-payload'
+import { api } from '@/api/client'
+import { handledByCaller } from './use-rbac-invalidate'
+
+/**
+ * Ghi thuốc vào BE `/product` (domain `product` thật). Đọc vẫn đi `GET /drugs` của mock — store mock đã được
+ * cầu nối nạp danh mục BE (mocks/bridge/catalog-bridge.ts); sau mỗi lần ghi thì upsert lại đúng thuốc đó.
+ */
+
+const idOnly = z.object({ id: z.string() })
+
+/** Chi tiết 1 thuốc BE (gồm `units`) — dạng thô, adapter `toBridgedDrug` đọc. */
+export async function fetchBeProduct(id: string): Promise<unknown> {
+  return (await api.get(`/product/${id}`)).data
+}
+
+/** Toàn bộ thuốc BE kèm `units`: lặp trang (BE tối đa 100/trang) rồi lấy chi tiết, song song 6 request. */
+export async function fetchAllBeProductsWithUnits(): Promise<unknown[]> {
+  const ids: string[] = []
+  for (let page = 1; ; page++) {
+    const res = bePageSchema(idOnly).parse((await api.get('/product', { params: { page, limit: 100 } })).data)
+    ids.push(...res.hits.map((h) => h.id))
+    if (page >= res.totalPages) break
+  }
+  const out: unknown[] = new Array(ids.length)
+  let next = 0
+  const worker = async () => {
+    while (next < ids.length) {
+      const i = next++
+      out[i] = await fetchBeProduct(ids[i])
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(6, ids.length) }, worker))
+  return out
+}
+
+// Import lười: cầu nối nằm trong mocks/ — không kéo MSW vào bundle khi không dùng.
+const bridge = () => import('@/mocks/bridge/catalog-bridge')
+
+function useAfterWrite() {
+  const qc = useQueryClient()
+  return async (id: string, removed = false) => {
+    const b = await bridge()
+    if (removed) b.removeBridgedProduct(id)
+    else await b.upsertBridgedProduct(id)
+    await Promise.all(
+      ['drugs', 'drug-detail', 'stock', 'drug-categories', 'price-books'].map((k) =>
+        qc.invalidateQueries({ queryKey: [k] })
+      )
+    )
+  }
+}
+
+export function useCreateProduct() {
+  const afterWrite = useAfterWrite()
+  return useMutation({
+    mutationFn: async (input: BeProductPayload) => idOnly.parse((await api.post('/product', input)).data),
+    onSuccess: (p) => afterWrite(p.id),
+    onError: handledByCaller,
+  })
+}
+
+/** PATCH: chỉ trường đã đổi; có `units` thì BE thay toàn bộ cấu hình đơn vị. */
+export function useUpdateProduct() {
+  const afterWrite = useAfterWrite()
+  return useMutation({
+    mutationFn: async ({ id, input }: { id: string; input: BeProductPayload }) =>
+      idOnly.parse((await api.patch(`/product/${id}`, input)).data),
+    onSuccess: (p) => afterWrite(p.id),
+    onError: handledByCaller,
+  })
+}
+
+export function useSetProductStatus() {
+  const afterWrite = useAfterWrite()
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: 'ACTIVE' | 'INACTIVE' }) =>
+      idOnly.parse((await api.patch(`/product/${id}`, { status })).data),
+    onSuccess: (p) => afterWrite(p.id),
+    onError: handledByCaller,
+  })
+}
+
+/** Xoá mềm — BE trả 1602 khi còn tồn hoặc còn chứng từ dở. */
+export function useDeleteProduct() {
+  const afterWrite = useAfterWrite()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/product/${id}`)
+      return id
+    },
+    onSuccess: (id) => afterWrite(id, true),
+    onError: handledByCaller,
+  })
+}
+
+/** Gọi trực tiếp (không qua hook) cho thao tác hàng loạt chạy tuần tự. */
+export const beProductApi = {
+  setStatus: (id: string, status: 'ACTIVE' | 'INACTIVE') => api.patch(`/product/${id}`, { status }),
+  remove: (id: string) => api.delete(`/product/${id}`),
+}
