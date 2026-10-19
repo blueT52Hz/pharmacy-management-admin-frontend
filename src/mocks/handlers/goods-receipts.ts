@@ -17,7 +17,7 @@ import { createReceiptPayment } from '@/mocks/domain/supplier-debt'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { localDay } from '@/mocks/lib/local-day'
 import { paginate } from '@/mocks/lib/paginate'
-import { SUPER_ADMIN_ROLE_ID } from '@/mocks/seed/roles'
+import { isUserActive } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 import { worksAt } from './disposals'
@@ -103,7 +103,7 @@ export const goodsReceiptHandlers = [
     const branchId = new URL(request.url).searchParams.get('branchId')
     return HttpResponse.json(
       store.users
-        .filter((u) => u.isActive && !u.roleIds.includes(SUPER_ADMIN_ROLE_ID) && worksAt(u.id, branchId))
+        .filter((u) => isUserActive(u) && u.roleCode !== 'SUPER_ADMIN' && worksAt(u.id, branchId))
         .map((u) => ({ id: u.id, fullName: u.fullName }))
     )
   }),
@@ -177,7 +177,7 @@ export const goodsReceiptHandlers = [
     const parsed = updateGoodsReceiptMetaSchema.safeParse(await request.json())
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
     const { receiverId, receiptDate, note } = parsed.data
-    if (receiverId && !store.users.some((u) => u.id === receiverId && u.isActive)) {
+    if (receiverId && !store.users.some((u) => u.id === receiverId && isUserActive(u))) {
       return apiError(400, 'RECEIVER_INVALID', 'Người nhập không tồn tại hoặc đã ngừng hoạt động')
     }
     Object.assign(receipt, { receiverId: receiverId ?? receipt.receiverId, receiptDate, note: note?.trim() || undefined, updatedAt: new Date().toISOString() })

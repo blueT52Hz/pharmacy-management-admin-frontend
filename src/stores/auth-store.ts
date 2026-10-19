@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Session, User } from '@/api/contract'
+import type { Session, SessionUser } from '@/api/contract'
 import { clearAccessToken } from '@/api/client'
 
 /**
@@ -11,7 +11,7 @@ interface AuthState {
   auth: {
     session: Session | null
     /** Bản sao session.user cho chỗ chỉ cần hiển thị tên (profile, in hoá đơn). */
-    user: User | null
+    user: SessionUser | null
     setSession: (session: Session | null) => void
     reset: () => void
   }

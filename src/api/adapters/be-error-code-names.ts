@@ -38,6 +38,7 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1507: 'BRANCH_NOT_ASSIGNED',
   1508: 'ROLE_LEVEL_FORBIDDEN',
   1509: 'PERMISSION_NOT_GRANTABLE',
+  1510: 'ROLE_IN_USE',
 
   // CRUD dùng chung
   1600: 'NOT_FOUND',

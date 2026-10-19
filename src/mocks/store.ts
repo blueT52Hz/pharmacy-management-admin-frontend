@@ -6,7 +6,7 @@ import type {
   StockCount, StockCountLine, StockTransfer, StockTransferLine,
   InternalUse, InternalUseLine, InternalUseType,
   Disposal, DisposalLine, PurchaseReturn, PurchaseReturnLine,
-  PurchaseExpenseType, ShelfLocation, StoreSettings, Supplier, SupplierDebtAdjustment, SupplierGroup, SupplierPayment, Unit, User,
+  PurchaseExpenseType, ShelfLocation, StoreSettings, Supplier, SupplierDebtAdjustment, SupplierGroup, SupplierPayment, Unit,
 } from '@/api/contract'
 import { NO_REQUIRED_CUSTOMER_FIELDS } from '@/api/contract/customer-required-fields'
 import type {
@@ -36,7 +36,7 @@ import { seedStock } from './seed/stock'
 import { seedSupplierGroups } from './seed/supplier-groups'
 import { seedSuppliers } from './seed/suppliers'
 import { seedUnits } from './seed/units'
-import { seedUsers } from './seed/users'
+import { seedUsers, type StoredUser } from './seed/users'
 
 /**
  * State giả lập, sống trong RAM. Reload trang = seed lại sạch.
@@ -46,7 +46,7 @@ import { seedUsers } from './seed/users'
  */
 export interface MockStore {
   branches: Branch[]
-  users: User[]
+  users: StoredUser[]
   roles: StoredRole[]
   /** Mật khẩu của user tạo từ UI (userId → password). User seed dùng DEMO_PASSWORD. */
   passwords: Record<string, string>

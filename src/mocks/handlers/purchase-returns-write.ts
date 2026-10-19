@@ -19,6 +19,7 @@ import { buildPurchaseReturnLines, type PurchaseReturnFail } from '@/mocks/domai
 import { toPurchaseReturnDetail } from '@/mocks/domain/purchase-return-view'
 import { nextDocCode } from '@/mocks/domain/supplier-debt'
 import { apiError } from '@/mocks/lib/crud-handlers'
+import { isUserActive } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 
@@ -133,7 +134,7 @@ export const purchaseReturnWriteHandlers = [
     const parsed = updatePurchaseReturnMetaSchema.safeParse(await request.json())
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
     const { returnerId, returnedAt, note } = parsed.data
-    if (!store.users.some((u) => u.id === returnerId && u.isActive)) {
+    if (!store.users.some((u) => u.id === returnerId && isUserActive(u))) {
       return apiError(400, 'RETURNER_INVALID', 'Người trả không tồn tại hoặc đã bị khoá')
     }
     Object.assign(doc, { returnerId, returnedAt, note: note?.trim() || undefined, updatedAt: new Date().toISOString() })

@@ -1,11 +1,10 @@
 import { http, HttpResponse } from 'msw'
 import { can, canAccessBranch } from '@/lib/authz'
-import { branchScopeOfRole } from '@/lib/branch-scope'
 import { filterDisposals, readDisposalFilter } from '@/mocks/domain/disposal-list'
 import { toDisposalDetail, toDisposalSummary } from '@/mocks/domain/disposal-view'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { paginate } from '@/mocks/lib/paginate'
-import { SUPER_ADMIN_ROLE_ID } from '@/mocks/seed/roles'
+import { isUserActive, worksAtBranch } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 import { disposalWriteHandlers } from './disposals-write'
@@ -13,12 +12,9 @@ import { disposalWriteHandlers } from './disposals-write'
 const FORBIDDEN = (msg: string) => apiError(403, 'FORBIDDEN', msg)
 const NO_VIEW = () => FORBIDDEN('Bạn không có quyền xem phiếu xuất hủy')
 
-/** User làm được ở chi nhánh: branchIds chứa chi nhánh, hoặc rỗng + vai trò có phạm vi chi nhánh ALL. */
+/** User làm được ở chi nhánh: đúng chi nhánh của user, hoặc vai trò phạm vi ALL (không gắn chi nhánh). */
 export function worksAt(userId: string, branchId: string | null) {
-  const u = store.users.find((x) => x.id === userId)!
-  if (!branchId || u.branchIds.includes(branchId)) return true
-  return u.branchIds.length === 0 &&
-    u.roleIds.some((r) => store.roles.some((x) => x.id === r && branchScopeOfRole(x.name) === 'ALL'))
+  return worksAtBranch(store.users.find((x) => x.id === userId)!, branchId)
 }
 
 /** Đọc phiếu xuất hủy. Ghi ở disposals-write.ts. Path tĩnh (staff, costs) khai báo TRƯỚC /:id. */
@@ -44,7 +40,7 @@ export const disposalHandlers = [
     const branchId = new URL(request.url).searchParams.get('branchId')
     return HttpResponse.json(
       store.users
-        .filter((u) => u.isActive && !u.roleIds.includes(SUPER_ADMIN_ROLE_ID) && worksAt(u.id, branchId))
+        .filter((u) => isUserActive(u) && u.roleCode !== 'SUPER_ADMIN' && worksAt(u.id, branchId))
         .map((u) => ({ id: u.id, fullName: u.fullName }))
     )
   }),

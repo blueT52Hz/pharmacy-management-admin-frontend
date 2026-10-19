@@ -6,6 +6,7 @@ import {
   type PurchaseReturnExpense,
   type PurchaseReturnStatus,
 } from '@/api/contract'
+import { isUserActive } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { buildPurchaseReturnLines, buildReturnable, type PurchaseReturnFail } from './purchase-return-lines'
 import { recordMovement } from './stock'
@@ -21,7 +22,7 @@ export function validatePurchaseReturnRefs(input: {
   if (!supplier || !supplier.isActive) {
     return { code: 'SUPPLIER_INVALID', error: 'Nhà cung cấp không tồn tại hoặc đã ngừng hợp tác' }
   }
-  if (!store.users.some((u) => u.id === input.returnerId && u.isActive)) {
+  if (!store.users.some((u) => u.id === input.returnerId && isUserActive(u))) {
     return { code: 'RETURNER_INVALID', error: 'Người trả không tồn tại hoặc đã bị khoá' }
   }
   if (!input.goodsReceiptId) return {}

@@ -16,11 +16,17 @@ export function RoleDeleteDialog({ open, onOpenChange, currentRow }: Props) {
 
   const handleConfirm = async () => {
     try {
-      await deleteRole.mutateAsync(currentRow.id)
+      await deleteRole.mutateAsync(currentRow.code)
       toast.success(`Đã xoá vai trò ${currentRow.name}`)
       onOpenChange(false)
     } catch (error) {
-      toast.error(getApiError(error)?.message ?? 'Đã có lỗi xảy ra!')
+      const apiError = getApiError(error)
+      toast.error(
+        apiError?.message ??
+          (apiError?.code === 'ROLE_IN_USE'
+            ? 'Vai trò vẫn còn được gán cho người dùng (kể cả tài khoản đã xoá)'
+            : 'Đã có lỗi xảy ra!')
+      )
     }
   }
 
@@ -31,12 +37,11 @@ export function RoleDeleteDialog({ open, onOpenChange, currentRow }: Props) {
       onOpenChange={onOpenChange}
       handleConfirm={handleConfirm}
       isLoading={deleteRole.isPending}
-      disabled={inUse}
       className='max-w-md'
       title={`Xoá vai trò ${currentRow.name}?`}
       desc={
         inUse
-          ? `Đang có ${currentRow.userCount} người dùng giữ vai trò này. Gỡ vai trò khỏi họ trước khi xoá.`
+          ? `Cảnh báo: đang có ${currentRow.userCount} người dùng giữ vai trò này, hệ thống sẽ từ chối xoá cho tới khi gỡ vai trò khỏi họ.`
           : 'Thao tác không thể hoàn tác.'
       }
       confirmText='Xoá'

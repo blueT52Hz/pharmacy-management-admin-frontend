@@ -1,50 +1,57 @@
-import type { Session, User } from '@/api/contract'
+import type { Session } from '@/api/contract'
 import { branchScopeOfRole } from '@/lib/branch-scope'
-import { effectivePermissions } from '@/lib/rbac-guards'
-import { DEMO_PASSWORD } from '@/mocks/seed/users'
+import { DEMO_PASSWORD, type StoredUser } from '@/mocks/seed/users'
 import { store } from '@/mocks/store'
+import { findRole, permissionsOfUser } from './user-view'
 
-/** Mã vai trò BE của user (mock: `role.name`). Giống BE, mỗi user có đúng 1 vai trò. */
-export function roleCodeOf(user: User): string {
-  return store.roles.find((r) => user.roleIds.includes(r.id))?.name ?? ''
-}
+/** Mã vai trò BE của user. Giống BE, mỗi user có đúng 1 vai trò. */
+export const roleCodeOf = (user: StoredUser): string => user.roleCode
 
 /**
- * Tính session TẠI THỜI ĐIỂM request từ store: sửa role là có hiệu lực ngay
+ * Tính session TẠI THỜI ĐIỂM request từ store: sửa quyền role là có hiệu lực ngay
  * với request kế tiếp của mọi user đang giữ role đó.
+ * `Session.user` giữ dạng mảng `roleIds`/`branchIds` (như `be-session-adapter` dựng từ BE);
+ * `roles[0].name` là MÃ vai trò.
  */
-export function buildSession(user: User): Session {
-  const roles = store.roles.filter((r) => user.roleIds.includes(r.id))
-  const roleCode = roleCodeOf(user)
+export function buildSession(user: StoredUser): Session {
+  const role = findRole(user.roleCode)
   return {
-    user,
-    roles: roles.map((r) => ({ id: r.id, name: r.name })),
-    permissions: effectivePermissions(user.roleIds, store.roles),
-    isSuperAdmin: roleCode === 'SUPER_ADMIN',
-    branchScope: branchScopeOfRole(roleCode),
+    user: {
+      id: user.id,
+      username: user.username,
+      fullName: user.fullName,
+      email: user.email ?? '',
+      roleIds: role ? [role.id] : [],
+      branchIds: user.branchId ? [user.branchId] : [],
+      isActive: user.status === 'ACTIVE',
+    },
+    roles: role ? [{ id: role.id, name: role.code }] : [],
+    permissions: permissionsOfUser(user),
+    isSuperAdmin: user.roleCode === 'SUPER_ADMIN',
+    branchScope: branchScopeOfRole(user.roleCode),
   }
 }
 
 /** Hình dạng `GET /auth/me` của BE (bản ghi User) — kèm `username` mà BE không có. */
-export const toBeMe = (user: User) => ({
+export const toBeMe = (user: StoredUser) => ({
   id: user.id,
   fullName: user.fullName,
   email: user.email,
-  phoneNumber: null,
-  status: user.isActive ? 'ACTIVE' : 'INACTIVE',
-  roleId: user.roleIds[0] ?? '',
-  branchId: user.branchIds[0] ?? null,
+  phoneNumber: user.phoneNumber,
+  status: user.status,
+  roleId: findRole(user.roleCode)?.id ?? '',
+  branchId: user.branchId,
   username: user.username,
 })
 
 /** Hình dạng `GET /permission/me` của BE. */
-export function toBePermissionMe(user: User) {
+export function toBePermissionMe(user: StoredUser) {
   const s = buildSession(user)
   return {
-    role: roleCodeOf(user),
+    role: user.roleCode,
     isSuperAdmin: s.isSuperAdmin,
     permissions: s.permissions,
-    branchId: user.branchIds[0] ?? null,
+    branchId: user.branchId,
     branchScope: s.branchScope,
   }
 }

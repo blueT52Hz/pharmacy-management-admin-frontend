@@ -1,5 +1,5 @@
 import type { StockTransferDetail } from '@/api/contract'
-import { useUsers } from '@/api/hooks/use-users'
+import { useUserLookup } from '@/api/hooks/use-users'
 import { formatIsoDate } from '@/lib/format-display'
 import { formatLotNumber } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
@@ -50,10 +50,10 @@ function buildSteps(t: StockTransferDetail, who: (id?: string) => string): Step[
 
 export function TransferDetailDialog({ open, onOpenChange, transfer }: Props) {
   const { branchName } = useTransfersContext()
-  const { data: users } = useUsers()
+  const { data: users } = useUserLookup()
   const info = useTransferLineInfo()
 
-  // Tên thật lấy từ GET /users. Vai không phải owner/manager chỉ nhận chính mình,
+  // Tên thật lấy từ GET /user. Vai không phải owner/manager chỉ nhận chính mình,
   // nên id lạ vẫn rơi về nhãn chung thay vì để trống.
   const who = (id?: string) =>
     !id ? '' : (users?.find((u) => u.id === id)?.fullName ?? `Nhân viên ${id}`)

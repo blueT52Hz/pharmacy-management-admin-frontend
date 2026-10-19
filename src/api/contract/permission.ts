@@ -109,5 +109,12 @@ export const PERMISSION_CODES = PERMISSIONS.map((p) => p.code) as [
 
 export const permissionCodeSchema = z.enum(PERMISSION_CODES)
 
+/** Giữ mã quyền FE đã biết, bỏ mã lạ (BE có thể thêm mã trước FE) thay vì làm hỏng cả response. */
+export const filterKnownPermissionCodes = (codes: readonly string[]): PermissionCode[] =>
+  codes.flatMap((c) => {
+    const parsed = permissionCodeSchema.safeParse(c)
+    return parsed.success ? [parsed.data] : []
+  })
+
 export const permissionModuleOf = (code: PermissionCode) =>
   code.split(':')[0] as PermissionModule

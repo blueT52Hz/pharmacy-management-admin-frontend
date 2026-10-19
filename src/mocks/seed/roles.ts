@@ -1,7 +1,19 @@
-import { PERMISSION_CODES, type PermissionCode, type Role } from '@/api/contract'
+import { PERMISSION_CODES, type PermissionCode } from '@/api/contract'
 
-/** userCount tính lúc trả response, không lưu. */
-export type StoredRole = Omit<Role, 'userCount'>
+/**
+ * Vai trò trong store mock. `id` chỉ là khoá nội bộ (BE trả `role.id` trong BeUser); FE dùng `code`.
+ * `permissionCount`/`userCount` tính lúc trả response, không lưu.
+ */
+export interface StoredRole {
+  id: string
+  code: string
+  name: string
+  description: string | null
+  level: number
+  isSystem: boolean
+  createdAt: string
+  permissions: PermissionCode[]
+}
 
 export const SUPER_ADMIN_ROLE_ID = 'r-super'
 
@@ -26,12 +38,14 @@ const UI_ONLY: PermissionCode[] = [
 /**
  * Năm vai trò hệ thống, quyền chép đúng `DEFAULT_ROLE_GRANTS` của BE
  * (`src/modules/feature-auth/permission/role.constant.ts`) để chế độ mock và BE thật hiện cùng bộ menu.
- * `name` là mã vai trò BE; `/permission/me` của mock trả đúng mã này.
+ * `code` là mã vai trò BE, `level` theo BE (100/80/60/40/20); `/permission/me` của mock trả đúng mã này.
  */
 export const seedRoles = (): StoredRole[] => [
   {
     id: SUPER_ADMIN_ROLE_ID,
-    name: 'SUPER_ADMIN',
+    code: 'SUPER_ADMIN',
+    name: 'Quản trị tối cao',
+    level: 100,
     description: 'Quản trị toàn hệ thống — toàn quyền',
     // BE: SUPER_ADMIN bỏ qua mọi kiểm tra, /permission/me trả đủ mã.
     permissions: [...PERMISSION_CODES],
@@ -40,12 +54,14 @@ export const seedRoles = (): StoredRole[] => [
   },
   {
     id: 'r-admin',
-    name: 'ADMIN',
+    code: 'ADMIN',
+    name: 'Quản trị viên',
+    level: 80,
     description: 'Quản trị viên — quản trị trong phạm vi được phân quyền',
     permissions: [
       'permission:read',
       'branch:create', 'branch:update', 'branch:delete',
-      'user:read', 'user:update', 'user:delete',
+      'user:read', 'user:create', 'user:update', 'user:delete', 'user:role:update',
       'category:create', 'category:update', 'category:delete',
       'manufacturer:create', 'manufacturer:update', 'manufacturer:delete',
       'unit:create', 'unit:update', 'unit:delete',
@@ -58,15 +74,19 @@ export const seedRoles = (): StoredRole[] => [
   },
   {
     id: 'r-manager',
-    name: 'PHARMACY_MANAGER',
+    code: 'PHARMACY_MANAGER',
+    name: 'Quản lý nhà thuốc',
+    level: 60,
     description: 'Quản lý nhà thuốc — quản lý một chi nhánh',
-    permissions: ['user:read', ...CATALOG_READ, ...STOCK_WRITE, ...SALES, ...UI_ONLY],
+    permissions: ['permission:read', 'user:read', 'user:create', 'user:update', 'user:delete', 'user:role:update', ...CATALOG_READ, ...STOCK_WRITE, ...SALES, ...UI_ONLY],
     isSystem: true,
     createdAt: CREATED_AT,
   },
   {
     id: 'r-sales',
-    name: 'SALES_STAFF',
+    code: 'SALES_STAFF',
+    name: 'Nhân viên bán hàng',
+    level: 40,
     description: 'Nhân viên bán hàng / dược sĩ',
     permissions: [
       ...CATALOG_READ,
@@ -79,7 +99,9 @@ export const seedRoles = (): StoredRole[] => [
   },
   {
     id: 'r-customer',
-    name: 'CUSTOMER',
+    code: 'CUSTOMER',
+    name: 'Khách hàng',
+    level: 20,
     description: 'Khách hàng mua thuốc — không dùng trang quản trị',
     permissions: [],
     isSystem: true,

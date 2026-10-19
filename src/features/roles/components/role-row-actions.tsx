@@ -1,7 +1,8 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import type { Role } from '@/api/contract'
 import { useCan, useSession } from '@/hooks/use-can'
-import { canAssignRole } from '@/lib/rbac-guards'
+import { useRoles } from '@/api/hooks/use-roles'
+import { myRoleLevel } from '@/lib/rbac-guards'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useRolesContext } from './roles-provider'
@@ -41,50 +42,40 @@ function ActionButton({ label, reason, onClick, children, destructive }: ActionB
 /** Theo bản mẫu: 2 icon button inline thay vì dropdown. */
 export function RoleRowActions({ role }: { role: Role }) {
   const session = useSession()
+  const { data: roles = [] } = useRoles()
   const canUpdate = useCan('permission:update')
-  const canDelete = useCan('permission:update')
   const { setOpen, setCurrentRow } = useRolesContext()
-  const withinReach = !!session && canAssignRole(session, role)
+  const myLevel = session ? myRoleLevel(session, roles) : 0
+  const withinReach = !!session && (session.isSuperAdmin || role.level < myLevel)
 
   const open = (type: 'update' | 'delete') => {
     setCurrentRow(role)
     setOpen(type)
   }
 
-  // Role hệ thống vẫn mở được dialog ở chế độ chỉ xem.
-  const editReason = role.isSystem
-    ? null
-    : !canUpdate
-      ? 'Bạn không có quyền sửa vai trò'
-      : !withinReach
-        ? 'Vai trò có quyền vượt quá bạn'
-        : null
-
-  const deleteReason = role.isSystem
-    ? 'Không thể xoá vai trò hệ thống'
-    : !canDelete
-      ? 'Bạn không có quyền xoá vai trò'
-      : !withinReach
-        ? 'Vai trò có quyền vượt quá bạn'
-        : null
+  // SUPER_ADMIN chỉ xem; còn lại cần quyền ghi và level thấp hơn mình.
+  const viewOnly = role.code === 'SUPER_ADMIN'
+  const reachReason = !canUpdate
+    ? 'Bạn không có quyền sửa vai trò'
+    : !withinReach
+      ? 'Vai trò có level không thấp hơn bạn'
+      : null
+  const editReason = viewOnly ? null : reachReason
 
   return (
     <div className='flex justify-end gap-1'>
       <ActionButton
-        label={role.isSystem ? 'Xem' : 'Sửa'}
+        label={viewOnly ? 'Xem' : 'Sửa quyền'}
         reason={editReason}
         onClick={() => open('update')}
       >
         <Pencil className='size-4' />
       </ActionButton>
-      <ActionButton
-        label='Xoá'
-        reason={deleteReason}
-        onClick={() => open('delete')}
-        destructive
-      >
-        <Trash2 className='size-4' />
-      </ActionButton>
+      {!role.isSystem && (
+        <ActionButton label='Xoá' reason={reachReason} onClick={() => open('delete')} destructive>
+          <Trash2 className='size-4' />
+        </ActionButton>
+      )}
     </div>
   )
 }

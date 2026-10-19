@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { branchScopeSchema, permissionCodeSchema, type Session } from '@/api/contract'
+import { branchScopeSchema, filterKnownPermissionCodes, type Session } from '@/api/contract'
 
 /**
  * Ghép `Session` của FE từ hai endpoint BE (mock cũng trả đúng hình dạng này):
@@ -44,10 +44,7 @@ export function toSession(meRaw: unknown, permRaw: unknown): Session {
     },
     roles: [{ id: me.roleId, name: perm.role }],
     // Bỏ mã FE chưa biết thay vì làm hỏng cả phiên (BE có thể thêm mã trước FE).
-    permissions: perm.permissions.flatMap((c) => {
-      const parsed = permissionCodeSchema.safeParse(c)
-      return parsed.success ? [parsed.data] : []
-    }),
+    permissions: filterKnownPermissionCodes(perm.permissions),
     isSuperAdmin: perm.isSuperAdmin,
     branchScope: perm.branchScope,
   }

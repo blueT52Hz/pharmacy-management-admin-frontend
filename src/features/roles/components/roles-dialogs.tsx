@@ -1,5 +1,6 @@
 import { RoleDeleteDialog } from './role-delete-dialog'
-import { RoleMutateDialog } from './role-mutate-dialog'
+import { RoleCreateDialog } from './role-create-dialog'
+import { RolePermissionsDialog } from './role-permissions-dialog'
 import { useRolesContext } from './roles-provider'
 
 export function RolesDialogs() {
@@ -10,7 +11,7 @@ export function RolesDialogs() {
 
   return (
     <>
-      <RoleMutateDialog
+      <RoleCreateDialog
         key='role-create'
         open={open === 'create'}
         onOpenChange={() => setOpen('create')}
@@ -18,8 +19,8 @@ export function RolesDialogs() {
 
       {currentRow && (
         <>
-          <RoleMutateDialog
-            key={`role-update-${currentRow.id}`}
+          <RolePermissionsDialog
+            key={`role-update-${currentRow.code}`}
             open={open === 'update'}
             onOpenChange={() => {
               setOpen('update')
@@ -29,7 +30,7 @@ export function RolesDialogs() {
           />
 
           <RoleDeleteDialog
-            key={`role-delete-${currentRow.id}`}
+            key={`role-delete-${currentRow.code}`}
             open={open === 'delete'}
             onOpenChange={() => {
               setOpen('delete')

@@ -5,7 +5,7 @@ import { filterStockCounts, readListFilter } from '@/mocks/domain/stock-count-li
 import { toCountDetail, toCountSummary } from '@/mocks/domain/stock-count-view'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { paginate } from '@/mocks/lib/paginate'
-import { SUPER_ADMIN_ROLE_ID } from '@/mocks/seed/roles'
+import { isUserActive } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 import { stockCountWriteHandlers } from './stock-counts-write'
@@ -39,7 +39,7 @@ export const stockCountHandlers = [
     if (!can(auth.session, 'stock-adjustment:read')) return FORBIDDEN('Bạn không có quyền xem phiếu kiểm kho')
     return HttpResponse.json(
       store.users
-        .filter((u) => u.isActive && !u.roleIds.includes(SUPER_ADMIN_ROLE_ID))
+        .filter((u) => isUserActive(u) && u.roleCode !== 'SUPER_ADMIN')
         .map((u) => ({ id: u.id, fullName: u.fullName }))
     )
   }),

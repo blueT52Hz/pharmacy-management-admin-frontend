@@ -6,7 +6,7 @@ import { filterPurchaseReturns, readPurchaseReturnFilter } from '@/mocks/domain/
 import { toPurchaseReturnDetail, toPurchaseReturnSummary } from '@/mocks/domain/purchase-return-view'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { paginate } from '@/mocks/lib/paginate'
-import { SUPER_ADMIN_ROLE_ID } from '@/mocks/seed/roles'
+import { isUserActive } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 import { worksAt } from './disposals'
@@ -48,7 +48,7 @@ export const purchaseReturnHandlers = [
     const branchId = new URL(request.url).searchParams.get('branchId')
     return HttpResponse.json(
       store.users
-        .filter((u) => u.isActive && !u.roleIds.includes(SUPER_ADMIN_ROLE_ID) && worksAt(u.id, branchId))
+        .filter((u) => isUserActive(u) && u.roleCode !== 'SUPER_ADMIN' && worksAt(u.id, branchId))
         .map((u) => ({ id: u.id, fullName: u.fullName }))
     )
   }),

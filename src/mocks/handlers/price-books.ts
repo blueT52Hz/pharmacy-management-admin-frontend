@@ -10,6 +10,7 @@ import {
 import { buildPriceRows, type PriceRowFilter } from '@/mocks/domain/price-book-rows'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { paginate } from '@/mocks/lib/paginate'
+import { isUserActive } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 
@@ -63,7 +64,7 @@ export const priceBookHandlers = [
     if (auth instanceof Response) return auth
     if (!canWrite(auth.session)) return FORBIDDEN()
     return HttpResponse.json(
-      store.users.filter((u) => u.isActive).map((u) => ({ id: u.id, fullName: u.fullName }))
+      store.users.filter(isUserActive).map((u) => ({ id: u.id, fullName: u.fullName }))
     )
   }),
 

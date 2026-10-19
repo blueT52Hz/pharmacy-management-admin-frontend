@@ -1,13 +1,19 @@
+import { Separator } from '@/components/ui/separator'
 import { ContentSection } from '../components/content-section'
-import { AccountForm } from './account-form'
+import { ChangePasswordForm } from './change-password-form'
+import { LogoutAllCard } from './logout-all-card'
 
 export function SettingsAccount() {
   return (
     <ContentSection
       title='Tài khoản'
-      desc='Cập nhật cài đặt tài khoản. Chọn ngôn ngữ ưa thích.'
+      desc='Đổi mật khẩu và quản lý phiên đăng nhập của bạn.'
     >
-      <AccountForm />
+      <div className='space-y-8'>
+        <ChangePasswordForm />
+        <Separator />
+        <LogoutAllCard />
+      </div>
     </ContentSection>
   )
 }

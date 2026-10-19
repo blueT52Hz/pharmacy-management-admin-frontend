@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { idSchema } from './common'
 import { permissionCodeSchema } from './permission'
-import { userSchema } from './user'
 
 export const loginRequestSchema = z.object({
   username: z.string().min(3, 'Tên đăng nhập phải có ít nhất 3 ký tự'),
@@ -17,8 +16,24 @@ export type LoginRequest = z.infer<typeof loginRequestSchema>
 export const branchScopeSchema = z.enum(['ALL', 'BRANCH', 'NONE'])
 export type BranchScope = z.infer<typeof branchScopeSchema>
 
+/**
+ * User trong phiên: giữ dạng mảng `roleIds`/`branchIds` do `be-session-adapter` dựng từ `/auth/me`.
+ * Khác `userSchema` (user trong danh sách quản trị, `contract/user.ts`).
+ */
+export const sessionUserSchema = z.object({
+  id: idSchema,
+  username: z.string().min(1, 'Thiếu tên đăng nhập'),
+  fullName: z.string().min(1, 'Thiếu họ tên'),
+  email: z.email('Email không đúng định dạng'),
+  roleIds: z.array(idSchema),
+  branchIds: z.array(idSchema),
+  isActive: z.boolean(),
+})
+export type SessionUser = z.infer<typeof sessionUserSchema>
+
 export const sessionSchema = z.object({
-  user: userSchema,
+  user: sessionUserSchema,
+  /** `name` = MÃ vai trò (vd `SALES_STAFF`) từ `/permission/me.role`, không phải tên hiển thị. */
   roles: z.array(z.object({ id: idSchema, name: z.string() })),
   permissions: z.array(permissionCodeSchema),
   isSuperAdmin: z.boolean(),

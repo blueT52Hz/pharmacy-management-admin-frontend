@@ -10,28 +10,29 @@ import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
 import type { UserFormValues } from './user-form-schema'
 
-const TEXT_FIELDS = [
-  { name: 'fullName', label: 'Họ và tên *' },
-  { name: 'username', label: 'Tên đăng nhập *' },
-  { name: 'email', label: 'Email *' },
-] as const
-
-const PASSWORD_FIELDS = [
-  { name: 'password', label: 'Mật khẩu' },
-  { name: 'confirmPassword', label: 'Nhập lại mật khẩu' },
-] as const
-
-/** Thông tin tài khoản + mật khẩu của dialog người dùng (tách ra cho file gọn). */
-export function UserAccountFields({
-  control,
-  isCreate,
-}: {
-  control: Control<UserFormValues>
-  isCreate: boolean
-}) {
+/** Tài khoản đăng nhập — chỉ hiện khi TẠO người dùng (sửa mật khẩu ở trang Tài khoản của chính họ). */
+export function UserAccountFields({ control }: { control: Control<UserFormValues> }) {
   return (
     <>
-      {TEXT_FIELDS.map(({ name, label }) => (
+      <FormField
+        control={control}
+        name='username'
+        render={({ field }) => (
+          <FormItem className='sm:col-span-2'>
+            <FormLabel>Tên đăng nhập *</FormLabel>
+            <FormControl>
+              <Input autoComplete='off' {...field} />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      {(
+        [
+          { name: 'password', label: 'Mật khẩu *' },
+          { name: 'confirmPassword', label: 'Nhập lại mật khẩu *' },
+        ] as const
+      ).map(({ name, label }) => (
         <FormField
           key={name}
           control={control}
@@ -39,27 +40,6 @@ export function UserAccountFields({
           render={({ field }) => (
             <FormItem>
               <FormLabel>{label}</FormLabel>
-              <FormControl>
-                <Input {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      ))}
-      {/* Ô trống để 2 ô mật khẩu nằm cùng một hàng ở màn rộng. */}
-      <div className='hidden sm:block' />
-      {PASSWORD_FIELDS.map(({ name, label }) => (
-        <FormField
-          key={name}
-          control={control}
-          name={name}
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>
-                {label}
-                {isCreate ? ' *' : ''}
-              </FormLabel>
               <FormControl>
                 <PasswordInput {...field} autoComplete='new-password' />
               </FormControl>

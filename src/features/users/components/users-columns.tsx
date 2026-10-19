@@ -1,98 +1,55 @@
-import { type Column, type ColumnDef } from '@tanstack/react-table'
-import type { User } from '@/api/contract'
-import { useBranches } from '@/api/hooks/use-branches'
-import { useRoles } from '@/api/hooks/use-roles'
-import { activeStatusValue } from '@/lib/client-table-filters'
-import { grantsAllBranches } from '@/lib/rbac-guards'
+import { type ColumnDef } from '@tanstack/react-table'
+import { USER_STATUS_LABELS, type User } from '@/api/contract'
+import { branchScopeOfRole } from '@/lib/branch-scope'
 import { Badge } from '@/components/ui/badge'
-import { DataTableColumnHeader } from '@/components/data-table'
 import { UserRowActions } from './user-row-actions'
 
-const header =
-  (title: string) =>
-  ({ column }: { column: Column<User, unknown> }) => (
-    <DataTableColumnHeader column={column} title={title} />
-  )
+const dash = <span className='text-muted-foreground'>—</span>
 
-function RoleBadges({ roleIds }: { roleIds: string[] }) {
-  const { data: roles = [] } = useRoles()
-  const mine = roles.filter((r) => roleIds.includes(r.id))
-  if (mine.length === 0) {
-    return <span className='text-muted-foreground'>Chưa có vai trò</span>
-  }
+function StatusBadge({ status }: { status: User['status'] }) {
+  const ok = status === 'ACTIVE'
   return (
-    <div className='flex flex-wrap gap-1'>
-      {mine.map((r) => (
-        <Badge key={r.id} variant={r.isSystem ? 'default' : 'secondary'}>
-          {r.name}
-        </Badge>
-      ))}
-    </div>
+    <Badge
+      variant='outline'
+      className={
+        ok
+          ? 'border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
+          : 'border-destructive/30 text-destructive'
+      }
+    >
+      {USER_STATUS_LABELS[status]}
+    </Badge>
   )
-}
-
-function BranchCell({ user }: { user: User }) {
-  const { data: roles = [] } = useRoles()
-  const { data: branches = [] } = useBranches()
-  if (grantsAllBranches(user.roleIds, roles)) return <span>Tất cả</span>
-  const names = branches.filter((b) => user.branchIds.includes(b.id)).map((b) => b.name)
-  return <span>{names.join(', ') || '—'}</span>
 }
 
 export const usersColumns: ColumnDef<User>[] = [
   {
-    accessorKey: 'fullName',
-    header: header('Họ và tên'),
-    cell: ({ row }) => <span className='font-medium'>{row.original.fullName}</span>,
-    enableHiding: false,
-  },
-  {
-    accessorKey: 'username',
-    header: header('Tài khoản'),
-    cell: ({ row }) => (
-      <span className='text-muted-foreground'>@{row.original.username}</span>
+    id: 'fullName',
+    header: 'Họ và tên',
+    cell: ({ row: { original: u } }) => (
+      <div className='flex flex-col'>
+        <span className='font-medium'>{u.fullName}</span>
+        {u.username && <span className='text-muted-foreground text-xs'>@{u.username}</span>}
+      </div>
     ),
   },
-  { accessorKey: 'email', header: header('Email'), enableSorting: false },
+  { id: 'phoneNumber', header: 'Số điện thoại', cell: ({ row }) => row.original.phoneNumber },
+  { id: 'email', header: 'Email', cell: ({ row }) => row.original.email ?? dash },
   {
-    // Lọc faceted theo vai trò: khớp nếu user có BẤT KỲ role nào được chọn.
-    id: 'roleIds',
-    accessorFn: (u) => u.roleIds,
-    filterFn: (row, _id, value: string[]) =>
-      value.some((v) => row.original.roleIds.includes(v)),
-    header: header('Vai trò'),
-    cell: ({ row }) => <RoleBadges roleIds={row.original.roleIds} />,
-    enableSorting: false,
+    id: 'role',
+    header: 'Vai trò',
+    cell: ({ row }) => <Badge variant='secondary'>{row.original.roleName}</Badge>,
   },
   {
-    id: 'branches',
-    header: header('Chi nhánh'),
-    cell: ({ row }) => <BranchCell user={row.original} />,
-    enableSorting: false,
+    id: 'branch',
+    header: 'Chi nhánh',
+    cell: ({ row: { original: u } }) =>
+      branchScopeOfRole(u.roleCode) === 'ALL' ? 'Tất cả chi nhánh' : (u.branchName ?? dash),
   },
   {
-    // id 'isActive' khớp cột mà ClientTableToolbar lọc trạng thái.
-    id: 'isActive',
-    accessorFn: (row) => activeStatusValue(row.isActive),
-    filterFn: 'arrIncludesSome',
-    header: header('Trạng thái'),
-    cell: ({ row }) =>
-      row.original.isActive ? (
-        <Badge
-          variant='outline'
-          className='border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
-        >
-          Hoạt động
-        </Badge>
-      ) : (
-        <Badge variant='outline' className='border-destructive/30 text-destructive'>
-          Đã khoá
-        </Badge>
-      ),
-    enableSorting: false,
+    id: 'status',
+    header: 'Trạng thái',
+    cell: ({ row }) => <StatusBadge status={row.original.status} />,
   },
-  {
-    id: 'actions',
-    cell: ({ row }) => <UserRowActions user={row.original} />,
-  },
+  { id: 'actions', cell: ({ row }) => <UserRowActions user={row.original} /> },
 ]

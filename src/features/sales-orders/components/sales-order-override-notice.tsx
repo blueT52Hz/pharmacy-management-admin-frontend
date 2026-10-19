@@ -1,6 +1,6 @@
 import { ShieldAlert } from 'lucide-react'
 import type { InteractionOverride } from '@/api/contract'
-import { useUsers } from '@/api/hooks/use-users'
+import { useUserLookup } from '@/api/hooks/use-users'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { formatDateTime } from './sales-orders-columns'
 
@@ -10,7 +10,7 @@ import { formatDateTime } from './sales-orders-columns'
  * tra lại KB vì KB có thể đã đổi).
  */
 export function SalesOrderOverrideNotice({ override }: { override: InteractionOverride }) {
-  const { data: users } = useUsers()
+  const { data: users } = useUserLookup()
   // Vai không phải owner/manager chỉ thấy chính mình trong danh sách người dùng.
   const who = users?.find((u) => u.id === override.byUserId)?.fullName ?? 'Người dùng khác'
 
