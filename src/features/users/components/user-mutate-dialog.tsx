@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { User } from '@/api/contract'
-import { useUserFormBranches } from './use-user-form-branches'
+import { useBranches } from '@/api/hooks/use-branches'
 import { useRoles } from '@/api/hooks/use-roles'
 import { useCan, useSession } from '@/hooks/use-can'
 import { canAssignRole, myRoleLevel } from '@/lib/rbac-guards'
@@ -32,8 +32,16 @@ export function UserMutateDialog({ open, onOpenChange, currentRow }: Props) {
   const session = useSession()
   const canChangeRole = useCan('user:role:update')
   const { data: roles = [] } = useRoles()
-  // Hook tự lọc theo phạm vi: người gọi phạm vi BRANCH chỉ thấy chi nhánh của mình.
-  const branches = useUserFormBranches()
+  const { data: allBranches = [] } = useBranches()
+  // Chỉ gán vào chi nhánh đang hoạt động; chi nhánh đang gán (dù đã ngừng) vẫn hiện để ô chọn không trống.
+  // Người gọi phạm vi BRANCH chỉ thao tác trong chi nhánh mình (chọn nơi khác sẽ bị BE từ chối).
+  const branches = allBranches
+    .filter((b) => b.status === 'ACTIVE' || b.id === currentRow?.branchId)
+    .filter((b) => session?.branchScope !== 'BRANCH' || session.user.branchIds.includes(b.id))
+    .map((b) => ({
+      id: b.id,
+      name: b.status === 'ACTIVE' ? b.name : `${b.name} (ngừng hoạt động)`,
+    }))
 
   const form = useForm<UserFormValues>({
     resolver: zodResolver(userFormSchema),

@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { ChevronsUpDown, Store } from 'lucide-react'
 import { useBranches } from '@/api/hooks/use-branches'
+import { useAuthStore } from '@/stores/auth-store'
 import { resolveSelectedBranch, useBranchStore } from '@/stores/branch-store'
 import {
   DropdownMenu,
@@ -20,7 +21,14 @@ import {
 /** Chọn chi nhánh đang làm việc. Danh sách đã được server lọc theo quyền. */
 export function TeamSwitcher() {
   const { isMobile } = useSidebar()
-  const { data: branches = [] } = useBranches()
+  const { data } = useBranches()
+  const chainWide = useAuthStore((s) => s.auth.session?.branchScope === 'ALL')
+  // Toàn chuỗi: chỉ chọn chi nhánh đang hoạt động. Phạm vi chi nhánh: BE chỉ trả đúng chi nhánh của mình —
+  // giữ cả khi đã ngừng để app vẫn có chi nhánh làm việc.
+  const branches = useMemo(
+    () => (data ?? []).filter((b) => !chainWide || b.status === 'ACTIVE'),
+    [data, chainWide]
+  )
   const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
   const selectBranch = useBranchStore((s) => s.selectBranch)
 

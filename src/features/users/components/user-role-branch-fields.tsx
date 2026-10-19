@@ -1,6 +1,5 @@
 import type { Control } from 'react-hook-form'
-import type { Role } from '@/api/contract'
-import type { BranchOption } from './use-user-form-branches'
+import type { Branch, Role } from '@/api/contract'
 import { branchScopeOfRole } from '@/lib/branch-scope'
 import {
   FormControl,
@@ -21,7 +20,7 @@ import type { UserFormValues } from './user-form-schema'
 type Props = {
   control: Control<UserFormValues>
   roles: Role[]
-  branches: BranchOption[]
+  branches: Pick<Branch, 'id' | 'name'>[]
   roleCode: string
   /** Mã vai trò gán được (đã qua canAssignRole). */
   assignable: (role: Role) => boolean
