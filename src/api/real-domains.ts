@@ -16,11 +16,18 @@ export type MockDomain =
 // Đợt 4: `supplier` thật ⇒ `product` (+ phụ thuộc của nó); `goods-receipt` thật ⇒ `supplier` thật;
 // `branch-product` thật ⇒ `product` thật. Chỉ `supplier` mà chưa `goods-receipt`: Tổng mua/Nợ hiện BeMissing minh hoạ.
 
+// Đợt 5: `stock` thật ⇒ `goods-receipt` thật (cầu nối kho nạp store mock từ lô BE, POS/màn mock cần store đó).
+// Lệch → màn BE vẫn chạy nhưng store mock là tồn minh hoạ. `useStock` + handler `/api/stock*` luôn mock (R1).
+
 const realDomains = new Set(
   String(import.meta.env.VITE_REAL_DOMAINS ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
 )
+
+if (realDomains.has('stock') && !realDomains.has('goods-receipt')) {
+  console.warn('[real-domains] `stock` thật nhưng thiếu `goods-receipt`: store mock (POS, editor kho) là tồn minh hoạ, không khớp BE')
+}
 
 export const isRealDomain = (domain: MockDomain) => realDomains.has(domain)

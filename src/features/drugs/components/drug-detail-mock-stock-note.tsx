@@ -9,9 +9,11 @@ import { isRealDomain } from '@/api/real-domains'
  */
 export function DrugStockMockNote({ children }: { children: ReactNode }) {
   if (!isProductFromBe()) return <>{children}</>
-  const note = isRealDomain('goods-receipt')
-    ? 'Tồn kho nạp từ BE lúc đăng nhập + thao tác mock trong phiên'
-    : 'Dữ liệu kho minh hoạ (mock) — BE chưa tích hợp kho'
+  const note = isRealDomain('stock')
+    ? 'Số liệu đọc trực tiếp từ BE'
+    : isRealDomain('goods-receipt')
+      ? 'Tồn kho nạp từ BE lúc đăng nhập + thao tác mock trong phiên'
+      : 'Dữ liệu kho minh hoạ (mock) — BE chưa tích hợp kho'
   return (
     <div className='space-y-2'>
       <p className='text-muted-foreground text-xs'>{note}</p>

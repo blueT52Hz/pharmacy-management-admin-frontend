@@ -63,8 +63,6 @@ const handlersByDomain: [MockDomain, RequestHandler[]][] = [
   ],
   ['customer', [...customerGroupHandlers, ...customerAddressHandlers, ...customerHandlers]],
   ['lot', lotHandlers],
-  // /stock/expiring khai báo cùng mảng với /stock — khác path, không đè nhau.
-  ['stock', stockHandlers],
   ['goods-receipt', goodsReceiptHandlers],
   ['purchase-return', purchaseReturnHandlers],
   ['sales-order', salesOrderHandlers],
@@ -80,6 +78,11 @@ const handlersByDomain: [MockDomain, RequestHandler[]][] = [
   ['dqg', dqgHandlers],
 ]
 
-export const handlers: RequestHandler[] = handlersByDomain.flatMap(([domain, list]) =>
-  isRealDomain(domain) ? [] : list
-)
+export const handlers: RequestHandler[] = [
+  ...handlersByDomain.flatMap(([domain, list]) => (isRealDomain(domain) ? [] : list)),
+  // R1 (đợt 5): `/api/stock`, `/stock/expiring`, `/stock/in-transit` LUÔN bật dù `stock` thật — ~12 màn mock
+  // (POS, editor xuất huỷ/kiểm kho/chuyển kho, chọn lô phiếu nhập, dashboard) vẫn đọc store mock đã được cầu nối
+  // kho nạp từ BE. 3 path này khớp chính xác nên không bắt nhầm route BE `/stock/batches|products|movements|…`.
+  // Bỏ khi các màn đó chuyển sang BE (đợt 6/7). Cuối mảng: khác path với handler khác nên thứ tự không ảnh hưởng.
+  ...stockHandlers,
+]

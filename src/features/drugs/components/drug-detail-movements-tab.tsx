@@ -5,6 +5,8 @@ import { formatLotNumber } from '@/lib/default-lot'
 import { formatIsoDate } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
+import { isRealDomain } from '@/api/real-domains'
+import { StockMovementsList } from '@/components/stock-ledger/stock-movements-list'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -19,6 +21,8 @@ export function DrugDetailMovementsTab({ drugId }: { drugId: string }) {
   useEffect(() => setPage(1), [branchId])
   const { data, isLoading } = useDrugMovements(drugId, branchId, page)
   if (!branchId) return <p className='text-muted-foreground p-2 text-sm'>Chọn chi nhánh để xem thẻ kho</p>
+  // Stock thật: sổ kho BE (cursor, "Xem thêm"); mock giữ phân trang cũ bên dưới.
+  if (isRealDomain('stock')) return <StockMovementsList productId={drugId} branchId={branchId} hideProduct />
   if (isLoading) return <Skeleton className='h-32 w-full' />
   if (!data || data.total === 0) return <p className='text-muted-foreground p-2 text-sm'>Chưa có giao dịch kho tại chi nhánh này</p>
   const pages = Math.ceil(data.total / data.pageSize)

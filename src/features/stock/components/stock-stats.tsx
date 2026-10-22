@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { StockRow } from '@/api/contract'
+import type { StockBatchRow } from '@/api/contract'
 import { useInTransitStock } from '@/api/hooks/use-stock'
 import { expiryStatus } from '@/lib/expiry'
 import { cn } from '@/lib/utils'
@@ -15,13 +15,19 @@ type Direction = 'incoming' | 'outgoing'
  *
  * Hai ô "đang chuyển" là hàng đã trừ kho gửi nhưng chưa cộng kho nhận — nó không
  * thuộc kho nào. Không hiện thì thủ kho không biết sắp nhận gì và tổng tồn nhìn như bị hụt.
+ *
+ * Chế độ BE (`beMode`): thêm ô "Lô bị khoá/thu hồi"; hai ô đang chuyển vẫn đọc mock (đợt 6) nên có title báo rõ.
+ * Dòng 0 tồn (công tắc "Gồm lô đã hết hàng") không tính vào các ô đếm.
  */
-export function StockStats({ rows }: { rows: StockRow[] }) {
+export function StockStats({ rows, beMode = false }: { rows: StockBatchRow[]; beMode?: boolean }) {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const { data: inTransit = [] } = useInTransitStock(branchId)
   const [dialog, setDialog] = useState<Direction | null>(null)
 
-  const statuses = rows.map((r) => expiryStatus(r.lot.expDate))
+  const live = rows.filter((r) => r.qtyOnHand > 0)
+  const blocked = live.filter((r) => r.be && r.be.status !== 'AVAILABLE').length
+  const transitTitle = beMode ? 'Từ phiếu chuyển kho mock — đợt 6' : undefined
+  const statuses = live.map((r) => expiryStatus(r.lot.expDate))
   const expired = statuses.filter((s) => s === 'expired').length
   // 'critical' = còn 1-30 ngày; lô đã hết hạn đếm riêng ở ô bên cạnh.
   const critical = statuses.filter((s) => s === 'critical').length
@@ -34,8 +40,9 @@ export function StockStats({ rows }: { rows: StockRow[] }) {
     value: number
     tone: string
     onClick?: () => void
+    title?: string
   }[] = [
-    { label: 'Tổng số lô đang có tồn', value: rows.length, tone: '' },
+    { label: 'Tổng số lô đang có tồn', value: live.length, tone: '' },
     {
       label: 'Lô đã hết hạn',
       value: expired,
@@ -51,18 +58,23 @@ export function StockStats({ rows }: { rows: StockRow[] }) {
       value: qtyOf('incoming'),
       tone: qtyOf('incoming') > 0 ? 'text-blue-600 dark:text-blue-400' : '',
       onClick: () => setDialog('incoming'),
+      title: transitTitle,
     },
     {
       label: 'Đang chuyển đi',
       value: qtyOf('outgoing'),
       tone: qtyOf('outgoing') > 0 ? 'text-blue-600 dark:text-blue-400' : '',
       onClick: () => setDialog('outgoing'),
+      title: transitTitle,
     },
+    ...(beMode
+      ? [{ label: 'Lô bị khoá/thu hồi', value: blocked, tone: blocked > 0 ? 'text-destructive' : '' }]
+      : []),
   ]
 
   return (
     <>
-      <div className='grid gap-3 sm:grid-cols-3 lg:grid-cols-5'>
+      <div className={cn('grid gap-3 sm:grid-cols-3', beMode ? 'lg:grid-cols-6' : 'lg:grid-cols-5')}>
         {items.map((it) => {
           const card = (
             <Card className={cn('py-3', it.onClick && 'hover:bg-muted/50 transition-colors')}>
@@ -80,6 +92,7 @@ export function StockStats({ rows }: { rows: StockRow[] }) {
               type='button'
               className='text-start'
               onClick={it.onClick}
+              title={it.title}
               aria-label={`${it.label}: xem chi tiết`}
             >
               {card}

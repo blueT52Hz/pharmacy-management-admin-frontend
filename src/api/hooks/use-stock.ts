@@ -18,6 +18,10 @@ export interface UseStockParams {
 }
 
 /**
+ * R1 (đợt 5): hook này và `/stock/expiring`, `/stock/in-transit` LUÔN đọc store mock (handler `/api/stock*` luôn
+ * đăng ký kể cả khi `stock` thật) — ~12 màn mock (POS, editor kho…) ghi store theo id lô mock; store đã được
+ * cầu nối kho đợt 4 nạp từ BE. Màn BE dùng `use-stock-batches.ts`. Gộp lại ở đợt 6/7.
+ *
  * Tồn theo lô của MỘT chi nhánh. branchId BẮT BUỘC nằm trong queryKey: đổi
  * chi nhánh là dữ liệu khác hẳn, thiếu nó React Query sẽ trả cache chi nhánh
  * trước (rò dữ liệu nhìn như lỗi hiển thị).

@@ -42,6 +42,12 @@ export const isSupplierFieldMissing = (field: BeMissingSupplierField | SupplierD
 /** Thuốc đang chạy BE thật (cầu nối danh mục bật). */
 export const isProductFromBe = () => isRealDomain('product')
 
+/**
+ * Số liệu kho/giá vốn ở danh sách thuốc: khi `stock` thật (đợt 5, R13) chúng suy từ lô BE qua cầu nối kho
+ * (tồn = tổng lô, giá vốn = bình quân `importPrice` lô còn tồn) → không còn minh hoạ. `stockoutDate` vẫn thiếu.
+ */
+const STOCK_DERIVED_FIELDS = new Set<string>(['qtyOnHand', 'avgCost', 'lastPurchaseCost'])
+
 /** Trường này là giá trị minh hoạ (BE chưa có) trong cấu hình hiện tại. */
 export const isBeMissing = (field: BeMissingDrugField | BeMissingConversionField) =>
-  isProductFromBe() && missing.has(field)
+  isProductFromBe() && missing.has(field) && !(isRealDomain('stock') && STOCK_DERIVED_FIELDS.has(field))

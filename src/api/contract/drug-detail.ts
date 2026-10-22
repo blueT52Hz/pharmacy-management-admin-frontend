@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { idSchema } from './common'
 import { lotSchema } from './lot'
 import { stockMovementTypeSchema } from './stock'
+import { batchStatusSchema } from './stock-batch'
 
 /** Giá vốn theo (chi nhánh, hàng), tính trên 1 đơn vị gốc. */
 export const drugCostSchema = z.object({
@@ -25,12 +26,22 @@ export const drugMovementRowSchema = z.object({
 })
 export type DrugMovementRow = z.infer<typeof drugMovementRowSchema>
 
-export const drugLotRowSchema = z.object({ lot: lotSchema, qtyOnHand: z.number().int() })
+export const drugLotRowSchema = z.object({
+  lot: lotSchema,
+  qtyOnHand: z.number().int(),
+  /** Chỉ BE (stock thật): trạng thái lô. Mock không có. */
+  status: batchStatusSchema.optional(),
+})
 export type DrugLotRow = z.infer<typeof drugLotRowSchema>
 
 export const drugBranchStockRowSchema = z.object({
   branchId: idSchema,
   branchName: z.string(),
   qtyOnHand: z.number().int(),
+  /** Chỉ BE (stock thật): đang giữ, bán được, ngưỡng áp dụng, dưới ngưỡng. */
+  reserved: z.number().optional(),
+  sellable: z.number().optional(),
+  minStockLevel: z.number().optional(),
+  isLow: z.boolean().optional(),
 })
 export type DrugBranchStockRow = z.infer<typeof drugBranchStockRowSchema>

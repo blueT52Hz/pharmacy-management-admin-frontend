@@ -1,5 +1,5 @@
 import { type Column, type ColumnDef } from '@tanstack/react-table'
-import type { StockRow } from '@/api/contract'
+import type { StockBatchRow } from '@/api/contract'
 import { expiryStatus } from '@/lib/expiry'
 import { formatIsoDate } from '@/lib/format-display'
 import { formatLotNumber } from '@/lib/default-lot'
@@ -8,14 +8,14 @@ import { ExpiryBadge } from '@/components/expiry-badge'
 
 const header =
   (title: string) =>
-  ({ column }: { column: Column<StockRow, unknown> }) => (
+  ({ column }: { column: Column<StockBatchRow, unknown> }) => (
     <DataTableColumnHeader column={column} title={title} />
   )
 
 /** formatQty nhận dòng tồn và trả "2 hộp 3 vỉ 5 viên" (cần bộ quy đổi của thuốc). */
 export function createStockColumns(
-  formatQty: (row: StockRow) => string
-): ColumnDef<StockRow>[] {
+  formatQty: (row: StockBatchRow) => string
+): ColumnDef<StockBatchRow>[] {
   return [
     {
       id: 'drugCode',
