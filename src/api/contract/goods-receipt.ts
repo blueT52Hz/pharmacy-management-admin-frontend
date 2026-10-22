@@ -70,6 +70,19 @@ export const goodsReceiptSchema = z.object({
   otherExpense: z.number().nonnegative().default(0),
   /** Ghi chú theo hàng: drugId → ghi chú. */
   itemNotes: z.record(z.string(), z.string()).optional(),
+  // --- Trường chỉ có ở chế độ BE (đợt 4); mock không trả nên đều tuỳ chọn ---
+  /** VAT (VND) cộng vào "Cần trả NCC". */
+  vatAmount: z.number().nonnegative().optional(),
+  supplierInvoiceDate: z.string().optional(),
+  /** Ngày nhận hàng thực tế (BE `receivedAt`). */
+  receivedAt: z.string().optional(),
+  cancelReason: z.string().optional(),
+  cancelledAt: z.string().optional(),
+  cancelledByName: z.string().optional(),
+  confirmedByName: z.string().optional(),
+  paymentStatus: z.enum(['UNPAID', 'PARTIAL', 'PAID']).optional(),
+  /** Cảnh báo BE sau tạo/sửa/xác nhận (vd lô cận date). */
+  warnings: z.array(z.string()).optional(),
 })
 export type GoodsReceipt = z.infer<typeof goodsReceiptSchema>
 
@@ -149,6 +162,9 @@ export const createGoodsReceiptSchema = z.object({
   discountValue: z.number().nonnegative('Giảm giá không được âm').default(0),
   expenses: z.array(receiptExpenseInputSchema).default([]),
   itemNotes: z.record(z.string(), z.string()).optional(),
+  /** Chỉ chế độ BE: VAT (VND) và ngày hoá đơn NCC. */
+  vatAmount: z.number().nonnegative().optional(),
+  supplierInvoiceDate: z.string().optional(),
   lines: z.array(goodsReceiptLineInputSchema).min(1, 'Phiếu nhập phải có ít nhất một dòng'),
 })
 export type CreateGoodsReceiptInput = z.input<typeof createGoodsReceiptSchema>

@@ -24,6 +24,10 @@ export type HeaderDraft = {
   payNow: number | null
   payMethod: SupplierPaymentMethod
   itemNotes: Record<string, string>
+  /** VAT (VND) — chỉ chế độ BE; mock luôn 0 và không hiện ô. */
+  vatAmount: number
+  /** Ngày hoá đơn NCC 'YYYY-MM-DD' ('' = chưa nhập) — chỉ chế độ BE. */
+  supplierInvoiceDate: string
 }
 
 let seq = 0
@@ -64,6 +68,8 @@ export function headerFromDoc(doc: GoodsReceiptWithLines | undefined, meId: stri
     payNow,
     payMethod: doc?.payMethod ?? 'cash',
     itemNotes: doc?.itemNotes ?? {},
+    vatAmount: doc?.vatAmount ?? 0,
+    supplierInvoiceDate: doc?.supplierInvoiceDate?.slice(0, 10) ?? '',
   }
 }
 

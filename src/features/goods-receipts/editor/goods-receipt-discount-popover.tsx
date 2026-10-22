@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { toVnd, type AmountValueType } from '@/lib/goods-receipt-amounts'
 import { cn } from '@/lib/utils'
+import { BeMissingNote } from '@/components/be-missing'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { MoneyInput } from '@/features/suppliers/components/amount-input'
@@ -13,7 +14,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100
  * Bản nháp (loại + số) giữ cục bộ khi đang mở, chỉ khởi tạo từ props lúc mở — không đồng bộ lại
  * khi gõ (tránh giá trị % bị dựng lại từ số VND đã làm tròn).
  */
-export function DiscountPopover({ title = 'Giảm giá', valueType, value, base, max = base, ariaLabel, disabled, onChange, children }: {
+export function DiscountPopover({ title = 'Giảm giá', valueType, value, base, max = base, ariaLabel, disabled, lockPct, onChange, children }: {
   /** Tiêu đề popover; popup chi phí dùng "Mức chi mới". */
   title?: string
   valueType: AmountValueType
@@ -24,6 +25,8 @@ export function DiscountPopover({ title = 'Giảm giá', valueType, value, base,
   max?: number
   ariaLabel: string
   disabled?: boolean
+  /** Chế độ BE: BE chỉ nhận VND → nút % khoá + ghi chú. */
+  lockPct?: boolean
   onChange: (valueType: AmountValueType, value: number) => void
   children: ReactNode
 }) {
@@ -75,13 +78,16 @@ export function DiscountPopover({ title = 'Giảm giá', valueType, value, base,
           )}
           <div className='flex overflow-hidden rounded-md border text-xs'>
             {(['vnd', 'pct'] as const).map((t) => (
-              <button key={t} type='button' className={cn('px-2', t === type ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
+              <button key={t} type='button' disabled={lockPct && t === 'pct'}
+                title={lockPct && t === 'pct' ? 'BE chỉ nhận giảm giá theo VND' : undefined}
+                className={cn('px-2 disabled:cursor-not-allowed', t === type ? 'bg-primary text-primary-foreground' : 'hover:bg-muted', lockPct && t === 'pct' && 'text-destructive line-through')}
                 onClick={() => switchType(t)}>
                 {t === 'vnd' ? 'VND' : '%'}
               </button>
             ))}
           </div>
         </div>
+        {lockPct && <BeMissingNote />}
         {type === 'pct' && <p className='text-muted-foreground text-xs'>= {toVnd('pct', num, base).toLocaleString('vi-VN')}</p>}
         {clamped && <p className='text-destructive text-xs'>Không vượt quá {type === 'pct' ? '100%' : max.toLocaleString('vi-VN')}</p>}
       </PopoverContent>

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { GOODS_RECEIPT_STATUS_LABELS, goodsReceiptStatusSchema } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { useGoodsReceiptStaff } from '@/api/hooks/use-goods-receipts'
 import { usePurchaseExpenseTypes } from '@/api/hooks/use-purchase-expense-types'
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useBranchStore } from '@/stores/branch-store'
+import { BeMissingNote } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -41,11 +43,14 @@ function FilterContent() {
   const { data: staff = [] } = useGoodsReceiptStaff(branchId)
   const { data: expenseTypes = [] } = usePurchaseExpenseTypes()
   const expensesOn = useStoreSettings().settings.purchaseExpenseEnabled
+  const real = isRealDomain('goods-receipt')
   const statuses = statusesOf(search)
   const people = staff.map((u) => ({ value: u.id, label: u.fullName }))
   const expenseOptions = expenseTypes.filter((t) => t.kind === 'supplier').map((t) => ({ value: t.id, label: t.name }))
 
   const toggleStatus = (s: (typeof ALL_STATUSES)[number], on: boolean) => {
+    // R9: BE lọc một trạng thái → tick = chọn riêng trạng thái đó; bỏ tick = không lọc.
+    if (real) return patch({ statuses: on ? [s] : [] })
     const next = on ? [...statuses, s] : statuses.filter((x) => x !== s)
     // Đúng mặc định → xoá khỏi URL. Bỏ hết = không lọc trạng thái (server hiểu rỗng là tất cả).
     patch({ statuses: sameSet(next, DEFAULT_GR_STATUSES) ? undefined : next })
@@ -57,7 +62,7 @@ function FilterContent() {
         <span className='text-sm font-semibold'>Bộ lọc</span>
         {activeCount > 0 && <Button variant='link' size='sm' className='h-auto p-0' onClick={reset}>Bỏ lọc ({activeCount})</Button>}
       </div>
-      <FilterSection title='Trạng thái' active={Boolean(search.statuses)}>
+      <FilterSection title={real ? 'Trạng thái (chọn một)' : 'Trạng thái'} active={Boolean(search.statuses)}>
         <div className='space-y-2'>
           {ALL_STATUSES.map((s) => (
             <Label key={s} className='flex items-center gap-2 font-normal'>
@@ -67,17 +72,19 @@ function FilterContent() {
           ))}
         </div>
       </FilterSection>
-      <DocDateFilterSection title='Thời gian' value={search} onChange={patch} />
+      <DocDateFilterSection title={real ? 'Ngày lập phiếu' : 'Thời gian'} value={search} onChange={patch} />
       <FilterSection title='Người tạo' active={Boolean(search.createdBy?.length)}>
-        <MultiSelectFilter placeholder='Chọn người tạo' options={people} value={search.createdBy ?? []} onChange={(v) => patch({ createdBy: ids(v) })} />
+        {real ? <><Input className='h-8' disabled placeholder='Chọn người tạo' /><BeMissingNote /></>
+          : <MultiSelectFilter placeholder='Chọn người tạo' options={people} value={search.createdBy ?? []} onChange={(v) => patch({ createdBy: ids(v) })} />}
       </FilterSection>
       <FilterSection title='Số hóa đơn đầu vào' active={Boolean(search.invoiceNo)}>
         <InvoiceNoInput />
       </FilterSection>
       <FilterSection title='Người nhập' active={Boolean(search.receiverIds?.length)}>
-        <MultiSelectFilter placeholder='Chọn người nhập' options={people} value={search.receiverIds ?? []} onChange={(v) => patch({ receiverIds: ids(v) })} />
+        {real ? <><Input className='h-8' disabled placeholder='Chọn người nhập' /><BeMissingNote /></>
+          : <MultiSelectFilter placeholder='Chọn người nhập' options={people} value={search.receiverIds ?? []} onChange={(v) => patch({ receiverIds: ids(v) })} />}
       </FilterSection>
-      {expensesOn && (
+      {expensesOn && !real && (
         <FilterSection title='Chi phí nhập trả NCC' active={Boolean(search.expenseTypeIds?.length)}>
           <MultiSelectFilter placeholder='Chọn loại chi phí' options={expenseOptions} value={search.expenseTypeIds ?? []}
             onChange={(v) => patch({ expenseTypeIds: ids(v) })} />

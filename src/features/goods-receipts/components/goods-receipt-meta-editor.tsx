@@ -3,15 +3,36 @@ import { Save } from 'lucide-react'
 import { toast } from 'sonner'
 import type { GoodsReceiptWithLines } from '@/api/contract'
 import { useGoodsReceiptStaff, useUpdateGoodsReceiptMeta } from '@/api/hooks/use-goods-receipts'
+import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
+import { BeMissingNote } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { DocSearchSelect } from '@/components/stock-doc/doc-search-select'
 import { receiptToLocalInput } from '../editor/goods-receipt-draft'
 
+/** Chế độ BE: không có API sửa phiếu đã nhập → khoá cả 3 ô. */
+function LockedMeta({ doc }: { doc: GoodsReceiptWithLines }) {
+  return (
+    <div className='grid gap-2 md:grid-cols-3'>
+      <label className='grid gap-1 text-xs'><span className='text-muted-foreground'>Người nhập</span>
+        <Input className='h-8' disabled value='' /></label>
+      <label className='grid gap-1 text-xs'><span className='text-muted-foreground'>Ngày nhập</span>
+        <Input className='h-8' disabled value={doc.receivedAt ? doc.receivedAt.slice(0, 16).replace('T', ' ') : ''} /></label>
+      <label className='grid gap-1 text-xs'><span className='text-muted-foreground'>Ghi chú</span>
+        <Input className='h-8' disabled value={doc.note ?? ''} /></label>
+      <div className='md:col-span-3'><BeMissingNote /></div>
+    </div>
+  )
+}
+
 /** Phiếu ĐÃ NHẬP (KiotViet): sửa Người nhập, Ngày nhập, Ghi chú rồi "Lưu". Không đụng hàng/tiền. */
 export function GoodsReceiptMetaEditor({ doc }: { doc: GoodsReceiptWithLines }) {
+  return isRealDomain('goods-receipt') ? <LockedMeta doc={doc} /> : <MetaForm doc={doc} />
+}
+
+function MetaForm({ doc }: { doc: GoodsReceiptWithLines }) {
   const { data: staff = [] } = useGoodsReceiptStaff(doc.branchId)
   const update = useUpdateGoodsReceiptMeta()
   const init = { receiverId: doc.receiverId ?? doc.createdBy, receiptDate: receiptToLocalInput(doc.receiptDate), note: doc.note ?? '' }

@@ -7,6 +7,8 @@
 export const DEFAULT_LOT_NUMBER = 'KHONG-LO'
 export const DEFAULT_LOT_MFG = '2000-01-01'
 export const NO_EXPIRY = '9999-12-31'
+/** Hạn gửi BE cho hàng không theo lô (BE chỉ nhận năm ≤ 2999) — đọc về thì coi là không lô. */
+export const BE_NO_EXPIRY = '2999-12-31'
 
 export const isDefaultLotNumber = (lotNumber: string) => lotNumber === DEFAULT_LOT_NUMBER
 export const isNoExpiry = (expDate: string) => expDate === NO_EXPIRY

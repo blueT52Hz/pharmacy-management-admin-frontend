@@ -1,6 +1,9 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import type { GoodsReceiptSort, GoodsReceiptSummary } from '@/api/contract'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
+import { isRealDomain } from '@/api/real-domains'
+import { illustrativeInt, illustrativePick } from '@/lib/illustrative-values'
+import { BeMissing } from '@/components/be-missing'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 import { GoodsReceiptStatusBadge } from './goods-receipt-status-badge'
@@ -13,7 +16,13 @@ export const GOODS_RECEIPTS_DEFAULT_HIDDEN = {
   branchName: false, receiverName: false, createdByName: false, totalQty: false, goodsAmount: false,
   discount: false, paidAmount: false, invoiceNo: false, note: false,
   createdAt: false, updatedAt: false, itemCount: false,
+  vatAmount: false, paymentStatus: false,
 }
+
+/** Tên nhân viên minh hoạ cho cột BE list không có (người tạo / người nhập). */
+const FAKE_STAFF = ['Nguyễn Văn An', 'Trần Thị Bình', 'Lê Minh Châu', 'Phạm Quốc Dũng'] as const
+
+export const PAYMENT_STATUS_LABELS = { UNPAID: 'Chưa thanh toán', PARTIAL: 'Thanh toán một phần', PAID: 'Đã thanh toán' } as const
 
 /** Cột có ô ở dòng tổng (khoá = field trong page.summary). */
 export const SUMMARY_KEYS = ['totalQty', 'goodsAmount', 'discount', 'totalAmount', 'paidAmount'] as const
@@ -21,11 +30,21 @@ export const SUMMARY_KEYS = ['totalQty', 'goodsAmount', 'discount', 'totalAmount
 type Opts = { sort: string; onSort: (key: GoodsReceiptSort) => void; showPaid: boolean }
 
 const text = (key: 'branchName' | 'receiverName' | 'createdByName' | 'invoiceNo', label: string): ColumnDef<GoodsReceiptSummary> => ({
-  accessorKey: key, header: label, meta: { label }, cell: ({ row }) => row.original[key] || dash,
+  accessorKey: key, header: label, meta: { label },
+  cell: ({ row }) => {
+    // Chế độ BE: list không trả người tạo / người nhập (R20) → giá trị minh hoạ đỏ gạch ngang.
+    if (isRealDomain('goods-receipt') && (key === 'receiverName' || key === 'createdByName'))
+      return <BeMissing>{illustrativePick(`gr:${row.original.id}:${key}`, FAKE_STAFF)}</BeMissing>
+    return row.original[key] || dash
+  },
 })
 const num = (key: (typeof SUMMARY_KEYS)[number] | 'itemCount', label: string): ColumnDef<GoodsReceiptSummary> => ({
   accessorKey: key, header: label, meta: { label, className: 'text-end' },
-  cell: ({ row }) => <span className='tabular-nums'>{money(row.original[key])}</span>,
+  cell: ({ row }) =>
+    // Tổng SL: BE list không có (R20).
+    key === 'totalQty' && isRealDomain('goods-receipt')
+      ? <BeMissing className='tabular-nums'>{illustrativeInt(`gr:${row.original.id}:qty`, 10, 500)}</BeMissing>
+      : <span className='tabular-nums'>{money(row.original[key])}</span>,
 })
 
 /** Cột như KiotViet: ☐ Mã nhập hàng · Thời gian · Mã NCC · Nhà cung cấp · Cần trả NCC · Trạng thái (+ tùy chọn). */
@@ -64,6 +83,17 @@ export function buildGoodsReceiptsColumns({ sort, onSort, showPaid }: Opts): Col
     { ...num('totalAmount', 'Cần trả NCC'), enableHiding: false },
     ...(showPaid ? [num('paidAmount', 'Tiền đã trả NCC')] : []),
     text('invoiceNo', 'Số HĐ đầu vào'),
+    // Cột chỉ có ở BE (ẩn mặc định).
+    ...(isRealDomain('goods-receipt') ? [
+      {
+        accessorKey: 'vatAmount', header: 'VAT', meta: { label: 'VAT', className: 'text-end' },
+        cell: ({ row }) => <span className='tabular-nums'>{money(row.original.vatAmount ?? 0)}</span>,
+      } satisfies ColumnDef<GoodsReceiptSummary>,
+      {
+        accessorKey: 'paymentStatus', header: 'Thanh toán', meta: { label: 'Thanh toán' },
+        cell: ({ row }) => (row.original.paymentStatus ? PAYMENT_STATUS_LABELS[row.original.paymentStatus] : dash),
+      } satisfies ColumnDef<GoodsReceiptSummary>,
+    ] : []),
     {
       accessorKey: 'note', header: 'Ghi chú', meta: { label: 'Ghi chú', className: 'min-w-36' },
       cell: ({ row }) => row.original.note ? <span className='block max-w-60 truncate' title={row.original.note}>{row.original.note}</span> : dash,

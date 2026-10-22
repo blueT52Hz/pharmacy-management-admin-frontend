@@ -9,6 +9,8 @@ import { getApiError } from '@/lib/get-api-error'
 import { useCan } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { GoodsReceiptCancelDialog } from '../components/goods-receipt-cancel-dialog'
+import { toastReceiptWarnings } from '../lib/toast-receipt-warnings'
 import type { GoodsReceiptEditor } from './use-goods-receipt-editor'
 
 type Props = {
@@ -38,7 +40,8 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
 
   const onError = (error: unknown, fallback: string) => {
     const err = getApiError(error)
-    toast.error(err?.message ?? fallback)
+    // Lỗi payload BE (thiếu ĐVT, SL/giá không nguyên…) là Error tiếng Việt thường, không phải lỗi API.
+    toast.error(err?.message ?? (error instanceof Error && error.message ? error.message : fallback))
     const drugId = (err?.details as { drugId?: string } | undefined)?.drugId
     if (drugId) onHighlight(drugId)
     if (err?.code === 'INVALID_STATUS' && doc) void qc.invalidateQueries({ queryKey: ['goods-receipts', 'detail', doc.id] })
@@ -47,16 +50,22 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
   /** Lưu (tạo/cập nhật); phiếu mới chuyển URL sang /$id. Trả phiếu đã lưu, null nếu lỗi. */
   const save = async (): Promise<GoodsReceiptWithLines | null> => {
     if (doc && !editor.dirty) return doc
-    if (!branchId) return null
+    if (!branchId) {
+      // ADMIN BE phải có chi nhánh đang chọn mới tạo được phiếu.
+      if (editor.beMode) toast.error('Chọn chi nhánh trước khi lưu phiếu nhập')
+      return null
+    }
     try {
       if (!doc) {
         const saved = await create.mutateAsync(editor.toInput(branchId))
+        toastReceiptWarnings(saved.warnings)
         allowNextLeave()
         navigate({ to: '/goods-receipts/$id', params: { id: saved.id }, replace: true })
         return saved
       }
       const saved = await update.mutateAsync({ id: doc.id, input: editor.toInput(doc.branchId) })
       editor.resetLocal()
+      toastReceiptWarnings(saved.warnings)
       return saved
     } catch (error) {
       onError(error, 'Lưu phiếu thất bại')
@@ -69,8 +78,9 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
     const saved = await save()
     if (!saved) return setAsk(null)
     try {
-      await confirm.mutateAsync(saved.id)
+      const confirmed = await confirm.mutateAsync(saved.id)
       toast.success(`Đã nhập hàng phiếu ${saved.code}`)
+      toastReceiptWarnings(confirmed.warnings)
       allowNextLeave()
       navigate({ to: '/goods-receipts', search: { expand: saved.id } })
     } catch (error) {
@@ -130,13 +140,18 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
         isLoading={busy}
         handleConfirm={() => void doComplete()}
       />
+      {/* Chế độ BE: hỏi lý do (bắt buộc) qua dialog của danh sách phiếu; mock giữ hộp xác nhận cũ. */}
+      {editor.beMode && doc && (
+        <GoodsReceiptCancelDialog open={ask === 'cancel'} onOpenChange={(v) => !v && setAsk(null)}
+          receipt={{ id: doc.id, code: doc.code, status: doc.status }}
+          onCancelled={() => { allowNextLeave(); navigate({ to: '/goods-receipts' }) }} />
+      )}
       <ConfirmDialog
         destructive
-        open={ask === 'cancel'}
+        open={!editor.beMode && ask === 'cancel'}
         onOpenChange={(v) => !v && setAsk(null)}
         title={`Hủy phiếu ${doc?.code ?? ''}?`}
-        desc='Phiếu tạm sẽ chuyển sang Đã hủy. Tồn kho không bị ảnh hưởng.'
-        confirmText='Hủy phiếu'
+        desc='Phiếu tạm sẽ chuyển sang Đã hủy. Tồn kho không bị ảnh hưởng.'        confirmText='Hủy phiếu'
         isLoading={busy}
         handleConfirm={() => void doCancel()}
       />

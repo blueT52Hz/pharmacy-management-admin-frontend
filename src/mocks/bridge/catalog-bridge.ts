@@ -1,15 +1,17 @@
 import { toast } from 'sonner'
 import { z } from 'zod'
 import {
-  bePageSchema, branchSchema, drugCategorySchema, manufacturerSchema, unitSchema, type Session,
+  branchSchema, drugCategorySchema, manufacturerSchema, unitSchema, type Session,
 } from '@/api/contract'
 import { toBridgedDrug, type BridgeContext } from '@/api/adapters/be-product-adapter'
-import { api } from '@/api/client'
+import { fetchAllBePages } from '@/api/hooks/be-fetch-all-pages'
 import { fetchAllBeProductsWithUnits, fetchBeProduct } from '@/api/hooks/use-products-be'
 import { isRealDomain, type MockDomain } from '@/api/real-domains'
 import { resetStore, store } from '@/mocks/store'
 import { addDerivedForDrug, rebuildDerivedForCatalog } from './catalog-bridge-derived'
 import { remapSeedBranchIds, seedBranchMap } from './remap-seed-branch-ids'
+import { loadBeStockIntoStore } from './stock-bridge'
+import { loadBridgedSuppliers } from './supplier-bridge'
 
 /**
  * Cầu nối danh mục BE → store mock (đợt 3). Khi domain `product` chạy thật, các màn còn mock (POS, tồn kho,
@@ -25,10 +27,9 @@ let loading: Promise<void> | null = null
 /** User đã nạp cầu nối trong tab này. */
 let loadedFor: string | null = null
 
-async function listAll<T extends z.ZodTypeAny>(path: string, schema: T): Promise<z.infer<T>[]> {
-  const page = bePageSchema(schema).parse((await api.get(path, { params: { limit: 100 } })).data)
-  return page.hits
-}
+/** Mọi bản ghi của list BE (lặp trang, không cắt ở 100 như đợt 3). */
+const listAll = <T extends z.ZodTypeAny>(path: string, schema: T): Promise<z.infer<T>[]> =>
+  fetchAllBePages(path, schema)
 
 const ctxOf = (): BridgeContext => ({
   routeIds: store.routes.map((r) => r.id),
@@ -36,10 +37,12 @@ const ctxOf = (): BridgeContext => ({
 })
 
 /**
- * Hai bước, mỗi bước tải xong mới ghi store:
+ * Ba bước, mỗi bước tải xong mới ghi store:
  * 1. Chi nhánh — áp NGAY, kể cả khi bước 2 lỗi: ô chọn chi nhánh đã là UUID BE (đợt 2), seed mock phải
  *    được ghép sang chi nhánh thật thì POS/tồn kho mới còn hàng.
  * 2. Đơn vị, nhóm, nhà sản xuất, thuốc — áp một lần; quá hạn/lỗi thì giữ seed.
+ * 3. NCC (đợt 4, khi `supplier` thật) — lỗi chỉ giữ NCC seed + cờ toast, danh mục ở bước 2 vẫn giữ.
+ * 4. Kho (đợt 4, khi `goods-receipt` thật) — lỗi chỉ giữ tồn minh hoạ + cờ toast.
  */
 async function loadCatalog(isAbandoned: () => boolean): Promise<void> {
   const branches = await listAll('/branch', branchSchema)
@@ -68,6 +71,25 @@ async function loadCatalog(isAbandoned: () => boolean): Promise<void> {
   store.drugs = bridged.map((b) => b.drug)
   store.drugUnitConversions = bridged.flatMap((b) => b.conversions)
   rebuildDerivedForCatalog()
+
+  if (isRealDomain('supplier') && !isAbandoned()) {
+    try {
+      await loadBridgedSuppliers()
+    } catch (error) {
+      console.warn('[catalog-bridge] không nạp được NCC BE, dùng NCC seed mock', error)
+      failureNotice = true
+    }
+  }
+
+  // 4. Kho (đợt 4): tồn/lô BE thay tồn minh hoạ. Cần NCC thật (R22); lỗi → giữ tồn minh hoạ + cờ toast.
+  if (isRealDomain('goods-receipt') && isRealDomain('supplier') && !isAbandoned()) {
+    try {
+      await loadBeStockIntoStore()
+    } catch (error) {
+      console.warn('[catalog-bridge] không nạp được tồn kho BE, dùng tồn minh hoạ', error)
+      failureNotice = true
+    }
+  }
 }
 
 /** User phạm vi chi nhánh: user seed mà mock đóng vai (cùng vai trò) phải ở đúng chi nhánh thật của phiên. */
@@ -82,6 +104,9 @@ function pinSessionBranch(session: Session): void {
 }
 
 export function ensureCatalogBridge(session: Session): Promise<void> {
+  if (isRealDomain('supplier') && !isRealDomain('product')) {
+    console.warn("[catalog-bridge] 'supplier' thật cần cả 'product' thật — bỏ qua cầu nối NCC")
+  }
   if (!isRealDomain('product')) return Promise.resolve()
   const missing = REQUIRED.filter((d) => !isRealDomain(d))
   if (missing.length > 0) {
@@ -127,7 +152,7 @@ export async function upsertBridgedProduct(id: string): Promise<void> {
   const prev = store.drugs.find((d) => d.id === id)
   if (prev) {
     Object.assign(prev, drug, { nationalDrugId: prev.nationalDrugId, isFavourite: prev.isFavourite })
-    // Thuốc ngừng lúc nạp không được sinh tồn; kích hoạt lại trong phiên thì sinh bù.
+    // Thuốc ngừng lúc nạp không được sinh tồn; kích hoạt lại trong phiên thì sinh bù (bỏ qua khi goods-receipt thật, R15).
     if (drug.status === 'active' && !store.stockLevels.some((l) => l.drugId === id)) {
       addDerivedForDrug(drug, conversions)
     }

@@ -12,6 +12,12 @@ import {
   type UpdateGoodsReceiptMetaInput,
 } from '@/api/contract'
 import { api } from '@/api/client'
+import { isRealDomain } from '@/api/real-domains'
+import { useAuthStore } from '@/stores/auth-store'
+import {
+  beCancelReceipt, beConfirmReceipt, beCreateReceipt, beFetchAllReceipts, beListReceipts, beReceiptDetail,
+  beReceiptDetails, beUpdateReceipt, beUpdateReceiptPayment, type BeReceiptWrite,
+} from './goods-receipts-be-api'
 
 const KEY = ['goods-receipts']
 
@@ -54,18 +60,23 @@ export function useGoodsReceipts(params: GoodsReceiptsParams) {
     queryKey: [...KEY, 'list', params],
     enabled: Boolean(params.branchId),
     placeholderData: (prev) => prev,
-    queryFn: async () => goodsReceiptPageSchema.parse((await api.get('/goods-receipts', { params: toQuery(params) })).data),
+    queryFn: async () =>
+      isRealDomain('goods-receipt')
+        ? beListReceipts(params)
+        : goodsReceiptPageSchema.parse((await api.get('/goods-receipts', { params: toQuery(params) })).data),
   })
 }
 
 /** Toàn bộ phiếu khớp lọc — cho Xuất file. */
 export async function fetchAllGoodsReceipts(params: GoodsReceiptsParams): Promise<GoodsReceiptSummary[]> {
+  if (isRealDomain('goods-receipt')) return beFetchAllReceipts(params)
   const { data } = await api.get('/goods-receipts', { params: { ...toQuery(params), page: 1, pageSize: 100_000 } })
   return goodsReceiptPageSchema.parse(data).items
 }
 
 /** Chi tiết nhiều phiếu — cho "File chi tiết". */
 export async function fetchGoodsReceiptDetails(ids: string[]): Promise<GoodsReceiptWithLines[]> {
+  if (isRealDomain('goods-receipt')) return beReceiptDetails(ids)
   return Promise.all(ids.map(async (id) => goodsReceiptWithLinesSchema.parse((await api.get(`/goods-receipts/${id}`)).data)))
 }
 
@@ -74,7 +85,9 @@ export function useGoodsReceipt(id: string | undefined) {
     queryKey: [...KEY, 'detail', id],
     enabled: Boolean(id),
     queryFn: async () =>
-      goodsReceiptWithLinesSchema.parse((await api.get(`/goods-receipts/${id}`)).data),
+      isRealDomain('goods-receipt')
+        ? beReceiptDetail(id!)
+        : goodsReceiptWithLinesSchema.parse((await api.get(`/goods-receipts/${id}`)).data),
   })
 }
 
@@ -100,11 +113,27 @@ function useInvalidate() {
     ])
 }
 
+/**
+ * Chế độ BE: đưa lô vừa nhập/huỷ vào store mock (POS, tồn kho mock thấy ngay) TRƯỚC khi invalidate. Cầu nối kho
+ * import lười để mock không vào bundle đường BE chính. Lỗi replay chỉ cảnh báo: BE đã ghi xong, không được
+ * làm mutation reject.
+ */
+async function replayToMockStore(write: BeReceiptWrite, mode: 'confirm' | 'cancel') {
+  try {
+    const mod = await import('@/mocks/bridge/stock-bridge-replay')
+    mod.applyBeReceiptToStore(write.raw, mode, useAuthStore.getState().auth.user?.id ?? 'be-unknown')
+  } catch (error) {
+    console.warn('[stock-bridge] không đồng bộ được tồn kho BE vào store mock', error)
+  }
+}
+
 export function useCreateGoodsReceipt() {
   const invalidate = useInvalidate()
   return useMutation({
     mutationFn: async (input: CreateGoodsReceiptInput) =>
-      goodsReceiptWithLinesSchema.parse((await api.post('/goods-receipts', input)).data),
+      isRealDomain('goods-receipt')
+        ? (await beCreateReceipt(input)).view
+        : goodsReceiptWithLinesSchema.parse((await api.post('/goods-receipts', input)).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })
@@ -114,7 +143,9 @@ export function useUpdateGoodsReceipt() {
   const invalidate = useInvalidate()
   return useMutation({
     mutationFn: async ({ id, input }: { id: string; input: CreateGoodsReceiptInput }) =>
-      goodsReceiptWithLinesSchema.parse((await api.put(`/goods-receipts/${id}`, input)).data),
+      isRealDomain('goods-receipt')
+        ? (await beUpdateReceipt(id, input)).view
+        : goodsReceiptWithLinesSchema.parse((await api.put(`/goods-receipts/${id}`, input)).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })
@@ -123,19 +154,47 @@ export function useUpdateGoodsReceipt() {
 export function useConfirmGoodsReceipt() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (id: string) =>
-      goodsReceiptWithLinesSchema.parse((await api.post(`/goods-receipts/${id}/confirm`)).data),
+    mutationFn: async (id: string) => {
+      if (!isRealDomain('goods-receipt'))
+        return goodsReceiptWithLinesSchema.parse((await api.post(`/goods-receipts/${id}/confirm`)).data)
+      const write = await beConfirmReceipt(id)
+      await replayToMockStore(write, 'confirm')
+      return write.view
+    },
     onSuccess: invalidate,
     onError: handledByCaller,
   })
 }
 
+/** Mock chỉ huỷ nháp, không lý do (truyền id). BE: `{id, reason}` bắt buộc lý do, huỷ được cả phiếu đã xác nhận. */
 export function useCancelGoodsReceipt() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (id: string) =>
-      goodsReceiptWithLinesSchema.parse((await api.post(`/goods-receipts/${id}/cancel`)).data),
+    mutationFn: async (arg: string | { id: string; reason?: string }) => {
+      const { id, reason } = typeof arg === 'string' ? { id: arg, reason: undefined } : arg
+      if (!isRealDomain('goods-receipt'))
+        return goodsReceiptWithLinesSchema.parse((await api.post(`/goods-receipts/${id}/cancel`)).data)
+      if (!reason?.trim()) throw new Error('Cần nhập lý do huỷ phiếu')
+      const write = await beCancelReceipt(id, reason.trim())
+      // Replay tự bỏ qua phiếu nháp (chỉ phiếu đã xác nhận mới có tồn để đảo).
+      await replayToMockStore(write, 'cancel')
+      return write.view
+    },
     onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+/** Chỉ chế độ BE: cập nhật TỔNG đã trả NCC của một phiếu (`PATCH /:id/payment`). */
+export function useUpdateGoodsReceiptPayment() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, paidAmount }: { id: string; paidAmount: number }) => {
+      if (!isRealDomain('goods-receipt')) throw new Error('Chức năng này chỉ có khi nối BE thật')
+      return (await beUpdateReceiptPayment(id, paidAmount)).view
+    },
+    onSuccess: () =>
+      Promise.all(['goods-receipts', 'suppliers', 'supplier-debt'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
     onError: handledByCaller,
   })
 }
@@ -144,7 +203,8 @@ export function useCancelGoodsReceipt() {
 export function useGoodsReceiptPayments(id: string, enabled: boolean) {
   return useQuery({
     queryKey: [...KEY, 'payments', id],
-    enabled,
+    // BE không có chứng từ thanh toán theo phiếu → tab chỉ hiện BeMissingNote + đã trả luỹ kế.
+    enabled: enabled && !isRealDomain('goods-receipt'),
     queryFn: async () => z.array(goodsReceiptPaymentRowSchema).parse((await api.get(`/goods-receipts/${id}/payments`)).data),
   })
 }
@@ -153,8 +213,10 @@ export function useGoodsReceiptPayments(id: string, enabled: boolean) {
 export function useUpdateGoodsReceiptMeta() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: UpdateGoodsReceiptMetaInput }) =>
-      goodsReceiptWithLinesSchema.parse((await api.patch(`/goods-receipts/${id}/meta`, input)).data),
+    mutationFn: async ({ id, input }: { id: string; input: UpdateGoodsReceiptMetaInput }) => {
+      if (isRealDomain('goods-receipt')) throw new Error('BE chưa hỗ trợ sửa thông tin phiếu đã nhập')
+      return goodsReceiptWithLinesSchema.parse((await api.patch(`/goods-receipts/${id}/meta`, input)).data)
+    },
     onSuccess: invalidate,
     onError: handledByCaller,
   })
@@ -166,7 +228,8 @@ const staffSchema = z.array(z.object({ id: z.string(), fullName: z.string() }))
 export function useGoodsReceiptStaff(branchId: string | null | undefined) {
   return useQuery({
     queryKey: [...KEY, 'staff', branchId],
-    enabled: Boolean(branchId),
+    // BE không có "Người nhập" → không gọi `/goods-receipts/staff`.
+    enabled: Boolean(branchId) && !isRealDomain('goods-receipt'),
     staleTime: 60_000,
     queryFn: async () => staffSchema.parse((await api.get('/goods-receipts/staff', { params: { branchId } })).data),
   })

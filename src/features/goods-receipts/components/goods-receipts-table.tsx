@@ -3,6 +3,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import type { GoodsReceiptSort, GoodsReceiptSummary } from '@/api/contract'
 import { useGoodsReceipts } from '@/api/hooks/use-goods-receipts'
+import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
@@ -28,6 +29,7 @@ export function GoodsReceiptsTable() {
   const navigate = route.useNavigate()
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const showPaid = useCan('supplier-debt:read')
+  const real = isRealDomain('goods-receipt')
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('goods-receipts-columns', GOODS_RECEIPTS_DEFAULT_HIDDEN)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   // ?expand= (sau Hoàn thành) chỉ mở sẵn dòng lúc vào trang; sau đó state cục bộ quyết định.
@@ -98,7 +100,12 @@ export function GoodsReceiptsTable() {
               <TableRow className='hover:bg-transparent'>
                 {visible.map((c) => (
                   <TableHead key={c.id} className={cn('h-9 text-xs font-bold tabular-nums', c.columnDef.meta?.className)}>
-                    {isSummaryKey(c.id) ? money(data.summary[c.id]) : null}
+                    {isSummaryKey(c.id) ? (
+                      real
+                        // R10: BE chỉ có tổng trang hiện tại, không có tổng mọi phiếu khớp lọc.
+                        ? <span className='text-destructive line-through' title='Tổng của trang hiện tại — BE chưa có tổng toàn bộ các phiếu khớp lọc'>{money(data.summary[c.id])}</span>
+                        : money(data.summary[c.id])
+                    ) : null}
                   </TableHead>
                 ))}
               </TableRow>
