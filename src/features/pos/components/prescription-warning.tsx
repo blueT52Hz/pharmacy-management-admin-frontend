@@ -1,7 +1,8 @@
 import { ShieldAlert, FileText } from 'lucide-react'
 import type { Customer, Drug } from '@/api/contract'
 import { useCartStore } from '@/stores/cart-store'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { BeMissingNote } from '@/components/be-missing'
+import { Alert,AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { CustomerCombobox } from './customer-combobox'
@@ -15,6 +16,8 @@ type Props = {
   controlledConfirmed: boolean
   onControlledConfirmedChange: (v: boolean) => void
   disabled?: boolean
+  /** Chế độ BE (`sales-order` thật): bỏ checkbox xác nhận + khối kiểm soát (R13). */
+  beMode?: boolean
 }
 
 /**
@@ -30,6 +33,7 @@ export function PrescriptionWarning({
   controlledConfirmed,
   onControlledConfirmedChange,
   disabled,
+  beMode,
 }: Props) {
   const setCustomerId = useCartStore((s) => s.setCustomerId)
   const customerId = useCartStore((s) => s.customerId)
@@ -37,6 +41,38 @@ export function PrescriptionWarning({
   // Thuốc kiểm soát thường cũng kê đơn; chỉ hỏi Rx riêng cho phần còn lại
   // để người bán không phải tích hai lần cho cùng một thuốc.
   const rxOnly = rxDrugs.filter((d) => !d.isControlled)
+
+  // Chế độ BE: không có cờ kiểm soát/sổ theo dõi; mọi thuốc kê đơn nhập mã đơn + bác sĩ ở form checkout
+  // (thay checkbox xác nhận). Khối kiểm soát chỉ báo "BE chưa có".
+  if (beMode) {
+    return (
+      <div className='space-y-3'>
+        {rxDrugs.length > 0 && (
+          <Alert>
+            <FileText />
+            <AlertTitle>Thuốc kê đơn</AlertTitle>
+            <AlertDescription>
+              <ul className='list-inside list-disc'>
+                {rxDrugs.map((d) => (
+                  <li key={d.id}>{d.name}</li>
+                ))}
+              </ul>
+              <p>Nhập mã đơn thuốc và bác sĩ kê đơn bên dưới (bắt buộc).</p>
+            </AlertDescription>
+          </Alert>
+        )}
+        {controlledDrugs.length > 0 && (
+          <div className='space-y-1 rounded-md border border-dashed p-3 text-sm'>
+            <p className='flex items-center gap-2'>
+              <ShieldAlert className='size-4' /> Thuốc kiểm soát đặc biệt / sổ theo dõi
+            </p>
+            <BeMissingNote />
+            <p className='text-muted-foreground text-xs'>BE chưa có cờ thuốc kiểm soát.</p>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className='space-y-3'>

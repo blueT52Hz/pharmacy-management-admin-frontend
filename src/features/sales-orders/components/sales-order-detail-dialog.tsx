@@ -1,16 +1,14 @@
 import { Printer } from 'lucide-react'
-import {
-  PAYMENT_METHOD_LABELS,
-  SALES_ORDER_STATUS_LABELS,
-  type SalesOrderDetail,
-} from '@/api/contract'
+import { PAYMENT_METHOD_LABELS, type SalesOrderDetail } from '@/api/contract'
 import { useCustomers } from '@/api/hooks/use-customers'
 import { useLots } from '@/api/hooks/use-lots'
+import { isRealDomain } from '@/api/real-domains'
 import { useDrugCatalog } from '@/hooks/use-drug-catalog'
 import { formatIsoDate, formatMoney } from '@/lib/format-display'
 import { formatLotNumber } from '@/lib/default-lot'
 import { formatQuantity } from '@/lib/unit-conversion'
 import { cn } from '@/lib/utils'
+import { BeMissing } from '@/components/be-missing'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -23,10 +21,12 @@ import {
 } from '@/components/ui/dialog'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
 import { ExpiryBadge } from '@/components/expiry-badge'
+import { SalesOrderBeInfoRows } from './sales-order-be-info-rows'
 import { SalesOrderOverrideNotice } from './sales-order-override-notice'
 import {
   SALES_ORDER_STATUS_CLASS,
   formatDateTime,
+  salesOrderStatusLabel,
 } from './sales-orders-columns'
 
 type Props = {
@@ -50,8 +50,13 @@ export function SalesOrderDetailDialog({
   const { data: lots } = useLots()
   const { data: customers } = useCustomers()
 
+  const be = isRealDomain('sales-order')
   const customer = customers?.find((c) => c.id === order.customerId)
+  // BE: khách chụp trên đơn (khách BE ≠ khách mock).
+  const customerLabel = be ? (order.customerName ?? 'Khách lẻ') : (customer?.name ?? 'Khách lẻ')
+  const customerPhone = be ? order.customerPhone : customer?.phone
   const lotOf = (lotId: string) => lots?.find((l) => l.id === lotId)
+  const lotHeading = order.status === 'draft' ? 'Lô đang giữ' : 'Lô đã xuất'
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -63,20 +68,28 @@ export function SalesOrderDetailDialog({
               variant='outline'
               className={cn(SALES_ORDER_STATUS_CLASS[order.status])}
             >
-              {SALES_ORDER_STATUS_LABELS[order.status]}
+              {salesOrderStatusLabel(order.status)}
             </Badge>
           </DialogTitle>
           <DialogDescription>
-            {formatDateTime(order.soldAt)} · {customer?.name ?? 'Khách lẻ'}
-            {customer?.phone ? ` · ${customer.phone}` : ''} ·{' '}
-            {PAYMENT_METHOD_LABELS[order.paymentMethod]} · Bảng giá:{' '}
-            {order.priceBookName ?? 'Bảng giá chung'}
+            {formatDateTime(order.soldAt)} · {customerLabel}
+            {customerPhone ? ` · ${customerPhone}` : ''} ·{' '}
+            {be && order.status === 'draft'
+              ? 'Chưa thu'
+              : PAYMENT_METHOD_LABELS[order.paymentMethod]}{' '}
+            · Bảng giá:{' '}
+            {be ? (
+              <BeMissing>Bảng giá chung</BeMissing>
+            ) : (
+              (order.priceBookName ?? 'Bảng giá chung')
+            )}
           </DialogDescription>
         </DialogHeader>
 
         {order.interactionOverride && (
           <SalesOrderOverrideNotice override={order.interactionOverride} />
         )}
+        {be && <SalesOrderBeInfoRows order={order} />}
 
         <div className='space-y-3'>
           {order.lines.map((line) => {
@@ -85,9 +98,12 @@ export function SalesOrderDetailDialog({
               <div key={line.id} className='rounded-md border p-3'>
                 <div className='flex items-start justify-between gap-2'>
                   <div>
-                    <div className='font-medium'>{drugName(line.drugId)}</div>
+                    <div className='font-medium'>
+                      {line.drugName ?? drugName(line.drugId)}
+                    </div>
                     <div className='text-muted-foreground text-xs'>
-                      {line.qty} {unitName(line.unitId).toLowerCase()} ×{' '}
+                      {line.qty}{' '}
+                      {(line.unitName ?? unitName(line.unitId)).toLowerCase()} ×{' '}
                       {formatMoney(line.unitPrice)}
                     </div>
                   </div>
@@ -101,13 +117,20 @@ export function SalesOrderDetailDialog({
                     </p>
                   ) : (
                     line.allocations.map((a) => {
-                      const lot = lotOf(a.lotId)
+                      // Lô BE mang sẵn số lô/HSD; mock tra theo lotId.
+                      const found = lotOf(a.lotId)
+                      const lot =
+                        a.lotNumber && a.expDate
+                          ? { lotNumber: a.lotNumber, expDate: a.expDate }
+                          : found
                       return (
                         <div
                           key={a.id}
                           className='flex flex-wrap items-center gap-x-2'
                         >
-                          <span className='text-muted-foreground'>Lô</span>
+                          <span className='text-muted-foreground'>
+                            {be ? lotHeading : 'Lô'}
+                          </span>
                           <span className='font-mono font-medium'>
                             {lot ? formatLotNumber(lot.lotNumber) : '...'}
                           </span>
@@ -142,7 +165,13 @@ export function SalesOrderDetailDialog({
           </div>
           <div className='flex justify-between'>
             <dt className='text-muted-foreground'>Giảm giá</dt>
-            <dd>- {formatMoney(order.discount)}</dd>
+            <dd>
+              {be ? (
+                <BeMissing>- {formatMoney(order.discount)}</BeMissing>
+              ) : (
+                <>- {formatMoney(order.discount)}</>
+              )}
+            </dd>
           </div>
           <div className='flex justify-between text-base font-bold'>
             <dt>Tổng cộng</dt>
@@ -153,7 +182,8 @@ export function SalesOrderDetailDialog({
           )}
         </dl>
 
-        <DqgStatusBlock docType='stock_out' docId={order.id} />
+        {/* R17: đơn BE không vào hàng đợi DQG (DQG giữ mock). */}
+        {!be && <DqgStatusBlock docType='stock_out' docId={order.id} />}
 
         <DialogFooter>
           <Button variant='outline' onClick={() => onOpenChange(false)}>

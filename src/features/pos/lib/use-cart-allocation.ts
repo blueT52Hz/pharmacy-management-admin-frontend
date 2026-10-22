@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { AllocationPreview } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { usePreviewAllocation } from '@/api/hooks/use-sales-orders'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { getApiError } from '@/lib/get-api-error'
@@ -30,8 +31,11 @@ export function useCartAllocation(branchId: string | null, enabled: boolean) {
     null
   )
 
+  // Chế độ BE (Ruling 1): BE chưa có preview FEFO → không gọi; dòng giỏ hiện BeMissing.
+  const beMode = isRealDomain('sales-order')
+
   useEffect(() => {
-    if (!enabled || !branchId || debouncedLines.length === 0) return
+    if (beMode || !enabled || !branchId || debouncedLines.length === 0) return
     mutate(
       { branchId, lines: debouncedLines },
       {
@@ -48,10 +52,13 @@ export function useCartAllocation(branchId: string | null, enabled: boolean) {
         },
       }
     )
-  }, [debouncedLines, branchId, enabled, mutate])
+  }, [beMode, debouncedLines, branchId, enabled, mutate])
 
   const fresh = result && result.forLines === lines && result.branchId === branchId
   const failed = failure && failure.forLines === lines ? failure.message : null
+
+  // BE: không có preview nhưng cũng không chờ → isReady true để không chặn nút Hoàn tất.
+  if (beMode) return { previews: null, isReady: true, error: null }
 
   return {
     previews: fresh ? result.data : null,

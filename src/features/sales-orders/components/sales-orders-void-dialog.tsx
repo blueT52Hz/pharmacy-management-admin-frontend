@@ -7,6 +7,7 @@ import {
 } from '@/api/hooks/use-sales-orders'
 import { getApiError } from '@/lib/get-api-error'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-dialog'
 
 type Props = {
   open: boolean
@@ -73,6 +74,32 @@ export function SalesOrdersCompleteDialog({ open, onOpenChange, order }: Props) 
       title={`Hoàn tất hoá đơn ${order.code}?`}
       desc='Hệ thống sẽ chọn lô theo hạn dùng gần nhất (FEFO) và trừ kho ngay bây giờ. Nếu tồn không còn đủ, hoá đơn vẫn ở trạng thái nháp.'
       confirmText='Hoàn tất'
+    />
+  )
+}
+
+/** BE: huỷ đơn PENDING kèm lý do bắt buộc (BE nhả hàng đang giữ; replay hoàn tồn mock do hook xử lý). */
+export function SalesOrdersBeCancelDialog({ open, onOpenChange, order }: Props) {
+  const cancel = useCancelDraftSalesOrder()
+
+  const handleConfirm = async (reason: string) => {
+    try {
+      await cancel.mutateAsync({ id: order.id, reason })
+      toast.success(`Đã huỷ đơn ${order.code}, hàng đang giữ đã được nhả`)
+    } catch (error) {
+      toast.error(getApiError(error)?.message ?? (error instanceof Error ? error.message : 'Đã có lỗi xảy ra!'))
+      throw error // giữ dialog mở để thử lại
+    }
+  }
+
+  return (
+    <DocCancelReasonDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      isLoading={cancel.isPending}
+      title={`Huỷ đơn ${order.code}?`}
+      description='Đơn chưa thu tiền; hàng đang giữ sẽ được nhả về kho.'
+      onConfirm={handleConfirm}
     />
   )
 }

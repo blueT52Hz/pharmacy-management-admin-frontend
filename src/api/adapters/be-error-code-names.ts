@@ -62,6 +62,10 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1710: 'SUPPLIER_INACTIVE',
   1711: 'STOCK_TAKE_PENDING',
   1712: 'RECALL_ADMIN_ONLY',
+
+  // Bán hàng (đợt 7)
+  1800: 'PRESCRIPTION_REQUIRED',
+  1801: 'PRODUCT_NOT_SELLABLE',
 }
 
 /** Mã chưa có trong bảng vẫn giữ được thông tin: `BE_<số>`. */

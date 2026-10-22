@@ -1,6 +1,7 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { type Row } from '@tanstack/react-table'
 import type { SalesOrderDetail } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,7 +18,9 @@ type Props = { row: Row<SalesOrderDetail> }
 export function DataTableRowActions({ row }: Props) {
   const order = row.original
   const { setOpen, setCurrentRow } = useSalesOrdersContext()
-  const canSell = useCan('order:create')
+  const be = isRealDomain('sales-order')
+  // BE: "Hoàn tất" = thu tiền → quyền order:pay (R16); mock giữ order:create.
+  const canSell = useCan(be ? 'order:pay' : 'order:create')
   const canCancel = useCan('order:cancel')
 
   const run = (type: 'view' | 'void' | 'complete' | 'cancel-draft') => {
@@ -50,14 +53,20 @@ export function DataTableRowActions({ row }: Props) {
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant='destructive' onClick={() => run('cancel-draft')}>
-              Huỷ nháp
+              {be ? 'Huỷ đơn' : 'Huỷ nháp'}
             </DropdownMenuItem>
           </>
         )}
         {canCancel && order.status === 'completed' && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant='destructive' onClick={() => run('void')}>
+            {/* BE chưa có huỷ đơn đã thu tiền (1701) → khoá, không mở dialog. */}
+            <DropdownMenuItem
+              variant='destructive'
+              disabled={be}
+              title={be ? 'BE chưa hỗ trợ huỷ hoá đơn đã thu tiền' : undefined}
+              onClick={() => run('void')}
+            >
               Huỷ hoá đơn
             </DropdownMenuItem>
           </>

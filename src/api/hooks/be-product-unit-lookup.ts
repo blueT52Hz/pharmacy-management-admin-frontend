@@ -1,0 +1,38 @@
+import { beProductDetailSchema } from '@/api/adapters/be-product-adapter'
+import { api } from '@/api/client'
+
+/**
+ * Tra qua lại giữa (thuốc, ĐVT) FE và id `ProductUnit` BE — dùng chung phiếu nhập (đợt 4) và đơn bán (đợt 7, R15).
+ * Id quy đổi đã nạp vào store mock chính là id `ProductUnit` (đợt 3); thuốc chưa có trong store (vừa tạo)
+ * thì đọc `/product/:id`.
+ */
+export interface ProductUnitResolver {
+  /** (drugId, unitId) → productUnitId BE; không thấy → undefined. */
+  resolveProductUnitId: (drugId: string, unitId: string) => string | undefined
+  /** productUnitId BE → unitId FE; không thấy → undefined. */
+  unitIdOf: (productUnitId: string) => string | undefined
+}
+
+export async function buildProductUnitResolver(lines: { drugId: string; unitId: string }[]): Promise<ProductUnitResolver> {
+  const { store } = await import('@/mocks/store')
+  const map = new Map<string, string>()
+  const reverse = new Map<string, string>()
+  const put = (drugId: string, unitId: string, id: string) => {
+    map.set(`${drugId}|${unitId}`, id)
+    reverse.set(id, unitId)
+  }
+  for (const c of store.drugUnitConversions) put(c.drugId, c.unitId, c.id)
+  const missing = [...new Set(lines.map((l) => l.drugId))].filter(
+    (drugId) => !lines.some((l) => l.drugId === drugId && map.has(`${drugId}|${l.unitId}`))
+  )
+  await Promise.all(
+    missing.map(async (drugId) => {
+      const p = beProductDetailSchema.parse((await api.get(`/product/${drugId}`)).data)
+      for (const u of p.units) put(drugId, u.unit.id, u.id)
+    })
+  )
+  return {
+    resolveProductUnitId: (drugId, unitId) => map.get(`${drugId}|${unitId}`),
+    unitIdOf: (productUnitId) => reverse.get(productUnitId),
+  }
+}

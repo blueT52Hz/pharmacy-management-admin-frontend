@@ -9,15 +9,22 @@ import {
 import type { SalesOrderDetail } from '@/api/contract'
 import { useCustomers } from '@/api/hooks/use-customers'
 import { useSalesOrders } from '@/api/hooks/use-sales-orders'
+import { isRealDomain } from '@/api/real-domains'
 import { createTextGlobalFilter } from '@/lib/client-table-filters'
 import { useBranchStore } from '@/stores/branch-store'
 import { SimpleDataTable } from '@/components/data-table'
+import { SalesOrdersBeTable } from './sales-orders-be-table'
 import { createSalesOrdersColumns } from './sales-orders-columns'
 import { SalesOrdersToolbar } from './sales-orders-toolbar'
 
 const EMPTY_ROWS: SalesOrderDetail[] = []
 
+/** Chế độ BE → bảng phân trang server; mock toàn phần giữ bảng client như cũ. */
 export function SalesOrdersTable() {
+  return isRealDomain('sales-order') ? <SalesOrdersBeTable /> : <SalesOrdersMockTable />
+}
+
+function SalesOrdersMockTable() {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   // queryKey chứa branchId → đổi chi nhánh là thấy hoá đơn của chi nhánh mới.
   const { data, isLoading } = useSalesOrders({ branchId })

@@ -19,9 +19,9 @@ import {
   toBeReceiptUpdate,
   type BeReceiptPayloadContext,
 } from '@/api/adapters/be-goods-receipt-payload'
-import { beProductDetailSchema } from '@/api/adapters/be-product-adapter'
 import { api } from '@/api/client'
 import { fetchAllBePages } from './be-fetch-all-pages'
+import { buildProductUnitResolver } from './be-product-unit-lookup'
 import type { GoodsReceiptsParams } from './use-goods-receipts'
 
 /**
@@ -77,24 +77,10 @@ export interface BeReceiptWrite {
 }
 const wrap = (raw: BeReceiptDetail): BeReceiptWrite => ({ raw, view: toFeReceiptWithLines(raw) })
 
-/**
- * Tra id `ProductUnit` BE của (thuốc, ĐVT) cho payload. Id quy đổi đã nạp vào store mock chính là id
- * `ProductUnit` (đợt 3); thuốc chưa có trong store (vừa tạo) thì đọc `/product/:id`.
- */
+/** Tra id `ProductUnit` BE của (thuốc, ĐVT) cho payload — helper dùng chung `be-product-unit-lookup` (R15). */
 export async function beBuildUnitContext(input: CreateGoodsReceiptInput): Promise<BeReceiptPayloadContext> {
-  const { store } = await import('@/mocks/store')
-  const map = new Map<string, string>()
-  for (const c of store.drugUnitConversions) map.set(`${c.drugId}|${c.unitId}`, c.id)
-  const missing = [...new Set(input.lines.map((l) => l.drugId))].filter(
-    (drugId) => !input.lines.some((l) => l.drugId === drugId && map.has(`${drugId}|${l.unitId}`))
-  )
-  await Promise.all(
-    missing.map(async (drugId) => {
-      const p = beProductDetailSchema.parse((await api.get(`/product/${drugId}`)).data)
-      for (const u of p.units) map.set(`${drugId}|${u.unit.id}`, u.id)
-    })
-  )
-  return { resolveProductUnitId: (drugId, unitId) => map.get(`${drugId}|${unitId}`) }
+  const { resolveProductUnitId } = await buildProductUnitResolver(input.lines)
+  return { resolveProductUnitId }
 }
 
 export async function beCreateReceipt(input: CreateGoodsReceiptInput): Promise<BeReceiptWrite> {

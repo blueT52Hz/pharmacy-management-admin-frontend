@@ -1,9 +1,12 @@
+import { useEffect } from 'react'
 import {
   PAYMENT_METHOD_LABELS,
   paymentMethodSchema,
   type PaymentMethod,
 } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { useCartStore } from '@/stores/cart-store'
+import { BeMissing, BeMissingNote } from '@/components/be-missing'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -22,6 +25,14 @@ export function CartSummaryFields({ disabled }: { disabled?: boolean }) {
   const setPaymentMethod = useCartStore((s) => s.setPaymentMethod)
   const setCustomerId = useCartStore((s) => s.setCustomerId)
   const setNote = useCartStore((s) => s.setNote)
+
+  // Chế độ BE: giảm giá + thẻ BE chưa có → khoá, giỏ ép về 0 / tiền mặt (không gửi lên BE).
+  const beMode = isRealDomain('sales-order')
+  useEffect(() => {
+    if (!beMode) return
+    if (discount !== 0) setDiscount(0)
+    if (paymentMethod === 'card') setPaymentMethod('cash')
+  }, [beMode, discount, paymentMethod, setDiscount, setPaymentMethod])
 
   return (
     <div className='space-y-3'>
@@ -43,13 +54,14 @@ export function CartSummaryFields({ disabled }: { disabled?: boolean }) {
             min={0}
             step={1000}
             placeholder='0'
-            disabled={disabled}
+            disabled={disabled || beMode}
             value={discount === 0 ? '' : discount}
             onChange={(e) => {
               const n = Number(e.target.value)
               setDiscount(Number.isFinite(n) && n > 0 ? n : 0)
             }}
           />
+          {beMode && <BeMissingNote />}
         </div>
         <div className='space-y-1.5'>
           <Label>Thanh toán</Label>
@@ -61,9 +73,17 @@ export function CartSummaryFields({ disabled }: { disabled?: boolean }) {
           >
             {PAYMENT_METHODS.map((m) => (
               <div key={m} className='flex items-center gap-2'>
-                <RadioGroupItem value={m} id={`pos-pay-${m}`} />
+                <RadioGroupItem
+                  value={m}
+                  id={`pos-pay-${m}`}
+                  disabled={beMode && m === 'card'}
+                />
                 <Label htmlFor={`pos-pay-${m}`} className='font-normal'>
-                  {PAYMENT_METHOD_LABELS[m]}
+                  {beMode && m === 'card' ? (
+                    <BeMissing>{PAYMENT_METHOD_LABELS[m]}</BeMissing>
+                  ) : (
+                    PAYMENT_METHOD_LABELS[m]
+                  )}
                 </Label>
               </div>
             ))}

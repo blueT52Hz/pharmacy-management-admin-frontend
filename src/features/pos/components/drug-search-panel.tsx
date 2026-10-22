@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
-import type { NluFilters } from '@/api/contract'
+import type { DrugWithUnits, NluFilters } from '@/api/contract'
 import { useDrugs } from '@/api/hooks/use-drugs'
+import { usePosProducts } from '@/api/hooks/use-pos-products'
 import { useStock } from '@/api/hooks/use-stock'
+import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useDrugCatalog } from '@/hooks/use-drug-catalog'
@@ -13,9 +15,11 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { applyClientFilters, toDrugsQuery } from '../lib/nlu-filters'
 import { sellableQtyByDrug } from '../lib/sellable-stock'
+import { usePosBarcodeScan } from '../lib/use-pos-barcode-scan'
 import { useSelectedPriceBook } from '../lib/use-selected-price-book'
 import { DrugSearchResult } from './drug-search-result'
 import { NluSearchBox } from './nlu-search-box'
+import { PosProductResult } from './pos-product-result'
 
 /** Số kết quả hiện tối đa; nhiều hơn thì báo rõ để không cắt âm thầm. */
 const NLU_RESULT_LIMIT = 20
@@ -33,7 +37,30 @@ export function DrugSearchPanel() {
   // Server đã bỏ dấu khi lọc, nên ở đây chỉ cần debounce.
   const q = useDebouncedValue(text.trim(), 250)
 
-  const { units } = useDrugCatalog()
+  const { units, drugById } = useDrugCatalog()
+  // Chế độ BE (R3): "Tìm thường" lấy từ /order/pos-products; NLU vẫn dùng danh mục + tồn mock.
+  const beMode = isRealDomain('sales-order')
+  const beSearch = beMode && mode === 'normal'
+  const { data: posProducts, isLoading: posLoading } = usePosProducts({
+    branchId,
+    search: q,
+    enabled: beSearch,
+  })
+  // Join theo product.id; thiếu trong danh mục mock → bỏ + warn (SP ngoài 200 thuốc đầu).
+  const posRows = useMemo(() => {
+    const rows: { product: NonNullable<typeof posProducts>[number]; drug: DrugWithUnits }[] = []
+    for (const product of posProducts ?? []) {
+      const drug = drugById.get(product.id)
+      if (drug) rows.push({ product, drug })
+      else console.warn(`[pos] bỏ SP ${product.code}: chưa có trong danh mục thuốc của máy`)
+    }
+    return rows
+  }, [posProducts, drugById])
+  const onScanKeyDown = usePosBarcodeScan({
+    branchId,
+    drugById,
+    onScanned: () => setText(''),
+  })
   const nluActive = mode === 'nlu' && nluFilters !== null
   const { data: drugPage, isLoading } = useDrugs(
     nluActive
@@ -84,7 +111,12 @@ export function DrugSearchPanel() {
           autoFocus
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder='Tìm thuốc theo tên, hoạt chất, mã... (không cần gõ dấu)'
+          onKeyDown={beMode ? onScanKeyDown : undefined}
+          placeholder={
+            beMode
+              ? 'Tìm theo tên, hoạt chất, mã — hoặc quét mã vạch rồi Enter'
+              : 'Tìm thuốc theo tên, hoạt chất, mã... (không cần gõ dấu)'
+          }
           className='ps-9'
         />
       </div>
@@ -94,6 +126,31 @@ export function DrugSearchPanel() {
         <p className='text-muted-foreground py-6 text-center text-sm'>
           Gõ câu hỏi rồi bấm &quot;Tìm&quot; để xem kết quả
         </p>
+      ) : beSearch ? (
+        posLoading && !posProducts ? (
+          <div className='space-y-2'>
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className='h-20 w-full' />
+            ))}
+          </div>
+        ) : posRows.length === 0 ? (
+          <p className='text-muted-foreground py-6 text-center text-sm'>
+            Không tìm thấy thuốc nào
+          </p>
+        ) : (
+          <div className='space-y-2'>
+            {posRows.map(({ product, drug }) => (
+              <PosProductResult
+                key={product.id}
+                product={product}
+                drug={drug}
+                canSell={canSell}
+                onAdd={addLine}
+                onAdded={() => inputRef.current?.focus()}
+              />
+            ))}
+          </div>
+        )
       ) : isLoading || !stockRows ? (
         <div className='space-y-2'>
           {[0, 1, 2].map((i) => (
