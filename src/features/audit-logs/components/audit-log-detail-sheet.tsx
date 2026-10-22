@@ -1,7 +1,7 @@
 import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { AUDIT_ACTION_LABELS, type AuditLog } from '@/api/contract'
-import { beFieldLabel, beStatusLabel } from '@/api/adapters/be-audit-describe'
+import { beEnumValueLabel, beFieldLabel, beStatusLabel } from '@/api/adapters/be-audit-describe'
 import { formatDateTime, formatMoney } from '@/lib/format-display'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -18,6 +18,8 @@ const MAX_JSON_LEN = 80
 function formatCell(key: string, v: unknown, entityType: string): string {
   if (v === undefined || v === null) return '—'
   if (key === 'status') return beStatusLabel(v, entityType)
+  const enumLabel = beEnumValueLabel(key, v)
+  if (enumLabel) return enumLabel
   if (MONEY_FIELDS.has(key) && Number.isFinite(Number(v))) return formatMoney(Number(v))
   if (typeof v === 'object') {
     const s = JSON.stringify(v)
@@ -67,8 +69,7 @@ export function AuditLogDetailSheet({ log, onClose }: { log: AuditLog | null; on
               <Field label='Người thực hiện'>{log.actorName}</Field>
               <Field label='Hành động'>{AUDIT_ACTION_LABELS[log.action]}</Field>
               <Field label='Đối tượng'>
-                {entityTypeLabel(log.entityType)}
-                {log.entityLabel ? ` · ${log.entityLabel}` : ''}
+                {log.entityLabel || entityTypeLabel(log.entityType)}
               </Field>
               <Field label='Mã đối tượng'>
                 <span className='inline-flex items-center gap-1'>

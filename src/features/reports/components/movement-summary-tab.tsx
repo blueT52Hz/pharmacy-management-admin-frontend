@@ -74,6 +74,15 @@ export function MovementSummaryTab({
     return t
   }, [rows])
 
+  if (days < 1) {
+    return (
+      <Alert variant='destructive'>
+        <AlertTitle>Khoảng ngày không hợp lệ</AlertTitle>
+        <AlertDescription>Ngày bắt đầu sau ngày kết thúc. Hãy chọn lại khoảng ngày.</AlertDescription>
+      </Alert>
+    )
+  }
+
   if (tooLong) {
     return (
       <Alert variant='destructive'>

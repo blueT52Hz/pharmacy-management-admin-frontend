@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react'
 import { type ColumnDef } from '@tanstack/react-table'
 import { AUDIT_ACTION_LABELS, type AuditLog } from '@/api/contract'
 import { useBranches } from '@/api/hooks/use-branches'
@@ -16,13 +17,27 @@ const formatDateTime = (iso: string) =>
     minute: '2-digit',
   })
 
+/** Map id → tên chi nhánh do bảng BE cấp (null = tự tra bằng hook). */
+export const BranchNamesContext = createContext<ReadonlyMap<string, string> | null>(null)
+
 /** Bản ghi danh mục (thuốc, nhà cung cấp...) không gắn chi nhánh = toàn hệ thống. */
 function BranchCell({ log }: { log: AuditLog }) {
+  const names = useContext(BranchNamesContext)
+  // Bảng BE cấp sẵn map tên (tra 1 lần); bảng mock không có → tự tra qua hook.
+  return names ? <BranchLabel log={log} names={names} /> : <BranchCellWithHook log={log} />
+}
+
+function BranchCellWithHook({ log }: { log: AuditLog }) {
   const { data } = useBranches()
+  const names = new Map((data ?? []).map((b) => [b.id, b.name]))
+  return <BranchLabel log={log} names={names} />
+}
+
+function BranchLabel({ log, names }: { log: AuditLog; names: ReadonlyMap<string, string> }) {
   const { branchId } = log
   if (!branchId) return <span className='text-muted-foreground'>Toàn hệ thống</span>
   // Chế độ BE: tên chi nhánh đi kèm bản ghi (PM không tải được chi nhánh khác).
-  return <span>{log.be?.branchName ?? data?.find((b) => b.id === branchId)?.name ?? branchId}</span>
+  return <span>{log.be?.branchName ?? names.get(branchId) ?? branchId}</span>
 }
 
 export const auditLogsColumns: ColumnDef<AuditLog>[] = [

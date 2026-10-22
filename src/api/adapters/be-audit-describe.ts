@@ -40,10 +40,32 @@ const FIELD_LABELS: Record<string, string> = {
   code: 'Mã',
   phone: 'SĐT',
   status: 'Trạng thái',
+  method: 'Hình thức TT',
+  amount: 'Số tiền',
+  lossValue: 'Giá trị hao hụt',
+  type: 'Loại',
+  channel: 'Kênh',
+  toBranchId: 'Chi nhánh nhận',
+  fromBranchId: 'Chi nhánh gửi',
+  reason: 'Lý do',
+  note: 'Ghi chú',
 }
 
+/** Enum BE `AdjustmentType` (cùng nghĩa DEFAULT_ADJUSTMENT_REASON). */
 const ADJUSTMENT_TYPE_LABELS: Record<string, string> = {
-  INCREASE: 'Tăng', DECREASE: 'Giảm', DISPOSE: 'Huỷ', LOSS: 'Hao hụt', COUNT: 'Kiểm kê',
+  STOCK_TAKE: 'Kiểm kê', DISPOSE: 'Xuất huỷ', RETURN_TO_SUPPLIER: 'Trả NCC', OTHER: 'Xuất nội bộ/khác',
+}
+
+/** Nhãn giá trị enum theo khoá; giá trị lạ giữ nguyên. */
+const VALUE_LABELS: Record<string, Record<string, string>> = {
+  method: { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản' },
+  paymentStatus: { UNPAID: 'Chưa thanh toán', PARTIAL: 'Thanh toán một phần', PAID: 'Đã thanh toán' },
+  type: ADJUSTMENT_TYPE_LABELS,
+}
+
+/** Nhãn giá trị enum đã biết (method/paymentStatus/type); null nếu không có. */
+export function beEnumValueLabel(key: string, v: unknown): string | null {
+  return typeof v === 'string' ? (VALUE_LABELS[key]?.[v] ?? null) : null
 }
 
 const MONEY_FIELDS = new Set(['totalAmount', 'paidAmount', 'amount', 'lossValue'])
@@ -72,6 +94,8 @@ const formatMoney = (n: number) => `${n.toLocaleString('vi-VN')} ₫`
 function formatValue(key: string, v: unknown, entityType?: string): string {
   if (v == null) return '—'
   if (key === 'status') return beStatusLabel(v, entityType)
+  const enumLabel = beEnumValueLabel(key, v)
+  if (enumLabel) return enumLabel
   if (Array.isArray(v)) return `${v.length} dòng`
   if (MONEY_FIELDS.has(key)) {
     const n = Number(v)
@@ -97,7 +121,7 @@ function summarizeCreate(after: Rec | null): string {
   if (after) {
     if (Array.isArray(after.lines)) parts.push(`${after.lines.length} dòng`)
     if (after.totalAmount != null) parts.push(formatValue('totalAmount', after.totalAmount))
-    if (typeof after.type === 'string') parts.push(ADJUSTMENT_TYPE_LABELS[after.type] ?? after.type)
+    if (typeof after.type === 'string') parts.push(formatValue('type', after.type))
     if (after.minStockLevel != null) parts.push(`Ngưỡng ${String(after.minStockLevel)}`)
   }
   return parts.length ? `Tạo mới · ${parts.join(' · ')}` : 'Tạo mới'
