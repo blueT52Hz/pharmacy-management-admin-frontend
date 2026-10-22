@@ -4,6 +4,9 @@ import { FileDown, SlidersHorizontal, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
 import { SUPPLIER_LEDGER_KIND_LABELS, type SupplierLedgerRow, type SupplierListItem } from '@/api/contract'
 import { fetchSupplierLedgerAll, useSupplierLedger } from '@/api/hooks/use-supplier-debt'
+import { isAggregatedPaidRow } from '@/api/hooks/supplier-debt-be-api'
+import { isRealDomain } from '@/api/real-domains'
+import { BeMissing } from '@/components/be-missing'
 import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -23,6 +26,9 @@ const signed = (n: number) => `${n > 0 ? '' : n < 0 ? '-' : ''}${money(Math.abs(
 /** Tab "Nợ cần trả nhà cung cấp" (KiotViet): sổ nợ theo giao dịch + Xuất file công nợ / Thanh toán / Điều chỉnh. */
 export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
   const canWrite = useCan('supplier-debt:write')
+  // Chế độ BE: thanh toán = cập nhật thanh toán phiếu nhập → cần thêm quyền xác nhận phiếu.
+  const beDebt = isRealDomain('goods-receipt')
+  const canPay = useCan('goods-receipt:confirm') || !beDebt
   // Điều chỉnh là chứng từ toàn chuỗi → cần xem mọi chi nhánh.
   const chainWide = useCanAccessAllBranches()
   const canAdjust = chainWide && canWrite
@@ -42,9 +48,14 @@ export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
     }
   }
 
-  /** Mã phiếu: PN mở phiếu nhập; THN mở phiếu trả (về danh sách, mở sẵn); TTPN/DCN mở dialog chi tiết. */
+  /**
+   * Mã phiếu: PN mở phiếu nhập; THN mở phiếu trả (về danh sách, mở sẵn); TTPN/DCN mở dialog chi tiết.
+   * Chế độ BE: dòng "Đã trả (luỹ kế)" là tổng hợp — BE không có chứng từ chi → mã là mã phiếu nhập, bọc BeMissing, không mở.
+   */
   const codeCell = (r: SupplierLedgerRow) =>
-    r.kind === 'receipt' ? (
+    beDebt && isAggregatedPaidRow(r) ? (
+      <BeMissing>{r.code}</BeMissing>
+    ) : r.kind === 'receipt' ? (
       <Link to='/goods-receipts/$id' params={{ id: r.id }} className='text-primary font-medium hover:underline'>{r.code}</Link>
     ) : r.kind === 'return' ? (
       <Link to='/purchase-returns/$id' params={{ id: r.id }} className='text-primary font-medium hover:underline'>{r.code}</Link>
@@ -87,9 +98,9 @@ export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
                 return (
                   <tr key={`${r.kind}-${r.id}`} className={cn('border-t [&>td]:px-3 [&>td]:py-1.5', cancelled && 'text-muted-foreground')}>
                     <td>{codeCell(r)}</td>
-                    <td>{formatDocDateTime(r.at)}</td>
+                    <td>{beDebt && isAggregatedPaidRow(r) ? <BeMissing>{formatDocDateTime(r.at)}</BeMissing> : formatDocDateTime(r.at)}</td>
                     <td>
-                      {SUPPLIER_LEDGER_KIND_LABELS[r.kind]}
+                      {beDebt && isAggregatedPaidRow(r) ? 'Đã trả (luỹ kế)' : SUPPLIER_LEDGER_KIND_LABELS[r.kind]}
                       {cancelled && <Badge variant='secondary' className='text-muted-foreground ms-2'>Đã hủy</Badge>}
                     </td>
                     <td className={cn('text-end tabular-nums', cancelled && 'line-through')}>{signed(r.amount)}</td>
@@ -114,9 +125,12 @@ export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
         <div className='flex flex-wrap gap-2'>
           <Button variant='outline' size='sm' onClick={exportFile}><FileDown className='size-4' /> Xuất file công nợ</Button>
           {canAdjust && (
-            <Button variant='outline' size='sm' onClick={() => setAdjusting(true)}><SlidersHorizontal className='size-4' /> Điều chỉnh</Button>
+            // Chế độ BE: không có chứng từ điều chỉnh nợ → khoá.
+            <Button variant='outline' size='sm' disabled={beDebt} title={beDebt ? 'BE chưa hỗ trợ' : undefined} onClick={() => setAdjusting(true)}>
+              <SlidersHorizontal className='size-4' /> Điều chỉnh
+            </Button>
           )}
-          {canWrite && (
+          {canWrite && canPay && (
             <Button size='sm' onClick={() => setPaying(true)}><Wallet className='size-4' /> Thanh toán</Button>
           )}
         </div>

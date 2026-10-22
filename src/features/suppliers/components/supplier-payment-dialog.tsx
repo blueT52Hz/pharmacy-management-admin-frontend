@@ -4,7 +4,9 @@ import { toast } from 'sonner'
 import {
   SUPPLIER_PAYMENT_METHOD_LABELS, supplierPaymentMethodSchema, type OpenReceipt, type SupplierListItem, type SupplierPaymentMethod,
 } from '@/api/contract'
-import { useCreateSupplierPayment, useOpenReceipts } from '@/api/hooks/use-supplier-debt'
+import { useAllocateSupplierPayment, useCreateSupplierPayment, useOpenReceipts } from '@/api/hooks/use-supplier-debt'
+import { isRealDomain } from '@/api/real-domains'
+import { BeMissingNote } from '@/components/be-missing'
 import { fifoAllocate } from '@/lib/fifo-allocate'
 import { getApiError } from '@/lib/get-api-error'
 import { useBranchStore } from '@/stores/branch-store'
@@ -34,6 +36,9 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
   const { data: openData, isLoading, refetch } = useOpenReceipts(supplier.id, open)
   const rows = openData?.items ?? EMPTY
   const create = useCreateSupplierPayment()
+  const allocate = useAllocateSupplierPayment()
+  // Chế độ BE: không có phiếu chi → hình thức/thời gian/ghi chú/chi nhánh khoá, chỉ ghi paidAmount từng phiếu nhập.
+  const beMode = isRealDomain('goods-receipt')
   const qc = useQueryClient()
   const [paidAt, setPaidAt] = useState('')
   const [method, setMethod] = useState<SupplierPaymentMethod>('cash')
@@ -64,7 +69,24 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
     setAmounts(Object.fromEntries(rows.map((r, i) => [r.id, parts[i] || undefined])))
   }
 
+  /** Chế độ BE: ghi từng phiếu (R13); báo rõ phiếu đã ghi / lỗi, chỉ đóng dialog khi không lỗi. */
+  const submitBe = async () => {
+    const allocations = rows.filter((r) => (amounts[r.id] ?? 0) > 0).map((r) => ({ receiptId: r.id, amount: amounts[r.id]! }))
+    try {
+      const { done, failed } = await allocate.mutateAsync(allocations)
+      if (done.length > 0) toast.success(`Đã ghi thanh toán ${done.length} phiếu: ${done.join(', ')}`)
+      if (failed.length === 0) return onOpenChange(false)
+      toast.error(`Lỗi ${failed.length} phiếu: ${failed.slice(0, 3).map((f) => `${f.code} (${f.message})`).join('; ')}${failed.length > 3 ? '…' : ''}`)
+      // Tải lại số còn nợ để rải lại phần chưa ghi.
+      setAmounts({})
+      refetch()
+    } catch (e) {
+      toast.error(getApiError(e)?.message ?? 'Đã có lỗi xảy ra!')
+    }
+  }
+
   const submit = async () => {
+    if (beMode) return submitBe()
     if (!branchId) return
     try {
       const saved = await create.mutateAsync({
@@ -100,11 +122,12 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
         <div className='grid gap-4 sm:grid-cols-2'>
           <div className='space-y-1.5'>
             <Label htmlFor='pay-at'>Thời gian</Label>
-            <Input id='pay-at' type='datetime-local' max={toLocalInput(new Date().toISOString())} value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />
+            <Input id='pay-at' type='datetime-local' max={toLocalInput(new Date().toISOString())} value={paidAt} disabled={beMode} onChange={(e) => setPaidAt(e.target.value)} />
+            {beMode && <BeMissingNote />}
           </div>
           <div className='space-y-1.5'>
             <Label>Phương thức thanh toán</Label>
-            <Select value={method} onValueChange={(v) => setMethod(v as SupplierPaymentMethod)}>
+            <Select value={method} disabled={beMode} onValueChange={(v) => setMethod(v as SupplierPaymentMethod)}>
               <SelectTrigger className='w-full'><SelectValue /></SelectTrigger>
               <SelectContent>
                 {supplierPaymentMethodSchema.options.map((m) => (
@@ -112,6 +135,7 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
                 ))}
               </SelectContent>
             </Select>
+            {beMode && <BeMissingNote />}
           </div>
           <div className='space-y-1.5'>
             <Label htmlFor='pay-amount'>Số tiền</Label>
@@ -121,7 +145,8 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
           </div>
           <div className='space-y-1.5'>
             <Label htmlFor='pay-note'>Ghi chú</Label>
-            <Textarea id='pay-note' rows={1} placeholder='Nhập ghi chú' value={note} onChange={(e) => setNote(e.target.value)} />
+            <Textarea id='pay-note' rows={1} placeholder='Nhập ghi chú' value={note} disabled={beMode} onChange={(e) => setNote(e.target.value)} />
+            {beMode && <BeMissingNote />}
           </div>
         </div>
         <p className='text-sm font-semibold'>Phân bổ vào phiếu nhập</p>
@@ -136,7 +161,9 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
             <span className='text-foreground font-semibold tabular-nums'>{money(Math.max(0, supplier.currentDebt - total))}</span>
           </span>
           <Button variant='outline' onClick={() => onOpenChange(false)}>Bỏ qua</Button>
-          <Button disabled={total <= 0 || overRow || overDebt || !paidAt || !branchId || create.isPending} onClick={submit}>Tạo phiếu chi</Button>
+          <Button disabled={total <= 0 || overRow || overDebt || (!beMode && (!paidAt || !branchId)) || create.isPending || allocate.isPending} onClick={submit}>
+            {beMode ? 'Ghi thanh toán' : 'Tạo phiếu chi'}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
