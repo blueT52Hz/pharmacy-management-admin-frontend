@@ -7,14 +7,25 @@ import {
   type CountCompletionWarning,
   type CreateStockCountInput,
   type StockCountDetail,
+  type StockCountPage,
   type StockCountStatus,
   type StockCountSummary,
   type UpdateStockCountInput,
 } from '@/api/contract'
 import { api } from '@/api/client'
+import { isRealDomain } from '@/api/real-domains'
+import { beAdjustmentCtx, DEFAULT_ADJUSTMENT_REASON, toBeDocStatus, type BeAdjustmentDetail } from '@/api/adapters/be-adjustment-adapter'
+import { toFeStockCountDetail } from '@/api/adapters/be-adjustment-to-fe'
+import { toBeStockTakeCreate } from '@/api/adapters/be-adjustment-payload'
+import { useAuthStore } from '@/stores/auth-store'
+import {
+  beAdjustmentDetail, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment,
+  beFetchAllAdjustments, beListAdjustments,
+} from './adjustments-be-api'
 
 const KEY = ['stock-counts']
 const detailKey = (id: string | undefined) => [...KEY, 'detail', id]
+const isBe = () => isRealDomain('stock-count')
 
 export interface StockCountsParams {
   branchId?: string | null
@@ -42,19 +53,41 @@ const toQuery = ({ statuses, createdBy, branchId, ...rest }: StockCountsParams) 
   createdBy: createdBy?.length ? createdBy.join(',') : undefined,
 })
 
+/** Tham số lọc BE: chỉ trạng thái/ngày/mã; người tạo, hàng, lô, sort BE chưa có (UI đã khoá). */
+const toBeFilter = (p: StockCountsParams) => ({
+  branchId: p.branchId, statuses: p.statuses?.map(toBeDocStatus), from: p.from, to: p.to, code: p.code,
+})
+
+/** Detail BE thô → view FE (cần ctx đơn vị/giá vốn từ store mock đã nạp). */
+async function toFe(raw: BeAdjustmentDetail): Promise<StockCountDetail> {
+  return toFeStockCountDetail(raw, await beAdjustmentCtx())
+}
+
 export function useStockCounts(params: StockCountsParams) {
-  return useQuery({
+  return useQuery<StockCountPage>({
     // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
     queryKey: [...KEY, 'list', params],
     enabled: Boolean(params.branchId),
     placeholderData: (prev) => prev,
-    queryFn: async () =>
-      stockCountPageSchema.parse((await api.get('/stock-counts', { params: toQuery(params) })).data),
+    queryFn: async () => {
+      if (isBe()) {
+        const page = await beListAdjustments('STOCK_TAKE', {
+          ...toBeFilter(params), page: params.page ?? 1, pageSize: params.pageSize ?? 20,
+        })
+        const ctx = await beAdjustmentCtx()
+        return { ...page, items: page.items.map((r) => toFeStockCountDetail(r, ctx)) }
+      }
+      return stockCountPageSchema.parse((await api.get('/stock-counts', { params: toQuery(params) })).data)
+    },
   })
 }
 
 /** Toàn bộ phiếu khớp bộ lọc — cho Xuất file. */
 export async function fetchAllStockCounts(params: StockCountsParams): Promise<StockCountSummary[]> {
+  if (isBe()) {
+    const [raws, ctx] = await Promise.all([beFetchAllAdjustments('STOCK_TAKE', toBeFilter(params)), beAdjustmentCtx()])
+    return raws.map((r) => toFeStockCountDetail(r, ctx))
+  }
   const { data } = await api.get('/stock-counts', {
     params: { ...toQuery(params), page: 1, pageSize: 100_000 },
   })
@@ -63,6 +96,7 @@ export async function fetchAllStockCounts(params: StockCountsParams): Promise<St
 
 /** Chi tiết (kèm dòng) của nhiều phiếu — cho Xuất "File chi tiết". */
 export async function fetchStockCountDetails(ids: string[]): Promise<StockCountDetail[]> {
+  if (isBe()) return Promise.all(ids.map(async (id) => toFe(await beAdjustmentDetail(id))))
   return Promise.all(
     ids.map(async (id) => stockCountDetailSchema.parse((await api.get(`/stock-counts/${id}`)).data))
   )
@@ -73,7 +107,9 @@ export function useStockCount(id: string | undefined) {
     queryKey: detailKey(id),
     enabled: Boolean(id),
     queryFn: async () =>
-      stockCountDetailSchema.parse((await api.get(`/stock-counts/${id}`)).data),
+      isBe()
+        ? toFe(await beAdjustmentDetail(id!))
+        : stockCountDetailSchema.parse((await api.get(`/stock-counts/${id}`)).data),
   })
 }
 
@@ -81,6 +117,8 @@ export function useStockCount(id: string | undefined) {
 export function useStockCountCreators() {
   return useQuery({
     queryKey: [...KEY, 'creators'],
+    // BE không lọc theo người tạo → không gọi `/stock-counts/creators`.
+    enabled: !isBe(),
     staleTime: 5 * 60_000,
     queryFn: async () =>
       z
@@ -96,7 +134,8 @@ export function useStockCountCreators() {
 export function useCountWarnings(id: string | undefined, enabled: boolean) {
   return useQuery<CountCompletionWarning>({
     queryKey: [...KEY, 'warnings', id],
-    enabled: Boolean(id) && enabled,
+    // BE không có cảnh báo lô mới/lô đổi tồn (chênh lệch đã chốt lúc lập phiếu).
+    enabled: Boolean(id) && enabled && !isBe(),
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: async () =>
@@ -119,8 +158,17 @@ function useStoreCount() {
 export function useCreateStockCount() {
   const store = useStoreCount()
   return useMutation({
-    mutationFn: async (input: CreateStockCountInput) =>
-      stockCountDetailSchema.parse((await api.post('/stock-counts', input)).data),
+    mutationFn: async (input: CreateStockCountInput) => {
+      if (!isBe()) return stockCountDetailSchema.parse((await api.post('/stock-counts', input)).data)
+      // BE: chỉ gửi chi nhánh, lý do, ghi chú, lô + số đếm (mã/ngày/drugIds không có trong DTO).
+      const body = toBeStockTakeCreate({
+        branchId: input.branchId,
+        reason: input.reason || DEFAULT_ADJUSTMENT_REASON.STOCK_TAKE,
+        note: input.note,
+        lines: input.lines,
+      })
+      return toFe(await beCreateAdjustment(body))
+    },
     onSuccess: store,
     onError: handledByCaller,
   })
@@ -129,20 +177,36 @@ export function useCreateStockCount() {
 export function useUpdateStockCount() {
   const store = useStoreCount()
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: UpdateStockCountInput }) =>
-      stockCountDetailSchema.parse((await api.put(`/stock-counts/${id}`, input)).data),
+    mutationFn: async ({ id, input }: { id: string; input: UpdateStockCountInput }) => {
+      if (isBe()) throw new Error('BE chưa hỗ trợ sửa phiếu kiểm kho đã lưu — hãy hủy (có lý do) rồi lập lại')
+      return stockCountDetailSchema.parse((await api.put(`/stock-counts/${id}`, input)).data)
+    },
     onSuccess: store,
     onError: handledByCaller,
   })
 }
 
-/** Hoàn thành sinh điều chỉnh → làm mới cả phiếu VÀ tồn kho. */
+/** Chế độ BE: đưa chênh lệch vừa xác nhận vào store mock (POS thấy ngay). Lỗi replay chỉ cảnh báo. */
+async function replayToMockStore(raw: BeAdjustmentDetail) {
+  try {
+    const mod = await import('@/mocks/bridge/stock-bridge-adjustment-replay')
+    mod.applyBeAdjustmentToStore(raw, useAuthStore.getState().auth.user?.id ?? 'be-unknown')
+  } catch (error) {
+    console.warn('[stock-bridge] không đồng bộ được phiếu kiểm kho BE vào store mock', error)
+  }
+}
+
+/** Hoàn thành sinh điều chỉnh → làm mới cả phiếu VÀ tồn kho. BE: confirm phiếu DRAFT rồi replay. */
 export function useCompleteStockCount() {
   const qc = useQueryClient()
   const store = useStoreCount()
   return useMutation({
-    mutationFn: async (id: string) =>
-      stockCountDetailSchema.parse((await api.post(`/stock-counts/${id}/complete`)).data),
+    mutationFn: async (id: string) => {
+      if (!isBe()) return stockCountDetailSchema.parse((await api.post(`/stock-counts/${id}/complete`)).data)
+      const raw = await beConfirmAdjustment(id)
+      await replayToMockStore(raw)
+      return toFe(raw)
+    },
     onSuccess: (saved) =>
       Promise.all([
         store(saved),
@@ -158,16 +222,24 @@ export function useCompleteStockCount() {
 export function useToggleStockCountFavourite() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (id: string) => (await api.post(`/stock-counts/${id}/favourite`)).data as { isFavourite: boolean },
+    mutationFn: async (id: string) => {
+      if (isBe()) throw new Error('BE chưa hỗ trợ đánh dấu sao phiếu kiểm kho')
+      return (await api.post(`/stock-counts/${id}/favourite`)).data as { isFavourite: boolean }
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'list'] }),
   })
 }
 
+/** Mock huỷ nháp không lý do (truyền id). BE: `{id, reason}` bắt buộc lý do (chỉ huỷ được phiếu DRAFT). */
 export function useCancelStockCount() {
   const store = useStoreCount()
   return useMutation({
-    mutationFn: async (id: string) =>
-      stockCountDetailSchema.parse((await api.post(`/stock-counts/${id}/cancel`)).data),
+    mutationFn: async (arg: string | { id: string; reason?: string }) => {
+      const { id, reason } = typeof arg === 'string' ? { id: arg, reason: undefined } : arg
+      if (!isBe()) return stockCountDetailSchema.parse((await api.post(`/stock-counts/${id}/cancel`)).data)
+      if (!reason?.trim()) throw new Error('Cần nhập lý do huỷ phiếu')
+      return toFe(await beCancelAdjustment(id, reason.trim()))
+    },
     onSuccess: store,
     onError: handledByCaller,
   })

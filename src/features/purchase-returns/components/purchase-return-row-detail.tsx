@@ -3,9 +3,11 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { Ban, Copy, ExternalLink, FileDown } from 'lucide-react'
 import { SUPPLIER_PAYMENT_METHOD_LABELS } from '@/api/contract'
 import { usePurchaseReturn } from '@/api/hooks/use-purchase-returns'
+import { isRealDomain } from '@/api/real-domains'
 import { useCan, useSession } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { BeMissing } from '@/components/be-missing'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { PurchaseReturnDetailLines } from './purchase-return-detail-lines'
@@ -23,11 +25,12 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
     </div>
   )
 }
-function Sum({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+/** `missing` = BE chưa có khoản tiền này → số đỏ gạch ngang. */
+function Sum({ label, value, strong, missing }: { label: string; value: number; strong?: boolean; missing?: boolean }) {
   return (
     <div className='flex justify-between gap-6 text-sm'>
       <span className={strong ? 'font-semibold' : 'text-muted-foreground'}>{label}</span>
-      <span className={strong ? 'font-bold tabular-nums' : 'tabular-nums'}>{money(value)}</span>
+      <span className={strong ? 'font-bold tabular-nums' : 'tabular-nums'}>{missing ? <BeMissing>{money(value)}</BeMissing> : money(value)}</span>
     </div>
   )
 }
@@ -38,6 +41,8 @@ export function PurchaseReturnRowDetail({ id }: { id: string }) {
   const session = useSession()
   const canWrite = useCan('stock-adjustment:create')
   const canSeeDebt = useCan('supplier-debt:read')
+  // BE: người trả / meta phiếu đã trả / tiền / DQG chưa có; thêm lý do trả + lý do huỷ.
+  const real = isRealDomain('purchase-return')
   const navigate = useNavigate()
   const { request: requestCancel, dialog: cancelDialog } = useCancelPurchaseReturnDialog()
   if (isLoading || !d) return <Skeleton className='m-3 h-40' />
@@ -49,7 +54,7 @@ export function PurchaseReturnRowDetail({ id }: { id: string }) {
         <Info label='Thời gian'>{formatDocDateTime(d.returnedAt)}</Info>
         <Info label='Trạng thái'><PurchaseReturnStatusBadge status={d.status} /></Info>
         <Info label='Nhà cung cấp'>{d.supplierName} <span className='text-muted-foreground'>({d.supplierCode})</span></Info>
-        <Info label='Người trả'>{d.returnerName}</Info>
+        <Info label='Người trả'>{real ? <BeMissing>—</BeMissing> : d.returnerName}</Info>
         <Info label='Người tạo'>{d.createdByName}</Info>
         <Info label='Chi nhánh'>{d.branchName}</Info>
         <Info label='Mã nhập hàng'>
@@ -59,20 +64,22 @@ export function PurchaseReturnRowDetail({ id }: { id: string }) {
             </Link>
           ) : '—'}
         </Info>
-        {d.status !== 'completed' && <Info label='Ghi chú'>{d.note || '—'}</Info>}
+        {real && <Info label='Lý do trả hàng'>{d.reason || '—'}</Info>}
+        {real && d.status === 'cancelled' && <Info label='Lý do huỷ'>{d.cancelReason || '—'}</Info>}
+        {(real || d.status !== 'completed') && <Info label='Ghi chú'>{d.note || '—'}</Info>}
       </div>
-      {d.status === 'completed' && canWrite && <PurchaseReturnMetaEditor key={`${d.id}-${d.returnedAt}-${d.note}-${d.returnerId}`} doc={d} />}
-      {d.status === 'completed' && !canWrite && d.note && <Info label='Ghi chú'>{d.note}</Info>}
+      {!real && d.status === 'completed' && canWrite && <PurchaseReturnMetaEditor key={`${d.id}-${d.returnedAt}-${d.note}-${d.returnerId}`} doc={d} />}
+      {!real && d.status === 'completed' && !canWrite && d.note && <Info label='Ghi chú'>{d.note}</Info>}
       <PurchaseReturnDetailLines doc={d} />
       <div className='ms-auto grid max-w-sm gap-1'>
         <Sum label='Số lượng mặt hàng' value={d.itemCount} />
-        <Sum label={`Tổng tiền hàng (${money(d.totalQty)})`} value={d.goodsAmount} />
-        <Sum label='Giảm giá' value={d.discount} />
+        <Sum label={`Tổng tiền hàng (${money(d.totalQty)})`} value={d.goodsAmount} missing={real} />
+        <Sum label='Giảm giá' value={d.discount} missing={real} />
         {d.refundExpense > 0 && <Sum label='Chi phí nhập hoàn lại' value={d.refundExpense} />}
-        <Sum label='NCC cần trả' value={d.totalAmount} strong />
-        {canSeeDebt && <Sum label={`NCC đã trả (${SUPPLIER_PAYMENT_METHOD_LABELS[d.payMethod]})`} value={d.supplierPaid} />}
+        <Sum label='NCC cần trả' value={d.totalAmount} strong missing={real} />
+        {canSeeDebt && <Sum label={real ? 'NCC đã trả' : `NCC đã trả (${SUPPLIER_PAYMENT_METHOD_LABELS[d.payMethod]})`} value={d.supplierPaid} missing={real} />}
       </div>
-      {d.status === 'completed' && <DqgStatusBlock docType='stock_out' docId={d.id} />}
+      {!real && d.status === 'completed' && <DqgStatusBlock docType='stock_out' docId={d.id} />}
 
       <div className='flex flex-wrap items-center justify-end gap-2'>
         {canCancelPurchaseReturn(session, d) && (

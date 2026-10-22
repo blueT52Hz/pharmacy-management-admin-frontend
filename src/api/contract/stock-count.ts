@@ -52,6 +52,11 @@ export const stockCountSchema = z.object({
   completedAt: z.string().optional(),
   /** Đánh dấu sao ở danh sách; chỉ đổi qua POST /stock-counts/:id/favourite. */
   isFavourite: z.boolean().optional(),
+  /** Chế độ BE: lý do lập phiếu (BE bắt buộc ≤1000), lý do huỷ, người/thời điểm huỷ. Mock không có. */
+  reason: z.string().optional(),
+  cancelReason: z.string().optional(),
+  cancelledBy: idSchema.optional(),
+  cancelledAt: z.string().optional(),
 })
 export type StockCount = z.infer<typeof stockCountSchema>
 
@@ -75,7 +80,7 @@ export type StockCountTotals = z.infer<typeof stockCountTotalsSchema>
 
 export const stockCountSummarySchema = stockCountSchema
   .extend(stockCountTotalsSchema.shape)
-  .extend({ createdByName: z.string(), completedByName: z.string().optional() })
+  .extend({ createdByName: z.string(), completedByName: z.string().optional(), cancelledByName: z.string().optional() })
 export type StockCountSummary = z.infer<typeof stockCountSummarySchema>
 
 export const stockCountDetailSchema = stockCountSummarySchema.extend({
@@ -104,6 +109,8 @@ export const createStockCountSchema = z.object({
   branchId: idSchema,
   countDate: z.string().min(1, 'Thiếu thời gian kiểm'),
   note: z.string().optional(),
+  /** Chế độ BE: lý do lập phiếu (bắt buộc ở BE). */
+  reason: z.string().max(1000, 'Lý do tối đa 1000 ký tự').optional(),
   drugIds: z.array(idSchema).min(1, 'Phiếu chưa có hàng nào'),
   lines: z.array(countLineInputSchema),
 })

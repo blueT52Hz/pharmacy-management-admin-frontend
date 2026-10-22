@@ -2,7 +2,9 @@ import { PURCHASE_RETURN_STATUS_LABELS, purchaseReturnStatusSchema } from '@/api
 import { usePurchaseExpenseTypes } from '@/api/hooks/use-purchase-expense-types'
 import { usePurchaseReturnStaff } from '@/api/hooks/use-purchase-returns'
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
+import { isRealDomain } from '@/api/real-domains'
 import { useBranchStore } from '@/stores/branch-store'
+import { BeMissingNote } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -24,11 +26,14 @@ function FilterContent() {
   const { data: staff = [] } = usePurchaseReturnStaff(branchId)
   const { data: expenseTypes = [] } = usePurchaseExpenseTypes()
   const expensesOn = useStoreSettings().settings.purchaseExpenseEnabled
-  const statuses = statusesOf(search)
+  // BE: trạng thái chọn một (BE lọc 1 giá trị); không chọn = tất cả. Người tạo / người trả / chi phí chưa lọc được.
+  const real = isRealDomain('purchase-return')
+  const statuses = real ? (search.statuses ?? []) : statusesOf(search)
   const people = staff.map((u) => ({ value: u.id, label: u.fullName }))
   const expenseOptions = expenseTypes.filter((t) => t.kind === 'supplier' && t.refundOnReturn).map((t) => ({ value: t.id, label: t.name }))
 
   const toggleStatus = (s: (typeof ALL_STATUSES)[number], on: boolean) => {
+    if (real) return patch({ statuses: on ? [s] : [] })
     const next = on ? [...statuses, s] : statuses.filter((x) => x !== s)
     // Đúng mặc định → xoá khỏi URL. Bỏ hết = không lọc trạng thái.
     patch({ statuses: sameSet(next, DEFAULT_PR_STATUSES) ? undefined : next })
@@ -50,14 +55,18 @@ function FilterContent() {
           ))}
         </div>
       </FilterSection>
-      <DocDateFilterSection title='Thời gian' value={search} onChange={patch} />
-      <FilterSection title='Người tạo' active={Boolean(search.createdBy?.length)}>
-        <MultiSelectFilter placeholder='Chọn người tạo' options={people} value={search.createdBy ?? []} onChange={(v) => patch({ createdBy: ids(v) })} />
+      <DocDateFilterSection title={real ? 'Ngày lập phiếu' : 'Thời gian'} value={search} onChange={patch} />
+      <FilterSection title='Người tạo' active={Boolean(search.createdBy?.length)} beMissing={real}>
+        {real ? <BeMissingNote /> : (
+          <MultiSelectFilter placeholder='Chọn người tạo' options={people} value={search.createdBy ?? []} onChange={(v) => patch({ createdBy: ids(v) })} />
+        )}
       </FilterSection>
-      <FilterSection title='Người trả' active={Boolean(search.returnerIds?.length)}>
-        <MultiSelectFilter placeholder='Chọn người trả' options={people} value={search.returnerIds ?? []} onChange={(v) => patch({ returnerIds: ids(v) })} />
+      <FilterSection title='Người trả' active={Boolean(search.returnerIds?.length)} beMissing={real}>
+        {real ? <BeMissingNote /> : (
+          <MultiSelectFilter placeholder='Chọn người trả' options={people} value={search.returnerIds ?? []} onChange={(v) => patch({ returnerIds: ids(v) })} />
+        )}
       </FilterSection>
-      {expensesOn && (
+      {expensesOn && !real && (
         <FilterSection title='Chi phí nhập hoàn lại' active={Boolean(search.expenseTypeIds?.length)}>
           <MultiSelectFilter placeholder='Chọn loại chi phí' options={expenseOptions} value={search.expenseTypeIds ?? []}
             onChange={(v) => patch({ expenseTypeIds: ids(v) })} />

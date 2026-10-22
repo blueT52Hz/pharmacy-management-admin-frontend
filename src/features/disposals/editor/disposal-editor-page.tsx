@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import type { DisposalDetail } from '@/api/contract'
 import { useDisposal } from '@/api/hooks/use-disposals'
+import { isRealDomain } from '@/api/real-domains'
 import { useSession } from '@/hooks/use-can'
 import { canCompleteDisposal, canCreateDisposal } from '@/lib/disposal-permissions'
 import { useAuthStore } from '@/stores/auth-store'
@@ -65,7 +66,8 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
   const branchId = doc?.branchId ?? pinnedBranch
   const mayCreate = !!session && !!branchId && canCreateDisposal(session, { branchId })
   const mayComplete = !!session && !!branchId && canCompleteDisposal(session, { branchId })
-  const readOnly = (doc ? doc.status !== 'draft' : false) || !mayCreate
+  // BE không có PUT (R6): phiếu đã lưu luôn chỉ đọc — chỉ còn Hoàn thành / Huỷ (có lý do).
+  const readOnly = (doc ? doc.status !== 'draft' || isRealDomain('disposal') : false) || !mayCreate
   const editor = useDisposalEditor(doc, branchId, me?.id ?? '', readOnly)
   const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
     editor.dirty && !readOnly,

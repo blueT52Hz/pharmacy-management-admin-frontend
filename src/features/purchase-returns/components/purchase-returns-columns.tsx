@@ -1,14 +1,18 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import { Star } from 'lucide-react'
 import type { PurchaseReturnSummary } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { cn } from '@/lib/utils'
+import { BeMissing } from '@/components/be-missing'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { PurchaseReturnStatusBadge } from './purchase-return-status-badge'
 
 export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
-const dash = <span className='text-muted-foreground'>—</span>
+/** BE không có các khoản tiền này (chỉ có SL) → hiện 0 đỏ gạch ngang. */
+const BE_MONEY_KEYS: string[] = ['goodsAmount', 'discount', 'refundExpense', 'totalAmount', 'supplierPaid']
+const dash =<span className='text-muted-foreground'>—</span>
 
 type SortKey = 'code' | 'returnedAt'
 
@@ -28,11 +32,16 @@ const text = (key: 'goodsReceiptCode' | 'branchName' | 'returnerName' | 'created
 })
 const num = (key: (typeof SUMMARY_KEYS)[number] | 'itemCount', label: string): ColumnDef<PurchaseReturnSummary> => ({
   accessorKey: key, header: label, meta: { label, className: 'text-end' },
-  cell: ({ row }) => <span className='tabular-nums'>{money(row.original[key])}</span>,
+  cell: ({ row }) =>
+    isRealDomain('purchase-return') && BE_MONEY_KEYS.includes(key)
+      ? <BeMissing className='tabular-nums'>{money(row.original[key])}</BeMissing>
+      : <span className='tabular-nums'>{money(row.original[key])}</span>,
 })
 
 /** Cột như KiotViet: ☐ ☆ Mã trả hàng nhập · Thời gian · NCC · Tổng tiền hàng · Giảm giá · NCC cần trả · NCC đã trả · Trạng thái (+ tùy chọn). */
 export function buildPurchaseReturnsColumns({ sort, onSort, showPaid, onToggleFavourite }: Opts): ColumnDef<PurchaseReturnSummary>[] {
+  // BE: không sắp xếp, không đánh dấu sao.
+  const real = isRealDomain('purchase-return')
   return [
     {
       id: 'select', enableHiding: false, meta: { className: 'w-9 pe-0' },
@@ -46,7 +55,7 @@ export function buildPurchaseReturnsColumns({ sort, onSort, showPaid, onToggleFa
           onClick={(e) => e.stopPropagation()} onCheckedChange={(v) => row.toggleSelected(v === true)} />
       ),
     },
-    {
+    ...(real ? [] : [{
       id: 'favourite', enableHiding: false, meta: { className: 'w-9 px-0' },
       header: () => <Star className='text-muted-foreground size-4' aria-label='Đánh dấu' />,
       cell: ({ row }) => (
@@ -55,16 +64,16 @@ export function buildPurchaseReturnsColumns({ sort, onSort, showPaid, onToggleFa
           <Star className={cn('size-4', row.original.isFavourite ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/50 hover:text-amber-400')} />
         </button>
       ),
-    },
+    } as ColumnDef<PurchaseReturnSummary>]),
     {
       accessorKey: 'code', enableHiding: false, meta: { label: 'Mã trả hàng nhập' },
-      header: () => <DocSortHeader title='Mã trả hàng nhập' field='code' sort={sort} onSort={onSort} />,
+      header: () => real ? 'Mã trả hàng nhập' : <DocSortHeader title='Mã trả hàng nhập' field='code' sort={sort} onSort={onSort} />,
       cell: ({ row }) => <span className='text-primary font-medium'>{row.original.code}</span>,
     },
     text('goodsReceiptCode', 'Mã nhập hàng'),
     {
       accessorKey: 'returnedAt', meta: { label: 'Thời gian' },
-      header: () => <DocSortHeader title='Thời gian' field='returnedAt' sort={sort} onSort={onSort} />,
+      header: () => real ? 'Ngày lập phiếu' : <DocSortHeader title='Thời gian' field='returnedAt' sort={sort} onSort={onSort} />,
       cell: ({ row }) => formatDocDateTime(row.original.returnedAt),
     },
     {

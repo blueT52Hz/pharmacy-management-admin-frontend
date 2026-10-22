@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import type { InternalUseDetail } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
+import { BeMissing, BeMissingNote } from '@/components/be-missing'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -8,7 +10,7 @@ import { InternalUseStatusBadge } from '../components/internal-use-status-badge'
 import { InternalUseTypeSelect } from '../components/internal-use-type-select'
 import { money } from '../components/internal-uses-columns'
 import { StaffSelect } from '../components/staff-select'
-import type { InternalUseEditor } from './use-internal-use-editor'
+import { REASON_MAX, type InternalUseEditor } from './use-internal-use-editor'
 
 type Props = {
   doc: InternalUseDetail | undefined
@@ -42,9 +44,18 @@ function Total({ label, value, strong }: { label: string; value: string; strong?
   )
 }
 
+/** Ô khoá cho trường BE chưa có: nhãn đỏ gạch ngang + ghi chú "BE chưa hỗ trợ". */
+const Locked = ({ children }: { children: ReactNode }) => (
+  <div className='space-y-1'>
+    <span className='flex h-8 items-center rounded-md border border-dashed px-2 text-sm'><BeMissing>{children}</BeMissing></span>
+    <BeMissingNote />
+  </div>
+)
+
 /** Panel phải (KiotViet): thông tin phiếu, tổng kết, ghi chú, thao tác ở đáy. */
 export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions }: Props) {
   const h = editor.header
+  const real = isRealDomain('internal-use')
   const totalQty = editor.groups.reduce((s, g) => s + g.total, 0)
 
   return (
@@ -56,20 +67,25 @@ export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions 
 
       <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4'>
         <div className='space-y-2.5'>
+          {/* Chế độ BE: người xuất / người nhận / thời gian xuất không có (BE lấy thời điểm lập phiếu) → khoá, không gửi. */}
           <Field label='Người xuất'>
-            {readOnly ? <Value>{doc?.issuerName ?? '—'}</Value> : (
+            {real ? <Locked>Người xuất</Locked> : readOnly ? <Value>{doc?.issuerName ?? '—'}</Value> : (
               <StaffSelect branchId={branchId} ariaLabel='Người xuất' placeholder='Chọn người xuất'
                 value={h.issuerId} onChange={(issuerId) => editor.setHeader({ issuerId })} />
             )}
           </Field>
           <Field label='Người nhận'>
-            {readOnly ? <Value>{doc?.receiverName ?? '—'}</Value> : (
+            {real ? <Locked>Người nhận</Locked> : readOnly ? <Value>{doc?.receiverName ?? '—'}</Value> : (
               <StaffSelect branchId={branchId} allowClear ariaLabel='Người nhận' placeholder='Chọn người nhận'
                 value={h.receiverId} onChange={(receiverId) => editor.setHeader({ receiverId })} />
             )}
           </Field>
           <Field label='Thời gian'>
-            {readOnly ? <Value>{formatDocDateTime(doc?.usedAt)}</Value> : (
+            {real ? (
+              <span title='BE lấy thời điểm lập phiếu'>
+                <Value>{doc ? formatDocDateTime(doc.usedAt) : 'Tự ghi khi lưu'}</Value>
+              </span>
+            ) : readOnly ? <Value>{formatDocDateTime(doc?.usedAt)}</Value> : (
               <Input type='datetime-local' aria-label='Thời gian xuất' className='h-8 w-full min-w-0 px-2 text-sm'
                 value={h.usedAt} onChange={(e) => e.target.value && editor.setHeader({ usedAt: e.target.value })} />
             )}
@@ -79,13 +95,13 @@ export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions 
         <div className='space-y-2.5 border-t pt-4'>
           <Field label='Mã phiếu'>
             {/* Tự gõ được như KiotViet; để trống = hệ thống tự sinh mã XNB…. */}
-            {readOnly ? <Value>{doc?.code}</Value> : (
+            {readOnly || real ? <Value>{doc?.code ?? (real ? 'Tự sinh khi lưu' : '')}</Value> : (
               <Input className='h-8' aria-label='Mã xuất dùng nội bộ' value={h.code} placeholder='Mã phiếu tự động'
                 onChange={(e) => editor.setHeader({ code: e.target.value })} />
             )}
           </Field>
           <Field label='Loại xuất'>
-            {readOnly ? <Value>{doc?.typeName ?? '—'}</Value> : (
+            {real ? <InternalUseTypeSelect value='' onChange={() => {}} disabled /> : readOnly ? <Value>{doc?.typeName ?? '—'}</Value> : (
               <InternalUseTypeSelect value={h.typeId} onChange={(typeId) => editor.setHeader({ typeId })} />
             )}
           </Field>
@@ -103,6 +119,22 @@ export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions 
           </div>
         </div>
 
+        {real && (
+          // BE bắt buộc lý do xuất (≤1000), điền sẵn theo loại.
+          <div className='space-y-1'>
+            <label className='text-muted-foreground text-sm' htmlFor='iu-reason'>Lý do <span className='text-destructive'>*</span></label>
+            {readOnly ? (
+              <p className='bg-muted/40 rounded-md px-3 py-2 text-sm whitespace-pre-wrap'>{h.reason || '—'}</p>
+            ) : (
+              <>
+                <Textarea id='iu-reason' rows={2} maxLength={REASON_MAX} className='resize-none' value={h.reason}
+                  aria-invalid={editor.reasonInvalid} onChange={(e) => editor.setHeader({ reason: e.target.value })} />
+                <p className='text-muted-foreground text-end text-xs'>{h.reason.length}/{REASON_MAX}</p>
+              </>
+            )}
+          </div>
+        )}
+
         {readOnly ? (
           // Chỉ xem: ghi chú là chữ thường; không có thì thôi.
           h.note && <p className='bg-muted/40 rounded-md px-3 py-2 text-sm whitespace-pre-wrap'>{h.note}</p>
@@ -111,7 +143,11 @@ export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions 
             value={h.note} onChange={(e) => editor.setHeader({ note: e.target.value })} />
         )}
 
-        {doc?.status === 'completed' && <DqgStatusBlock docType='stock_out' docId={doc.id} />}
+        {doc?.status === 'cancelled' && doc.cancelReason && (
+          <p className='text-destructive text-sm'>Lý do hủy: <span className='text-foreground'>{doc.cancelReason}</span></p>
+        )}
+
+        {doc?.status === 'completed' && !real && <DqgStatusBlock docType='stock_out' docId={doc.id} />}
       </div>
 
       <footer className='border-t px-4 py-3 empty:hidden'>{actions}</footer>

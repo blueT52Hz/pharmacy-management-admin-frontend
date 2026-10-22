@@ -2,20 +2,54 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { DISPOSAL_CANCELLABLE_DQG, type PurchaseReturnSummary, type Session } from '@/api/contract'
 import { useCancelPurchaseReturn } from '@/api/hooks/use-purchase-returns'
+import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
 import { canWritePurchaseReturn } from '@/lib/purchase-return-permissions'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-dialog'
 
-/** Cùng luật với handler: có quyền ghi; phiếu đã trả thì DQG phải chưa ghi nhận. */
+/**
+ * Cùng luật với handler: có quyền ghi; phiếu đã trả thì DQG phải chưa ghi nhận.
+ * BE: chỉ huỷ được phiếu nháp (đã xác nhận → BE 1701).
+ */
 export function canCancelPurchaseReturn(s: Session | null, d: PurchaseReturnSummary): boolean {
   if (!s || d.status === 'cancelled' || !canWritePurchaseReturn(s, d)) return false
+  if (isRealDomain('purchase-return')) return d.status === 'draft'
   return d.status === 'draft' || !d.dqgStatus || DISPOSAL_CANCELLABLE_DQG.includes(d.dqgStatus)
 }
 
-/** Hộp xác nhận hủy dùng chung cho danh sách và editor. */
+/** Hộp xác nhận hủy dùng chung cho danh sách và editor. BE: hỏi lý do huỷ (bắt buộc ≤500). */
 export function useCancelPurchaseReturnDialog(onDone?: () => void) {
   const cancel = useCancelPurchaseReturn()
   const [doc, setDoc] = useState<PurchaseReturnSummary | null>(null)
+  const fail = (error: unknown) =>
+    toast.error(getApiError(error)?.message ?? (error instanceof Error && error.message ? error.message : 'Hủy phiếu thất bại'))
+
+  if (isRealDomain('purchase-return')) {
+    const dialog = (
+      <DocCancelReasonDialog
+        open={doc !== null}
+        onOpenChange={(o) => !o && setDoc(null)}
+        title={`Hủy phiếu ${doc?.code ?? ''}?`}
+        description='Phiếu đã hủy không sửa và không hoàn thành được nữa. Chỉ huỷ được phiếu nháp.'
+        isLoading={cancel.isPending}
+        onConfirm={async (reason) => {
+          if (!doc) return
+          try {
+            await cancel.mutateAsync({ id: doc.id, reason })
+          } catch (error) {
+            fail(error)
+            throw error // giữ hộp mở để sửa lý do / thử lại
+          }
+          toast.success(`Đã hủy phiếu ${doc.code}`)
+          setDoc(null)
+          onDone?.()
+        }}
+      />
+    )
+    return { request: setDoc, dialog }
+  }
+
   const dialog = (
     <ConfirmDialog
       open={doc !== null}
@@ -38,7 +72,7 @@ export function useCancelPurchaseReturnDialog(onDone?: () => void) {
           setDoc(null)
           onDone?.()
         } catch (error) {
-          toast.error(getApiError(error)?.message ?? 'Hủy phiếu thất bại')
+          fail(error)
         }
       }}
     />

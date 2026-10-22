@@ -12,6 +12,12 @@ import {
   type UpdatePurchaseReturnMetaInput,
 } from '@/api/contract'
 import { api } from '@/api/client'
+import { isRealDomain } from '@/api/real-domains'
+import type { BeLotDrugResolver } from '@/api/adapters/be-adjustment-payload'
+import {
+  bePurchaseReturnCancel, bePurchaseReturnConfirm, bePurchaseReturnCreate, bePurchaseReturnDetail,
+  bePurchaseReturnFetchAll, bePurchaseReturnList,
+} from './purchase-returns-be-api'
 import { KEY_STATUS, KEY_TRANSACTIONS } from './use-dqg'
 
 const KEY = ['purchase-returns']
@@ -54,18 +60,23 @@ export function usePurchaseReturns(params: PurchaseReturnsParams) {
     queryKey: [...KEY, 'list', params],
     enabled: Boolean(params.branchId),
     placeholderData: (prev) => prev,
-    queryFn: async () => purchaseReturnPageSchema.parse((await api.get('/purchase-returns', { params: toQuery(params) })).data),
+    queryFn: async () =>
+      isRealDomain('purchase-return')
+        ? bePurchaseReturnList(params)
+        : purchaseReturnPageSchema.parse((await api.get('/purchase-returns', { params: toQuery(params) })).data),
   })
 }
 
 /** Toàn bộ phiếu khớp lọc — Xuất file tổng quan. */
 export async function fetchAllPurchaseReturns(params: PurchaseReturnsParams): Promise<PurchaseReturnSummary[]> {
+  if (isRealDomain('purchase-return')) return bePurchaseReturnFetchAll(params)
   const { data } = await api.get('/purchase-returns', { params: { ...toQuery(params), page: 1, pageSize: 100_000 } })
   return purchaseReturnPageSchema.parse(data).items
 }
 
 /** Chi tiết nhiều phiếu — Xuất file chi tiết. */
 export async function fetchPurchaseReturnDetails(ids: string[]): Promise<PurchaseReturnDetail[]> {
+  if (isRealDomain('purchase-return')) return Promise.all(ids.map(bePurchaseReturnDetail))
   return Promise.all(ids.map(async (id) => purchaseReturnDetailSchema.parse((await api.get(`/purchase-returns/${id}`)).data)))
 }
 
@@ -73,7 +84,10 @@ export function usePurchaseReturn(id: string | undefined) {
   return useQuery<PurchaseReturnDetail>({
     queryKey: detailKey(id),
     enabled: Boolean(id),
-    queryFn: async () => purchaseReturnDetailSchema.parse((await api.get(`/purchase-returns/${id}`)).data),
+    queryFn: async () =>
+      isRealDomain('purchase-return')
+        ? bePurchaseReturnDetail(id!)
+        : purchaseReturnDetailSchema.parse((await api.get(`/purchase-returns/${id}`)).data),
   })
 }
 
@@ -83,6 +97,8 @@ const staffSchema = z.array(z.object({ id: z.string(), fullName: z.string() }))
 export function usePurchaseReturnStaff(branchId: string | null | undefined) {
   return useQuery({
     queryKey: [...KEY, 'staff', branchId ?? 'all'],
+    // BE chưa có "Người trả" → không gọi `/purchase-returns/staff`.
+    enabled: !isRealDomain('purchase-return'),
     staleTime: 5 * 60_000,
     queryFn: async () =>
       staffSchema.parse((await api.get('/purchase-returns/staff', { params: { branchId: branchId ?? undefined } })).data),
@@ -93,7 +109,8 @@ export function usePurchaseReturnStaff(branchId: string | null | undefined) {
 export function usePurchaseReturnCosts(branchId: string | null | undefined) {
   return useQuery({
     queryKey: [...KEY, 'costs', branchId],
-    enabled: Boolean(branchId),
+    // BE: giá vốn lấy từ `useDocStockRows().costs` (bình quân importPrice lô BE).
+    enabled: Boolean(branchId) && !isRealDomain('purchase-return'),
     staleTime: 60_000,
     queryFn: async () =>
       z.record(z.string(), z.number()).parse((await api.get('/purchase-returns/costs', { params: { branchId } })).data),
@@ -104,7 +121,8 @@ export function usePurchaseReturnCosts(branchId: string | null | undefined) {
 export function useReturnableReceipt(receiptId: string | undefined) {
   return useQuery({
     queryKey: [...KEY, 'returnable', receiptId],
-    enabled: Boolean(receiptId),
+    // BE chưa hỗ trợ trả theo phiếu nhập.
+    enabled: Boolean(receiptId) && !isRealDomain('purchase-return'),
     queryFn: async () => returnableReceiptSchema.parse((await api.get(`/goods-receipts/${receiptId}/returnable`)).data),
   })
 }
@@ -140,11 +158,16 @@ function useStoreDocAndEffects() {
     ])
 }
 
+/** BE: `drugOf` (lô → thuốc) để ghi chú theo thuốc thành `reason` dòng; mock bỏ qua. */
 export function useCreatePurchaseReturn() {
   const storeDoc = useStoreDoc()
   return useMutation({
-    mutationFn: async (input: CreatePurchaseReturnInput) =>
-      purchaseReturnDetailSchema.parse((await api.post('/purchase-returns', input)).data),
+    mutationFn: async (input: CreatePurchaseReturnInput & { drugOf?: BeLotDrugResolver }) => {
+      const { drugOf, ...body } = input
+      // BE: POST phiếu DRAFT (chưa ghi sổ kho).
+      if (isRealDomain('purchase-return')) return bePurchaseReturnCreate(body, drugOf)
+      return purchaseReturnDetailSchema.parse((await api.post('/purchase-returns', body)).data)
+    },
     onSuccess: storeDoc,
     onError: handledByCaller,
   })
@@ -153,8 +176,10 @@ export function useCreatePurchaseReturn() {
 export function useUpdatePurchaseReturn() {
   const storeDoc = useStoreDoc()
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: UpdatePurchaseReturnInput }) =>
-      purchaseReturnDetailSchema.parse((await api.put(`/purchase-returns/${id}`, input)).data),
+    mutationFn: async ({ id, input }: { id: string; input: UpdatePurchaseReturnInput }) => {
+      if (isRealDomain('purchase-return')) throw new Error('BE chưa hỗ trợ sửa phiếu trả hàng nhập (huỷ nháp rồi lập lại)')
+      return purchaseReturnDetailSchema.parse((await api.put(`/purchase-returns/${id}`, input)).data)
+    },
     onSuccess: storeDoc,
     onError: handledByCaller,
   })
@@ -163,8 +188,10 @@ export function useUpdatePurchaseReturn() {
 export function useUpdatePurchaseReturnMeta() {
   const storeDoc = useStoreDoc()
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: UpdatePurchaseReturnMetaInput }) =>
-      purchaseReturnDetailSchema.parse((await api.patch(`/purchase-returns/${id}/meta`, input)).data),
+    mutationFn: async ({ id, input }: { id: string; input: UpdatePurchaseReturnMetaInput }) => {
+      if (isRealDomain('purchase-return')) throw new Error('BE chưa hỗ trợ sửa thông tin phiếu đã trả')
+      return purchaseReturnDetailSchema.parse((await api.patch(`/purchase-returns/${id}/meta`, input)).data)
+    },
     onSuccess: storeDoc,
     onError: handledByCaller,
   })
@@ -173,8 +200,11 @@ export function useUpdatePurchaseReturnMeta() {
 export function useCompletePurchaseReturn() {
   const after = useStoreDocAndEffects()
   return useMutation({
+    // BE: confirm phiếu nháp (ghi sổ kho) rồi replay vào store mock.
     mutationFn: async (id: string) =>
-      purchaseReturnDetailSchema.parse((await api.post(`/purchase-returns/${id}/complete`)).data),
+      isRealDomain('purchase-return')
+        ? bePurchaseReturnConfirm(id)
+        : purchaseReturnDetailSchema.parse((await api.post(`/purchase-returns/${id}/complete`)).data),
     onSuccess: after,
     onError: handledByCaller,
   })
@@ -184,16 +214,25 @@ export function useCompletePurchaseReturn() {
 export function useTogglePurchaseReturnFavourite() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (id: string) => (await api.post(`/purchase-returns/${id}/favourite`)).data as { isFavourite: boolean },
+    mutationFn: async (id: string) => {
+      if (isRealDomain('purchase-return')) throw new Error('BE chưa hỗ trợ đánh dấu sao')
+      return (await api.post(`/purchase-returns/${id}/favourite`)).data as { isFavourite: boolean }
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'list'] }),
   })
 }
 
+/** Mock: truyền id. BE: `{id, reason}` — lý do bắt buộc, chỉ huỷ được phiếu nháp. */
 export function useCancelPurchaseReturn() {
   const after = useStoreDocAndEffects()
   return useMutation({
-    mutationFn: async (id: string) =>
-      purchaseReturnDetailSchema.parse((await api.post(`/purchase-returns/${id}/cancel`)).data),
+    mutationFn: async (arg: string | { id: string; reason?: string }) => {
+      const { id, reason } = typeof arg === 'string' ? { id: arg, reason: undefined } : arg
+      if (!isRealDomain('purchase-return'))
+        return purchaseReturnDetailSchema.parse((await api.post(`/purchase-returns/${id}/cancel`)).data)
+      if (!reason?.trim()) throw new Error('Cần nhập lý do huỷ phiếu')
+      return bePurchaseReturnCancel(id, reason.trim())
+    },
     onSuccess: after,
     onError: handledByCaller,
   })

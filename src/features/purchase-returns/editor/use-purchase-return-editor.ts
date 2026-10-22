@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react'
-import type { CreatePurchaseReturnInput, PurchaseReturnDetail, SupplierPaymentMethod, UpdatePurchaseReturnInput } from '@/api/contract'
+import type { BatchStatus, CreatePurchaseReturnInput, PurchaseReturnDetail, SupplierPaymentMethod, UpdatePurchaseReturnInput } from '@/api/contract'
 import { usePurchaseReturnCosts, useReturnableReceipt } from '@/api/hooks/use-purchase-returns'
-import { useStock } from '@/api/hooks/use-stock'
+import type { BeLotDrugResolver } from '@/api/adapters/be-adjustment-payload'
+import { DEFAULT_ADJUSTMENT_REASON } from '@/api/adapters/be-adjustment-adapter'
+import { useDocStockRows } from '@/api/hooks/use-doc-stock-rows'
+import { useStockScreenRows } from '@/api/hooks/use-stock-batches'
+import { isRealDomain } from '@/api/real-domains'
 import type { AmountValueType } from '@/lib/goods-receipt-amounts'
 import { toLocalInput } from '@/lib/local-datetime-input'
 import { proRataRefund, purchaseReturnAmounts } from '@/lib/purchase-return-amounts'
@@ -12,6 +16,8 @@ export type PrHeader = {
   code: string; returnedAt: string; returnerId: string; supplierId: string; note: string
   itemNotes: Record<string, string>; discountType: AmountValueType; discountValue: number
   supplierPaid: number; payMethod: SupplierPaymentMethod
+  /** Chế độ BE: lý do trả hàng (bắt buộc ≤1000). Mock bỏ qua. */
+  reason: string
   /** Chi phí hoàn lại người dùng sửa tay: expenseTypeId → VND. Không có = mặc định theo tỷ lệ. */
   refundOverrides: Record<string, number>
 }
@@ -27,8 +33,19 @@ const keyOf = (l: { goodsReceiptLineId?: string; lotId: string }) => l.goodsRece
 /** State phiếu trả hàng nhập. `receiptId` có = trả theo phiếu nhập. Lưu = gửi TOÀN BỘ (PUT thay hết). */
 export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; branchId: string | null; meId: string; readOnly: boolean; receiptId?: string }) {
   const { doc, branchId, meId, readOnly, receiptId } = opts
-  const { data: stockRows = [] } = useStock({ branchId: receiptId ? null : branchId })
-  const { data: costs = {} } = usePurchaseReturnCosts(receiptId ? null : branchId)
+  // BE: trả nhanh chọn theo lô BE (tồn khả dụng, gồm lô khoá/thu hồi — Q5), giá vốn = bình quân importPrice lô.
+  const beMode = isRealDomain('purchase-return')
+  const docRows = useDocStockRows({ branchId: receiptId ? null : branchId, domain: 'purchase-return', basis: 'available', includeBlocked: true })
+  const stockRows = docRows.data
+  const mockCosts = usePurchaseReturnCosts(receiptId ? null : branchId).data
+  const costs = docRows.costs ?? mockCosts ?? {}
+  // Cùng cache với useDocStockRows (không gọi thêm): lấy trạng thái lô để hiện badge.
+  const beBatches = useStockScreenRows({ branchId: beMode && !receiptId ? branchId : null, inStockOnly: true }).data
+  const lotStatus = useMemo(() => {
+    const out: Record<string, BatchStatus> = {}
+    for (const r of beBatches ?? []) if (r.be && r.be.status !== 'AVAILABLE') out[r.lot.id] = r.be.status
+    return out
+  }, [beBatches])
   const returnable = useReturnableReceipt(readOnly ? undefined : receiptId)
   const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
 
@@ -38,6 +55,7 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
       supplierId: doc?.supplierId ?? returnable.data?.supplierId ?? '', note: doc?.note ?? '', itemNotes: doc?.itemNotes ?? {},
       discountType: doc?.discountType ?? 'vnd', discountValue: doc?.discountValue ?? 0, supplierPaid: doc?.supplierPaid ?? 0,
       payMethod: doc?.payMethod ?? 'cash',
+      reason: doc?.reason ?? (beMode ? DEFAULT_ADJUSTMENT_REASON.RETURN_TO_SUPPLIER : ''),
       refundOverrides: Object.fromEntries((doc?.refundExpenses ?? []).map((e) => [e.expenseTypeId, e.amount])),
     }
     const lines = doc?.lines ?? []
@@ -47,7 +65,7 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
       drugIds: unique(lines.map((l) => l.drugId)),
       prices: Object.fromEntries(lines.map((l) => [l.drugId, String(l.returnPrice)])) as Record<string, string>,
     }
-  }, [doc, meId, openedAt, returnable.data?.supplierId])
+  }, [doc, meId, openedAt, returnable.data?.supplierId, beMode])
 
   const [local, setLocal] = useState<PrDraftSnapshot>(EMPTY_LOCAL)
   const header: PrHeader = { ...server.header, ...local.header }
@@ -59,7 +77,7 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
     ? groupsFromSaved(doc?.lines ?? [], prices, qty)
     : receiptId
       ? (returnable.data ? groupsFromReceipt(returnable.data, qty, prices) : [])
-      : groupsFromStock({ drugIds, saved: doc?.lines ?? [], stockRows, costs, qty, prices })
+      : groupsFromStock({ drugIds, saved: doc?.lines ?? [], stockRows, costs, qty, prices, lotStatus })
 
   const setHeader = (patch: Partial<PrHeader>) => setLocal((s) => ({ ...s, header: { ...s.header, ...patch } }))
   const patchQty = (patch: Record<string, string>) => setLocal((s) => ({ ...s, qty: { ...(s.qty ?? server.qty), ...patch } }))
@@ -118,8 +136,12 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
     discountType: header.discountType, discountValue: header.discountValue,
     refundExpenses: refundRows.map((e) => ({ expenseTypeId: e.expenseTypeId, amount: e.amount })),
     supplierPaid: header.supplierPaid, payMethod: header.payMethod, lines,
+    reason: beMode ? header.reason.trim() || undefined : undefined,
   }
-  const toCreateInput = (forBranch: string): CreatePurchaseReturnInput => ({ ...body, code: header.code.trim() || undefined, branchId: forBranch })
+  // BE: lô → thuốc để ghi chú theo thuốc thành `reason` dòng lô (R8).
+  const drugOf: BeLotDrugResolver = (lotId) => groups.find((g) => g.lots.some((l) => l.lotId === lotId))?.drugId
+  const toCreateInput = (forBranch: string): CreatePurchaseReturnInput & { drugOf: BeLotDrugResolver } =>
+    ({ ...body, code: header.code.trim() || undefined, branchId: forBranch, drugOf })
   const toUpdateInput = (): UpdatePurchaseReturnInput => ({ ...body, code: codeChanged ? header.code.trim() : undefined })
 
   /** Sao chép phiếu khác: điền NCC, giảm giá, ghi chú, SL và giá theo cùng khoá dòng. */
@@ -131,7 +153,7 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
   })
 
   return {
-    header, setHeader, groups, setLotQty, setPrice, setItemNote, addDrug, removeDrug, applyCopy,
+    beMode, header, setHeader, groups, setLotQty, setPrice, setItemNote, addDrug, removeDrug, applyCopy,
     returnable, refundRows, amounts, lines, over: groups.some((g) => g.over), dirty, toCreateInput, toUpdateInput,
     resetLocal: () => setLocal(EMPTY_LOCAL), draftSnapshot: local, restoreDraft: (s: PrDraftSnapshot) => setLocal(s),
   }

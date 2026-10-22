@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Star } from 'lucide-react'
 import type { StockCountSort, StockCountSummary } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { cn } from '@/lib/utils'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
@@ -42,6 +43,8 @@ const numberCol = (key: keyof StockCountSummary & string, label: string, render?
 
 /** Cột danh sách phiếu kiểm kho theo KiotViet. Số căn phải; phiếu tạm chưa đếm vẫn hiện 0. */
 export function buildStockCountsColumns({ sort, onSort, onToggleFavourite }: Opts): ColumnDef<StockCountSummary>[] {
+  // Chế độ BE: danh sách luôn mới nhất trước → header không sort; sao khoá.
+  const be = isRealDomain('stock-count')
   return [
     {
       id: 'select',
@@ -68,7 +71,12 @@ export function buildStockCountsColumns({ sort, onSort, onToggleFavourite }: Opt
       enableHiding: false,
       meta: { className: 'w-9 px-0' },
       header: () => <Star className='text-muted-foreground size-4' aria-label='Đánh dấu' />,
-      cell: ({ row }) => (
+      cell: ({ row }) => be ? (
+        // BE chưa có đánh dấu sao: sao xám, khoá.
+        <Star className='text-muted-foreground/30 size-4' aria-label='Đánh dấu (BE chưa hỗ trợ)'>
+          <title>BE chưa hỗ trợ</title>
+        </Star>
+      ) : (
         <button
           type='button'
           aria-label={row.original.isFavourite ? 'Bỏ đánh dấu' : 'Đánh dấu'}
@@ -80,15 +88,15 @@ export function buildStockCountsColumns({ sort, onSort, onToggleFavourite }: Opt
     },
     {
       accessorKey: 'code',
-      header: () => <DocSortHeader title='Mã kiểm kho' field='code' sort={sort} onSort={onSort} />,
+      header: () => be ? 'Mã kiểm kho' : <DocSortHeader title='Mã kiểm kho' field='code' sort={sort} onSort={onSort} />,
       meta: { label: 'Mã kiểm kho' },
       enableHiding: false,
       cell: ({ row }) => <span className='text-primary font-medium'>{row.original.code}</span>,
     },
     {
       accessorKey: 'countDate',
-      header: () => <DocSortHeader title='Thời gian' field='countDate' sort={sort} onSort={onSort} />,
-      meta: { label: 'Thời gian' },
+      header: () => be ? 'Ngày lập phiếu' : <DocSortHeader title='Thời gian' field='countDate' sort={sort} onSort={onSort} />,
+      meta: { label: be ? 'Ngày lập phiếu' : 'Thời gian' },
       cell: ({ row }) => formatCountDateTime(row.original.countDate),
     },
     { accessorKey: 'createdByName', header: 'Người tạo', meta: { label: 'Người tạo' } },
@@ -107,7 +115,7 @@ export function buildStockCountsColumns({ sort, onSort, onToggleFavourite }: Opt
     numberCol('diffDownValue', 'Tổng giá trị giảm'),
     {
       accessorKey: 'completedAt',
-      header: () => <DocSortHeader title='Ngày cân bằng' field='completedAt' sort={sort} onSort={onSort} />,
+      header: () => be ? 'Ngày cân bằng' : <DocSortHeader title='Ngày cân bằng' field='completedAt' sort={sort} onSort={onSort} />,
       meta: { label: 'Ngày cân bằng' },
       cell: ({ row }) => (row.original.completedAt ? formatCountDateTime(row.original.completedAt) : dash),
     },

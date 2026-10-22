@@ -1,9 +1,14 @@
 import type { PurchaseReturnDetail } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { formatIsoDate } from '@/lib/format-display'
+import { BeMissing } from '@/components/be-missing'
 import { money } from './purchase-returns-columns'
 
 /** Bảng hàng của panel chi tiết: Mã | Tên (+ghi chú) | Lô/HSD | SL | Giá nhập | Giá trả lại | Thành tiền. */
 export function PurchaseReturnDetailLines({ doc }: { doc: PurchaseReturnDetail }) {
+  // BE không có giá trả lại / thành tiền; "Giá nhập" là giá vốn tạm tính.
+  const real = isRealDomain('purchase-return')
+  const missing = (n: number) => (real ? <BeMissing>{money(n)}</BeMissing> : money(n))
   return (
     <div className='bg-background max-h-72 overflow-auto rounded-md border'>
       <table className='w-full text-sm'>
@@ -25,8 +30,8 @@ export function PurchaseReturnDetailLines({ doc }: { doc: PurchaseReturnDetail }
               <td className='text-muted-foreground text-xs'>{l.lotNumber}{l.expDate && ` · ${formatIsoDate(l.expDate)}`}</td>
               <td className='text-end tabular-nums'>{money(l.qty)}</td>
               <td className='text-end tabular-nums'>{money(l.unitCost)}</td>
-              <td className='text-end tabular-nums'>{money(l.returnPrice)}</td>
-              <td className='text-end font-medium tabular-nums'>{money(l.lineAmount)}</td>
+              <td className='text-end tabular-nums'>{missing(l.returnPrice)}</td>
+              <td className='text-end font-medium tabular-nums'>{missing(l.lineAmount)}</td>
             </tr>
           ))}
         </tbody>

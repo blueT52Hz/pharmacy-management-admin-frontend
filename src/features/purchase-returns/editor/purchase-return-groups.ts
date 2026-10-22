@@ -1,4 +1,4 @@
-import type { PurchaseReturnLineView, ReturnableReceipt, StockRow } from '@/api/contract'
+import type { BatchStatus, PurchaseReturnLineView, ReturnableReceipt, StockRow } from '@/api/contract'
 import { isDefaultLotNumber } from '@/lib/default-lot'
 import { toQty, usableLots } from '@/components/stock-doc/stock-doc-lot-groups'
 
@@ -15,6 +15,8 @@ export type ReturnLot = {
   max: number | null
   qty: number
   over: boolean
+  /** BE: trạng thái lô khi ≠ AVAILABLE (lô khoá/thu hồi vẫn trả NCC được) — hiện badge. */
+  blockStatus?: BatchStatus
 }
 export type ReturnGroup = {
   drugId: string
@@ -91,12 +93,14 @@ export function groupsFromStock(args: {
   costs: Record<string, number>
   qty: Record<string, string>
   prices: Record<string, string>
+  /** BE: lotId → trạng thái lô (chỉ lô ≠ AVAILABLE cần có). */
+  lotStatus?: Record<string, BatchStatus>
 }): ReturnGroup[] {
   const bases: Base[] = args.drugIds.flatMap((drugId) => {
     const usable = usableLots(args.stockRows, drugId, { allowExpired: true })
     const gone = args.saved.filter((l) => l.drugId === drugId && !usable.some((u) => u.lotId === l.lotId))
     const lots = [
-      ...usable.map((u) => ({ key: u.lotId, lotId: u.lotId, lotNumber: u.lotNumber, expDate: u.expDate, max: u.onHand ?? 0 })),
+      ...usable.map((u) => ({ key: u.lotId, lotId: u.lotId, lotNumber: u.lotNumber, expDate: u.expDate, max: u.onHand ?? 0, blockStatus: args.lotStatus?.[u.lotId] })),
       ...gone.map((l) => ({ key: l.lotId, lotId: l.lotId, lotNumber: l.lotNumber, expDate: l.expDate, max: 0 })),
     ]
     if (lots.length === 0) return []

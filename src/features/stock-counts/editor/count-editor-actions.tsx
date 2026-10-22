@@ -4,10 +4,14 @@ import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Check, Loader2, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import type { StockCountDetail } from '@/api/contract'
-import { useCancelStockCount, useCreateStockCount, useUpdateStockCount } from '@/api/hooks/use-stock-counts'
+import {
+  useCancelStockCount, useCompleteStockCount, useCreateStockCount, useUpdateStockCount,
+} from '@/api/hooks/use-stock-counts'
+import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-dialog'
 import { CompleteCountDialog } from '../components/complete-count-dialog'
 import type { StockCountEditor } from './use-stock-count-editor'
 
@@ -22,16 +26,23 @@ type Props = {
   allowNextLeave: () => void
 }
 
-/** Lưu tạm · Hoàn thành · Hủy phiếu (đáy panel phải, như KiotViet). */
+/** Lỗi BE/axios → message nguyên văn; lỗi FE ném (vd "BE chưa hỗ trợ…") → message của Error. */
+const msgOf = (e: unknown, fallback: string) =>
+  getApiError(e)?.message ?? (e instanceof Error && e.message ? e.message : fallback)
+
+/** Lưu tạm · Hoàn thành · Hủy phiếu (đáy panel phải, như KiotViet). Chế độ BE: Lập phiếu · Hoàn thành · Hủy (lý do). */
 export function CountEditorActions({ count, editor, branchId, canCount, canComplete, blockers, allowNextLeave }: Props) {
+  const be = isRealDomain('stock-count')
   const qc = useQueryClient()
   const navigate = useNavigate()
   const create = useCreateStockCount()
   const update = useUpdateStockCount()
+  const complete = useCompleteStockCount()
   const cancel = useCancelStockCount()
   const [completeOpen, setCompleteOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
-  const saving = create.isPending || update.isPending
+  const [finishing, setFinishing] = useState(false)
+  const saving = create.isPending || update.isPending || finishing
 
   const reloadCount = () => count && qc.invalidateQueries({ queryKey: ['stock-counts', 'detail', count.id] })
 
@@ -53,55 +64,93 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
       return saved
     } catch (error) {
       const err = getApiError(error)
-      toast.error(err?.message ?? 'Lưu phiếu thất bại')
+      toast.error(msgOf(error, 'Lưu phiếu thất bại'))
       if (err?.code === 'INVALID_STATUS') reloadCount()
       return null
     }
   }
 
+  /** BE phiếu mới: POST rồi confirm. Confirm lỗi → vẫn tới phiếu nháp + toast nguyên câu (R6). */
+  const createAndComplete = async () => {
+    if (!branchId) return
+    setFinishing(true)
+    let saved: StockCountDetail
+    try {
+      saved = await create.mutateAsync(editor.toCreateInput(branchId))
+    } catch (error) {
+      toast.error(msgOf(error, 'Lập phiếu thất bại'))
+      setFinishing(false)
+      return
+    }
+    try {
+      await complete.mutateAsync(saved.id)
+      toast.success(`Đã cân bằng kho phiếu ${saved.code}`)
+    } catch (error) {
+      toast.error(`Đã lập phiếu ${saved.code} nhưng chưa hoàn thành: ${msgOf(error, 'lỗi không rõ')}`)
+    }
+    allowNextLeave()
+    navigate({ to: '/stock-counts/$id', params: { id: saved.id }, replace: true })
+    setFinishing(false)
+  }
+
   const handleComplete = async () => {
+    if (be && !count) return createAndComplete()
     // Hoàn thành tính trên số ĐÃ LƯU → lưu trước. Phiếu mới: lưu xong trang chuyển sang /$id,
     // người dùng bấm Hoàn thành lần nữa ở đó (tránh mở dialog trên trang sắp bị thay).
     const saved = await save()
     if (saved && count) setCompleteOpen(true)
   }
 
-  const blocked = blockers.uncounted > 0 || blockers.missingReason > 0
+  const reasonMissing = be && !count && !editor.reason.trim()
+  const blocked = blockers.uncounted > 0 || blockers.missingReason > 0 || reasonMissing
   const blockReason = blockers.uncounted
     ? `Còn ${blockers.uncounted} lô chưa nhập số thực tế`
     : blockers.missingReason
       ? `Còn ${blockers.missingReason} lô lệch chưa có lý do`
-      : undefined
+      : reasonMissing
+        ? 'Nhập lý do kiểm kho'
+        : undefined
+  // BE: nháp đã lưu không sửa được → không có nút lưu, chỉ Hoàn thành.
+  const showSave = !(be && count)
+
+  const completeBtn = canComplete ? (
+    <span title={blockReason} className='grid'>
+      <Button
+        className='h-14 flex-col gap-0.5 bg-emerald-600 text-white hover:bg-emerald-700'
+        disabled={saving || blocked || editor.lines.length === 0}
+        onClick={() => void handleComplete()}
+      >
+        <Check className='size-4' />
+        Hoàn thành
+      </Button>
+    </span>
+  ) : (
+    <p className='text-muted-foreground flex items-center justify-center rounded-md border border-dashed p-2 text-center text-xs'>
+      Quản lý sẽ hoàn thành phiếu
+    </p>
+  )
 
   return (
     <div className='space-y-2'>
-      <div className='grid grid-cols-2 gap-2'>
-        <Button
-          className='h-14 flex-col gap-0.5'
-          disabled={!canCount || saving || editor.lines.length === 0 || (!!count && !editor.dirty)}
-          onClick={() => void save()}
-        >
-          {saving ? <Loader2 className='size-4 animate-spin' /> : <Save className='size-4' />}
-          Lưu tạm
-        </Button>
-        {canComplete ? (
-          <span title={blockReason} className='grid'>
-            <Button
-              className='h-14 flex-col gap-0.5 bg-emerald-600 text-white hover:bg-emerald-700'
-              disabled={saving || blocked || editor.lines.length === 0}
-              onClick={() => void handleComplete()}
-            >
-              <Check className='size-4' />
-              Hoàn thành
-            </Button>
-          </span>
-        ) : (
-          <p className='text-muted-foreground flex items-center justify-center rounded-md border border-dashed p-2 text-center text-xs'>
-            Quản lý sẽ hoàn thành phiếu
-          </p>
+      <div className={showSave ? 'grid grid-cols-2 gap-2' : 'grid gap-2'}>
+        {showSave && (
+          <Button
+            className='h-14 flex-col gap-0.5'
+            disabled={!canCount || saving || editor.lines.length === 0 || (!!count && !editor.dirty) || (be && blocked)}
+            onClick={() => void save()}
+          >
+            {saving ? <Loader2 className='size-4 animate-spin' /> : <Save className='size-4' />}
+            {be ? 'Lập phiếu' : 'Lưu tạm'}
+          </Button>
         )}
+        {completeBtn}
       </div>
-      {blocked && canComplete && (
+      {be && !count && (
+        <p className='text-muted-foreground text-xs'>
+          Phiếu lập xong không sửa được — sai thì hủy (có lý do) rồi lập lại.
+        </p>
+      )}
+      {blocked && (canComplete || be) && (
         // Lý do Hoàn thành bị khoá: hộp vàng có biểu tượng, không để chữ xám dễ bị bỏ qua.
         <p className='flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-400'>
           <AlertCircle className='size-3.5 shrink-0' />
@@ -117,7 +166,27 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
       {count && (
         <CompleteCountDialog open={completeOpen} onOpenChange={setCompleteOpen} count={count} onStale={() => void reloadCount()} />
       )}
-      {count && (
+      {count && be && (
+        <DocCancelReasonDialog
+          open={cancelOpen}
+          onOpenChange={setCancelOpen}
+          title={`Hủy phiếu ${count.code}?`}
+          description='Phiếu đã hủy không hoàn thành được nữa. Nhập lý do hủy.'
+          isLoading={cancel.isPending}
+          onConfirm={async (reason) => {
+            try {
+              await cancel.mutateAsync({ id: count.id, reason })
+              toast.success(`Đã hủy phiếu ${count.code}`)
+              allowNextLeave()
+              navigate({ to: '/stock-counts' })
+            } catch (error) {
+              toast.error(msgOf(error, 'Hủy phiếu thất bại'))
+              throw error
+            }
+          }}
+        />
+      )}
+      {count && !be && (
         <ConfirmDialog
           open={cancelOpen}
           onOpenChange={setCancelOpen}

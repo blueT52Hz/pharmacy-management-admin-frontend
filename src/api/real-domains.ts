@@ -19,6 +19,10 @@ export type MockDomain =
 // Đợt 5: `stock` thật ⇒ `goods-receipt` thật (cầu nối kho nạp store mock từ lô BE, POS/màn mock cần store đó).
 // Lệch → màn BE vẫn chạy nhưng store mock là tồn minh hoạ. `useStock` + handler `/api/stock*` luôn mock (R1).
 
+// Đợt 6: `stock-count` | `disposal` | `purchase-return` | `internal-use` | `stock-transfer` thật ⇒ `stock` thật (R2):
+// form chọn lô BE (`useDocStockRows` → `/stock/batches`) và replay vào store mock cần cầu nối kho + `goods-receipt`.
+const ADJUSTMENT_DOMAINS: MockDomain[] = ['stock-count', 'disposal', 'purchase-return', 'internal-use', 'stock-transfer']
+
 const realDomains = new Set(
   String(import.meta.env.VITE_REAL_DOMAINS ?? '')
     .split(',')
@@ -28,6 +32,11 @@ const realDomains = new Set(
 
 if (realDomains.has('stock') && !realDomains.has('goods-receipt')) {
   console.warn('[real-domains] `stock` thật nhưng thiếu `goods-receipt`: store mock (POS, editor kho) là tồn minh hoạ, không khớp BE')
+}
+
+const adjustmentOn = ADJUSTMENT_DOMAINS.filter((d) => realDomains.has(d))
+if (adjustmentOn.length && !realDomains.has('stock')) {
+  console.warn(`[real-domains] ${adjustmentOn.join(', ')} thật nhưng thiếu \`stock\`: form không có lô BE, replay vào store mock không khớp`)
 }
 
 export const isRealDomain = (domain: MockDomain) => realDomains.has(domain)

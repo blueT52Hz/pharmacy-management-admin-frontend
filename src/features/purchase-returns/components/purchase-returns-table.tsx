@@ -3,10 +3,12 @@ import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import type { PurchaseReturnSummary } from '@/api/contract'
 import { usePurchaseReturns, useTogglePurchaseReturnFavourite } from '@/api/hooks/use-purchase-returns'
+import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
+import { BeMissing } from '@/components/be-missing'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
@@ -28,6 +30,7 @@ export function PurchaseReturnsTable() {
   const navigate = route.useNavigate()
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const showPaid = useCan('supplier-debt:read')
+  const real = isRealDomain('purchase-return')
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('purchase-returns-columns', PURCHASE_RETURNS_DEFAULT_HIDDEN)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   // ?expand= (sau Hoàn thành / link ngoài) chỉ mở sẵn dòng lúc vào trang; sau đó state cục bộ quyết định.
@@ -93,12 +96,15 @@ export function PurchaseReturnsTable() {
                 ))}
               </TableRow>
             ))}
-            {/* Dòng tổng KiotViet: cộng MỌI phiếu khớp lọc (server), không tính phiếu hủy. */}
+            {/* Dòng tổng KiotViet: cộng MỌI phiếu khớp lọc (server), không tính phiếu hủy. BE: chỉ cộng phiếu của trang này. */}
             {data && data.total > 0 && (
               <TableRow className='hover:bg-transparent'>
                 {visible.map((c) => (
                   <TableHead key={c.id} className={cn('h-9 text-xs font-bold tabular-nums', c.columnDef.meta?.className)}>
-                    {isSummaryKey(c.id) ? money(data.summary[c.id]) : null}
+                    {isSummaryKey(c.id)
+                      // BE: chỉ tổng SL của trang là thật; các khoản tiền BE chưa có.
+                      ? (real && c.id !== 'totalQty' ? <BeMissing>{money(data.summary[c.id])}</BeMissing> : money(data.summary[c.id]))
+                      : null}
                   </TableHead>
                 ))}
               </TableRow>

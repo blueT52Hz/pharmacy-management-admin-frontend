@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import type { StockCountDetail } from '@/api/contract'
 import { useStockCount } from '@/api/hooks/use-stock-counts'
+import { isRealDomain } from '@/api/real-domains'
 import { useSession } from '@/hooks/use-can'
 import { canCompleteCount, canCount } from '@/lib/stock-count-permissions'
 import { useAuthStore } from '@/stores/auth-store'
@@ -80,6 +81,8 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
   const mayCount = !!session && !!branchId && canCount(session, { branchId })
   const mayComplete = !!session && !!branchId && canCompleteCount(session, { branchId })
   const readOnly = (count ? count.status !== 'draft' : false) || !mayCount
+  // R6: BE không có PUT → nháp đã lưu chỉ đọc (khoá trường, vẫn có nút Hoàn thành/Hủy).
+  const fieldsLocked = readOnly || (isRealDomain('stock-count') && !!count)
   const draft = useDocDraft({
     key: me && branchId && mayCount ? `${me.id}:stock-count:${count?.id ?? 'new'}:${branchId}` : null,
     disabled: !!count && count.status !== 'draft',
@@ -154,7 +157,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
             <ArrowLeft className='size-5' />
           </Button>
           <h2 className='me-2 text-xl font-bold tracking-tight'>Kiểm kho</h2>
-          {!readOnly && (
+          {!fieldsLocked && (
             <>
               <DocDrugSearch branchId={branchId} onPick={pick} />
               <CountCategoryAddPopover branchId={branchId} onAdd={addMany} />
@@ -165,7 +168,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
         <CountEditorTabs value={tab} counts={counts} onChange={setTab} />
         <CountEditorTable
           groups={shown}
-          readOnly={readOnly}
+          readOnly={fieldsLocked}
           highlightId={highlight}
           onLotChange={editor.setLot}
           onRemove={editor.removeDrug}
@@ -177,7 +180,8 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
       <CountEditorSidePanel
         count={count}
         editor={editor}
-        readOnly={readOnly}
+        readOnly={fieldsLocked}
+        showActions={!readOnly}
         creatorName={count?.createdByName ?? me?.fullName ?? '—'}
         totalCounted={totalCounted}
         countedOf={(drugId) => groups.find((g) => g.drugId === drugId)?.counted}

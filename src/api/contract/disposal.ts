@@ -61,6 +61,9 @@ export const disposalSchema = z.object({
   cancelledBy: idSchema.optional(),
   cancelledAt: z.string().optional(),
   isFavourite: z.boolean().optional(),
+  /** Chế độ BE: lý do xuất huỷ (BE bắt buộc ≤1000), lý do huỷ phiếu. Mock không có. */
+  reason: z.string().optional(),
+  cancelReason: z.string().optional(),
 })
 export type Disposal = z.infer<typeof disposalSchema>
 
@@ -68,6 +71,8 @@ export const disposalSummarySchema = disposalSchema.extend({
   issuerName: z.string(),
   createdByName: z.string(),
   branchName: z.string(),
+  completedByName: z.string().optional(),
+  cancelledByName: z.string().optional(),
   /** Số mặt hàng (không phải số lô). */
   lineCount: z.number().int(),
   totalQty: z.number().int(),
@@ -104,6 +109,8 @@ export const createDisposalSchema = z.object({
   disposedAt: z.string().min(1, 'Thiếu thời gian xuất hủy'),
   issuerId: idSchema,
   note: z.string().max(500, 'Ghi chú tối đa 500 ký tự').optional(),
+  /** Chế độ BE: lý do xuất huỷ (bắt buộc ở BE). */
+  reason: z.string().max(1000, 'Lý do tối đa 1000 ký tự').optional(),
   itemNotes: z.record(z.string(), z.string().trim().max(200, 'Ghi chú hàng tối đa 200 ký tự')).optional(),
   lines: z.array(disposalLineInputSchema).min(1, 'Phiếu chưa có hàng nào'),
 })

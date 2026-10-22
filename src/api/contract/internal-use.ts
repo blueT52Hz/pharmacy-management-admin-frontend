@@ -71,6 +71,9 @@ export const internalUseSchema = z.object({
   cancelledBy: idSchema.optional(),
   cancelledAt: z.string().optional(),
   isFavourite: z.boolean().optional(),
+  /** Chế độ BE: lý do xuất (BE bắt buộc ≤1000), lý do huỷ phiếu. Mock không có. */
+  reason: z.string().optional(),
+  cancelReason: z.string().optional(),
 })
 export type InternalUse = z.infer<typeof internalUseSchema>
 
@@ -80,6 +83,8 @@ export const internalUseSummarySchema = internalUseSchema.extend({
   receiverName: z.string().optional(),
   createdByName: z.string(),
   branchName: z.string(),
+  completedByName: z.string().optional(),
+  cancelledByName: z.string().optional(),
   /** Số mặt hàng (không phải số lô). */
   lineCount: z.number().int(),
   totalQty: z.number().int(),
@@ -119,6 +124,8 @@ export const createInternalUseSchema = z.object({
   issuerId: idSchema,
   receiverId: idSchema.optional(),
   note: z.string().max(500, 'Ghi chú tối đa 500 ký tự').optional(),
+  /** Chế độ BE: lý do xuất (bắt buộc ở BE). */
+  reason: z.string().max(1000, 'Lý do tối đa 1000 ký tự').optional(),
   lines: z.array(internalUseLineInputSchema).min(1, 'Phiếu chưa có hàng nào'),
 })
 export type CreateInternalUseInput = z.infer<typeof createInternalUseSchema>
