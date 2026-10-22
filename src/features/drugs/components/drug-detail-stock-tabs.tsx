@@ -5,18 +5,28 @@ import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
 import { ExpiryBadge } from '@/components/expiry-badge'
 import { Skeleton } from '@/components/ui/skeleton'
+import { DrugBranchMinStock } from './drug-detail-branch-min-stock'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
 
 /** Tab Tồn kho: tồn (đơn vị gốc) theo từng chi nhánh + dòng tổng. */
-export function DrugBranchStockTab({ drugId }: { drugId: string }) {
+export function DrugBranchStockTab({ drugId, minStock }: { drugId: string; minStock: number }) {
   const selected = useBranchStore((s) => s.selectedBranchId)
   const { data, isLoading } = useDrugStockByBranch(drugId)
+  // Khối ngưỡng tồn theo chi nhánh luôn hiện dưới bảng tồn (kể cả khi chưa có dữ liệu tồn).
+  const minStockBlock = <DrugBranchMinStock drugId={drugId} minStock={minStock} />
   if (isLoading) return <Skeleton className='h-24 w-full' />
-  if (!data || data.length === 0) return <p className='text-muted-foreground p-2 text-sm'>Chưa có dữ liệu tồn kho</p>
+  if (!data || data.length === 0)
+    return (
+      <>
+        <p className='text-muted-foreground p-2 text-sm'>Chưa có dữ liệu tồn kho</p>
+        {minStockBlock}
+      </>
+    )
   const total = data.reduce((sum, r) => sum + r.qtyOnHand, 0)
   return (
+    <>
     <Table>
       <TableHeader>
         <TableRow>
@@ -37,6 +47,8 @@ export function DrugBranchStockTab({ drugId }: { drugId: string }) {
         </TableRow>
       </TableBody>
     </Table>
+    {minStockBlock}
+    </>
   )
 }
 

@@ -5,6 +5,7 @@ import { auditLogHandlers } from './audit-logs'
 import { authHandlers } from './auth'
 import { verifyPasswordHandlers } from './auth-verify-password'
 import { branchHandlers } from './branches'
+import { branchProductHandlers } from './branch-products'
 import { customerAddressHandlers } from './customer-addresses'
 import { customerGroupHandlers } from './customer-groups'
 import { customerHandlers } from './customers'
@@ -45,6 +46,7 @@ const handlersByDomain: [MockDomain, RequestHandler[]][] = [
   ['auth', authHandlers],
   ['interactions', verifyPasswordHandlers],
   ['branch', branchHandlers],
+  ['branch-product', branchProductHandlers],
   ['unit', unitHandlers],
   ['drug-category', drugCategoryHandlers],
   ['manufacturer', manufacturerHandlers],

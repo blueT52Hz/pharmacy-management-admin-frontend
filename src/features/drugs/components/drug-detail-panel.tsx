@@ -52,7 +52,7 @@ export function DrugDetailPanel({ drug }: { drug: DrugListItem; onClose: () => v
           <DrugStockMockNote><DrugDetailMovementsTab drugId={drug.id} /></DrugStockMockNote>
         </TabsContent>
         <TabsContent value='stock'>
-          <DrugStockMockNote><DrugBranchStockTab drugId={drug.id} /></DrugStockMockNote>
+          <DrugStockMockNote><DrugBranchStockTab drugId={drug.id} minStock={drug.minStock} /></DrugStockMockNote>
         </TabsContent>
         {drug.trackLots && (
           <TabsContent value='lots'>

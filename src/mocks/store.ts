@@ -39,6 +39,15 @@ import { seedSuppliers } from './seed/suppliers'
 import { seedUnits, type StoredUnit } from './seed/units'
 import { seedUsers, type StoredUser } from './seed/users'
 
+/** Ngưỡng tồn riêng của chi nhánh (BE `/branch-product`); xoá mềm như BE. */
+export type StoredBranchProduct = {
+  id: string
+  branchId: string
+  productId: string
+  minStockLevel: number
+  deletedAt?: string
+}
+
 /**
  * State giả lập, sống trong RAM. Reload trang = seed lại sạch.
  * Các plan sau sẽ bổ sung orders... vào đây.
@@ -52,6 +61,8 @@ export interface MockStore {
   /** Mật khẩu của user tạo từ UI (userId → password). User seed dùng DEMO_PASSWORD. */
   passwords: Record<string, string>
   units: StoredUnit[]
+  /** Ngưỡng tồn tối thiểu riêng theo (chi nhánh, thuốc) — không dùng cho cảnh báo "dưới định mức" mock (R16). */
+  branchProducts: StoredBranchProduct[]
   drugCategories: StoredDrugCategory[]
   /** Danh mục Đường dùng (tự thêm được). Drug.routeId trỏ vào đây. */
   routes: AdministrationRoute[]
@@ -128,7 +139,7 @@ const defaultStoreSettings = (): StoreSettings => ({
 })
 
 export const store: MockStore = {
-  branches: [], users: [], roles: [], passwords: {}, units: [],
+  branches: [], users: [], roles: [], passwords: {}, units: [], branchProducts: [],
   drugCategories: [], routes: [], locations: [], drugs: [], manufacturers: [], drugUnitConversions: [], drugCosts: [],
   priceBooks: [], priceBookItems: [],
   suppliers: [], supplierGroups: [], supplierPayments: [], supplierDebtAdjustments: [], customers: [],
@@ -154,6 +165,7 @@ export function resetStore(): void {
   store.roles = seedRoles()
   store.passwords = {}
   store.units = seedUnits()
+  store.branchProducts = []
   store.drugCategories = seedDrugCategories()
   store.routes = seedRoutes()
   store.locations = seedLocations()
