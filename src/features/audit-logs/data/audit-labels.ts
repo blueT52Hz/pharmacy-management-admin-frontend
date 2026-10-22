@@ -1,4 +1,5 @@
 import type { AuditAction } from '@/api/contract'
+import { BE_AUDIT_ENTITY_LABELS } from '@/api/adapters/be-audit-describe'
 
 /**
  * Nhãn tiếng Việt cho `entityType` của nhật ký. Chuỗi gốc do handler ghi
@@ -29,7 +30,12 @@ export const ENTITY_TYPE_LABELS: Record<string, string> = {
   role: 'Vai trò',
 }
 
-export const entityTypeLabel = (t: string) => ENTITY_TYPE_LABELS[t] ?? t
+/**
+ * Tra nhãn cả loại mock (số ít) lẫn loại BE (số nhiều, `BE_AUDIT_ENTITY_LABELS`). Không gộp vào
+ * `ENTITY_TYPE_LABELS` để ô lọc của bảng mock không đổi danh sách lựa chọn.
+ */
+export const entityTypeLabel = (t: string) =>
+  ENTITY_TYPE_LABELS[t] ?? BE_AUDIT_ENTITY_LABELS[t] ?? t
 
 /** Màu badge theo hành động: xoá/ngừng dùng nổi bật, tạo mới nhẹ nhàng. */
 export const AUDIT_ACTION_BADGE_CLASS: Record<AuditAction, string> = {
