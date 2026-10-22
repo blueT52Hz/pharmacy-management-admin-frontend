@@ -131,7 +131,7 @@ export function toFeStockBatchRow(raw: BeStockBatchView): StockBatchRow {
       batchId: raw.id,
       status: raw.status,
       reservedQty: raw.reservedQuantity,
-      availableQty: raw.availableQuantity,
+      availableQty: raw.isSellable ? raw.availableQuantity : 0, // lô bị khoá/thu hồi: không bán được
       isSellable: raw.isSellable,
       importPrice: raw.importPrice,
       supplierName: raw.supplier?.name ?? null,

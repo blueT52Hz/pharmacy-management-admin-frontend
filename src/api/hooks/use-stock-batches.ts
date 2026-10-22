@@ -48,7 +48,11 @@ export function useProductStock(params: BeProductStockParams) {
   return useQuery({
     queryKey: ['stock', 'be', 'products', params],
     enabled: isRealDomain('stock') && Boolean(params.branchId),
-    placeholderData: (prev) => prev,
+    // Giữ dữ liệu cũ khi chuyển trang; KHÔNG giữ khi đổi chi nhánh/từ khoá (tránh hiện tồn chi nhánh khác).
+    placeholderData: (prev, prevQuery) => {
+      const old = prevQuery?.queryKey[3] as BeProductStockParams | undefined
+      return old && old.branchId === params.branchId && old.search === params.search ? prev : undefined
+    },
     queryFn: () => beListProductStock(params),
   })
 }

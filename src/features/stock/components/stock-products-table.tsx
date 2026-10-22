@@ -32,6 +32,8 @@ export function StockProductsTable() {
 
   const { data, isLoading, isError } = useProductStock({ branchId, search, page, pageSize: PAGE_SIZE })
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
+  // Tổng giảm sau khi làm mới (vd. khoá lô) → kẹp trang, tránh "Trang 3/2" với bảng trống.
+  if (data && page > totalPages) setPage(totalPages)
 
   return (
     <div className='space-y-3'>

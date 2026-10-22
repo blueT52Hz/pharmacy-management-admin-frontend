@@ -39,7 +39,7 @@ function targetQty(change: BeBatchStatusChange): number | null {
     console.warn(`[stock-bridge] lô ${change.batchNumber} AVAILABLE thiếu availableQuantity, bỏ`)
     return null
   }
-  return change.availableQuantity
+  return Math.trunc(change.availableQuantity) // nhất quán cầu nối đợt 4; schema tồn mock là int
 }
 
 /**
@@ -48,7 +48,11 @@ function targetQty(change: BeBatchStatusChange): number | null {
  */
 function resolveLot(change: BeBatchStatusChange, target: number): Lot | null {
   const { productId, batchNumber } = change
-  if (isBridgeNoLot(batchNumber)) return getOrCreateDefaultLot(productId)
+  if (isBridgeNoLot(batchNumber)) {
+    // Đích 0 mà thuốc chưa có lô mặc định → không tạo lô rỗng.
+    if (target <= 0) return store.lots.find((l) => l.drugId === productId && l.isDefault) ?? null
+    return getOrCreateDefaultLot(productId)
+  }
   const existing = store.lots.find((l) => l.drugId === productId && l.lotNumber === batchNumber)
   const expiry = change.expiryDate ? toDateOnly(change.expiryDate) : null
   if (existing) {

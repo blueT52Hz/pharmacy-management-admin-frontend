@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import type { StockBatchRow } from '@/api/contract'
 import { useRecallBatch } from '@/api/hooks/use-stock-batches'
 import { formatLotNumber } from '@/lib/default-lot'
+import { getApiError } from '@/lib/get-api-error'
 import { useCanAccessAllBranches } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import {
@@ -49,7 +50,10 @@ export function StockBatchRecallDialog({
           else toast.info('Các lô đã ở mức này hoặc cao hơn')
           onOpenChange(false)
         },
-        onError: reportError,
+        onError: (error) => {
+          reportError(error)
+          if (getApiError(error)?.code === 'CONFLICT') onOpenChange(false)
+        },
       }
     )
   }

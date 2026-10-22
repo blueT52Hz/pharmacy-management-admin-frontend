@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import type { StockBatchRow } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
 import { useNearExpiryAlerts } from '@/api/hooks/use-stock-batches'
 import { useStock } from '@/api/hooks/use-stock'
@@ -38,7 +39,7 @@ export function ExpiryAlerts() {
   const isLoading = be ? beQ.isLoading : mockQ.isLoading
 
   // BE: server đã lọc/sắp HSD + trả tổng. Mock: HSD tăng dần, ngày âm (đã quá hạn) đứng đầu.
-  const rows = be
+  const rows: StockBatchRow[] = be
     ? (beQ.data?.items ?? [])
     : (mockQ.data ?? [])
         .filter((r) => daysUntilExpiry(r.lot.expDate) <= WINDOW_DAYS)

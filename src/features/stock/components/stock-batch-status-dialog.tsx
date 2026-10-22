@@ -73,7 +73,11 @@ export function StockBatchStatusDialog({ row, initialTarget, onOpenChange }: Pro
           toast.success(`Đã chuyển lô ${formatLotNumber(row.lot.lotNumber)} sang "${BATCH_STATUS_LABELS[target]}"`)
           onOpenChange(false)
         },
-        onError: reportError,
+        onError: (error) => {
+          reportError(error)
+          // 1006: lô vừa bị đổi bởi người khác → đóng dialog, tránh thao tác trên trạng thái cũ.
+          if (getApiError(error)?.code === 'CONFLICT') onOpenChange(false)
+        },
       }
     )
   }
