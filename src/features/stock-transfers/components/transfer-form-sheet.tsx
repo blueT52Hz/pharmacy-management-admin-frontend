@@ -7,6 +7,7 @@ import {
   useCreateStockTransfer,
   useUpdateStockTransfer,
 } from '@/api/hooks/use-stock-transfers'
+import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
 import { useBranchStore } from '@/stores/branch-store'
 import { Button } from '@/components/ui/button'
@@ -48,6 +49,7 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
   const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
   // Chi nhánh gửi chỉ đọc: tạo mới lấy chi nhánh đang chọn, sửa giữ chi nhánh của phiếu.
   const fromBranchId = currentRow?.fromBranchId ?? selectedBranchId ?? ''
+  const be = isRealDomain('stock-transfer')
 
   const { data: branches = [] } = useBranches()
   const { data: drugPage } = useDrugs({ page: 1, pageSize: 200 })
@@ -96,7 +98,7 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
       const saved = currentRow
         ? await updateTransfer.mutateAsync({ id: currentRow.id, input })
         : await createTransfer.mutateAsync(input)
-      toast.success(`Đã lưu phiếu nháp ${saved.code}`)
+      toast.success(be ? `Đã tạo phiếu ${saved.code}` : `Đã lưu phiếu nháp ${saved.code}`)
       reset()
       onSaved(saved)
     } catch (error) {
@@ -121,7 +123,9 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
             {currentRow ? `Sửa phiếu ${currentRow.code}` : 'Tạo phiếu điều chuyển'}
           </SheetTitle>
           <SheetDescription>
-            Phiếu lưu ở trạng thái nháp. Hàng chỉ bị trừ khỏi kho gửi khi phiếu được duyệt.
+            {be
+              ? 'Phiếu chờ gửi hàng; kho gửi bị trừ khi bấm Gửi hàng.'
+              : 'Phiếu lưu ở trạng thái nháp. Hàng chỉ bị trừ khỏi kho gửi khi phiếu được duyệt.'}
           </SheetDescription>
         </SheetHeader>
 
@@ -145,6 +149,11 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
                   ))}
                 </SelectContent>
               </Select>
+              {be && receivers.length === 0 && (
+                <p className='text-muted-foreground text-xs'>
+                  BE chưa có danh sách chi nhánh nhận cho vai trò chi nhánh
+                </p>
+              )}
             </div>
             <div className='space-y-2 sm:col-span-2'>
               <Label>Ghi chú</Label>
@@ -166,7 +175,7 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
             <Button variant='outline'>Đóng</Button>
           </SheetClose>
           <Button onClick={handleSave} disabled={isPending || !fromBranchId}>
-            Lưu nháp
+            {be ? 'Tạo phiếu' : 'Lưu nháp'}
           </Button>
         </SheetFooter>
       </SheetContent>

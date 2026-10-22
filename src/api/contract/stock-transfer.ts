@@ -24,6 +24,12 @@ export const stockTransferLineSchema = z.object({
   qtyReceived: z.number().int().nonnegative().optional(),
   /** Lý do lệch, bắt buộc khi qtyReceived khác qtyInBase. */
   varianceReason: z.string().optional(),
+  // Chỉ chế độ BE điền (dòng phiếu BE kèm sẵn thuốc/lô) — mock để trống, UI tra như cũ.
+  drugCode: z.string().optional(),
+  drugName: z.string().optional(),
+  lotNumber: z.string().optional(),
+  expDate: z.string().optional(),
+  note: z.string().optional(),
 })
 export type StockTransferLine = z.infer<typeof stockTransferLineSchema>
 
@@ -39,8 +45,15 @@ export const stockTransferSchema = z.object({
   createdBy: idSchema,
   approvedBy: idSchema.optional(),
   note: z.string().optional(),
+  // Chỉ chế độ BE điền: lý do/thời điểm huỷ và tên người thao tác từng bước.
+  cancelReason: z.string().optional(),
+  cancelledAt: z.string().optional(),
+  createdByName: z.string().optional(),
+  shippedByName: z.string().optional(),
+  receivedByName: z.string().optional(),
+  cancelledByName: z.string().optional(),
 })
-export type StockTransfer = z.infer<typeof stockTransferSchema>
+export type StockTransfer =z.infer<typeof stockTransferSchema>
 
 export const stockTransferDetailSchema = stockTransferSchema.extend({
   lines: z.array(stockTransferLineSchema),

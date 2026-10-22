@@ -7,6 +7,8 @@ import {
   type StockRow,
 } from '@/api/contract'
 import { api } from '@/api/client'
+import { isRealDomain } from '@/api/real-domains'
+import { beInTransitRows } from './transfers-be-api'
 
 const rowsSchema = z.array(stockRowSchema)
 
@@ -57,8 +59,8 @@ export function useInTransitStock(branchId: string | null | undefined) {
     queryKey: ['stock-in-transit', branchId],
     enabled: Boolean(branchId),
     queryFn: async () =>
-      z
-        .array(inTransitRowSchema)
-        .parse((await api.get('/stock/in-transit', { params: { branchId } })).data),
+      isRealDomain('stock-transfer')
+        ? beInTransitRows(branchId!)
+        : z.array(inTransitRowSchema).parse((await api.get('/stock/in-transit', { params: { branchId } })).data),
   })
 }

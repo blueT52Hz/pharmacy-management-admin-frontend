@@ -1,7 +1,10 @@
 import type { StockTransferDetail } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
+import { can, canAccessBranch } from '@/lib/authz'
 import { canSubmit } from '@/lib/transfer-permissions'
 import { useSession } from '@/hooks/use-can'
 import { ReceiveTransferDialog } from './receive-transfer-dialog'
+import { ReceiveTransferFullDialog } from './receive-transfer-full-dialog'
 import { TransferDetailDialog } from './transfer-detail-dialog'
 import { TransferFormSheet } from './transfer-form-sheet'
 import {
@@ -24,7 +27,8 @@ const transitions: [TransfersDialogType, TransitionDialog][] = [
   ['submit', SubmitTransferDialog],
   ['approve', ApproveTransferDialog],
   ['reject', RejectTransferDialog],
-  ['receive', ReceiveTransferDialog],
+  // BE chỉ nhận đủ → dialog chỉ đọc; mock giữ dialog nhận thiếu.
+  ['receive', isRealDomain('stock-transfer') ? ReceiveTransferFullDialog : ReceiveTransferDialog],
   ['cancel', CancelTransferDialog],
 ]
 
@@ -38,6 +42,16 @@ export function TransfersDialogs() {
   // Lưu nháp xong thì hỏi "Gửi duyệt luôn?" — chỉ khi người dùng có quyền gửi duyệt
   // (vai trò có transfer:create nhưng thiếu quyền với chi nhánh gửi).
   const afterSave = (saved: StockTransferDetail) => {
+    // Chế độ BE: phiếu tạo xong ở "Chờ gửi hàng" → hỏi "Gửi hàng luôn?" (dialog 'approve' = ship).
+    if (isRealDomain('stock-transfer')) {
+      if (session && can(session, 'transfer:ship') && canAccessBranch(session, saved.fromBranchId)) {
+        setCurrentRow(saved)
+        setOpen('approve')
+      } else {
+        setOpen(null)
+      }
+      return
+    }
     if (session && canSubmit(session, saved)) {
       setCurrentRow(saved)
       setOpen('submit')

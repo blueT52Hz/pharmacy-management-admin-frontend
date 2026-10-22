@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { StockBatchRow } from '@/api/contract'
 import { useInTransitStock } from '@/api/hooks/use-stock'
+import { isRealDomain } from '@/api/real-domains'
 import { expiryStatus } from '@/lib/expiry'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
@@ -26,7 +27,8 @@ export function StockStats({ rows, beMode = false }: { rows: StockBatchRow[]; be
 
   const live = rows.filter((r) => r.qtyOnHand > 0)
   const blocked = live.filter((r) => r.be && r.be.status !== 'AVAILABLE').length
-  const transitTitle = beMode ? 'Từ phiếu chuyển kho mock — đợt 6' : undefined
+  // Hai ô đang chuyển chỉ là phiếu mock khi `stock-transfer` chưa thật.
+  const transitTitle = beMode && !isRealDomain('stock-transfer') ? 'Từ phiếu chuyển kho mock — đợt 6' : undefined
   const statuses = live.map((r) => expiryStatus(r.lot.expDate))
   const expired = statuses.filter((s) => s === 'expired').length
   // 'critical' = còn 1-30 ngày; lô đã hết hạn đếm riêng ở ô bên cạnh.

@@ -1,4 +1,5 @@
 import type { StockTransferDetail } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { useUserLookup } from '@/api/hooks/use-users'
 import { formatIsoDate } from '@/lib/format-display'
 import { formatLotNumber } from '@/lib/default-lot'
@@ -40,6 +41,18 @@ type Step = { label: string; at?: string; by?: string; done: boolean }
  * Hợp đồng chưa lưu người nhận (không có receivedBy) nên mốc nhận chỉ có thời điểm.
  */
 function buildSteps(t: StockTransferDetail, who: (id?: string) => string): Step[] {
+  // Chế độ BE: tên người thao tác từng bước có sẵn trên phiếu; thêm mốc huỷ kèm lý do.
+  if (isRealDomain('stock-transfer')) {
+    const be: Step[] = [
+      { label: 'Tạo phiếu', at: t.requestedAt, by: t.createdByName, done: true },
+      { label: 'Gửi hàng', at: t.approvedAt, by: t.shippedByName, done: !!t.approvedAt },
+      { label: 'Nhận hàng', at: t.receivedAt, by: t.receivedByName, done: !!t.receivedAt },
+    ]
+    if (t.cancelledAt) {
+      be.push({ label: 'Huỷ phiếu', at: t.cancelledAt, by: t.cancelledByName, done: true })
+    }
+    return be
+  }
   const steps: Step[] = [
     { label: 'Tạo phiếu', at: t.requestedAt, by: who(t.createdBy), done: true },
     { label: 'Duyệt và xuất kho', at: t.approvedAt, by: who(t.approvedBy), done: !!t.approvedAt },
@@ -96,7 +109,10 @@ export function TransferDetailDialog({ open, onOpenChange, transfer }: Props) {
           ))}
         </ol>
         {transfer.status === 'cancelled' && (
-          <p className='text-muted-foreground text-sm'>Phiếu đã bị huỷ.</p>
+          <p className='text-muted-foreground text-sm'>
+            Phiếu đã bị huỷ.
+            {transfer.cancelReason ? ` Lý do: ${transfer.cancelReason}` : ''}
+          </p>
         )}
 
         <div className='max-h-[40vh] overflow-auto'>
