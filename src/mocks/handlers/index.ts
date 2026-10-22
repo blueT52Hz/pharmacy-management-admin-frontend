@@ -23,7 +23,7 @@ import { nationalDrugHandlers } from './national-drugs'
 import { priceBookHandlers } from './price-books'
 import { purchaseExpenseTypeHandlers } from './purchase-expense-types'
 import { storeSettingsHandlers } from './store-settings'
-import { reportHandlers } from './reports'
+import { reportHandlers, reportStockHandlers } from './reports'
 import { locationHandlers, routeHandlers } from './routes-and-locations'
 import { roleHandlers } from './roles'
 import { salesOrderHandlers } from './sales-orders'
@@ -73,6 +73,7 @@ const handlersByDomain: [MockDomain, RequestHandler[]][] = [
   ['user', userHandlers],
   ['role', roleHandlers],
   ['report', reportHandlers],
+  ['report-stock', reportStockHandlers],
   ['audit-log', auditLogHandlers],
   ['ai', aiHandlers],
   ['dqg', dqgHandlers],

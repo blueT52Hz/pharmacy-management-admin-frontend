@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useExpiringLots } from '@/api/hooks/use-reports'
+import { isRealDomain } from '@/api/real-domains'
 import { formatIsoDate, formatMoney } from '@/lib/format-display'
 import { formatLotNumber } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
 import { ExpiryBadge } from '@/components/expiry-badge'
+import { BatchStatusBadge } from '@/components/stock-ledger/batch-status-badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -18,9 +20,18 @@ import { ReportQueryGate } from './report-query-gate'
 
 const THRESHOLDS = [30, 60, 90] as const
 
-export function ExpiringTab({ branchIds }: { branchIds?: string[] }) {
+/** Mock: lọc nhiều chi nhánh (`branchIds`). BE: một chi nhánh (`branchId`, undefined = toàn chuỗi), thêm cột trạng thái lô. */
+export function ExpiringTab({
+  branchIds,
+  branchId,
+}: {
+  branchIds?: string[]
+  branchId?: string
+}) {
   const [days, setDays] = useState<number>(90)
-  const { data, isLoading, error } = useExpiringLots({ days, branchIds })
+  const isBe = isRealDomain('report-stock')
+  const { data, isLoading, error } = useExpiringLots({ days, branchIds, branchId })
+  const colCount = isBe ? 8 : 7
 
   const rows = data ?? []
   const totalValue = rows.reduce((s, r) => s + r.estimatedValue, 0)
@@ -44,7 +55,7 @@ export function ExpiringTab({ branchIds }: { branchIds?: string[] }) {
       <ReportQueryGate isLoading={isLoading} error={error}>
         {/* Con số để chủ nhà thuốc quyết định có đẩy hàng hay không. */}
         <p className='text-sm font-medium'>
-          {rows.length} lô cận hạn, tổng giá trị ước tính {formatMoney(totalValue)}
+          {rows.length} lô cận hạn, tổng giá trị {isBe ? 'theo giá nhập' : 'ước tính'} {formatMoney(totalValue)}
         </p>
         <Card>
           <CardContent className='overflow-x-auto'>
@@ -57,20 +68,23 @@ export function ExpiringTab({ branchIds }: { branchIds?: string[] }) {
                   <TableHead>HSD</TableHead>
                   <TableHead>Còn lại</TableHead>
                   <TableHead className='text-end'>Tồn</TableHead>
-                  <TableHead className='text-end'>Giá trị ước tính</TableHead>
+                  {isBe && <TableHead>Trạng thái</TableHead>}
+                  <TableHead className='text-end'>
+                    {isBe ? 'Giá trị theo giá nhập' : 'Giá trị ước tính'}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className='h-24 text-center'>
+                    <TableCell colSpan={colCount} className='h-24 text-center'>
                       Không có lô nào hết hạn trong {days} ngày tới
                     </TableCell>
                   </TableRow>
                 ) : (
                   rows.map((r) => (
                     <TableRow
-                      key={`${r.branchId}-${r.drugId}-${r.lotNumber}`}
+                      key={r.batchId ?? `${r.branchId}-${r.drugId}-${r.lotNumber}`}
                       className={cn(r.daysLeft <= 0 && 'bg-destructive/10')}
                     >
                       <TableCell>{r.branchName}</TableCell>
@@ -83,6 +97,11 @@ export function ExpiringTab({ branchIds }: { branchIds?: string[] }) {
                       <TableCell className='text-end tabular-nums'>
                         {r.qtyOnHand.toLocaleString('vi-VN')}
                       </TableCell>
+                      {isBe && (
+                        <TableCell>
+                          {r.status ? <BatchStatusBadge status={r.status} /> : '—'}
+                        </TableCell>
+                      )}
                       <TableCell className='text-end tabular-nums'>
                         {formatMoney(r.estimatedValue)}
                       </TableCell>

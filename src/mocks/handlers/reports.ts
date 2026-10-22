@@ -48,7 +48,10 @@ export const reportHandlers = [
     if (scope instanceof Response) return scope
     return HttpResponse.json(buildInventoryReport(scope))
   }),
+]
 
+/** Tách domain `report-stock`: Cận hạn mock tắt khi domain này thật (đợt 8), sales/inventory vẫn mock. */
+export const reportStockHandlers = [
   http.get('/api/reports/expiring', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth

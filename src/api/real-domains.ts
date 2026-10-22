@@ -11,7 +11,7 @@ export type MockDomain =
   | 'supplier-debt' | 'customer' | 'lot' | 'stock' | 'goods-receipt' | 'purchase-return'
   | 'sales-order' | 'stock-transfer' | 'stock-count' | 'internal-use' | 'disposal' | 'user'
   | 'role' | 'report' | 'audit-log' | 'ai' | 'dqg' | 'manufacturer' | 'product'
-  | 'branch-product'
+  | 'branch-product' | 'report-stock'
 // `product` thật ⇒ `branch`, `unit`, `drug-category`, `manufacturer` cũng phải thật (cầu nối danh mục — đợt 3)
 // Đợt 4: `supplier` thật ⇒ `product` (+ phụ thuộc của nó); `goods-receipt` thật ⇒ `supplier` thật;
 // `branch-product` thật ⇒ `product` thật. Chỉ `supplier` mà chưa `goods-receipt`: Tổng mua/Nợ hiện BeMissing minh hoạ.
@@ -25,6 +25,10 @@ const ADJUSTMENT_DOMAINS: MockDomain[] = ['stock-count', 'disposal', 'purchase-r
 
 // Đợt 7: `sales-order` thật ⇒ `stock` thật (⇒ `goods-receipt` …): replay tạo/thu/huỷ đơn vào store mock cần cầu nối
 // kho; thiếu thì tồn POS NLU/ô gợi ý là minh hoạ, không khớp BE. Handler mock `sales-orders` tắt theo domain này (R1).
+
+// Đợt 8: `report-stock` (Cận hạn, Sắp hết hàng, Xuất nhập tồn) đọc stock_batches/movements BE — chỉ đúng khi
+// nhập/bán/chuyển/điều chỉnh ghi BE (đợt 4–7). `report` (Doanh thu, Tồn kho) vẫn mock độc lập. `audit-log` thật chỉ
+// thấy thao tác của domain đã thật. Chế độ trộn: `report-stock` thật + `report` mock → tab Cận hạn BE, 2 tab kia mock.
 
 const realDomains = new Set(
   String(import.meta.env.VITE_REAL_DOMAINS ?? '')

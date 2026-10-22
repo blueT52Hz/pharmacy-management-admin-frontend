@@ -5,6 +5,13 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 export interface DateRange {
   from: string
@@ -60,6 +67,41 @@ export function DateRangeFilter({
         onChange={(e) => e.target.value && onChange({ ...range, to: e.target.value })}
       />
     </div>
+  )
+}
+
+/** Giá trị đặc biệt của BranchSingleSelect: toàn chuỗi (không gửi branchId). */
+export const ALL_BRANCHES = 'all'
+
+/**
+ * Chọn MỘT chi nhánh cho tab báo cáo kho (BE nhận branchId đơn). `allowAll` chỉ bật cho ADMIN và tab hỗ trợ
+ * toàn chuỗi; `value` rỗng = chưa chọn (hiện placeholder).
+ */
+export function BranchSingleSelect({
+  branches,
+  value,
+  onChange,
+  allowAll,
+}: {
+  branches: Branch[]
+  value: string
+  onChange: (id: string) => void
+  allowAll: boolean
+}) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger size='sm' className='w-52' aria-label='Chi nhánh'>
+        <SelectValue placeholder='Chọn chi nhánh' />
+      </SelectTrigger>
+      <SelectContent>
+        {allowAll && <SelectItem value={ALL_BRANCHES}>Toàn chuỗi</SelectItem>}
+        {branches.map((b) => (
+          <SelectItem key={b.id} value={b.id}>
+            {b.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
 
