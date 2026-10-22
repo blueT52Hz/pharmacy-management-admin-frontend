@@ -2,12 +2,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supplierGroupSchema, type CreateSupplierGroupInput, type SupplierGroup } from '@/api/contract'
 import { api } from '@/api/client'
+import { isRealDomain } from '@/api/real-domains'
 
 const KEY = ['supplier-groups']
 
 export function useSupplierGroups() {
   return useQuery<SupplierGroup[]>({
     queryKey: KEY,
+    // BE chưa có nhóm NCC (đợt 4): chế độ `supplier` thật không gọi handler mock nhóm — dữ liệu sẽ không khớp NCC BE.
+    enabled: !isRealDomain('supplier'),
     queryFn: async () => z.array(supplierGroupSchema).parse((await api.get('/supplier-groups')).data),
   })
 }

@@ -1,9 +1,13 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import type { SupplierListItem, SupplierSort } from '@/api/contract'
+import { isSupplierFieldMissing } from '@/api/contract/be-missing-fields'
+import { isRealDomain } from '@/api/real-domains'
+import { BeMissing } from '@/components/be-missing'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 import { money } from '@/lib/format-money'
+import { SupplierGroupText, SupplierMoneyCell } from './supplier-be-display'
 
 export { money }
 const dash = <span className='text-muted-foreground'>—</span>
@@ -21,15 +25,26 @@ const text = (key: TextKey, label: string): ColumnDef<SupplierListItem> => ({
   accessorKey: key,
   header: label,
   meta: { label },
-  cell: ({ row }) => row.original[key] || dash,
+  // Nhóm NCC: BE chưa có → tên minh hoạ đỏ gạch ngang (chế độ BE).
+  cell: ({ row }) =>
+    key === 'groupName'
+      ? <SupplierGroupText id={row.original.id} name={row.original.groupName} />
+      : row.original[key] || dash,
 })
+
+/** Chế độ BE: BE không sắp theo Tổng mua/Nợ → tiêu đề không bấm được; thiếu phiếu nhập BE thì bọc BeMissing. */
+const lockedHeader = (title: string, field: 'totalPurchase' | 'currentDebt') =>
+  isSupplierFieldMissing(field) ? <BeMissing>{title}</BeMissing> : <span title='BE chưa hỗ trợ sắp xếp theo cột này'>{title}</span>
 
 const debtColumn = (sort: string, onSort: Opts['onSort']): ColumnDef<SupplierListItem> => ({
   accessorKey: 'currentDebt',
   enableHiding: false,
   meta: { label: 'Nợ cần trả hiện tại', className: 'text-end' },
-  header: () => <DocSortHeader title='Nợ cần trả hiện tại' field='currentDebt' sort={sort} onSort={onSort} />,
-  cell: ({ row }) => <span className='tabular-nums'>{money(row.original.currentDebt)}</span>,
+  header: () =>
+    isRealDomain('supplier')
+      ? lockedHeader('Nợ cần trả hiện tại', 'currentDebt')
+      : <DocSortHeader title='Nợ cần trả hiện tại' field='currentDebt' sort={sort} onSort={onSort} />,
+  cell: ({ row }) => <SupplierMoneyCell id={row.original.id} field='currentDebt' value={row.original.currentDebt} />,
 })
 
 /** Cột như KiotViet: Mã NCC · Tên NCC · Điện thoại · Email · Nợ cần trả hiện tại · Tổng mua (+ cột bật thêm). */
@@ -81,8 +96,11 @@ export function buildSuppliersColumns({ sort, onSort, showDebt }: Opts): ColumnD
       accessorKey: 'totalPurchase',
       enableHiding: false,
       meta: { label: 'Tổng mua', className: 'text-end' },
-      header: () => <DocSortHeader title='Tổng mua' field='totalPurchase' sort={sort} onSort={onSort} />,
-      cell: ({ row }) => <span className='tabular-nums'>{money(row.original.totalPurchase)}</span>,
+      header: () =>
+        isRealDomain('supplier')
+          ? lockedHeader('Tổng mua', 'totalPurchase')
+          : <DocSortHeader title='Tổng mua' field='totalPurchase' sort={sort} onSort={onSort} />,
+      cell: ({ row }) => <SupplierMoneyCell id={row.original.id} field='totalPurchase' value={row.original.totalPurchase} />,
     },
     {
       accessorKey: 'isActive',

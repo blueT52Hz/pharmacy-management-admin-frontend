@@ -2,7 +2,9 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import type { SupplierListItem, SupplierSort } from '@/api/contract'
+import { isSupplierFieldMissing } from '@/api/contract/be-missing-fields'
 import { useSupplierList } from '@/api/hooks/use-suppliers'
+import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
@@ -11,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
 import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
+import { SupplierPageTotal, illustrativeDebt, illustrativePurchase } from './supplier-be-display'
 import { SupplierRowDetail } from './supplier-row-detail'
 import { SUPPLIERS_DEFAULT_HIDDEN, buildSuppliersColumns, money } from './suppliers-columns'
 import { SuppliersToolbar } from './suppliers-toolbar'
@@ -64,10 +67,16 @@ export function SuppliersTable() {
     [sort, showDebt] // eslint-disable-line react-hooks/exhaustive-deps
   )
   // Dòng tổng: số nào hiện ở cột nào.
-  const summaryOf: Record<string, number | undefined> = {
-    totalPurchase: data?.summary.totalPurchase,
-    currentDebt: data?.summary.currentDebt,
+  // Chế độ BE: BE không có tổng toàn bộ → tổng của trang (R10); thiếu phiếu nhập BE thì cộng số minh hoạ của trang.
+  const beMode = isRealDomain('supplier')
+  const pageSum = (field: 'totalPurchase' | 'currentDebt') => {
+    const items = data?.items ?? EMPTY
+    if (!isSupplierFieldMissing(field)) return data?.summary[field]
+    return items.reduce((s, i) => s + (field === 'totalPurchase' ? illustrativePurchase(i.id) : illustrativeDebt(i.id)), 0)
   }
+  const summaryOf: Record<string, number | undefined> = beMode
+    ? { totalPurchase: pageSum('totalPurchase'), currentDebt: pageSum('currentDebt') }
+    : { totalPurchase: data?.summary.totalPurchase, currentDebt: data?.summary.currentDebt }
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -101,11 +110,15 @@ export function SuppliersTable() {
                 ))}
               </TableRow>
             ))}
-            {/* Dòng tổng như KiotViet: tổng trên mọi NCC khớp lọc, không chỉ trang này. */}
+            {/* Dòng tổng như KiotViet: tổng trên mọi NCC khớp lọc (chế độ BE: chỉ tổng trang, bọc BeMissing). */}
             <TableRow className='hover:bg-transparent'>
               {visible.map((c) => (
                 <TableHead key={c.id} className={cn('h-9 text-sm font-semibold tabular-nums', c.columnDef.meta?.className)}>
-                  {c.id in summaryOf ? money(summaryOf[c.id] ?? 0) : null}
+                  {c.id in summaryOf
+                    ? beMode
+                      ? <SupplierPageTotal>{money(summaryOf[c.id] ?? 0)}</SupplierPageTotal>
+                      : money(summaryOf[c.id] ?? 0)
+                    : null}
                 </TableHead>
               ))}
             </TableRow>

@@ -4,7 +4,10 @@ import { toast } from 'sonner'
 import type { SupplierListItem } from '@/api/contract'
 import { useSupplierGroups } from '@/api/hooks/use-supplier-groups'
 import { useActivateSupplier, useDeactivateSupplier, useDeleteSupplier, useUpdateSupplier } from '@/api/hooks/use-suppliers'
+import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
+import { getApiError } from '@/lib/get-api-error'
+import { BeMissing } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -21,6 +24,7 @@ export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierL
   const canUpdate = useCan('supplier:update')
   const canDelete = useCan('supplier:delete')
   const canSeeDebt = useCan('supplier-debt:read')
+  const beMode = isRealDomain('supplier')
   const { data: groups = [] } = useSupplierGroups()
   const update = useUpdateSupplier()
   const deactivate = useDeactivateSupplier()
@@ -29,20 +33,29 @@ export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierL
   const [pending, setPending] = useState<Pending>(null)
   const [busy, setBusy] = useState(false)
 
+  /** Chế độ BE: toast "Thành công X, lỗi Y" + tối đa 3 lỗi đầu (mã NCC — thông báo BE). */
+  const reportBe = (verb: string, ok: number, errors: string[]) => {
+    if (errors.length === 0) return toast.success(`Đã ${verb} ${ok} nhà cung cấp`)
+    const shown = errors.slice(0, 3).join('\n') + (errors.length > 3 ? `\n… và ${errors.length - 3} lỗi khác` : '')
+    toast.warning(`Thành công ${ok}, lỗi ${errors.length}`, { description: shown })
+  }
+
   /** Chạy từng NCC; lỗi một NCC không dừng các NCC còn lại. */
   const runEach = async (items: SupplierListItem[], action: (s: SupplierListItem) => Promise<unknown>, verb: string) => {
     setBusy(true)
     let ok = 0
+    const errors: string[] = []
     for (const s of items) {
       try {
         await action(s)
         ok++
-      } catch {
-        /* đếm lỗi qua ok < items.length */
+      } catch (e) {
+        errors.push(`${s.code} — ${getApiError(e)?.message ?? 'Đã có lỗi xảy ra!'}`)
       }
     }
     setBusy(false)
-    if (ok === items.length) toast.success(`Đã ${verb} ${ok}/${items.length} nhà cung cấp`)
+    if (beMode) reportBe(verb, ok, errors)
+    else if (ok === items.length) toast.success(`Đã ${verb} ${ok}/${items.length} nhà cung cấp`)
     else toast.warning(`Đã ${verb} ${ok}/${items.length} nhà cung cấp — ${items.length - ok} không thành công`)
     onDone()
   }
@@ -60,10 +73,21 @@ export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierL
     if (kind === 'delete') {
       setBusy(true)
       let ok = 0
+      const errors: string[] = []
       for (const s of selected) {
-        try { await remove.mutateAsync(s.id); ok++ } catch { /* bị chặn → đếm */ }
+        try {
+          await remove.mutateAsync(s.id)
+          ok++
+        } catch (e) {
+          errors.push(`${s.code} — ${getApiError(e)?.message ?? 'Đã có lỗi xảy ra!'}`)
+        }
       }
       setBusy(false)
+      if (beMode) {
+        reportBe('xóa', ok, errors)
+        onDone()
+        return
+      }
       const blocked = selected.length - ok
       if (blocked === 0) toast.success(`Đã xóa ${ok}/${selected.length} nhà cung cấp`)
       else toast.warning(`Đã xóa ${ok}/${selected.length} — ${blocked} nhà cung cấp đã có giao dịch, chỉ có thể ngừng hoạt động`)
@@ -81,7 +105,13 @@ export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierL
       <Button variant='ghost' size='sm' className='h-6 px-2' onClick={() => downloadSuppliersCsv(selected, canSeeDebt)}>
         <FileDown className='size-3.5' /> Xuất file
       </Button>
-      {canUpdate && (
+      {canUpdate && beMode && (
+        // BE chưa có nhóm NCC → khoá, không gửi gì lên.
+        <Button variant='ghost' size='sm' className='h-6 px-2' disabled title='BE chưa có trường này — giá trị minh hoạ'>
+          <Tags className='size-3.5' /> <BeMissing>Đổi nhóm</BeMissing>
+        </Button>
+      )}
+      {canUpdate && !beMode && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant='ghost' size='sm' className='h-6 px-2' disabled={busy}><Tags className='size-3.5' /> Đổi nhóm</Button>

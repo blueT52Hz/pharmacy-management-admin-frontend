@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { isRealDomain } from '@/api/real-domains'
+import { BeMissingNote } from '@/components/be-missing'
 import { useCan } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { DocDateFilterSection, isCustomDateRange } from '@/components/stock-doc/doc-date-filter-section'
@@ -42,6 +44,7 @@ function FilterContent() {
   const { search, patch, reset, activeCount } = useSuppliersSearch()
   const canSeeDebt = useCan('supplier-debt:read')
   const [resetTick, setResetTick] = useState(0)
+  const beMode = isRealDomain('supplier')
   const { purchaseMin, purchaseMax, debtMin, debtMax } = search
   const purchaseActive =
     purchaseMin !== undefined || purchaseMax !== undefined || isCustomDateRange(search) || Boolean(search.period)
@@ -56,6 +59,10 @@ function FilterContent() {
         )}
       </div>
       <SupplierGroupFilterSection value={search.groupId} onChange={(groupId) => patch({ groupId })} />
+      {/* Chế độ BE: lọc theo khoảng Tổng mua / Nợ (và mốc thời gian) BE không hỗ trợ → khoá. */}
+      {beMode ? (
+        <FilterSection title='Tổng mua' beMissing><BeMissingNote /></FilterSection>
+      ) : (
       <FilterSection title='Tổng mua' active={purchaseActive}>
         <div className='space-y-3'>
           <div className='space-y-2'>
@@ -69,7 +76,9 @@ function FilterContent() {
           </div>
         </div>
       </FilterSection>
-      {canSeeDebt && (
+      )}
+      {canSeeDebt && beMode && <FilterSection title='Nợ hiện tại' beMissing><BeMissingNote /></FilterSection>}
+      {canSeeDebt && !beMode && (
         <FilterSection title='Nợ hiện tại' active={debtMin !== undefined || debtMax !== undefined}>
           <div className='space-y-2'>
             <RangeInputs tick={resetTick} ariaPrefix='Nợ hiện tại' min={debtMin} max={debtMax}
