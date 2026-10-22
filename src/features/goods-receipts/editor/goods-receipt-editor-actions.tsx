@@ -44,11 +44,11 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
     toast.error(err?.message ?? (error instanceof Error && error.message ? error.message : fallback))
     const drugId = (err?.details as { drugId?: string } | undefined)?.drugId
     if (drugId) onHighlight(drugId)
-    if (err?.code === 'INVALID_STATUS' && doc) void qc.invalidateQueries({ queryKey: ['goods-receipts', 'detail', doc.id] })
+    if ((err?.code === 'INVALID_STATUS' || err?.code === 'INVALID_DOCUMENT_STATE') && doc) void qc.invalidateQueries({ queryKey: ['goods-receipts', 'detail', doc.id] })
   }
 
   /** Lưu (tạo/cập nhật); phiếu mới chuyển URL sang /$id. Trả phiếu đã lưu, null nếu lỗi. */
-  const save = async (): Promise<GoodsReceiptWithLines | null> => {
+  const save = async (quiet = false): Promise<GoodsReceiptWithLines | null> => {
     if (doc && !editor.dirty) return doc
     if (!branchId) {
       // ADMIN BE phải có chi nhánh đang chọn mới tạo được phiếu.
@@ -58,14 +58,14 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
     try {
       if (!doc) {
         const saved = await create.mutateAsync(editor.toInput(branchId))
-        toastReceiptWarnings(saved.warnings)
+        if (!quiet) toastReceiptWarnings(saved.warnings)
         allowNextLeave()
         navigate({ to: '/goods-receipts/$id', params: { id: saved.id }, replace: true })
         return saved
       }
       const saved = await update.mutateAsync({ id: doc.id, input: editor.toInput(doc.branchId) })
       editor.resetLocal()
-      toastReceiptWarnings(saved.warnings)
+      if (!quiet) toastReceiptWarnings(saved.warnings)
       return saved
     } catch (error) {
       onError(error, 'Lưu phiếu thất bại')
@@ -75,7 +75,7 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
 
   /** Hoàn thành tính trên số ĐÃ LƯU → lưu trước rồi xác nhận (một lần bấm). */
   const doComplete = async () => {
-    const saved = await save()
+    const saved = await save(true) // cảnh báo hạn dùng chỉ toast ở bước xác nhận (BE kiểm cả hai bước)
     if (!saved) return setAsk(null)
     try {
       const confirmed = await confirm.mutateAsync(saved.id)

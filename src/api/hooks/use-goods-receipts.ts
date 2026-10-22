@@ -180,7 +180,7 @@ export function useCancelGoodsReceipt() {
       await replayToMockStore(write, 'cancel')
       return write.view
     },
-    onSuccess: invalidate,
+    onSuccess: () => { void invalidate() },
     onError: handledByCaller,
   })
 }
@@ -193,8 +193,9 @@ export function useUpdateGoodsReceiptPayment() {
       if (!isRealDomain('goods-receipt')) throw new Error('Chức năng này chỉ có khi nối BE thật')
       return (await beUpdateReceiptPayment(id, paidAmount)).view
     },
-    onSuccess: () =>
-      Promise.all(['goods-receipts', 'suppliers', 'supplier-debt'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+    onSuccess: () => {
+      for (const k of ['goods-receipts', 'suppliers', 'supplier-debt']) void qc.invalidateQueries({ queryKey: [k] })
+    },
     onError: handledByCaller,
   })
 }

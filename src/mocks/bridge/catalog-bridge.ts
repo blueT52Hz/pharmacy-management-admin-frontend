@@ -74,8 +74,9 @@ async function loadCatalog(isAbandoned: () => boolean): Promise<void> {
 
   if (isRealDomain('supplier') && !isAbandoned()) {
     try {
-      await loadBridgedSuppliers()
+      await loadBridgedSuppliers(isAbandoned)
     } catch (error) {
+      if (isAbandoned()) return
       console.warn('[catalog-bridge] không nạp được NCC BE, dùng NCC seed mock', error)
       failureNotice = true
     }
@@ -84,8 +85,9 @@ async function loadCatalog(isAbandoned: () => boolean): Promise<void> {
   // 4. Kho (đợt 4): tồn/lô BE thay tồn minh hoạ. Cần NCC thật (R22); lỗi → giữ tồn minh hoạ + cờ toast.
   if (isRealDomain('goods-receipt') && isRealDomain('supplier') && !isAbandoned()) {
     try {
-      await loadBeStockIntoStore()
+      await loadBeStockIntoStore(isAbandoned)
     } catch (error) {
+      if (isAbandoned()) return
       console.warn('[catalog-bridge] không nạp được tồn kho BE, dùng tồn minh hoạ', error)
       failureNotice = true
     }

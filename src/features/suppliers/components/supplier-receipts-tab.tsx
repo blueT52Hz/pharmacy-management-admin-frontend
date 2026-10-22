@@ -4,12 +4,17 @@ import { GOODS_RECEIPT_STATUS_LABELS } from '@/api/contract'
 import { FileDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { fetchSupplierReceiptsAll, useSupplierReceipts } from '@/api/hooks/use-suppliers'
+import { isRealDomain } from '@/api/real-domains'
+import { BeMissing } from '@/components/be-missing'
 import { downloadCsv } from '@/lib/download-csv'
+import { illustrativePick } from '@/lib/illustrative-values'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { money } from './suppliers-columns'
+
+const FAKE_STAFF = ['Nguyễn Văn An', 'Trần Thị Bình', 'Lê Minh Châu', 'Phạm Quốc Dũng'] as const
 
 /** Tab "Lịch sử nhập hàng": phiếu nhập của NCC ở mọi chi nhánh user xem được; bấm mã mở phiếu. */
 export function SupplierReceiptsTab({ supplierId, supplierCode }: { supplierId: string; supplierCode: string }) {
@@ -62,7 +67,7 @@ export function SupplierReceiptsTab({ supplierId, supplierCode }: { supplierId: 
                 {/* Có giờ (lúc xác nhận) như KiotViet; phiếu chưa xác nhận chỉ có ngày nhập. */}
                 <td>{formatDocDateTime(r.receiptDate)}</td>
                 <td>{r.branchName}</td>
-                <td>{r.createdByName || '—'}</td>
+                <td>{isRealDomain('goods-receipt') ? <BeMissing>{illustrativePick(`gr:${r.id}:createdByName`, FAKE_STAFF)}</BeMissing> : r.createdByName || '—'}</td>
                 <td className='text-end tabular-nums'>{money(r.totalAmount)}</td>
                 <td><Badge variant='outline'>{GOODS_RECEIPT_STATUS_LABELS[r.status]}</Badge></td>
               </tr>

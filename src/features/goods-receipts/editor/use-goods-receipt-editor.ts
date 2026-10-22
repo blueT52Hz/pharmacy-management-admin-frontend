@@ -43,7 +43,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const tracksLots = (id: string) => drugs.get(id)?.trackLots ?? true
   const unitsOf = (id: string) =>
     (drugs.get(id)?.conversions ?? [])
-      .map((c) => ({ id: c.unitId, factor: c.factor, name: units.find((u) => u.id === c.unitId)?.name ?? c.unitId }))
+      .map((c) => ({ id: c.unitId, factor: c.factor, name: units.find((u) => u.id === c.unitId)?.name ?? doc?.lines.find((l) => l.drugId === id && l.unitId === c.unitId)?.unitName ?? '' }))
       .sort((a, b) => a.factor - b.factor)
   /** Giá nhập cuối (theo đv gốc) × hệ số ĐVT. */
   const defaultCost = (d: DrugListItem, unitId: string) =>

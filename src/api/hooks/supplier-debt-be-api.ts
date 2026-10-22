@@ -61,7 +61,7 @@ export async function beSupplierLedgerAll(supplierId: string): Promise<SupplierL
     })
     // Dòng thanh toán luỹ kế: chỉ phiếu còn hiệu lực có paid > 0. BE không có chứng từ chi → mã/mốc là giả (UI bọc BeMissing).
     if (!cancelled && r.paidAmount > 0) {
-      raws.push({ kind: 'payment', id: `${PAID_ROW_PREFIX}${r.id}`, code: r.code, at: r.updatedAt, amount: -r.paidAmount, status: 'completed' })
+      raws.push({ kind: 'payment', id: `${PAID_ROW_PREFIX}${r.id}`, code: r.code, at: r.updatedAt ?? r.confirmedAt ?? r.createdAt, amount: -r.paidAmount, status: 'completed' })
     }
   }
   // Cũ → mới; cùng mốc thì nhập hàng trước thanh toán.

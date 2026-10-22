@@ -9,6 +9,7 @@ import { BeMissingNote } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { DocSearchSelect } from '@/components/stock-doc/doc-search-select'
 import { receiptToLocalInput } from '../editor/goods-receipt-draft'
 
@@ -19,7 +20,7 @@ function LockedMeta({ doc }: { doc: GoodsReceiptWithLines }) {
       <label className='grid gap-1 text-xs'><span className='text-muted-foreground'>Người nhập</span>
         <Input className='h-8' disabled value='' /></label>
       <label className='grid gap-1 text-xs'><span className='text-muted-foreground'>Ngày nhập</span>
-        <Input className='h-8' disabled value={doc.receivedAt ? doc.receivedAt.slice(0, 16).replace('T', ' ') : ''} /></label>
+        <Input className='h-8' disabled value={doc.receivedAt ? formatDocDateTime(doc.receivedAt) : ''} /></label>
       <label className='grid gap-1 text-xs'><span className='text-muted-foreground'>Ghi chú</span>
         <Input className='h-8' disabled value={doc.note ?? ''} /></label>
       <div className='md:col-span-3'><BeMissingNote /></div>

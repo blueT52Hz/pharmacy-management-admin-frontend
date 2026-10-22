@@ -8,10 +8,11 @@ import { store } from '@/mocks/store'
  */
 
 /** Thay `store.suppliers` bằng NCC BE. Lỗi → ném lên, caller (cầu nối danh mục) giữ seed + bật cờ toast. */
-export async function loadBridgedSuppliers(): Promise<void> {
+export async function loadBridgedSuppliers(isAbandoned: () => boolean = () => false): Promise<void> {
   const all = await fetchAllBePages('/supplier', beSupplierSchema, { sort: 'code:asc' })
+  if (isAbandoned()) return // quá hạn: bỏ kết quả muộn, không ghi đè store
   store.suppliers = all.map(toFeSupplier)
 }
 
 /** Sau khi tạo/sửa/ngừng/xoá NCC ở BE: nạp lại cả danh sách (nhỏ) để màn mock thấy ngay. */
-export const refreshBridgedSuppliers = loadBridgedSuppliers
+export const refreshBridgedSuppliers = (): Promise<void> => loadBridgedSuppliers()

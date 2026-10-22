@@ -74,7 +74,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
         </div>
 
         {readOnly ? (
-          <PanelRow label='Nhà cung cấp'><PanelValue>{supplierOptions.find((o) => o.value === h.supplierId)?.label ?? '—'}</PanelValue></PanelRow>
+          <PanelRow label='Nhà cung cấp'><PanelValue>{supplierOptions.find((o) => o.value === h.supplierId)?.label ?? (doc ? `${doc.supplierName} (${doc.supplierCode})` : '—')}</PanelValue></PanelRow>
         ) : (
           <div className='flex items-center gap-2'>
             <div ref={supplierRef} className='min-w-0 flex-1'>

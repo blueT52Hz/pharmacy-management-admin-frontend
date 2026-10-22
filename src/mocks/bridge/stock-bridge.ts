@@ -28,8 +28,9 @@ const beStockBatchSchema = z.object({
  * Chỉ lô AVAILABLE có tồn khả dụng > 0 (BLOCKED/RECALLED để đợt 5); lô của thuốc không có trong store bị bỏ.
  * Lỗi → ném lên, caller giữ tồn minh hoạ + bật cờ toast.
  */
-export async function loadBeStockIntoStore(): Promise<void> {
+export async function loadBeStockIntoStore(isAbandoned: () => boolean = () => false): Promise<void> {
   const rows = await fetchAllBePages('/stock/batches', beStockBatchSchema, { inStockOnly: true })
+  if (isAbandoned()) return // quá hạn: bỏ kết quả muộn (giữ tồn minh hoạ + thao tác mock), không ghi đè store
   const drugIds = new Set(store.drugs.map((d) => d.id))
   const lots = new Map<string, Lot>() // khoá `${drugId}|${lotNumber}` — lô thuộc thuốc, dùng chung các chi nhánh
   const levels = new Map<string, StockLevel>() // khoá `${branchId}|${lotId}`
