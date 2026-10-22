@@ -12,6 +12,8 @@ type Params = {
   onScanned: () => void
 }
 
+const BARCODE_PATTERN = /^\d{8,14}$/
+
 /**
  * Quét mã vạch ở chế độ BE (R4): Enter trong ô tìm → `GET /order/pos-products?barcode=` →
  * `matchedUnitId` → thêm 1 đơn vị đó vào giỏ. Không khớp / hết hàng → toast, không thêm.
@@ -24,15 +26,13 @@ export function usePosBarcodeScan({ branchId, drugById, onScanned }: Params) {
     async (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (e.key !== 'Enter' || !branchId) return
       const code = e.currentTarget.value.trim()
-      if (!code) return
+      // Chỉ chuỗi giống mã vạch (số, 8–14 ký tự) mới tra BE; còn lại là gõ tên → giữ kết quả tìm thường, im lặng.
+      if (!BARCODE_PATTERN.test(code)) return
       e.preventDefault()
       try {
         const hit = await lookupPosBarcode(branchId, code)
         const unit = hit?.units.find((u) => u.id === hit.matchedUnitId)
-        if (!hit || !unit) {
-          toast.error(`Không có đơn vị nào khớp mã "${code}"`)
-          return
-        }
+        if (!hit || !unit) return
         if (unit.sellableQuantity < 1) {
           toast.error(`${hit.name} (${unit.unitName}) đã hết hàng`)
           return

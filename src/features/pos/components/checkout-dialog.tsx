@@ -62,7 +62,8 @@ export function CheckoutDialog({ open, onOpenChange, onCompleted, interactionOve
     onCompleted(order)
   }
   const mock = useMockCheckout({ interactionOverride, onSuccess: done })
-  const be = useBeCheckout({ onSuccess: done })
+  // Đơn hết hạn/bị huỷ (1701): đóng hộp, pending đã null nên không bật hộp nhắc.
+  const be = useBeCheckout({ onSuccess: done, onExpired: () => onOpenChange(false) })
 
   const busy = beMode ? be.busy : mock.busy
   const subtotal = computeCartSubtotal(cart.lines, drugById, beMode ? undefined : book)
@@ -86,6 +87,7 @@ export function CheckoutDialog({ open, onOpenChange, onCompleted, interactionOve
     if (!next && beMode && be.pending) return setLeaveOpen(true)
     if (!next) {
       mock.resetFailure()
+      be.resetFailure()
       setRxConfirmed(false)
       setControlledConfirmed(false)
     }
@@ -197,6 +199,7 @@ export function CheckoutDialog({ open, onOpenChange, onCompleted, interactionOve
           onLeaveOpenChange={setLeaveOpen}
           onLeaveConfirm={() => {
             setLeaveOpen(false)
+            be.resetFailure()
             onOpenChange(false)
           }}
         />

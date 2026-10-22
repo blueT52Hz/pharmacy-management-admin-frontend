@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { PaymentMethod, SalesOrderDetail } from '@/api/contract'
-import { useCompleteSalesOrder } from '@/api/hooks/use-sales-orders'
+import { useCompleteSalesOrder, wasAlreadyPaid } from '@/api/hooks/use-sales-orders'
 import { getApiError } from '@/lib/get-api-error'
 import { formatMoney } from '@/lib/format-display'
 import { Button } from '@/components/ui/button'
@@ -31,12 +31,12 @@ export function SalesOrderBePayDialog({ open, onOpenChange, order }: Props) {
 
   const handleConfirm = async () => {
     try {
-      await complete.mutateAsync({
+      const done = await complete.mutateAsync({
         id: order.id,
         paymentMethod: method,
         transactionCode: method === 'transfer' ? transactionCode.trim() || undefined : undefined,
       })
-      toast.success(`Đã thu tiền hoá đơn ${order.code}`)
+      toast.success(wasAlreadyPaid(done) ? `Đơn ${order.code} đã được thu` : `Đã thu tiền hoá đơn ${order.code}`)
       onOpenChange(false)
     } catch (error) {
       const err = getApiError(error)
@@ -49,6 +49,8 @@ export function SalesOrderBePayDialog({ open, onOpenChange, order }: Props) {
       }
       // 1701 (đơn đã tự huỷ sau 30 phút...): làm mới danh sách để thấy trạng thái thật.
       void qc.invalidateQueries({ queryKey: ['sales-orders'] })
+      // Đơn đã hết hạn/bị huỷ: bấm lại vẫn 1701 → đóng hộp.
+      if (err?.code === 'INVALID_DOCUMENT_STATE') onOpenChange(false)
     }
   }
 

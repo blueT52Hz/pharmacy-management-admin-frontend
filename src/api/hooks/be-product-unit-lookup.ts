@@ -27,8 +27,13 @@ export async function buildProductUnitResolver(lines: { drugId: string; unitId: 
   )
   await Promise.all(
     missing.map(async (drugId) => {
-      const p = beProductDetailSchema.parse((await api.get(`/product/${drugId}`)).data)
-      for (const u of p.units) put(drugId, u.unit.id, u.id)
+      // Một thuốc lỗi (đã xoá, 403...) không được làm hỏng cả trang: adapter chịu được thiếu map.
+      try {
+        const p = beProductDetailSchema.parse((await api.get(`/product/${drugId}`)).data)
+        for (const u of p.units) put(drugId, u.unit.id, u.id)
+      } catch (error) {
+        console.warn('[product-unit] không đọc được thuốc', drugId, error)
+      }
     })
   )
   return {

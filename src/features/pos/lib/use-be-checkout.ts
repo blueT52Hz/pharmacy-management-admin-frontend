@@ -5,6 +5,7 @@ import {
   useCancelDraftSalesOrder,
   useCompleteSalesOrder,
   useCreateSalesOrder,
+  wasAlreadyPaid,
 } from '@/api/hooks/use-sales-orders'
 import { useDrugCatalog } from '@/hooks/use-drug-catalog'
 import { formatMoney } from '@/lib/format-display'
@@ -27,7 +28,7 @@ export type BeCheckoutFailure = { message: string; code?: string }
 type Pending = {
   id: string
   code: string
-  snap: { lines: CartLine[]; customerId?: string; note?: string; rxCode?: string; rxDoctor?: string }
+  snap: { branchId: string; lines: CartLine[]; customerId?: string; note?: string; rxCode?: string; rxDoctor?: string }
 }
 
 const REPLACE_REASON = 'Thu ngân sửa giỏ — lập đơn mới'
@@ -38,7 +39,14 @@ const REPLACE_REASON = 'Thu ngân sửa giỏ — lập đơn mới'
  * - R8: tổng BE ≠ tạm tính → dừng, người bán bấm lại mới thu.
  * - Thu lỗi → giữ PENDING, cho thử lại hoặc huỷ; 1701 → đơn đã hết hạn/bị huỷ, bỏ pending.
  */
-export function useBeCheckout({ onSuccess }: { onSuccess: (order: SalesOrderDetail) => void }) {
+export function useBeCheckout({
+  onSuccess,
+  onExpired,
+}: {
+  onSuccess: (order: SalesOrderDetail) => void
+  /** 1701 + đơn đã hết hạn/bị huỷ: caller đóng hộp (pending đã bỏ). */
+  onExpired?: (code: string) => void
+}) {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const cart = useCartStore()
   const { drugById } = useDrugCatalog()
@@ -51,6 +59,7 @@ export function useBeCheckout({ onSuccess }: { onSuccess: (order: SalesOrderDeta
   const [busy, setBusy] = useState(false)
 
   const matches = (p: Pending, f: BeCheckoutFields) =>
+    p.snap.branchId === branchId &&
     p.snap.lines === cart.lines &&
     p.snap.customerId === cart.customerId &&
     p.snap.note === cart.note &&
@@ -66,7 +75,7 @@ export function useBeCheckout({ onSuccess }: { onSuccess: (order: SalesOrderDeta
         transactionCode: method === 'transfer' ? f.transactionCode.trim() || undefined : undefined,
         customerId: cart.customerId,
       })
-      toast.success(`Đã bán xong hoá đơn ${done.code}`)
+      toast.success(wasAlreadyPaid(done) ? `Đơn ${done.code} đã được thu` : `Đã bán xong hoá đơn ${done.code}`)
       setPending(null)
       setFailure(null)
       cart.clear()
@@ -77,10 +86,11 @@ export function useBeCheckout({ onSuccess }: { onSuccess: (order: SalesOrderDeta
     } catch (error) {
       const api = getApiError(error)
       if (api?.code === 'INVALID_DOCUMENT_STATE') {
-        // 1701: hook đã đọc lại + hoàn tồn mock nếu đơn bị huỷ (job 30') → bỏ pending.
+        // 1701: hook đã đọc lại (COMPLETED → thành công ở trên) + hoàn tồn mock nếu bị huỷ (job 30') → bỏ pending, đóng hộp.
         setPending(null)
         setFailure(null)
-        toast.error('Đơn đã hết hạn giữ hàng hoặc đã bị huỷ — vui lòng lập lại đơn')
+        toast.error(`Đơn ${p.code} đã hết hạn/bị huỷ — bấm thanh toán để lập đơn mới`)
+        onExpired?.(p.code)
         return false
       }
       const message =
@@ -130,6 +140,7 @@ export function useBeCheckout({ onSuccess }: { onSuccess: (order: SalesOrderDeta
             id: created.id,
             code: created.code,
             snap: {
+              branchId,
               lines: cart.lines,
               customerId: cart.customerId,
               note: cart.note,
@@ -162,9 +173,9 @@ export function useBeCheckout({ onSuccess }: { onSuccess: (order: SalesOrderDeta
     }
   }
 
-  /** Thử thu lại đơn PENDING hiện có (sửa mã GD khi 1601). Không có pending → như confirm. */
+  /** Thử thu lại đơn PENDING hiện có (sửa mã GD khi 1601). Không có pending / giỏ đã đổi → như confirm (R7 huỷ cũ, tạo mới). */
   const retryPay = async (f: BeCheckoutFields) => {
-    if (!pending) return confirm(f)
+    if (!pending || !matches(pending, f)) return confirm(f)
     setFailure(null)
     setBusy(true)
     try {
@@ -199,5 +210,7 @@ export function useBeCheckout({ onSuccess }: { onSuccess: (order: SalesOrderDeta
     confirm,
     retryPay,
     cancelPending,
+    /** Đóng hộp: xoá alert lỗi cũ, giữ nguyên pending. */
+    resetFailure: () => setFailure(null),
   }
 }

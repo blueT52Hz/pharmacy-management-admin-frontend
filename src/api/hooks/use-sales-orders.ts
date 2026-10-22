@@ -18,6 +18,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import {
   beCancelOrder, beCreatePosOrder, beListOrders, beOrderDetail, beOrderDetailRaw, bePayOrder, toFeOrder,
 } from './orders-be-api'
+import { toFeSalesOrderDetail } from '@/api/adapters/be-order-adapter'
 
 const KEY = ['sales-orders']
 const listSchema = z.array(salesOrderDetailSchema)
@@ -106,6 +107,31 @@ async function replayToMockStore(raw: BeOrderDetail, step: 'create' | 'pay' | 'c
   }
 }
 
+/** toFeOrder có thể GET /product; BE đã ghi xong thì lỗi map không được làm mutation reject → fallback adapter. */
+const mapAfterWrite = (raw: BeOrderDetail) => toFeOrder(raw).catch(() => toFeSalesOrderDetail(raw))
+
+/** Đơn thu xong nhờ đọc lại sau 1701 (phản hồi pay trước đó bị mất) — caller dùng để báo "đã được thu". */
+const alreadyPaidOrders = new WeakSet<object>()
+export const wasAlreadyPaid = (order: SalesOrderDetail) => alreadyPaidOrders.has(order)
+
+/**
+ * Sau 1701 (đơn không còn PENDING): đọc lại đơn. CANCELLED → hoàn tồn mock (replay cancel, idempotent);
+ * COMPLETED → ghi bản sao hoá đơn (replay pay) và trả detail thô. Lỗi đọc chỉ cảnh báo.
+ */
+async function recoverAfterInvalidState(id: string, customerId?: string): Promise<BeOrderDetail | null> {
+  try {
+    const cur = await beOrderDetailRaw(id)
+    if (cur.status === 'CANCELLED') await replayToMockStore(cur, 'cancel')
+    else if (cur.status === 'COMPLETED') {
+      await replayToMockStore(cur, 'pay', { customerId })
+      return cur
+    }
+  } catch (e) {
+    console.warn('[order] không đọc lại được đơn sau lỗi 1701', e)
+  }
+  return null
+}
+
 export function useCreateSalesOrder() {
   const qc = useQueryClient()
   const invalidate = useInvalidate()
@@ -115,7 +141,7 @@ export function useCreateSalesOrder() {
       // BE giữ hàng ngay khi tạo → replay trừ tồn mock (R5).
       const raw = await beCreatePosOrder(input)
       await replayToMockStore(raw, 'create')
-      return toFeOrder(raw)
+      return mapAfterWrite(raw)
     },
     // Mock: nháp chưa đụng tồn, chỉ cần làm mới danh sách. BE: tồn mock đã đổi → làm mới đủ.
     onSuccess: () => (isBe() ? invalidate() : qc.invalidateQueries({ queryKey: ['sales-orders'] })),
@@ -139,22 +165,20 @@ export function useCompleteSalesOrder() {
       try {
         raw = await bePayOrder(id, { paymentMethod, transactionCode })
       } catch (error) {
-        // 1701: đơn không còn PENDING — thường job 30' đã tự huỷ → hoàn tồn mock rồi ném tiếp cho caller.
-        if (getApiError(error)?.code === 'INVALID_DOCUMENT_STATE') {
-          try {
-            const cur = await beOrderDetailRaw(id)
-            if (cur.status === 'CANCELLED') await replayToMockStore(cur, 'cancel')
-          } catch (e) {
-            console.warn('[order] không đọc lại được đơn sau lỗi 1701', e)
-          }
-        }
-        throw error
+        // 1701: COMPLETED → đơn đã thu (phản hồi trước mất) = thành công; CANCELLED (job 30') → hoàn tồn mock, ném tiếp.
+        if (getApiError(error)?.code !== 'INVALID_DOCUMENT_STATE') throw error
+        const paid = await recoverAfterInvalidState(id, customerId)
+        if (!paid) throw error
+        const order = await mapAfterWrite(paid)
+        alreadyPaidOrders.add(order)
+        return order
       }
       // Thu không đổi tồn (BE trừ onHand + nhả giữ cùng lúc); ghi bản sao hoá đơn cho thống kê mock (R6).
       await replayToMockStore(raw, 'pay', { customerId })
-      return toFeOrder(raw)
+      return mapAfterWrite(raw)
     },
-    onSuccess: invalidate,
+    // Cả khi lỗi 1701: làm mới để thấy trạng thái thật của đơn.
+    onSettled: invalidate,
     onError: handledByCaller,
   })
 }
@@ -167,11 +191,18 @@ export function useCancelDraftSalesOrder() {
       const { id, reason } = typeof arg === 'string' ? { id: arg, reason: undefined } : arg
       if (!isBe()) return salesOrderDetailSchema.parse((await api.post(`/sales-orders/${id}/cancel-draft`)).data)
       if (!reason?.trim()) throw new Error('Cần nhập lý do huỷ đơn')
-      const raw = await beCancelOrder(id, reason)
+      let raw: BeOrderDetail
+      try {
+        raw = await beCancelOrder(id, reason)
+      } catch (error) {
+        // 1701: job 30' đã huỷ trước → hoàn tồn mock (idempotent) rồi ném tiếp (caller coi như xong).
+        if (getApiError(error)?.code === 'INVALID_DOCUMENT_STATE') await recoverAfterInvalidState(id)
+        throw error
+      }
       await replayToMockStore(raw, 'cancel')
-      return toFeOrder(raw)
+      return mapAfterWrite(raw)
     },
-    onSuccess: invalidate,
+    onSettled: invalidate,
     onError: handledByCaller,
   })
 }
