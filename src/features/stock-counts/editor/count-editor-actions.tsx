@@ -8,7 +8,9 @@ import {
   useCancelStockCount, useCompleteStockCount, useCreateStockCount, useUpdateStockCount,
 } from '@/api/hooks/use-stock-counts'
 import { isRealDomain } from '@/api/real-domains'
+import { can } from '@/lib/authz'
 import { getApiError } from '@/lib/get-api-error'
+import { useSession } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-dialog'
@@ -33,6 +35,9 @@ const msgOf = (e: unknown, fallback: string) =>
 /** Lưu tạm · Hoàn thành · Hủy phiếu (đáy panel phải, như KiotViet). Chế độ BE: Lập phiếu · Hoàn thành · Hủy (lý do). */
 export function CountEditorActions({ count, editor, branchId, canCount, canComplete, blockers, allowNextLeave }: Props) {
   const be = isRealDomain('stock-count')
+  const session = useSession()
+  // BE: hủy là quyền riêng `stock-adjustment:cancel` (không dùng chung quyền tạo).
+  const canCancel = canCount && (!be || (!!session && can(session, 'stock-adjustment:cancel')))
   const qc = useQueryClient()
   const navigate = useNavigate()
   const create = useCreateStockCount()
@@ -65,7 +70,7 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
     } catch (error) {
       const err = getApiError(error)
       toast.error(msgOf(error, 'Lưu phiếu thất bại'))
-      if (err?.code === 'INVALID_STATUS') reloadCount()
+      if (err?.code === 'INVALID_STATUS' || err?.code === 'INVALID_DOCUMENT_STATE') reloadCount()
       return null
     }
   }
@@ -157,7 +162,7 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
           {blockReason}
         </p>
       )}
-      {count && canCount && (
+      {count && canCancel && (
         <Button variant='link' size='sm' className='text-destructive h-auto p-0' onClick={() => setCancelOpen(true)}>
           Hủy phiếu
         </Button>

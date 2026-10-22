@@ -19,7 +19,7 @@ export function PurchaseReturnsExportMenu({ params, selected }: { params: Purcha
         return
       }
       if (kind === 'summary') downloadPurchaseReturnsCsv(rows)
-      else downloadPurchaseReturnDetailsCsv(await fetchPurchaseReturnDetails(rows.map((r) => r.id)))
+      else downloadPurchaseReturnDetailsCsv(await fetchPurchaseReturnDetails(rows))
     } catch {
       toast.error('Xuất file thất bại, vui lòng thử lại')
     } finally {

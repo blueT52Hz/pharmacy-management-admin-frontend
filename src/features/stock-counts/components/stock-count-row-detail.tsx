@@ -6,6 +6,7 @@ import type { StockCountDetail } from '@/api/contract'
 import { useCancelStockCount, useStockCount } from '@/api/hooks/use-stock-counts'
 import { useSession } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
+import { can } from '@/lib/authz'
 import { canCount } from '@/lib/stock-count-permissions'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -75,7 +76,7 @@ export function StockCountRowDetail({ id }: { id: string }) {
 
   if (isLoading || !c) return <Skeleton className='m-3 h-40' />
   const rows = byDrug(c)
-  const mayCancel = c.status === 'draft' && !!session && canCount(session, c)
+  const mayCancel = c.status === 'draft' && !!session && canCount(session, c) && (!be || can(session, 'stock-adjustment:cancel'))
 
   return (
     // Nền xám nhạt + vạch xanh bên trái: tách khối chi tiết khỏi các dòng phiếu xung quanh.

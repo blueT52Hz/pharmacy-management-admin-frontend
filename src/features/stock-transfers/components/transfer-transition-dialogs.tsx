@@ -29,7 +29,7 @@ async function runTransition(
     toast.success(successMsg)
     onDone()
   } catch (error) {
-    toast.error(getApiError(error)?.message ?? 'Đã có lỗi xảy ra!')
+    toast.error(getApiError(error)?.message ?? (error instanceof Error && error.message ? error.message : 'Đã có lỗi xảy ra!'))
   }
 }
 
@@ -165,7 +165,7 @@ export function CancelTransferDialog({ open, onOpenChange, transfer }: Props) {
             await cancel.mutateAsync({ id: transfer.id, reason })
             toast.success(`Đã huỷ phiếu ${transfer.code}`)
           } catch (error) {
-            toast.error(getApiError(error)?.message ?? 'Đã có lỗi xảy ra!')
+            toast.error(getApiError(error)?.message ?? (error instanceof Error && error.message ? error.message : 'Đã có lỗi xảy ra!'))
             throw error
           }
         }}

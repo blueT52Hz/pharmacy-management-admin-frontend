@@ -4,6 +4,7 @@ import { DISPOSAL_CANCELLABLE_DQG, type PurchaseReturnSummary, type Session } fr
 import { useCancelPurchaseReturn } from '@/api/hooks/use-purchase-returns'
 import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
+import { can } from '@/lib/authz'
 import { canWritePurchaseReturn } from '@/lib/purchase-return-permissions'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-dialog'
@@ -14,7 +15,7 @@ import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-
  */
 export function canCancelPurchaseReturn(s: Session | null, d: PurchaseReturnSummary): boolean {
   if (!s || d.status === 'cancelled' || !canWritePurchaseReturn(s, d)) return false
-  if (isRealDomain('purchase-return')) return d.status === 'draft'
+  if (isRealDomain('purchase-return')) return d.status === 'draft' && can(s, 'stock-adjustment:cancel')
   return d.status === 'draft' || !d.dqgStatus || DISPOSAL_CANCELLABLE_DQG.includes(d.dqgStatus)
 }
 

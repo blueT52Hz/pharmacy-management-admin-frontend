@@ -59,15 +59,20 @@ export function DisposalEditorActions({ doc, editor, branchId, canCreate, canCom
     if (err?.code === 'ISSUER_NOT_FOUND') editor.setHeader({ issuerId: '' })
   }
 
+  const goDoc = (id: string) => {
+    allowNextLeave()
+    navigate({ to: '/disposals/$id', params: { id }, replace: true })
+  }
+
   /** Lưu (tạo hoặc cập nhật); phiếu mới thì chuyển URL sang /$id. Trả phiếu đã lưu, null nếu lỗi. */
-  const save = async (): Promise<DisposalDetail | null> => {
+  const save = async (deferNav = false): Promise<DisposalDetail | null> => {
     if (doc && !editor.dirty) return doc
     try {
       if (!doc) {
         if (!branchId) return null
         const saved = await create.mutateAsync(editor.toCreateInput(branchId))
-        allowNextLeave()
-        navigate({ to: '/disposals/$id', params: { id: saved.id }, replace: true })
+        // deferNav (Hoàn thành từ phiếu mới): chỉ chuyển trang SAU khi confirm xong, tránh nút bấm lại ở trang mới.
+        if (!deferNav) goDoc(saved.id)
         return saved
       }
       const saved = await update.mutateAsync({ id: doc.id, input: editor.toUpdateInput() })
@@ -81,7 +86,8 @@ export function DisposalEditorActions({ doc, editor, branchId, canCreate, canCom
 
   /** Hoàn thành tính trên số ĐÃ LƯU → lưu trước rồi mới hoàn thành (một lần bấm). */
   const doComplete = async () => {
-    const saved = await save()
+    const wasNew = !doc
+    const saved = await save(true)
     if (!saved) {
       setConfirm(false)
       return
@@ -92,6 +98,7 @@ export function DisposalEditorActions({ doc, editor, branchId, canCreate, canCom
     } catch (error) {
       onError(error, 'Hoàn thành phiếu thất bại')
     } finally {
+      if (wasNew) goDoc(saved.id)
       setConfirm(false)
     }
   }

@@ -18,6 +18,7 @@ import { beAdjustmentCtx, DEFAULT_ADJUSTMENT_REASON, toBeDocStatus, type BeAdjus
 import { toFeStockCountDetail } from '@/api/adapters/be-adjustment-to-fe'
 import { toBeStockTakeCreate } from '@/api/adapters/be-adjustment-payload'
 import { useAuthStore } from '@/stores/auth-store'
+import { mapConcurrent } from './be-map-concurrent'
 import {
   beAdjustmentDetail, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment,
   beFetchAllAdjustments, beListAdjustments,
@@ -68,7 +69,9 @@ export function useStockCounts(params: StockCountsParams) {
     // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
     queryKey: [...KEY, 'list', params],
     enabled: Boolean(params.branchId),
-    placeholderData: (prev) => prev,
+    // Giữ dữ liệu cũ khi chuyển trang/lọc; KHÔNG giữ khi đổi chi nhánh (tránh hiện phiếu chi nhánh cũ).
+    placeholderData: (prev, prevQuery) =>
+      (prevQuery?.queryKey[2] as { branchId?: string } | undefined)?.branchId === params.branchId ? prev : undefined,
     queryFn: async () => {
       if (isBe()) {
         const page = await beListAdjustments('STOCK_TAKE', {
@@ -95,8 +98,13 @@ export async function fetchAllStockCounts(params: StockCountsParams): Promise<St
 }
 
 /** Chi tiết (kèm dòng) của nhiều phiếu — cho Xuất "File chi tiết". */
-export async function fetchStockCountDetails(ids: string[]): Promise<StockCountDetail[]> {
-  if (isBe()) return Promise.all(ids.map(async (id) => toFe(await beAdjustmentDetail(id))))
+export async function fetchStockCountDetails(rows: { id: string }[]): Promise<StockCountDetail[]> {
+  const ids = rows.map((r) => r.id)
+  // BE: dòng đã là detail (có `lines`) thì dùng lại; còn lại tải ≤5 song song.
+  if (isBe())
+    return mapConcurrent(rows, 5, async (r) =>
+      'lines' in r ? (r as StockCountDetail) : toFe(await beAdjustmentDetail(r.id))
+    )
   return Promise.all(
     ids.map(async (id) => stockCountDetailSchema.parse((await api.get(`/stock-counts/${id}`)).data))
   )

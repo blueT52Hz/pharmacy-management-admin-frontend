@@ -2,7 +2,7 @@ import type { StockTransferDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
 import { useUserLookup } from '@/api/hooks/use-users'
 import { formatIsoDate } from '@/lib/format-display'
-import { formatLotNumber } from '@/lib/default-lot'
+import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
 import { ExpiryBadge } from '@/components/expiry-badge'
 import {
@@ -135,7 +135,7 @@ export function TransferDetailDialog({ open, onOpenChange, transfer }: Props) {
                     <TableCell className='font-medium'>{meta.drugName}</TableCell>
                     <TableCell>{formatLotNumber(meta.lotNumber)}</TableCell>
                     <TableCell>
-                      {meta.expDate ? (
+                      {meta.expDate && !isNoExpiry(meta.expDate) ? (
                         <div className='space-y-1'>
                           <div>{formatIsoDate(meta.expDate)}</div>
                           <ExpiryBadge expDate={meta.expDate} />

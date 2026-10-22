@@ -42,7 +42,7 @@ export function CompleteCountDialog({ open, onOpenChange, count, onStale }: Prop
       // INCOMPLETE_COUNT, REASON_REQUIRED (kèm số lô), WOULD_GO_NEGATIVE, INVALID_STATUS.
       const err = getApiError(error)
       toast.error(err?.message ?? (error instanceof Error && error.message ? error.message : 'Đã có lỗi xảy ra!'))
-      if (err?.code === 'INVALID_STATUS') {
+      if (err?.code === 'INVALID_STATUS' || err?.code === 'INVALID_DOCUMENT_STATE') {
         onOpenChange(false)
         onStale()
       }

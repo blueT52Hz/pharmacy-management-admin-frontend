@@ -19,6 +19,7 @@ import {
   beAdjustmentDetail, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment, beFetchAllAdjustments,
   beListAdjustments,
 } from './adjustments-be-api'
+import { mapConcurrent } from './be-map-concurrent'
 import { KEY_STATUS, KEY_TRANSACTIONS } from './use-dqg'
 
 const KEY = ['internal-uses']
@@ -78,7 +79,9 @@ export function useInternalUses(params: InternalUsesParams) {
     // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
     queryKey: [...KEY, 'list', params],
     enabled: Boolean(params.branchId),
-    placeholderData: (prev) => prev,
+    // Giữ dữ liệu cũ khi chuyển trang/lọc; KHÔNG giữ khi đổi chi nhánh (tránh hiện phiếu chi nhánh cũ).
+    placeholderData: (prev, prevQuery) =>
+      (prevQuery?.queryKey[2] as { branchId?: string } | undefined)?.branchId === params.branchId ? prev : undefined,
     queryFn: async () => {
       if (!isBe()) return internalUsePageSchema.parse((await api.get('/internal-uses', { params: toQuery(params) })).data)
       const page = await beListAdjustments('OTHER', { ...toBeParams(params), page: params.page ?? 1, pageSize: params.pageSize ?? 15 })
@@ -95,8 +98,15 @@ export async function fetchAllInternalUses(params: InternalUsesParams): Promise<
 }
 
 /** Chi tiết (kèm dòng) của nhiều phiếu — cho "File chi tiết". */
-export async function fetchInternalUseDetails(ids: string[]): Promise<InternalUseDetail[]> {
-  if (isBe()) return toFeList(await Promise.all(ids.map(beAdjustmentDetail)))
+export async function fetchInternalUseDetails(rows: { id: string }[]): Promise<InternalUseDetail[]> {
+  const ids = rows.map((r) => r.id)
+  // BE: dòng đã là detail (có `lines`) thì dùng lại; còn lại tải ≤5 song song.
+  if (isBe()) {
+    const missing = rows.filter((r) => !('lines' in r)).map((r) => r.id)
+    const fetched = await toFeList(await mapConcurrent(missing, 5, beAdjustmentDetail))
+    const byId = new Map(fetched.map((d) => [d.id, d]))
+    return rows.map((r) => ('lines' in r ? (r as InternalUseDetail) : byId.get(r.id)!))
+  }
   return Promise.all(ids.map(async (id) => internalUseDetailSchema.parse((await api.get(`/internal-uses/${id}`)).data)))
 }
 

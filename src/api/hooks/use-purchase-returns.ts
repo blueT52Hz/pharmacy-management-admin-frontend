@@ -18,6 +18,7 @@ import {
   bePurchaseReturnCancel, bePurchaseReturnConfirm, bePurchaseReturnCreate, bePurchaseReturnDetail,
   bePurchaseReturnFetchAll, bePurchaseReturnList,
 } from './purchase-returns-be-api'
+import { mapConcurrent } from './be-map-concurrent'
 import { KEY_STATUS, KEY_TRANSACTIONS } from './use-dqg'
 
 const KEY = ['purchase-returns']
@@ -59,7 +60,9 @@ export function usePurchaseReturns(params: PurchaseReturnsParams) {
     // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
     queryKey: [...KEY, 'list', params],
     enabled: Boolean(params.branchId),
-    placeholderData: (prev) => prev,
+    // Giữ dữ liệu cũ khi chuyển trang/lọc; KHÔNG giữ khi đổi chi nhánh (tránh hiện phiếu chi nhánh cũ).
+    placeholderData: (prev, prevQuery) =>
+      (prevQuery?.queryKey[2] as { branchId?: string } | undefined)?.branchId === params.branchId ? prev : undefined,
     queryFn: async () =>
       isRealDomain('purchase-return')
         ? bePurchaseReturnList(params)
@@ -75,8 +78,11 @@ export async function fetchAllPurchaseReturns(params: PurchaseReturnsParams): Pr
 }
 
 /** Chi tiết nhiều phiếu — Xuất file chi tiết. */
-export async function fetchPurchaseReturnDetails(ids: string[]): Promise<PurchaseReturnDetail[]> {
-  if (isRealDomain('purchase-return')) return Promise.all(ids.map(bePurchaseReturnDetail))
+export async function fetchPurchaseReturnDetails(rows: { id: string }[]): Promise<PurchaseReturnDetail[]> {
+  const ids = rows.map((r) => r.id)
+  // BE: dòng đã là detail (có `lines`) thì dùng lại; còn lại tải ≤5 song song.
+  if (isRealDomain('purchase-return'))
+    return mapConcurrent(rows, 5, async (r) => ('lines' in r ? (r as PurchaseReturnDetail) : bePurchaseReturnDetail(r.id)))
   return Promise.all(ids.map(async (id) => purchaseReturnDetailSchema.parse((await api.get(`/purchase-returns/${id}`)).data)))
 }
 

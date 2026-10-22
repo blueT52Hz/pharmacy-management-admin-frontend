@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import type { StockTransferDetail } from '@/api/contract'
 import { useReceiveTransfer } from '@/api/hooks/use-stock-transfers'
 import { formatIsoDate } from '@/lib/format-display'
-import { formatLotNumber } from '@/lib/default-lot'
+import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { getApiError } from '@/lib/get-api-error'
 import { ExpiryBadge } from '@/components/expiry-badge'
 import { Button } from '@/components/ui/button'
@@ -67,7 +67,7 @@ export function ReceiveTransferFullDialog({ open, onOpenChange, transfer }: Prop
                     <TableCell className='font-medium'>{meta.drugName}</TableCell>
                     <TableCell>{formatLotNumber(meta.lotNumber)}</TableCell>
                     <TableCell>
-                      {meta.expDate ? (
+                      {meta.expDate && !isNoExpiry(meta.expDate) ? (
                         <div className='space-y-1'>
                           <div>{formatIsoDate(meta.expDate)}</div>
                           <ExpiryBadge expDate={meta.expDate} />

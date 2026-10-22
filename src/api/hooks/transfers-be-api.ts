@@ -6,6 +6,7 @@ import {
   toFeTransferDetail,
   type BeTransferDetail,
 } from '@/api/adapters/be-transfer-adapter'
+import { bePageSchema } from '@/api/contract'
 import { api } from '@/api/client'
 import { fetchAllBePages } from './be-fetch-all-pages'
 import { mapConcurrent } from '@/api/hooks/be-map-concurrent'
@@ -55,6 +56,16 @@ export async function beListTransferDetails(p: BeListTransfersParams): Promise<B
   if (byId.size > WARN_TRANSFERS) console.warn(`[transfer] ${byId.size} phiếu: tải chi tiết từng phiếu có thể chậm`)
   const heads = [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   return mapConcurrent(heads, DETAIL_CONCURRENCY, (h) => beTransferDetail(h.id))
+}
+
+/** Đếm phiếu theo trạng thái/chiều chỉ bằng `total` của trang 1 (limit=1) — không tải chi tiết. */
+export async function beCountTransfers(p: {
+  status: Exclude<TransferStatus, 'draft'>
+  fromBranchId?: string
+  toBranchId?: string
+}): Promise<number> {
+  const res = await api.get('/transfer', { params: { status: BE_STATUS[p.status], fromBranchId: p.fromBranchId, toBranchId: p.toBranchId, page: 1, limit: 1 } })
+  return bePageSchema(beTransferSummarySchema).parse(res.data).total
 }
 
 export async function beListTransfers(p: BeListTransfersParams): Promise<StockTransferDetail[]> {

@@ -64,7 +64,9 @@ export function useDisposals(params: DisposalsParams) {
     // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
     queryKey: [...KEY, 'list', params],
     enabled: Boolean(params.branchId),
-    placeholderData: (prev) => prev,
+    // Giữ dữ liệu cũ khi chuyển trang/lọc; KHÔNG giữ khi đổi chi nhánh (tránh hiện phiếu chi nhánh cũ).
+    placeholderData: (prev, prevQuery) =>
+      (prevQuery?.queryKey[2] as { branchId?: string } | undefined)?.branchId === params.branchId ? prev : undefined,
     queryFn: async () => {
       if (!real()) return disposalPageSchema.parse((await api.get('/disposals', { params: toQuery(params) })).data)
       const { page = 1, pageSize = 15 } = params
@@ -86,10 +88,14 @@ export async function fetchAllDisposals(params: DisposalsParams): Promise<Dispos
 }
 
 /** Chi tiết (kèm dòng) của nhiều phiếu — cho "File chi tiết". */
-export async function fetchDisposalDetails(ids: string[]): Promise<DisposalDetail[]> {
+export async function fetchDisposalDetails(rows: { id: string }[]): Promise<DisposalDetail[]> {
+  const ids = rows.map((r) => r.id)
   if (real()) {
+    // Dòng đã là detail (có `lines`) thì dùng lại; còn lại tải ≤5 song song.
     const ctx = await beAdjustmentCtx()
-    return mapConcurrent(ids, 5, async (id) => toFeDisposalDetail(await beAdjustmentDetail(id), ctx))
+    return mapConcurrent(rows, 5, async (r) =>
+      'lines' in r ? (r as DisposalDetail) : toFeDisposalDetail(await beAdjustmentDetail(r.id), ctx)
+    )
   }
   return Promise.all(ids.map(async (id) => disposalDetailSchema.parse((await api.get(`/disposals/${id}`)).data)))
 }

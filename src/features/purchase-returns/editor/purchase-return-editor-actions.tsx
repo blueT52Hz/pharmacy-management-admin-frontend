@@ -43,7 +43,7 @@ export function PurchaseReturnEditorActions({ doc, editor, branchId, canWrite, a
     const err = getApiError(error)
     // Lỗi BE (ErrorException) → toast nguyên câu; lỗi thường (vd. "BE chưa hỗ trợ") → message của Error.
     toast.error(err?.message ?? (error instanceof Error && error.message ? error.message : fallback))
-    if (err?.code === 'INVALID_STATUS' && doc) void qc.invalidateQueries({ queryKey: ['purchase-returns', 'detail', doc.id] })
+    if ((err?.code === 'INVALID_STATUS' || err?.code === 'INVALID_DOCUMENT_STATE') && doc) void qc.invalidateQueries({ queryKey: ['purchase-returns', 'detail', doc.id] })
     if (STALE_CODES.includes(err?.code ?? '')) {
       void qc.invalidateQueries({ queryKey: ['stock'] })
       void qc.invalidateQueries({ queryKey: ['purchase-returns', 'returnable'] })
@@ -51,17 +51,22 @@ export function PurchaseReturnEditorActions({ doc, editor, branchId, canWrite, a
     if (err?.code === 'RETURNER_INVALID') editor.setHeader({ returnerId: '' })
   }
 
+  const goDoc = (id: string) => {
+    allowNextLeave()
+    navigate({ to: '/purchase-returns/$id', params: { id }, replace: true })
+  }
+
   /** Lưu (tạo hoặc cập nhật); phiếu mới thì chuyển URL sang /$id. Trả phiếu đã lưu, null nếu lỗi. */
-  const save = async (): Promise<PurchaseReturnDetail | null> => {
+  const save = async (deferNav = false): Promise<PurchaseReturnDetail | null> => {
     // BE: phiếu nháp đã lưu chỉ đọc (không có PUT) → dùng nguyên bản đã lưu.
     if (doc && (!editor.dirty || editor.beMode)) return doc
     try {
       if (!doc) {
         if (!branchId) return null
         const saved = await create.mutateAsync(editor.toCreateInput(branchId))
-        allowNextLeave()
         if (editor.beMode) editor.resetLocal() // phiếu BE mở lại chỉ đọc, bỏ bản vá cục bộ
-        navigate({ to: '/purchase-returns/$id', params: { id: saved.id }, replace: true })
+        // deferNav (Hoàn thành từ phiếu mới): chỉ chuyển trang SAU khi confirm xong, tránh nút bấm lại ở trang mới.
+        if (!deferNav) goDoc(saved.id)
         return saved
       }
       const saved = await update.mutateAsync({ id: doc.id, input: editor.toUpdateInput() })
@@ -74,7 +79,8 @@ export function PurchaseReturnEditorActions({ doc, editor, branchId, canWrite, a
   }
 
   const doComplete = async () => {
-    const saved = await save()
+    const wasNew = !doc
+    const saved = await save(true)
     if (!saved) {
       setConfirm(false)
       return
@@ -86,6 +92,7 @@ export function PurchaseReturnEditorActions({ doc, editor, branchId, canWrite, a
       navigate({ to: '/purchase-returns', search: { expand: saved.id } })
     } catch (error) {
       onError(error, 'Hoàn thành phiếu thất bại')
+      if (wasNew) goDoc(saved.id) // confirm lỗi: tới phiếu nháp đã tạo
     } finally {
       setConfirm(false)
     }

@@ -25,7 +25,7 @@ export function InternalUsesExportMenu({ params, selected }: { params: InternalU
         return
       }
       if (kind === 'summary') downloadInternalUsesCsv(rows)
-      else downloadInternalUseDetailsCsv(await fetchInternalUseDetails(rows.map((r) => r.id)))
+      else downloadInternalUseDetailsCsv(await fetchInternalUseDetails(rows))
     } catch {
       toast.error('Xuất file thất bại, vui lòng thử lại')
     } finally {

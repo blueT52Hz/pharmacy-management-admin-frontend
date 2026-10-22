@@ -53,12 +53,12 @@ const FE_STATUS: Record<z.infer<typeof beStatus>, TransferStatus> = {
   PENDING: 'pending', IN_TRANSIT: 'in_transit', RECEIVED: 'received', CANCELLED: 'cancelled',
 }
 
-/** Lô `KHONG-LO` → số lô rỗng + không hạn (như FE vẫn hiểu lô mặc định); còn lại cắt ngày YYYY-MM-DD. */
+/** Lô `KHONG-LO` → không hạn (NO_EXPIRY), số lô giữ `KHONG-LO` (như FE hiểu lô mặc định); còn lại cắt ngày YYYY-MM-DD. */
 function lotView(batch: BeTransferItem['batch']) {
   const date = batch.expiryDate.slice(0, 10)
   const noLot = batch.batchNumber === DEFAULT_LOT_NUMBER
   return {
-    lotNumber: noLot ? '' : batch.batchNumber,
+    lotNumber: batch.batchNumber, // KHONG-LO giữ nguyên: UI hiện "Không theo lô" qua formatLotNumber
     expDate: noLot || date === BE_NO_EXPIRY ? NO_EXPIRY : date,
   }
 }

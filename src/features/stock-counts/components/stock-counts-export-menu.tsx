@@ -28,7 +28,7 @@ export function StockCountsExportMenu({ params, selected }: { params: StockCount
         return
       }
       if (kind === 'summary') downloadStockCountsCsv(rows)
-      else downloadStockCountDetailsCsv(await fetchStockCountDetails(rows.map((r) => r.id)))
+      else downloadStockCountDetailsCsv(await fetchStockCountDetails(rows))
     } catch {
       toast.error('Xuất file thất bại, vui lòng thử lại')
     } finally {

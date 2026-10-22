@@ -10,6 +10,7 @@ import {
 import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
 import { toFeTransferDetail, type BeTransferDetail } from '@/api/adapters/be-transfer-adapter'
+import { getApiError } from '@/lib/get-api-error'
 import { useAuthStore } from '@/stores/auth-store'
 import {
   beCancelTransfer, beCreateTransfer, beListTransfers, beReceiveTransfer, beShipTransfer, beTransferDetail,
@@ -51,6 +52,11 @@ export function useStockTransfer(id: string | undefined) {
 
 /** main.tsx có mutations.onError toàn cục bật toast; caller tự xử lý nên tắt. */
 const handledByCaller = () => {}
+
+/** Chế độ BE: 1701 (phiếu đã đổi trạng thái do người khác) → làm mới phiếu + tồn; caller vẫn tự toast. */
+const refreshOnStaleState = (invalidate: () => unknown) => (error: unknown) => {
+  if (getApiError(error)?.code === 'INVALID_DOCUMENT_STATE') void invalidate()
+}
 
 /** Chỉ đổi phiếu, không đụng tồn (create, update, submit, reject). */
 function useInvalidateTransfers() {
@@ -157,7 +163,7 @@ export function useApproveTransfer() {
       return stockTransferDetailSchema.parse((await api.post(`/stock-transfers/${id}/approve`)).data)
     },
     onSuccess: invalidate,
-    onError: handledByCaller,
+    onError: refreshOnStaleState(invalidate),
   })
 }
 
@@ -176,7 +182,7 @@ export function useShipTransfer() {
       return stockTransferDetailSchema.parse((await api.post(`/stock-transfers/${id}/approve`)).data)
     },
     onSuccess: invalidate,
-    onError: handledByCaller,
+    onError: refreshOnStaleState(invalidate),
   })
 }
 
@@ -194,7 +200,7 @@ export function useReceiveTransfer() {
       return stockTransferDetailSchema.parse((await api.post(`/stock-transfers/${id}/receive`, input)).data)
     },
     onSuccess: invalidate,
-    onError: handledByCaller,
+    onError: refreshOnStaleState(invalidate),
   })
 }
 
@@ -212,6 +218,6 @@ export function useCancelTransfer() {
       return toFeTransferDetail(raw)
     },
     onSuccess: invalidate,
-    onError: handledByCaller,
+    onError: refreshOnStaleState(invalidate),
   })
 }
