@@ -4,8 +4,8 @@ import { BE_NO_EXPIRY, DEFAULT_LOT_NUMBER } from '@/lib/default-lot'
 
 /**
  * Phiếu nhập FE → payload BE (ghi) + query danh sách. BE `forbidNonWhitelisted` (400): CHỈ gửi trường trong DTO.
- * Không gửi receiverId / payMethod / expenses / itemNotes / discountType / discountValue / chiết khấu dòng;
- * PUT không có branchId. Ô FE-only đã khoá ở UI — hàm này ném lỗi tiếng Việt nếu vẫn lọt dữ liệu như vậy.
+ * Đợt 4: gửi thêm receiverId, paymentMethod, discountPercent (| discountAmount), expenses[], item unitDiscount + note.
+ * PUT không có branchId. Chi phí cần đủ code/name/kind (bản chụp từ danh mục mock).
  */
 
 export interface BeReceiptPayloadContext {
@@ -21,6 +21,16 @@ export interface BeReceiptItemPayload {
   batchNumber: string
   manufacturingDate?: string
   expiryDate: string
+  unitDiscount: number
+  note?: string
+}
+
+export interface BeReceiptExpensePayload {
+  code: string
+  name: string
+  kind: 'SUPPLIER' | 'OTHER'
+  valueType: 'VND' | 'PCT'
+  value: number
 }
 
 export interface BeReceiptPayload {
@@ -29,7 +39,12 @@ export interface BeReceiptPayload {
   receivedAt?: string
   supplierInvoiceNo?: string
   supplierInvoiceDate?: string
-  discountAmount: number
+  receiverId?: string
+  paymentMethod: 'CASH' | 'BANK_TRANSFER'
+  /** Chiết khấu %: gửi MỘT trong discountPercent / discountAmount (kèm cả hai → 400). */
+  discountPercent?: number
+  discountAmount?: number
+  expenses: BeReceiptExpensePayload[]
   vatAmount: number
   paidAmount: number
   note?: string
@@ -50,16 +65,19 @@ function toIsoDate(value: string): string | undefined {
 const dateOnly = (value: string) => value.slice(0, 10)
 
 function toBeItems(input: CreateGoodsReceiptInput, ctx: BeReceiptPayloadContext): BeReceiptItemPayload[] {
+  const itemNotes = input.itemNotes ?? {}
   return input.lines.map((line, i) => {
     const row = `Dòng ${i + 1}`
     const productUnitId = ctx.resolveProductUnitId(line.drugId, line.unitId)
     if (!productUnitId) throw new Error(`${row}: không xác định được đơn vị tính của thuốc`)
-    if ((line.discount ?? 0) !== 0) throw new Error(`${row}: BE không hỗ trợ chiết khấu theo dòng`)
+    const unitDiscount = requireInt(line.discount ?? 0, `${row}: giảm giá`)
+    if (unitDiscount > line.unitCost) throw new Error(`${row}: giảm giá không được vượt giá nhập`)
     const item: BeReceiptItemPayload = {
       productId: line.drugId,
       productUnitId,
       quantity: requireInt(line.qty, `${row}: số lượng`),
       importPrice: requireInt(line.unitCost, `${row}: giá nhập`),
+      unitDiscount,
       // Hàng không theo lô: lô giả + hạn 2999-12-31 (R5).
       batchNumber: DEFAULT_LOT_NUMBER,
       expiryDate: BE_NO_EXPIRY,
@@ -70,20 +88,36 @@ function toBeItems(input: CreateGoodsReceiptInput, ctx: BeReceiptPayloadContext)
       item.expiryDate = dateOnly(line.expDate)
       if (line.mfgDate) item.manufacturingDate = dateOnly(line.mfgDate)
     }
+    const note = itemNotes[line.drugId]?.trim()
+    if (note) item.note = note
     return item
   })
 }
 
+function toBeExpenses(input: CreateGoodsReceiptInput): BeReceiptExpensePayload[] {
+  return (input.expenses ?? []).map((e, i) => {
+    if (!e.code || !e.name || !e.kind) throw new Error(`Chi phí nhập ${i + 1}: thiếu mã/tên/loại chi phí`)
+    return {
+      code: e.code, name: e.name, kind: e.kind === 'supplier' ? 'SUPPLIER' : 'OTHER',
+      valueType: e.valueType === 'pct' ? 'PCT' : 'VND', value: e.valueType === 'pct' ? e.value : requireInt(e.value, `Chi phí "${e.name}"`),
+    }
+  })
+}
+
 function toBeBody(input: CreateGoodsReceiptInput, ctx: BeReceiptPayloadContext): BeReceiptPayload {
-  if (input.discountType === 'percent') throw new Error('BE chỉ nhận giảm giá phiếu theo VND, không nhận %')
+  const pct = input.discountType === 'pct'
   const body: BeReceiptPayload = {
     supplierId: input.supplierId,
-    discountAmount: requireInt(input.discountValue ?? 0, 'Giảm giá phiếu'),
+    paymentMethod: input.payMethod === 'transfer' ? 'BANK_TRANSFER' : 'CASH',
+    expenses: toBeExpenses(input),
     vatAmount: requireInt(input.vatAmount ?? 0, 'VAT'),
     // "Tiền trả NCC" ↔ paidAmount (R6).
     paidAmount: requireInt(input.payNow ?? 0, 'Tiền trả NCC'),
     items: toBeItems(input, ctx),
   }
+  if (pct) body.discountPercent = input.discountValue ?? 0
+  else body.discountAmount = requireInt(input.discountValue ?? 0, 'Giảm giá phiếu')
+  if (input.receiverId) body.receiverId = input.receiverId
   const receivedAt = toIsoDate(input.receiptDate)
   if (receivedAt) body.receivedAt = receivedAt
   if (input.invoiceNo?.trim()) body.supplierInvoiceNo = input.invoiceNo.trim()
@@ -112,6 +146,8 @@ export function toBeReceiptQuery(params: GoodsReceiptsParams): Record<string, un
   return {
     branchId: params.branchId ?? undefined,
     status: params.statuses?.length === 1 ? params.statuses[0].toUpperCase() : undefined,
+    createdBy: params.createdBy?.[0] || undefined,
+    receiverId: params.receiverIds?.[0] || undefined,
     search: params.code?.trim() || params.invoiceNo?.trim() || undefined,
     fromDate: params.from || undefined,
     toDate: params.to || undefined,

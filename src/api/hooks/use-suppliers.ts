@@ -11,7 +11,6 @@ import {
 import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
 import { beFetchAllSupplierReceipts, beListSupplierReceipts } from './goods-receipts-be-api'
-import { beSupplierTotals } from './supplier-debt-be-api'
 import {
   beCreateSupplier, beDeleteSupplier, beFetchAllSuppliers, beListSuppliers, beSetSupplierStatus,
   beSuppliersForPicker, beUpdateSupplier,
@@ -50,48 +49,21 @@ export function useSuppliers(q?: string) {
   })
 }
 
-/**
- * Chế độ BE + phiếu nhập BE: điền Tổng mua / Nợ từ Map gom phiếu CONFIRMED (R11, Task 8). `from/to` của bộ lọc
- * → fromDate/toDate. NCC không có phiếu → 0. Gom lỗi (vd. 403 thiếu quyền phiếu nhập) → giữ 0 + cảnh báo console,
- * danh sách NCC vẫn hiện.
- */
-async function withBeTotals(items: SupplierListItem[], params: SupplierListParams): Promise<SupplierListItem[]> {
-  if (!isRealDomain('goods-receipt')) return items
-  let totals: Awaited<ReturnType<typeof beSupplierTotals>>
-  try {
-    totals = await beSupplierTotals({ from: params.from, to: params.to })
-  } catch (error) {
-    console.warn('[supplier] không gom được Tổng mua/Nợ từ phiếu nhập BE', error)
-    return items
-  }
-  return items.map((s) => ({ ...s, totalPurchase: totals.get(s.id)?.totalPurchase ?? 0, currentDebt: totals.get(s.id)?.currentDebt ?? 0 }))
-}
-
-/** Danh sách trang NCC: Tổng mua, lọc, sắp xếp, phân trang ở server. */
+/** Danh sách trang NCC: Tổng mua, lọc, sắp xếp, phân trang, dòng tổng ở server (BE gom bằng SQL). */
 export function useSupplierList(params: SupplierListParams) {
   return useQuery({
     queryKey: [...KEY, 'list', params],
     placeholderData: (prev) => prev,
-    queryFn: async () => {
-      if (!isRealDomain('supplier')) return supplierListPageSchema.parse((await api.get('/suppliers/list', { params })).data)
-      const page = await beListSuppliers(params)
-      const items = await withBeTotals(page.items, params)
-      // Dòng tổng = tổng của trang (R10), cộng lại theo số thật vừa điền.
-      return {
-        ...page,
-        items,
-        summary: {
-          totalPurchase: items.reduce((s, i) => s + i.totalPurchase, 0),
-          currentDebt: items.reduce((s, i) => s + i.currentDebt, 0),
-        },
-      }
-    },
+    queryFn: async () =>
+      isRealDomain('supplier')
+        ? beListSuppliers(params)
+        : supplierListPageSchema.parse((await api.get('/suppliers/list', { params })).data),
   })
 }
 
 /** Toàn bộ NCC khớp lọc — cho Xuất file. */
 export async function fetchAllSuppliers(params: SupplierListParams): Promise<SupplierListItem[]> {
-  if (isRealDomain('supplier')) return withBeTotals(await beFetchAllSuppliers(params), params)
+  if (isRealDomain('supplier')) return beFetchAllSuppliers(params)
   const { data } = await api.get('/suppliers/list', { params: { ...params, page: 1, pageSize: 100_000 } })
   return supplierListPageSchema.parse(data).items
 }

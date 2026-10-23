@@ -1,5 +1,6 @@
 import type { Lot } from '@/api/contract'
 import type { BeReceiptDetail } from '@/api/adapters/be-goods-receipt-adapter'
+import { allocateLineValues } from '@/lib/goods-receipt-amounts'
 import { applyPurchaseCost } from '@/mocks/domain/drug-cost'
 import { getOrCreateDefaultLot } from '@/mocks/domain/default-lot'
 import { findOrCreateLot, onHandByDrug, onHandByLot, recordMovement } from '@/mocks/domain/stock'
@@ -15,7 +16,10 @@ export function applyBeReceiptToStore(raw: BeReceiptDetail, mode: 'confirm' | 'c
   // Huỷ phiếu nháp/chưa từng xác nhận: kho BE không đổi → không có gì để đảo.
   if (mode === 'cancel' && !raw.confirmedAt) return
   const branchId = raw.branch.id
-  for (const item of raw.items) {
+  // Giá vốn lô = thành tiền dòng đã phân bổ giảm giá phiếu + chi phí (cùng thuật toán BE `allocateUnitCosts`).
+  const adj = (raw.supplierExpenseAmount ?? 0) + (raw.otherExpenseAmount ?? 0) - raw.discountAmount
+  const values = allocateLineValues(raw.items.map((i) => i.totalPrice), raw.items.map((i) => i.baseQuantity), adj)
+  for (const [index, item] of raw.items.entries()) {
     const drugId = item.productId
     if (!store.drugs.some((d) => d.id === drugId)) {
       console.warn(`[stock-bridge] thuốc ${drugId} không có trong store mock, bỏ dòng ${item.batchNumber}`)
@@ -23,7 +27,7 @@ export function applyBeReceiptToStore(raw: BeReceiptDetail, mode: 'confirm' | 'c
     }
     const lot = resolveLot(drugId, item.batchNumber, item.manufacturingDate, item.expiryDate)
     if (!lot) continue
-    if (mode === 'confirm') confirmLine(raw, branchId, drugId, lot, item, actorId)
+    if (mode === 'confirm') confirmLine(raw, branchId, drugId, lot, item, values[index], actorId)
     else cancelLine(raw, branchId, drugId, lot, item.baseQuantity, actorId)
   }
 }
@@ -41,7 +45,7 @@ function resolveLot(drugId: string, batchNumber: string, mfg: string | null | un
 
 function confirmLine(
   raw: BeReceiptDetail, branchId: string, drugId: string, lot: Lot,
-  item: BeReceiptDetail['items'][number], actorId: string
+  item: BeReceiptDetail['items'][number], allocatedValue: number, actorId: string
 ): void {
   const qtyBefore = onHandByDrug(branchId, drugId) // đọc TRƯỚC khi ghi movement (bình quân gia quyền)
   const res = recordMovement({
@@ -52,10 +56,10 @@ function confirmLine(
     console.warn(`[stock-bridge] ${res.error}`)
     return
   }
-  // Giá vốn theo đơn vị gốc, làm tròn như BE (`unitCostPerBase`).
+  // Giá vốn theo đơn vị gốc = giá trị đã phân bổ / SL gốc, làm tròn như BE.
   applyPurchaseCost({
     branchId, drugId, qtyBefore, qtyIn: item.baseQuantity,
-    unitCostBase: Math.round(item.importPrice / item.conversionRate),
+    unitCostBase: item.baseQuantity > 0 ? Math.round(allocatedValue / item.baseQuantity) : 0,
   })
 }
 

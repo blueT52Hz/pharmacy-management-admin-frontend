@@ -1,6 +1,9 @@
+import { z } from 'zod'
 import {
   bePageSchema,
   type CreateGoodsReceiptInput,
+  type GoodsReceiptPaymentRow,
+  type UpdateGoodsReceiptMetaInput,
   type GoodsReceiptPage,
   type GoodsReceiptSummary,
   type GoodsReceiptWithLines,
@@ -8,6 +11,7 @@ import {
 } from '@/api/contract'
 import {
   beReceiptDetailSchema,
+  beReceiptListSummarySchema,
   beReceiptSummarySchema,
   toFeReceiptSummary,
   toFeReceiptWithLines,
@@ -30,25 +34,25 @@ import type { GoodsReceiptsParams } from './use-goods-receipts'
  */
 
 const parseDetail = (data: unknown) => beReceiptDetailSchema.parse(data)
+const beReceiptPageSchema = bePageSchema(beReceiptSummarySchema).extend({ summary: beReceiptListSummarySchema })
 
-/** Trang phiếu. `summary` = tổng của trang này (BE không có tổng toàn bộ, R10) — UI bọc BeMissing. */
+/** Trang phiếu. `summary` = tổng TOÀN BỘ phiếu khớp lọc (BE gom ở server, bỏ phiếu huỷ). */
 export async function beListReceipts(params: GoodsReceiptsParams): Promise<GoodsReceiptPage> {
-  const res = bePageSchema(beReceiptSummarySchema).parse(
+  const res = beReceiptPageSchema.parse(
     (await api.get('/goods-receipt', { params: toBeReceiptQuery(params) })).data
   )
-  const items = res.hits.map(toFeReceiptSummary)
-  const sum = (pick: (r: GoodsReceiptSummary) => number) => items.reduce((s, r) => s + pick(r), 0)
+  const s = res.summary
   return {
-    items,
+    items: res.hits.map(toFeReceiptSummary),
     total: res.total,
     page: res.page,
     pageSize: res.limit,
     summary: {
-      totalAmount: sum((r) => r.totalAmount),
-      goodsAmount: sum((r) => r.goodsAmount),
-      discount: sum((r) => r.discount),
-      paidAmount: sum((r) => r.paidAmount),
-      totalQty: 0,
+      totalAmount: s.totalAmount,
+      goodsAmount: s.subtotalAmount,
+      discount: s.discountAmount,
+      paidAmount: s.paidAmount,
+      totalQty: s.totalQuantity,
     },
   }
 }
@@ -107,7 +111,7 @@ export async function beUpdateReceiptPayment(id: string, paidAmount: number): Pr
   return wrap(parseDetail((await api.patch(`/goods-receipt/${id}/payment`, { paidAmount })).data))
 }
 
-/** Tab "Lịch sử nhập hàng" của NCC: phiếu của NCC (mới nhất trước), 10 dòng/trang. Người tạo BE list không có. */
+/** Tab "Lịch sử nhập hàng" của NCC: phiếu của NCC (mới nhất trước), 10 dòng/trang.  */
 export async function beListSupplierReceipts(supplierId: string, page: number, pageSize = 10) {
   const res = bePageSchema(beReceiptSummarySchema).parse(
     (await api.get('/goods-receipt', { params: { supplierId, page, limit: pageSize, sort: 'createdAt:desc' } })).data
@@ -119,7 +123,7 @@ export const toSupplierReceiptItem = (raw: Parameters<typeof toFeReceiptSummary>
   const r = toFeReceiptSummary(raw)
   return {
     id: r.id, code: r.code, receiptDate: r.receiptDate, at: r.receiptDate, branchName: r.branchName,
-    createdByName: '', totalAmount: r.totalAmount, status: r.status,
+    createdByName: r.createdByName, totalAmount: r.totalAmount, status: r.status,
   }
 }
 
@@ -127,4 +131,40 @@ export const toSupplierReceiptItem = (raw: Parameters<typeof toFeReceiptSummary>
 export async function beFetchAllSupplierReceipts(supplierId: string): Promise<SupplierReceiptItem[]> {
   const rows = await fetchAllBePages('/goods-receipt', beReceiptSummarySchema, { supplierId, sort: 'createdAt:desc' })
   return rows.map(toSupplierReceiptItem)
+}
+
+/** Người nhập chọn được của chi nhánh (`GET /goods-receipt/receivers`). */
+export async function beListReceivers(branchId: string): Promise<{ id: string; fullName: string }[]> {
+  const schema = z.array(z.object({ id: z.string(), fullName: z.string() }))
+  return schema.parse((await api.get('/goods-receipt/receivers', { params: { branchId } })).data)
+}
+
+/** Sửa phiếu ĐÃ NHẬP: người nhập, ngày nhập (ISO datetime), ghi chú. `null` = xoá giá trị. */
+export async function beUpdateReceiptMeta(id: string, input: UpdateGoodsReceiptMetaInput): Promise<BeReceiptWrite> {
+  const receivedAt = new Date(input.receiptDate)
+  const body = {
+    receiverId: input.receiverId ?? null,
+    ...(Number.isNaN(receivedAt.getTime()) ? {} : { receivedAt: receivedAt.toISOString() }),
+    note: input.note?.trim() ? input.note.trim() : null,
+  }
+  return wrap(parseDetail((await api.patch(`/goods-receipt/${id}/meta`, body)).data))
+}
+
+const bePaymentRowSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  paidAt: z.string(),
+  method: z.enum(['CASH', 'BANK_TRANSFER']),
+  amount: z.coerce.number(),
+  status: z.enum(['COMPLETED', 'CANCELLED']),
+  createdByUser: z.object({ id: z.string(), fullName: z.string() }).nullish(),
+})
+
+/** Lịch sử thanh toán một phiếu nhập (`GET /supplier-debt/receipts/:id/payments`, kể cả phiếu chi đã huỷ). */
+export async function beListReceiptPayments(receiptId: string): Promise<GoodsReceiptPaymentRow[]> {
+  const rows = z.array(bePaymentRowSchema).parse((await api.get(`/supplier-debt/receipts/${receiptId}/payments`)).data)
+  return rows.map((r) => ({
+    id: r.id, code: r.code, paidAt: r.paidAt, method: r.method === 'BANK_TRANSFER' ? 'transfer' : 'cash',
+    amount: r.amount, status: r.status === 'CANCELLED' ? 'cancelled' : 'completed', createdByName: r.createdByUser?.fullName ?? '',
+  }))
 }

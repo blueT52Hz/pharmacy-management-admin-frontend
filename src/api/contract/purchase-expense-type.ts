@@ -53,5 +53,8 @@ export const receiptExpenseSchema = z.object({
 export type ReceiptExpense = z.infer<typeof receiptExpenseSchema>
 
 /** Client chỉ gửi loại + mức chi; server chụp tên/mã/kind và tính amount. */
-export const receiptExpenseInputSchema = receiptExpenseSchema.pick({ expenseTypeId: true, valueType: true, value: true })
+export const receiptExpenseInputSchema = receiptExpenseSchema
+  .pick({ expenseTypeId: true, valueType: true, value: true })
+  // Chế độ BE: BE không có danh mục loại chi phí → FE gửi kèm bản chụp mã/tên/kind (mock bỏ qua).
+  .extend({ code: z.string().optional(), name: z.string().optional(), kind: expenseKindSchema.optional() })
 export type ReceiptExpenseInput = z.infer<typeof receiptExpenseInputSchema>

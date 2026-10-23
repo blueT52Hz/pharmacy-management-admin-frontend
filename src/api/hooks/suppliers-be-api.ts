@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import {
   bePageSchema,
   type CreateSupplierInput,
@@ -10,64 +11,59 @@ import {
   toBeSupplierCreate,
   toBeSupplierPatch,
   toFeSupplier,
+  toFeSupplierListItem,
 } from '@/api/adapters/be-supplier-adapter'
 import { api } from '@/api/client'
 import { fetchAllBePages } from './be-fetch-all-pages'
 import type { SupplierListParams } from './use-suppliers'
 
 /**
- * Gọi BE `/supplier` cho hook NCC khi domain `supplier` thật (đợt 4). Hook giữ chữ ký, kết quả được map về
- * view model FE. Tổng mua / Nợ chưa có ở đây (=0): Task 8 điền từ phiếu nhập BE khi `goods-receipt` thật.
+ * Gọi BE `/supplier` cho hook NCC khi domain `supplier` thật. Hook giữ chữ ký, kết quả được map về view
+ * model FE. Nhóm, người tạo, Tổng mua, Nợ và dòng tổng (`summary`, trên MỌI dòng khớp lọc) do BE gom bằng SQL.
  */
 
-/** Sort FE (`name`, `-createdAt`) → BE (`name:asc`, `createdAt:desc`). Tổng mua/Nợ BE không có → mặc định mới nhất. */
+const SORTABLE = new Set(['code', 'name', 'totalPurchase', 'currentDebt', 'createdAt'])
+
+/** Sort FE (`name`, `-createdAt`) → BE (`name:asc`, `createdAt:desc`). Không có / khoá lạ → mới nhất trước. */
 function toBeSort(sort?: string): string {
   const desc = sort?.startsWith('-') ?? false
   const key = (desc ? sort!.slice(1) : sort) ?? 'createdAt'
-  if (key !== 'code' && key !== 'name' && key !== 'createdAt') return 'createdAt:desc'
+  if (!SORTABLE.has(key)) return 'createdAt:desc'
   return `${key}:${sort ? (desc ? 'desc' : 'asc') : 'desc'}`
 }
 
-/** Lọc phía BE: tìm (code/name/phone/taxCode) + trạng thái. Mặc định 'active' như mock. */
-function toBeFilter(params: SupplierListParams): Record<string, string> {
-  const filter: Record<string, string> = { sort: toBeSort(params.sort) }
+/** Lọc phía BE: tìm, trạng thái (mặc định 'active' như mock), nhóm, ghi chú, khoảng Tổng mua/Nợ/ngày. */
+function toBeFilter(params: SupplierListParams): Record<string, string | number> {
+  const filter: Record<string, string | number> = { sort: toBeSort(params.sort) }
   if (params.q?.trim()) filter.search = params.q.trim()
+  if (params.note?.trim()) filter.note = params.note.trim()
+  if (params.groupId) filter.groupId = params.groupId
   const status = params.status ?? 'active'
   if (status !== 'all') filter.status = status === 'active' ? 'ACTIVE' : 'INACTIVE'
+  const ranges = {
+    purchaseMin: params.purchaseMin, purchaseMax: params.purchaseMax,
+    debtMin: params.debtMin, debtMax: params.debtMax, fromDate: params.from, toDate: params.to,
+  }
+  for (const [k, v] of Object.entries(ranges)) if (v !== undefined && v !== '') filter[k] = v
   return filter
 }
 
-/** Dòng danh sách: nhóm/người tạo/tổng mua/nợ là phần BE chưa có (UI bọc BeMissing). */
-const toListItem = (raw: Parameters<typeof toFeSupplier>[0]): SupplierListItem => ({
-  ...toFeSupplier(raw),
-  groupName: null,
-  createdByName: '',
-  totalPurchase: 0,
-  currentDebt: 0,
+const beSupplierPageSchema = bePageSchema(beSupplierSchema).extend({
+  summary: z.object({ totalPurchase: z.coerce.number(), currentDebt: z.coerce.number() }),
 })
 
-/** Trang NCC. `summary` = tổng của trang này (BE không có tổng toàn bộ) — UI bọc BeMissing. */
+/** Trang NCC; `summary` = tổng toàn bộ NCC khớp lọc (BE gom). */
 export async function beListSuppliers(params: SupplierListParams): Promise<SupplierListPage> {
   const limit = params.pageSize ?? 20
-  const res = bePageSchema(beSupplierSchema).parse(
+  const res = beSupplierPageSchema.parse(
     (await api.get('/supplier', { params: { ...toBeFilter(params), page: params.page ?? 1, limit } })).data
   )
-  const items = res.hits.map(toListItem)
-  return {
-    items,
-    total: res.total,
-    page: res.page,
-    pageSize: res.limit,
-    summary: {
-      totalPurchase: items.reduce((s, i) => s + i.totalPurchase, 0),
-      currentDebt: items.reduce((s, i) => s + i.currentDebt, 0),
-    },
-  }
+  return { items: res.hits.map(toFeSupplierListItem), total: res.total, page: res.page, pageSize: res.limit, summary: res.summary }
 }
 
 /** Toàn bộ NCC khớp lọc — cho Xuất file. */
 export async function beFetchAllSuppliers(params: SupplierListParams): Promise<SupplierListItem[]> {
-  return (await fetchAllBePages('/supplier', beSupplierSchema, toBeFilter(params))).map(toListItem)
+  return (await fetchAllBePages('/supplier', beSupplierSchema, toBeFilter(params))).map(toFeSupplierListItem)
 }
 
 /** Ô chọn NCC (phiếu nhập, hàng hoá): mọi NCC khớp `q`, gồm cả đã ngừng (nơi dùng tự lọc `isActive`). */

@@ -14,7 +14,7 @@ export type MockDomain =
   | 'branch-product' | 'report-stock'
 // `product` thật ⇒ `branch`, `unit`, `drug-category`, `manufacturer` cũng phải thật (cầu nối danh mục — đợt 3)
 // Đợt 4: `supplier` thật ⇒ `product` (+ phụ thuộc của nó); `goods-receipt` thật ⇒ `supplier` thật;
-// `branch-product` thật ⇒ `product` thật. Chỉ `supplier` mà chưa `goods-receipt`: Tổng mua/Nợ hiện BeMissing minh hoạ.
+// `branch-product` thật ⇒ `product` thật. Phase 4-missing-fields: nhóm NCC, Tổng mua/Nợ, phiếu chi, điều chỉnh nợ, người nhập/chi phí/giảm giá dòng/sửa meta phiếu nhập đều do BE (`supplier` + `goods-receipt`; danh mục loại chi phí vẫn mock).
 
 // Đợt 5: `stock` thật ⇒ `goods-receipt` thật (cầu nối kho nạp store mock từ lô BE, POS/màn mock cần store đó).
 // Lệch → màn BE vẫn chạy nhưng store mock là tồn minh hoạ. `useStock` + handler `/api/stock*` luôn mock (R1).

@@ -1,22 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { z } from 'zod'
 import {
   goodsReceiptPageSchema,
-  goodsReceiptPaymentRowSchema,
   goodsReceiptWithLinesSchema,
   type CreateGoodsReceiptInput,
   type GoodsReceiptPage,
   type GoodsReceiptStatus,
   type GoodsReceiptSummary,
   type GoodsReceiptWithLines,
-  type UpdateGoodsReceiptMetaInput,
 } from '@/api/contract'
 import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
 import { useAuthStore } from '@/stores/auth-store'
 import {
   beCancelReceipt, beConfirmReceipt, beCreateReceipt, beFetchAllReceipts, beListReceipts, beReceiptDetail,
-  beReceiptDetails, beUpdateReceipt, beUpdateReceiptPayment, type BeReceiptWrite,
+  beReceiptDetails, beUpdateReceipt, type BeReceiptWrite,
 } from './goods-receipts-be-api'
 
 const KEY = ['goods-receipts']
@@ -185,53 +182,6 @@ export function useCancelGoodsReceipt() {
   })
 }
 
-/** Chỉ chế độ BE: cập nhật TỔNG đã trả NCC của một phiếu (`PATCH /:id/payment`). */
-export function useUpdateGoodsReceiptPayment() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async ({ id, paidAmount }: { id: string; paidAmount: number }) => {
-      if (!isRealDomain('goods-receipt')) throw new Error('Chức năng này chỉ có khi nối BE thật')
-      return (await beUpdateReceiptPayment(id, paidAmount)).view
-    },
-    onSuccess: () => {
-      for (const k of ['goods-receipts', 'suppliers', 'supplier-debt']) void qc.invalidateQueries({ queryKey: [k] })
-    },
-    onError: handledByCaller,
-  })
-}
-
-/** Tab Lịch sử thanh toán (cần supplier-debt:read). */
-export function useGoodsReceiptPayments(id: string, enabled: boolean) {
-  return useQuery({
-    queryKey: [...KEY, 'payments', id],
-    // BE không có chứng từ thanh toán theo phiếu → tab chỉ hiện BeMissingNote + đã trả luỹ kế.
-    enabled: enabled && !isRealDomain('goods-receipt'),
-    queryFn: async () => z.array(goodsReceiptPaymentRowSchema).parse((await api.get(`/goods-receipts/${id}/payments`)).data),
-  })
-}
-
-/** Phiếu đã nhập: sửa Người nhập / Ngày nhập / Ghi chú. */
-export function useUpdateGoodsReceiptMeta() {
-  const invalidate = useInvalidate()
-  return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: UpdateGoodsReceiptMetaInput }) => {
-      if (isRealDomain('goods-receipt')) throw new Error('BE chưa hỗ trợ sửa thông tin phiếu đã nhập')
-      return goodsReceiptWithLinesSchema.parse((await api.patch(`/goods-receipts/${id}/meta`, input)).data)
-    },
-    onSuccess: invalidate,
-    onError: handledByCaller,
-  })
-}
-
-const staffSchema = z.array(z.object({ id: z.string(), fullName: z.string() }))
-
-/** Nhân viên chi nhánh để chọn "Người nhập". */
-export function useGoodsReceiptStaff(branchId: string | null | undefined) {
-  return useQuery({
-    queryKey: [...KEY, 'staff', branchId],
-    // BE không có "Người nhập" → không gọi `/goods-receipts/staff`.
-    enabled: Boolean(branchId) && !isRealDomain('goods-receipt'),
-    staleTime: 60_000,
-    queryFn: async () => staffSchema.parse((await api.get('/goods-receipts/staff', { params: { branchId } })).data),
-  })
-}
+export {
+  useGoodsReceiptPayments, useGoodsReceiptStaff, useUpdateGoodsReceiptMeta, useUpdateGoodsReceiptPayment,
+} from './use-goods-receipt-meta-and-payments'

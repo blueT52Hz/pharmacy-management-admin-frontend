@@ -19,26 +19,6 @@ export type BeMissingConversionField = (typeof BE_MISSING_CONVERSION_FIELDS)[num
 
 const missing = new Set<string>([...BE_MISSING_DRUG_FIELDS, ...BE_MISSING_CONVERSION_FIELDS])
 
-/**
- * Trường NCC mà BE (`/supplier`) chưa có (đợt 4): nhóm NCC, tên công ty xuất hoá đơn, CMND, tên người tạo.
- * Khi `supplier` thật, giá trị các trường này là rỗng/minh hoạ → UI hiện BeMissing, form khoá, không gửi.
- */
-export const BE_MISSING_SUPPLIER_FIELDS = ['groupId', 'groupName', 'companyName', 'idNumber', 'createdByName'] as const
-export type BeMissingSupplierField = (typeof BE_MISSING_SUPPLIER_FIELDS)[number]
-
-/** Số liệu NCC suy từ phiếu nhập: chỉ có thật khi cả `goods-receipt` chạy thật (Phần C design đợt 4). */
-export type SupplierDerivedField = 'totalPurchase' | 'currentDebt'
-
-/**
- * Trường NCC này là "BE chưa có" trong cấu hình hiện tại. Tổng mua/Nợ: thiếu khi `supplier` thật mà
- * `goods-receipt` chưa thật (không có phiếu BE để tính).
- */
-export const isSupplierFieldMissing = (field: BeMissingSupplierField | SupplierDerivedField): boolean => {
-  if (!isRealDomain('supplier')) return false
-  if (field === 'totalPurchase' || field === 'currentDebt') return !isRealDomain('goods-receipt')
-  return (BE_MISSING_SUPPLIER_FIELDS as readonly string[]).includes(field)
-}
-
 /** Thuốc đang chạy BE thật (cầu nối danh mục bật). */
 export const isProductFromBe = () => isRealDomain('product')
 

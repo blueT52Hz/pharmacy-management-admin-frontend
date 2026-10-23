@@ -48,7 +48,7 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1604: 'SUPER_ADMIN_PROTECTED',
   1605: 'SELF_OPERATION_FORBIDDEN',
 
-  // Kho (tên enum BE): 1709 từ đợt 3 (sản phẩm đã phát sinh kho), 1700–1712 đủ bộ từ đợt 4 (NCC, phiếu nhập)
+  // Kho (tên enum BE): 1709 từ đợt 3 (sản phẩm đã phát sinh kho), 1700–1712 đủ bộ từ đợt 4 (NCC, phiếu nhập; 1713–1714 công nợ NCC)
   1700: 'INSUFFICIENT_STOCK',
   1701: 'INVALID_DOCUMENT_STATE',
   1702: 'BATCH_EXPIRED',
@@ -62,6 +62,9 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1710: 'SUPPLIER_INACTIVE',
   1711: 'STOCK_TAKE_PENDING',
   1712: 'RECALL_ADMIN_ONLY',
+  1713: 'RECEIPT_HAS_PAYMENTS',
+  1714: 'DEBT_EXCEEDED',
+  1715: 'DEBT_CHANGED',
 
   // Bán hàng (đợt 7)
   1800: 'PRESCRIPTION_REQUIRED',

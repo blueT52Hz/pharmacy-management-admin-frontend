@@ -27,6 +27,8 @@ export const createSupplierDebtAdjustmentSchema = z.object({
   branchId: idSchema,
   adjustedAt: z.string().min(1, 'Thiếu ngày điều chỉnh'),
   debtAfter: z.number().nonnegative('Nợ sau điều chỉnh không được âm'),
+  /** Chỉ chế độ BE: nợ của chi nhánh mà người dùng đã thấy; lệch nợ thật → BE trả DEBT_CHANGED (1715). Mock bỏ qua. */
+  expectedDebtBefore: z.number().optional(),
   note: z.string().trim().min(1, 'Nhập mô tả lý do điều chỉnh').max(500, 'Tối đa 500 ký tự'),
 })
 export type CreateSupplierDebtAdjustmentInput = z.infer<typeof createSupplierDebtAdjustmentSchema>

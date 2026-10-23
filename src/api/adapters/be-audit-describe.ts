@@ -5,6 +5,9 @@
 
 export const BE_AUDIT_ENTITY_LABELS: Record<string, string> = {
   suppliers: 'Nhà cung cấp',
+  supplier_groups: 'Nhóm nhà cung cấp',
+  supplier_payments: 'Phiếu chi NCC',
+  supplier_debt_adjustments: 'Điều chỉnh nợ NCC',
   goods_receipts: 'Phiếu nhập',
   stock_batches: 'Lô hàng',
   stock_transfers: 'Phiếu điều chuyển',
@@ -49,6 +52,20 @@ const FIELD_LABELS: Record<string, string> = {
   fromBranchId: 'Chi nhánh gửi',
   reason: 'Lý do',
   note: 'Ghi chú',
+  // Đợt 4 (phiếu nhập / phiếu chi / điều chỉnh nợ NCC)
+  receiverId: 'Người nhập',
+  receivedAt: 'Ngày nhập',
+  paymentMethod: 'Hình thức trả NCC',
+  discountAmount: 'Giảm giá',
+  supplierExpenseAmount: 'Chi phí trả NCC',
+  otherExpenseAmount: 'Chi phí khác',
+  source: 'Nguồn',
+  supplierId: 'Nhà cung cấp',
+  debtBefore: 'Nợ trước',
+  debtAfter: 'Nợ sau',
+  delta: 'Chênh lệch nợ',
+  allocations: 'Phân bổ',
+  description: 'Mô tả',
 }
 
 /** Enum BE `AdjustmentType` (cùng nghĩa DEFAULT_ADJUSTMENT_REASON). */
@@ -59,6 +76,8 @@ const ADJUSTMENT_TYPE_LABELS: Record<string, string> = {
 /** Nhãn giá trị enum theo khoá; giá trị lạ giữ nguyên. */
 const VALUE_LABELS: Record<string, Record<string, string>> = {
   method: { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản' },
+  paymentMethod: { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản' },
+  source: { MANUAL: 'Lập tay', RECEIPT: 'Tự sinh từ phiếu nhập' },
   paymentStatus: { UNPAID: 'Chưa thanh toán', PARTIAL: 'Thanh toán một phần', PAID: 'Đã thanh toán' },
   type: ADJUSTMENT_TYPE_LABELS,
 }
@@ -68,7 +87,12 @@ export function beEnumValueLabel(key: string, v: unknown): string | null {
   return typeof v === 'string' ? (VALUE_LABELS[key]?.[v] ?? null) : null
 }
 
-const MONEY_FIELDS = new Set(['totalAmount', 'paidAmount', 'amount', 'lossValue'])
+const MONEY_FIELDS = new Set([
+  'totalAmount', 'paidAmount', 'amount', 'lossValue', 'discountAmount', 'supplierExpenseAmount', 'otherExpenseAmount',
+  'debtBefore', 'debtAfter', 'delta',
+])
+/** Khoá tham chiếu (uuid): tóm tắt chỉ báo "đã chọn" thay vì in id. */
+const REF_FIELDS = new Set(['receiverId', 'supplierId'])
 const MAX_UPDATE_FIELDS = 3
 
 type Rec = Record<string, unknown>
@@ -94,6 +118,8 @@ const formatMoney = (n: number) => `${n.toLocaleString('vi-VN')} ₫`
 function formatValue(key: string, v: unknown, entityType?: string): string {
   if (v == null) return '—'
   if (key === 'status') return beStatusLabel(v, entityType)
+  if (REF_FIELDS.has(key)) return 'đã chọn'
+  if (key === 'receivedAt' && typeof v === 'string') return new Date(v).toLocaleString('vi-VN')
   const enumLabel = beEnumValueLabel(key, v)
   if (enumLabel) return enumLabel
   if (Array.isArray(v)) return `${v.length} dòng`
@@ -121,6 +147,9 @@ function summarizeCreate(after: Rec | null): string {
   if (after) {
     if (Array.isArray(after.lines)) parts.push(`${after.lines.length} dòng`)
     if (after.totalAmount != null) parts.push(formatValue('totalAmount', after.totalAmount))
+    if (after.amount != null) parts.push(formatValue('amount', after.amount))
+    if (after.delta != null) parts.push(`${beFieldLabel('delta')}: ${formatValue('delta', after.delta)}`)
+    if (typeof after.source === 'string') parts.push(formatValue('source', after.source))
     if (typeof after.type === 'string') parts.push(formatValue('type', after.type))
     if (after.minStockLevel != null) parts.push(`Ngưỡng ${String(after.minStockLevel)}`)
   }
