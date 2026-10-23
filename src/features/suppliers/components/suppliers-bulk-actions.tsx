@@ -105,13 +105,7 @@ export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierL
       <Button variant='ghost' size='sm' className='h-6 px-2' onClick={() => downloadSuppliersCsv(selected, canSeeDebt)}>
         <FileDown className='size-3.5' /> Xuất file
       </Button>
-      {canUpdate && beMode && (
-        // BE chưa có nhóm NCC → khoá, không gửi gì lên.
-        <Button variant='ghost' size='sm' className='h-6 px-2' disabled title='BE chưa có trường này — giá trị minh hoạ'>
-          <Tags className='size-3.5' /> <BeMissing>Đổi nhóm</BeMissing>
-        </Button>
-      )}
-      {canUpdate && !beMode && (
+      {canUpdate && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant='ghost' size='sm' className='h-6 px-2' disabled={busy}><Tags className='size-3.5' /> Đổi nhóm</Button>

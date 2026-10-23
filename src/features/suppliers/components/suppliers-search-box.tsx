@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
-import { isRealDomain } from '@/api/real-domains'
-import { BeMissingNote } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -26,9 +24,7 @@ export function SuppliersSearchBox() {
   // URL đổi từ ngoài (back/forward, xoá) → ô chính hiện đúng giá trị.
   useEffect(() => setText(search.q ?? ''), [search.q])
 
-  // Chế độ BE: BE không tìm theo ghi chú → bỏ qua `note` trên URL, ô ghi chú khoá.
-  const noteLocked = isRealDomain('supplier')
-  const hasNote = !!search.note && !noteLocked
+  const hasNote = !!search.note
   const summary = [search.q && `${CODE_LABEL}: ${search.q}`, hasNote && `${NOTE_LABEL}: ${search.note}`]
     .filter(Boolean)
     .join('; ')
@@ -42,7 +38,7 @@ export function SuppliersSearchBox() {
     setOpen(o)
   }
   const submitAdvanced = () => {
-    patch({ q: code.trim() || undefined, note: noteLocked ? undefined : note.trim() || undefined })
+    patch({ q: code.trim() || undefined, note: note.trim() || undefined })
     setOpen(false)
   }
   const clear = () => {
@@ -91,9 +87,8 @@ export function SuppliersSearchBox() {
           }}
         >
           <Input autoFocus className='h-8' placeholder={CODE_LABEL} aria-label={CODE_LABEL} value={code} onChange={(e) => setCode(e.target.value)} />
-          <Input className='h-8' placeholder={NOTE_LABEL} aria-label={NOTE_LABEL} value={noteLocked ? '' : note}
-            disabled={noteLocked} onChange={(e) => setNote(e.target.value)} />
-          {noteLocked && <BeMissingNote />}
+          <Input className='h-8' placeholder={NOTE_LABEL} aria-label={NOTE_LABEL} value={note}
+            onChange={(e) => setNote(e.target.value)} />
           <div className='flex justify-end'>
             <Button type='submit' size='sm'>Tìm kiếm</Button>
           </div>

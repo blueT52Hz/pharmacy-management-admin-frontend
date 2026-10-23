@@ -3,17 +3,12 @@ import { Check, Pencil, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { SupplierListItem } from '@/api/contract'
 import { useUpdateSupplier } from '@/api/hooks/use-suppliers'
-import { isSupplierFieldMissing } from '@/api/contract/be-missing-fields'
-import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
-import { illustrativeInt } from '@/lib/illustrative-values'
-import { BeMissing } from '@/components/be-missing'
 import { getApiError } from '@/lib/get-api-error'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { formatIsoDate } from '@/lib/format-display'
-import { SupplierCreatorText, SupplierGroupText } from './supplier-be-display'
 import { toInput } from './supplier-form-dialog'
 
 const none = <span className='text-muted-foreground'>Chưa có</span>
@@ -65,8 +60,6 @@ function InlineNote({ supplier: s }: { supplier: SupplierListItem }) {
 /** Tab "Thông tin" theo bố cục KiotViet; thao tác (Xóa/Chỉnh sửa/Ngừng) ở footer SupplierRowDetail. */
 export function SupplierInfoTab({ supplier: s }: { supplier: SupplierListItem }) {
   const hasInvoice = Boolean(s.companyName || s.taxCode || s.idNumber)
-  // Chế độ BE: tên công ty / CMND BE chưa có → luôn hiện, giá trị minh hoạ đỏ gạch ngang.
-  const beMode = isRealDomain('supplier')
   const [showInvoice, setShowInvoice] = useState(false)
   return (
     <div className='space-y-4'>
@@ -76,13 +69,11 @@ export function SupplierInfoTab({ supplier: s }: { supplier: SupplierListItem })
         {!s.isActive && <Badge variant='secondary' className='text-muted-foreground'>Ngừng hoạt động</Badge>}
       </div>
       <p className='text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm'>
-        <span>Người tạo: <span className='text-foreground'><SupplierCreatorText id={s.id} name={s.createdByName} /></span></span>
+        <span>Người tạo: <span className='text-foreground'>{s.createdByName || '—'}</span></span>
         <span>Ngày tạo: <span className='text-foreground'>{formatIsoDate(s.createdAt.slice(0, 10))}</span></span>
         <span>
           Nhóm nhà cung cấp:{' '}
-          {s.groupName || isSupplierFieldMissing('groupName')
-            ? <span className='text-foreground'><SupplierGroupText id={s.id} name={s.groupName} /></span>
-            : 'Chưa có'}
+          {s.groupName ? <span className='text-foreground'>{s.groupName}</span> : 'Chưa có'}
         </span>
       </p>
       <div className='grid gap-x-6 gap-y-4 md:grid-cols-2'>
@@ -91,15 +82,11 @@ export function SupplierInfoTab({ supplier: s }: { supplier: SupplierListItem })
         <Field label='Địa chỉ'>{s.address}</Field>
         <Field label='Người liên hệ'>{s.contactPerson}</Field>
       </div>
-      {showInvoice || hasInvoice || beMode ? (
+      {showInvoice || hasInvoice ? (
         <div className='grid gap-x-6 gap-y-4 md:grid-cols-3'>
-          <Field label='Tên công ty'>
-            {beMode ? <BeMissing>{`Công ty ${s.name}`}</BeMissing> : s.companyName}
-          </Field>
+          <Field label='Tên công ty'>{s.companyName}</Field>
           <Field label='Mã số thuế'>{s.taxCode}</Field>
-          <Field label='Số CCCD/CMND'>
-            {beMode ? <BeMissing>{String(illustrativeInt(`sup:${s.id}:idnum`, 100_000_000, 999_999_999))}</BeMissing> : s.idNumber}
-          </Field>
+          <Field label='Số CCCD/CMND'>{s.idNumber}</Field>
         </div>
       ) : (
         <button type='button' className='text-primary text-sm hover:underline' onClick={() => setShowInvoice(true)}>

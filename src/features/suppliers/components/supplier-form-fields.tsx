@@ -1,7 +1,6 @@
 import type { UseFormReturn } from 'react-hook-form'
 import type { CreateSupplierInput, SupplierGroup } from '@/api/contract'
 import { useSuppliers } from '@/api/hooks/use-suppliers'
-import { BeMissingNote } from '@/components/be-missing'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -10,15 +9,13 @@ import { Textarea } from '@/components/ui/textarea'
 type Form = UseFormReturn<CreateSupplierInput>
 type TextName = Exclude<keyof CreateSupplierInput, 'groupId'>
 
-/** `locked`: BE chưa có trường này → ô khoá + ghi chú, giá trị không được gửi lên. */
-export function TextField({ form, name, label, placeholder, required, multiline, locked }: {
+export function TextField({ form, name, label, placeholder, required, multiline }: {
   form: Form
   name: TextName
   label: string
   placeholder?: string
   required?: boolean
   multiline?: boolean
-  locked?: boolean
 }) {
   return (
     <FormField
@@ -29,10 +26,9 @@ export function TextField({ form, name, label, placeholder, required, multiline,
           <FormLabel>{label}{required && <span className='text-destructive'> *</span>}</FormLabel>
           <FormControl>
             {multiline
-              ? <Textarea rows={2} placeholder={placeholder} disabled={locked} {...field} />
-              : <Input placeholder={placeholder} disabled={locked} {...field} />}
+              ? <Textarea rows={2} placeholder={placeholder} {...field} />
+              : <Input placeholder={placeholder} {...field} />}
           </FormControl>
-          {locked && <BeMissingNote />}
           <FormMessage />
         </FormItem>
       )}
@@ -43,7 +39,7 @@ export function TextField({ form, name, label, placeholder, required, multiline,
 const NONE = '__none'
 
 /** Select không nhận value rỗng → dùng NONE cho "Chưa có nhóm". */
-export function GroupField({ form, groups, locked }: { form: Form; groups: SupplierGroup[]; locked?: boolean }) {
+export function GroupField({ form, groups }: { form: Form; groups: SupplierGroup[] }) {
   return (
     <FormField
       control={form.control}
@@ -53,7 +49,6 @@ export function GroupField({ form, groups, locked }: { form: Form; groups: Suppl
           <FormLabel>Nhóm nhà cung cấp</FormLabel>
           <Select
             value={field.value ?? NONE}
-            disabled={locked}
             onValueChange={(v) => {
               field.onChange(v === NONE ? null : v)
               form.clearErrors('groupId')
@@ -67,7 +62,6 @@ export function GroupField({ form, groups, locked }: { form: Form; groups: Suppl
               {groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
             </SelectContent>
           </Select>
-          {locked && <BeMissingNote />}
           <FormMessage />
         </FormItem>
       )}

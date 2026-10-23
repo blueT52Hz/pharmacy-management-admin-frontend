@@ -82,7 +82,7 @@ export function SupplierFormDialog({ open, onOpenChange, supplier, onCreated }: 
       if (e?.code === 'DUPLICATE_CODE')
         form.setError('code', { message: beMode ? 'Mã đã được dùng (kể cả nhà cung cấp đã xoá)' : e.message })
       else if (e?.code === 'DUPLICATE_TAX_CODE') form.setError('taxCode', { message: e.message })
-      else if (e?.code === 'GROUP_NOT_FOUND') form.setError('groupId', { message: e.message })
+      else if (e?.code === 'GROUP_NOT_FOUND' || e?.code === 'INVALID_REFERENCE') form.setError('groupId', { message: e.message })
       else toast.error(e?.message ?? 'Đã có lỗi xảy ra!')
     }
   }
@@ -113,14 +113,14 @@ export function SupplierFormDialog({ open, onOpenChange, supplier, onCreated }: 
             </div>
             <FormSectionTitle>Nhóm nhà cung cấp, ghi chú</FormSectionTitle>
             <div className='grid gap-4 sm:grid-cols-2'>
-              <GroupField form={form} groups={groups} locked={beMode} />
+              <GroupField form={form} groups={groups} />
               <TextField form={form} name='note' label='Ghi chú' placeholder='Nhập ghi chú' multiline />
             </div>
             <FormSectionTitle>Thông tin xuất hóa đơn</FormSectionTitle>
             <div className='grid gap-4 sm:grid-cols-3'>
-              <TextField form={form} name='companyName' label='Tên công ty' placeholder='Nhập tên công ty' locked={beMode} />
+              <TextField form={form} name='companyName' label='Tên công ty' placeholder='Nhập tên công ty' />
               <TextField form={form} name='taxCode' label='Mã số thuế' placeholder='Nhập mã số thuế' />
-              <TextField form={form} name='idNumber' label='Số CCCD/CMND' placeholder='Nhập số CCCD/CMND' locked={beMode} />
+              <TextField form={form} name='idNumber' label='Số CCCD/CMND' placeholder='Nhập số CCCD/CMND' />
             </div>
           </form>
         </Form>
