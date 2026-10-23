@@ -5,102 +5,105 @@ import { isRealDomain } from '@/api/real-domains'
 import { expiryStatus } from '@/lib/expiry'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
-import { Card, CardContent } from '@/components/ui/card'
 import { InTransitDialog } from './in-transit-dialog'
+import { useStockFilters, type StockFilters } from './stock-filters-context'
 
 type Direction = 'incoming' | 'outgoing'
 
+type Item = {
+  label: string
+  value: number
+  /** Tô đỏ (hết hạn, cận hạn, khoá) hoặc xanh (đang chuyển) khi > 0. */
+  tone?: 'danger' | 'info'
+  onClick?: () => void
+  /** Ô đang là bộ lọc hiện tại → tô nền. */
+  active?: boolean
+  title?: string
+}
+
+const BLOCKED: StockFilters['batchStatus'] = ['QUARANTINE', 'RECALLED']
+const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
+
 /**
- * Thống kê trên cả chi nhánh (không theo bộ lọc): đây là thứ thủ kho
- * muốn thấy đầu tiên khi mở màn hình tồn kho.
+ * Dải số gọn trên bảng Theo lô, tính trên cả chi nhánh (không theo bộ lọc). Bấm Hết hạn / Cận hạn / Khoá
+ * để lọc nhanh bảng (bấm lại bỏ lọc); bấm Đang chuyển mở danh sách hàng đi đường.
  *
- * Hai ô "đang chuyển" là hàng đã trừ kho gửi nhưng chưa cộng kho nhận — nó không
- * thuộc kho nào. Không hiện thì thủ kho không biết sắp nhận gì và tổng tồn nhìn như bị hụt.
- *
- * Chế độ BE (`beMode`): thêm ô "Lô bị khoá/thu hồi"; hai ô đang chuyển vẫn đọc mock (đợt 6) nên có title báo rõ.
- * Dòng 0 tồn (công tắc "Gồm lô đã hết hàng") không tính vào các ô đếm.
+ * Hai ô "đang chuyển" là hàng đã trừ kho gửi nhưng chưa cộng kho nhận — không thuộc kho nào. Không hiện thì
+ * thủ kho không biết sắp nhận gì và tổng tồn nhìn như bị hụt. Dòng 0 tồn ("Gồm lô đã hết hàng") không đếm.
  */
-export function StockStats({ rows, beMode = false }: { rows: StockBatchRow[]; beMode?: boolean }) {
+export function StockStats({ rows }: { rows: StockBatchRow[] }) {
+  const { filters, beMode, patch } = useStockFilters()
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const { data: inTransit = [] } = useInTransitStock(branchId)
   const [dialog, setDialog] = useState<Direction | null>(null)
 
   const live = rows.filter((r) => r.qtyOnHand > 0)
   const blocked = live.filter((r) => r.be && r.be.status !== 'AVAILABLE').length
-  // Hai ô đang chuyển chỉ là phiếu mock khi `stock-transfer` chưa thật.
-  const transitTitle = beMode && !isRealDomain('stock-transfer') ? 'Từ phiếu chuyển kho mock — đợt 6' : undefined
   const statuses = live.map((r) => expiryStatus(r.lot.expDate))
   const expired = statuses.filter((s) => s === 'expired').length
-  // 'critical' = còn 1-30 ngày; lô đã hết hạn đếm riêng ở ô bên cạnh.
+  // 'critical' = còn 1-30 ngày; lô đã hết hạn đếm riêng.
   const critical = statuses.filter((s) => s === 'critical').length
+  const qtyOf = (d: Direction) => inTransit.filter((r) => r.direction === d).reduce((sum, r) => sum + r.qtyInBase, 0)
+  // Hai ô đang chuyển chỉ là phiếu mock khi `stock-transfer` chưa thật.
+  const transitTitle = beMode && !isRealDomain('stock-transfer') ? 'Từ phiếu chuyển kho mock — đợt 6' : undefined
 
-  const rowsOf = (d: Direction) => inTransit.filter((r) => r.direction === d)
-  const qtyOf = (d: Direction) => rowsOf(d).reduce((sum, r) => sum + r.qtyInBase, 0)
-
-  const items: {
-    label: string
-    value: number
-    tone: string
-    onClick?: () => void
-    title?: string
-  }[] = [
-    { label: 'Tổng số lô đang có tồn', value: live.length, tone: '' },
-    {
-      label: 'Lô đã hết hạn',
-      value: expired,
-      tone: expired > 0 ? 'text-destructive' : '',
-    },
-    {
-      label: 'Lô cận hạn dưới 30 ngày',
-      value: critical,
-      tone: critical > 0 ? 'text-destructive' : '',
-    },
-    {
-      label: 'Đang chuyển đến',
-      value: qtyOf('incoming'),
-      tone: qtyOf('incoming') > 0 ? 'text-blue-600 dark:text-blue-400' : '',
-      onClick: () => setDialog('incoming'),
-      title: transitTitle,
-    },
-    {
-      label: 'Đang chuyển đi',
-      value: qtyOf('outgoing'),
-      tone: qtyOf('outgoing') > 0 ? 'text-blue-600 dark:text-blue-400' : '',
-      onClick: () => setDialog('outgoing'),
-      title: transitTitle,
-    },
+  const expiryItem = (label: string, value: number, s: 'expired' | 'critical'): Item => {
+    const active = same(filters.expiry, [s])
+    return { label, value, tone: 'danger', active, onClick: () => patch({ expiry: active ? [] : [s] }) }
+  }
+  const blockedActive = same(filters.batchStatus, BLOCKED)
+  const items: Item[] = [
+    { label: 'lô đang có tồn', value: live.length },
+    expiryItem('đã hết hạn', expired, 'expired'),
+    expiryItem('cận hạn dưới 30 ngày', critical, 'critical'),
     ...(beMode
-      ? [{ label: 'Lô bị khoá/thu hồi', value: blocked, tone: blocked > 0 ? 'text-destructive' : '' }]
+      ? [{
+          label: 'bị khoá/thu hồi',
+          value: blocked,
+          tone: 'danger' as const,
+          active: blockedActive,
+          onClick: () => patch({ batchStatus: blockedActive ? [] : BLOCKED }),
+        }]
       : []),
+    { label: 'đang chuyển đến', value: qtyOf('incoming'), tone: 'info', onClick: () => setDialog('incoming'), title: transitTitle },
+    { label: 'đang chuyển đi', value: qtyOf('outgoing'), tone: 'info', onClick: () => setDialog('outgoing'), title: transitTitle },
   ]
 
   return (
     <>
-      <div className={cn('grid gap-3 sm:grid-cols-3', beMode ? 'lg:grid-cols-6' : 'lg:grid-cols-5')}>
-        {items.map((it) => {
-          const card = (
-            <Card className={cn('py-3', it.onClick && 'hover:bg-muted/50 transition-colors')}>
-              <CardContent className='px-4 text-start'>
-                <div className='text-muted-foreground text-sm'>{it.label}</div>
-                <div className={`text-2xl font-bold ${it.tone}`}>
-                  {it.value.toLocaleString('vi-VN')}
-                </div>
-              </CardContent>
-            </Card>
+      <div className='text-muted-foreground flex flex-wrap items-center gap-x-1 gap-y-1 text-sm'>
+        {items.map((it, i) => {
+          const body = (
+            <>
+              <span
+                className={cn(
+                  'text-foreground font-semibold tabular-nums',
+                  it.value > 0 && it.tone === 'danger' && 'text-destructive',
+                  it.value > 0 && it.tone === 'info' && 'text-blue-600 dark:text-blue-400'
+                )}
+              >
+                {it.value.toLocaleString('vi-VN')}
+              </span>{' '}
+              {it.label}
+            </>
           )
-          return it.onClick ? (
-            <button
-              key={it.label}
-              type='button'
-              className='text-start'
-              onClick={it.onClick}
-              title={it.title}
-              aria-label={`${it.label}: xem chi tiết`}
-            >
-              {card}
-            </button>
-          ) : (
-            <div key={it.label}>{card}</div>
+          return (
+            <span key={it.label} className='flex items-center gap-1'>
+              {i > 0 && <span aria-hidden>·</span>}
+              {it.onClick ? (
+                <button
+                  type='button'
+                  title={it.title}
+                  aria-pressed={it.active}
+                  onClick={it.onClick}
+                  className={cn('hover:bg-muted rounded px-1.5 py-0.5 transition-colors', it.active && 'bg-primary/10 text-primary')}
+                >
+                  {body}
+                </button>
+              ) : (
+                <span className='px-1.5 py-0.5'>{body}</span>
+              )}
+            </span>
           )
         })}
       </div>
@@ -110,7 +113,7 @@ export function StockStats({ rows, beMode = false }: { rows: StockBatchRow[]; be
           open
           onOpenChange={(v) => !v && setDialog(null)}
           direction={dialog}
-          rows={rowsOf(dialog)}
+          rows={inTransit.filter((r) => r.direction === dialog)}
         />
       )}
     </>

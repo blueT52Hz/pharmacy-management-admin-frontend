@@ -5,6 +5,7 @@ import { formatDateTime, formatMoney } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { STICKY_TABLE_HEADER_CLASS } from '@/components/data-table/sticky-table-header-class'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
@@ -22,6 +23,8 @@ export interface StockMovementsListProps {
   hideProduct?: boolean
   /** Ẩn cột Lô (đã nằm trong ngữ cảnh một lô). */
   hideLot?: boolean
+  /** Lấp đầy chiều cao cha (flex): khung viền cuộn bên trong, đầu bảng dính — dùng cho tab Sổ kho của /stock. */
+  fill?: boolean
 }
 
 /**
@@ -30,17 +33,22 @@ export interface StockMovementsListProps {
  * chỉ có loại + id nên hiện 8 ký tự đầu id bằng BeMissing.
  */
 export function StockMovementsList(props: StockMovementsListProps) {
-  const { hideProduct, hideLot, ...filter } = props
+  const { hideProduct, hideLot, fill, ...filter } = props
   const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage } = useStockLedger(filter)
-  if (isLoading) return <Skeleton className='h-32 w-full' />
-  if (isError) return <p className='text-destructive p-2 text-sm'>Không tải được sổ kho</p>
+  // Chế độ fill: trạng thái tải/lỗi/trống cũng nằm trong khung viền để bố cục trang không nhảy.
+  const box = (node: React.ReactNode) =>
+    fill ? <div className='min-h-0 flex-1 rounded-md border p-2'>{node}</div> : node
+  if (isLoading) return box(<Skeleton className='h-32 w-full' />)
+  if (isError) return box(<p className='text-destructive p-2 text-sm'>Không tải được sổ kho</p>)
   const rows = data?.pages.flatMap((p) => p.items) ?? []
-  if (rows.length === 0) return <p className='text-muted-foreground p-2 text-sm'>Chưa có giao dịch kho</p>
-  return (
-    <div className='space-y-2'>
-      <Table>
-        <TableHeader>
-          <TableRow>
+  if (rows.length === 0) return box(<p className='text-muted-foreground p-2 text-sm'>Chưa có giao dịch kho</p>)
+  const table = (
+      <Table
+        className={cn(fill && 'min-w-3xl')}
+        containerClassName={cn(fill && 'h-full overflow-auto')}
+      >
+        <TableHeader className={cn(fill && STICKY_TABLE_HEADER_CLASS)}>
+          <TableRow className={cn(fill && 'hover:bg-transparent [&>th]:text-muted-foreground [&>th]:text-xs [&>th]:font-semibold')}>
             <TableHead>Thời gian</TableHead>
             <TableHead>Loại</TableHead>
             <TableHead>Chứng từ</TableHead>
@@ -83,13 +91,23 @@ export function StockMovementsList(props: StockMovementsListProps) {
           ))}
         </TableBody>
       </Table>
-      {hasNextPage && (
-        <div className='flex justify-center'>
-          <Button variant='outline' size='sm' disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
-            {isFetchingNextPage ? 'Đang tải…' : 'Xem thêm'}
-          </Button>
-        </div>
-      )}
+  )
+  const more = hasNextPage && (
+    <div className='flex justify-center'>
+      <Button variant='outline' size='sm' disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+        {isFetchingNextPage ? 'Đang tải…' : 'Xem thêm'}
+      </Button>
+    </div>
+  )
+  return fill ? (
+    <div className='flex min-h-0 flex-1 flex-col gap-2'>
+      <div className='min-h-0 flex-1 overflow-hidden rounded-md border'>{table}</div>
+      {more}
+    </div>
+  ) : (
+    <div className='space-y-2'>
+      {table}
+      {more}
     </div>
   )
 }
