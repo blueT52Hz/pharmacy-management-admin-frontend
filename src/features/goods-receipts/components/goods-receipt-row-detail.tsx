@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
-import { GoodsReceiptBeInfoRows, Info, MissingReceiver } from './goods-receipt-be-info-rows'
+import { GoodsReceiptBeInfoRows, Info } from './goods-receipt-be-info-rows'
 import { GoodsReceiptCancelDialog } from './goods-receipt-cancel-dialog'
 import { GoodsReceiptDetailLines } from './goods-receipt-detail-lines'
 import { GoodsReceiptMetaEditor } from './goods-receipt-meta-editor'
@@ -36,7 +36,10 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
   const canWrite = useCan('goods-receipt:create')
   const canCancel = useCan('goods-receipt:cancel')
   const canSeeDebt = useCan('supplier-debt:read')
-  const canPay = useCan('goods-receipt:confirm')
+  // Phiếu đã nhập: cập nhật thanh toán = lập phiếu chi nên BE đòi thêm supplier-debt:write.
+  const canConfirm = useCan('goods-receipt:confirm')
+  const canWriteDebt = useCan('supplier-debt:write')
+  const canPay = canConfirm && canWriteDebt
   const canReturn = useCan('stock-adjustment:create')
   const real = isRealDomain('goods-receipt')
   // Chỉ hỏi "còn trả được" khi phiếu đã nhập và có quyền; ẩn nút nếu đã trả hết / hết tồn. Chế độ BE: trả hàng nhập để đợt 6.
@@ -45,6 +48,8 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
   const [asking, setAsking] = useState(false)
   const [paying, setPaying] = useState(false)
   if (isLoading || !d) return <Skeleton className='m-3 h-40' />
+  // Phiếu đã nhập + có quyền: form sửa bên dưới đã có ô Người nhập → không lặp nhãn ở lưới thông tin.
+  const metaEditable = d.status === 'confirmed' && canWrite
 
   const info = (
     <div className='space-y-4'>
@@ -53,14 +58,14 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
         <Info label='Thời gian'>{formatDocDateTime(d.receiptDate)}</Info>
         <Info label='Trạng thái'><GoodsReceiptStatusBadge status={d.status} /></Info>
         <Info label='Nhà cung cấp'>{d.supplierName} <span className='text-muted-foreground'>({d.supplierCode})</span></Info>
-        <Info label='Người nhập'>{real ? <MissingReceiver id={d.id} /> : d.receiverName || '—'}</Info>
+        {!metaEditable && <Info label='Người nhập'>{d.receiverName || '—'}</Info>}
         <Info label='Người tạo'>{d.createdByName || '—'}</Info>
         <Info label='Chi nhánh'>{d.branchName}</Info>
         <Info label='Số HĐ đầu vào'>{d.invoiceNo || '—'}</Info>
         {real && <GoodsReceiptBeInfoRows d={d} />}
         {d.status !== 'confirmed' && <Info label='Ghi chú'>{d.note || '—'}</Info>}
       </div>
-      {d.status === 'confirmed' && canWrite && <GoodsReceiptMetaEditor key={`${d.id}-${d.receiptDate}-${d.note}-${d.receiverId}`} doc={d} />}
+      {metaEditable && <GoodsReceiptMetaEditor key={`${d.id}-${d.receiptDate}-${d.note}-${d.receiverId}`} doc={d} />}
       {d.status === 'confirmed' && !canWrite && d.note && <Info label='Ghi chú'>{d.note}</Info>}
       <GoodsReceiptDetailLines doc={d} />
       <div className='ms-auto grid max-w-sm gap-1'>
@@ -83,7 +88,7 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
         <Tabs defaultValue='info'>
           <TabsList><TabsTrigger value='info'>Thông tin</TabsTrigger><TabsTrigger value='payments'>Lịch sử thanh toán</TabsTrigger></TabsList>
           <TabsContent value='info' className='pt-2'>{info}</TabsContent>
-          <TabsContent value='payments' className='pt-2'><GoodsReceiptPaymentsTab id={d.id} paidAmount={d.paidAmount} /></TabsContent>
+          <TabsContent value='payments' className='pt-2'><GoodsReceiptPaymentsTab id={d.id} /></TabsContent>
         </Tabs>
       ) : info}
 

@@ -2,8 +2,6 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { GoodsReceiptSort, GoodsReceiptSummary } from '@/api/contract'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { isRealDomain } from '@/api/real-domains'
-import { illustrativeInt, illustrativePick } from '@/lib/illustrative-values'
-import { BeMissing } from '@/components/be-missing'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 import { GoodsReceiptStatusBadge } from './goods-receipt-status-badge'
@@ -19,9 +17,6 @@ export const GOODS_RECEIPTS_DEFAULT_HIDDEN = {
   vatAmount: false, paymentStatus: false,
 }
 
-/** Tên nhân viên minh hoạ cho cột BE list không có (người tạo / người nhập). */
-const FAKE_STAFF = ['Nguyễn Văn An', 'Trần Thị Bình', 'Lê Minh Châu', 'Phạm Quốc Dũng'] as const
-
 export const PAYMENT_STATUS_LABELS = { UNPAID: 'Chưa thanh toán', PARTIAL: 'Thanh toán một phần', PAID: 'Đã thanh toán' } as const
 
 /** Cột có ô ở dòng tổng (khoá = field trong page.summary). */
@@ -31,20 +26,11 @@ type Opts = { sort: string; onSort: (key: GoodsReceiptSort) => void; showPaid: b
 
 const text = (key: 'branchName' | 'receiverName' | 'createdByName' | 'invoiceNo', label: string): ColumnDef<GoodsReceiptSummary> => ({
   accessorKey: key, header: label, meta: { label },
-  cell: ({ row }) => {
-    // Chế độ BE: list không trả người tạo / người nhập (R20) → giá trị minh hoạ đỏ gạch ngang.
-    if (isRealDomain('goods-receipt') && (key === 'receiverName' || key === 'createdByName'))
-      return <BeMissing>{illustrativePick(`gr:${row.original.id}:${key}`, FAKE_STAFF)}</BeMissing>
-    return row.original[key] || dash
-  },
+  cell: ({ row }) => row.original[key] || dash,
 })
 const num = (key: (typeof SUMMARY_KEYS)[number] | 'itemCount', label: string): ColumnDef<GoodsReceiptSummary> => ({
   accessorKey: key, header: label, meta: { label, className: 'text-end' },
-  cell: ({ row }) =>
-    // Tổng SL: BE list không có (R20).
-    key === 'totalQty' && isRealDomain('goods-receipt')
-      ? <BeMissing className='tabular-nums'>{illustrativeInt(`gr:${row.original.id}:qty`, 10, 500)}</BeMissing>
-      : <span className='tabular-nums'>{money(row.original[key])}</span>,
+  cell: ({ row }) => <span className='tabular-nums'>{money(row.original[key])}</span>,
 })
 
 /** Cột như KiotViet: ☐ Mã nhập hàng · Thời gian · Mã NCC · Nhà cung cấp · Cần trả NCC · Trạng thái (+ tùy chọn). */

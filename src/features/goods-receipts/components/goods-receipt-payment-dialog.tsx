@@ -40,7 +40,7 @@ export function GoodsReceiptPaymentDialog({ open, onOpenChange, receipt }: Props
       <DialogContent className='sm:max-w-sm'>
         <DialogHeader>
           <DialogTitle>Cập nhật thanh toán {receipt.code}</DialogTitle>
-          <DialogDescription>Cần trả NCC: {money(receipt.totalAmount)}. Nhập TỔNG số tiền đã trả (không phải số trả thêm).</DialogDescription>
+          <DialogDescription>Cần trả NCC: {money(receipt.totalAmount)}. Nhập TỔNG số tiền đã trả (không phải số trả thêm). Tăng số tiền sẽ tự lập phiếu chi tiền mặt cho phần chênh.</DialogDescription>
         </DialogHeader>
         <div className='space-y-1.5'>
           <Label htmlFor='gr-paid-total'>Tổng đã trả NCC</Label>
@@ -49,6 +49,11 @@ export function GoodsReceiptPaymentDialog({ open, onOpenChange, receipt }: Props
           <p className={valid ? 'text-muted-foreground text-xs' : 'text-destructive text-xs'}>
             {valid ? `Còn nợ: ${money(receipt.totalAmount - paid)}` : `Nhập số nguyên từ 0 đến ${money(receipt.totalAmount)}`}
           </p>
+          {valid && paid < receipt.paidAmount && (
+            <p className='text-xs text-amber-700 dark:text-amber-400'>
+              Không thể giảm số đã trả ở đây — hãy hủy phiếu chi tương ứng ở tab Lịch sử thanh toán / Công nợ NCC.
+            </p>
+          )}
         </div>
         <DialogFooter>
           <Button variant='outline' disabled={update.isPending} onClick={() => onOpenChange(false)}>Đóng</Button>

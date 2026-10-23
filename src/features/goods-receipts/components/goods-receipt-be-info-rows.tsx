@@ -1,12 +1,9 @@
 import type { ReactNode } from 'react'
 import type { GoodsReceiptWithLines } from '@/api/contract'
-import { illustrativePick } from '@/lib/illustrative-values'
-import { BeMissing } from '@/components/be-missing'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { PAYMENT_STATUS_LABELS } from './goods-receipts-columns'
 
 const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
-const FAKE_STAFF = ['Nguyễn Văn An', 'Trần Thị Bình', 'Lê Minh Châu', 'Phạm Quốc Dũng'] as const
 
 export function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -16,9 +13,6 @@ export function Info({ label, children }: { label: string; children: ReactNode }
     </div>
   )
 }
-
-/** Người nhập: BE không có (R20) → minh hoạ đỏ gạch ngang. */
-export const MissingReceiver = ({ id }: { id: string }) => <BeMissing>{illustrativePick(`gr:${id}:receiverName`, FAKE_STAFF)}</BeMissing>
 
 /** Các dòng thông tin chỉ có ở chế độ BE: VAT, HĐ NCC, ngày nhận, thanh toán, người xác nhận, thông tin huỷ. */
 export function GoodsReceiptBeInfoRows({ d }: { d: GoodsReceiptWithLines }) {

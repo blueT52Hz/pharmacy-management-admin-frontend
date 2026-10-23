@@ -24,15 +24,20 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const { data: units = [] } = useUnits()
   const { data: expenseTypes = [] } = usePurchaseExpenseTypes()
   const { settings } = useStoreSettings()
-  // Chế độ BE: ô FE-only (%, chi phí, người nhập, hình thức trả, ghi chú hàng, giảm giá dòng) khoá; thêm VAT + ngày HĐ NCC.
+  // Chế độ BE: thêm VAT + ngày HĐ NCC, SL/đơn giá phải nguyên. Người nhập, hình thức trả, chi phí, %, giảm giá/ghi chú dòng: BE đã có (đợt 4).
   const beMode = isRealDomain('goods-receipt')
   const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
 
   const drugs = useMemo(() => new Map((drugPage?.items ?? []).map((d) => [d.id, d])), [drugPage])
-  const server = useMemo(
-    () => ({ header: headerFromDoc(doc, meId, openedAt), items: doc ? itemsFromDoc(doc) : [] }),
-    [doc, meId, openedAt]
-  )
+  // items tách memo riêng: itemsFromDoc cấp key mới mỗi lần chạy → không được phụ thuộc danh mục chi phí.
+  const serverItems = useMemo(() => (doc ? itemsFromDoc(doc) : []), [doc])
+  const serverHeader = useMemo(() => {
+    const h = headerFromDoc(doc, meId, openedAt)
+    // Chế độ BE: chi phí đọc về có id tạm `be-exp-<code>` → map lại id loại chi phí mock theo `code` để dialog chọn đúng.
+    if (beMode) h.expenses = h.expenses.map((e) => ({ ...e, expenseTypeId: expenseTypes.find((t) => t.code === e.code)?.id ?? e.expenseTypeId }))
+    return h
+  }, [doc, meId, openedAt, beMode, expenseTypes])
+  const server = { header: serverHeader, items: serverItems }
   const [headerPatch, setHeaderPatch] = useState<Partial<HeaderDraft>>({})
   const [localItems, setLocalItems] = useState<ItemDraft[] | null>(null)
   const [expensesTouched, setExpensesTouched] = useState(false)
@@ -73,7 +78,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     const before = items.find((i) => i.drugId === drugId)
     if (before && d.trackLots) return 'exists'
     // Phiếu mới, hàng đầu tiên: tự áp các chi phí "Tự động áp dụng khi nhập hàng".
-    if (!before && items.length === 0 && !doc && !expensesTouched && !beMode && settings.purchaseExpenseEnabled) {
+    if (!before && items.length === 0 && !doc && !expensesTouched && settings.purchaseExpenseEnabled) {
       const auto = (['supplier', 'other'] as const).flatMap((k) => availableExpenseTypes(k).filter((t) => t.autoApply))
       setHeader({ expenses: auto.map((t) => ({ expenseTypeId: t.id, code: t.code, name: t.name, kind: t.kind, valueType: t.valueType, value: t.value })) })
     }
@@ -82,7 +87,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
       if (ex) return d.trackLots ? xs : xs.map((i) => (i.key === ex.key ? { ...i, qty: i.qty + qty } : i))
       const unitId = d.baseUnitId
       const unitCost = opts?.unitCost ?? defaultCost(d, unitId)
-      const discount = beMode ? 0 : Math.min(opts?.discount ?? 0, unitCost)
+      const discount = Math.min(opts?.discount ?? 0, unitCost)
       return [{ key: newKey(), drugId, unitId, qty, unitCost, discount, lots: [] }, ...xs]
     })
     return before ? 'bumped' : 'added'
@@ -90,7 +95,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
 
   /** Sao chép phiếu: nối nguyên dòng (ĐVT, giá, giảm giá giữ như nguồn) theo thứ tự đã cho. */
   const appendItems = (drafts: Omit<ItemDraft, 'key'>[]) =>
-    setItems((xs) => [...xs, ...drafts.map((d) => ({ ...d, discount: beMode ? 0 : d.discount, key: newKey() }))])
+    setItems((xs) => [...xs, ...drafts.map((d) => ({ ...d, key: newKey() }))])
 
   /** Sửa dòng; giảm giá luôn bị kẹp ≤ đơn giá (đổi đơn giá xuống thấp hơn giảm giá). */
   const updateItem = (key: string, patch: Partial<Omit<ItemDraft, 'key' | 'drugId' | 'lots'>>) =>
@@ -121,11 +126,12 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const findDrugByCode = (code: string) =>
     [...drugs.values()].find((d) => d.code.trim().toLowerCase() === code.trim().toLowerCase())
 
-  // BE: không có chi phí nhập → coi = 0; giảm giá phiếu chỉ VND; VAT cộng vào Cần trả.
-  const expensesOn = !beMode && settings.purchaseExpenseEnabled
+  // Chi phí nhập bật theo thiết lập (danh mục loại chi phí vẫn mock); VAT chỉ chế độ BE, cộng vào Cần trả.
+  // Chế độ BE: thiết lập mock mất sau F5 → phiếu BE đã có chi phí thì coi như đang bật, tránh lưu lại làm mất chi phí.
+  const expensesOn = settings.purchaseExpenseEnabled || (beMode && (doc?.expenses.length ?? 0) > 0)
   const amounts = receiptAmounts({
-    lines: items.map((i) => ({ qty: itemQty(i), unitCost: i.unitCost, discount: beMode ? 0 : i.discount })),
-    discountType: beMode ? 'vnd' : header.discountType,
+    lines: items.map((i) => ({ qty: itemQty(i), unitCost: i.unitCost, discount: i.discount })),
+    discountType: header.discountType,
     discountValue: header.discountValue,
     expenses: expensesOn ? header.expenses : [],
     vatAmount: beMode ? header.vatAmount : 0,
@@ -157,18 +163,23 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const toInput = (forBranch: string): CreateGoodsReceiptInput => ({
     branchId: forBranch,
     supplierId: header.supplierId,
-    // BE không có người nhập / ghi chú hàng (payload cũng không gửi); không đưa vào input.
-    receiverId: beMode ? undefined : header.receiverId || undefined,
+    receiverId: header.receiverId || undefined,
     invoiceNo: header.invoiceNo.trim() || undefined,
     receiptDate: new Date(header.receiptDate).toISOString(),
     note: header.note.trim() || undefined,
     payNow,
     payMethod: header.payMethod,
-    discountType: beMode ? 'vnd' : header.discountType,
+    discountType: header.discountType,
     // Tổng tiền hàng có thể giảm sau khi đã nhập giảm giá VND → kẹp lại để server không báo DISCOUNT_EXCEEDS.
-    discountValue: beMode || header.discountType === 'vnd' ? Math.min(header.discountValue, amounts.goodsAmount) : header.discountValue,
-    expenses: expensesOn ? header.expenses.map((e) => ({ expenseTypeId: e.expenseTypeId, valueType: e.valueType, value: e.value })) : [],
-    itemNotes: !beMode && Object.keys(header.itemNotes).length ? header.itemNotes : undefined,
+    discountValue: header.discountType === 'vnd' ? Math.min(header.discountValue, amounts.goodsAmount) : header.discountValue,
+    expenses: expensesOn
+      ? header.expenses.map((e) => ({
+          expenseTypeId: e.expenseTypeId, valueType: e.valueType, value: e.value,
+          // BE không có danh mục loại chi phí → gửi kèm bản chụp mã/tên/loại (mock bỏ qua).
+          ...(beMode ? { code: e.code, name: e.name, kind: e.kind } : {}),
+        }))
+      : [],
+    itemNotes: Object.keys(header.itemNotes).length ? header.itemNotes : undefined,
     ...(beMode ? { vatAmount: header.vatAmount, supplierInvoiceDate: header.supplierInvoiceDate || undefined } : {}),
     lines: linesFromItems(items, tracksLots),
   })

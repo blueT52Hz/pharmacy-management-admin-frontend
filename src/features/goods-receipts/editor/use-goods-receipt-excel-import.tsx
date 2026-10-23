@@ -27,10 +27,6 @@ export function useGoodsReceiptExcelImport(editor: GoodsReceiptEditor) {
         if (g) { g.qty += r.qty; g.rows++ } else byDrug.set(d.id, { ...r, rows: 1 })
       }
       let imported = 0
-      // Chế độ BE: BE không có chiết khấu dòng → bỏ cột giảm giá của file, báo một lần.
-      if (editor.beMode && [...byDrug.values()].some((g) => g.discount > 0)) {
-        toast.warning('BE không hỗ trợ chiết khấu theo dòng — đã bỏ cột giảm giá trong file')
-      }
       for (const [drugId, g] of byDrug) {
         const res = editor.addDrug(drugId, g.qty, { unitCost: g.cost ?? undefined, discount: g.discount })
         if (res === 'exists') more.push({ rowNo: g.rowNo, code: g.code, message: 'Hàng theo lô đã có trên phiếu — nhập thêm lô trên màn hình' })

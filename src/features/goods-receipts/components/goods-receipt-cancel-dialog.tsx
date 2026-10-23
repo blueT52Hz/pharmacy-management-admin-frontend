@@ -41,8 +41,10 @@ export function GoodsReceiptCancelDialog({ open, onOpenChange, receipt, onCancel
       onOpenChange(false)
       onCancelled?.()
     } catch (e) {
-      // 1707/1701...: hiện nguyên câu BE.
-      toast.error(getApiError(e)?.message ?? (e instanceof Error ? e.message : 'Hủy phiếu thất bại'))
+      // 1707/1701...: hiện nguyên câu BE. 1713: phiếu còn phiếu chi lập tay (câu BE liệt kê mã TTPN) → gợi ý huỷ phiếu chi trước.
+      const err = getApiError(e)
+      toast.error(err?.message ?? (e instanceof Error ? e.message : 'Hủy phiếu thất bại'),
+        err?.code === 'RECEIPT_HAS_PAYMENTS' ? { description: 'Huỷ các phiếu chi đó ở tab Công nợ của nhà cung cấp (hoặc tab Lịch sử thanh toán), rồi huỷ lại phiếu nhập.' } : undefined)
     }
   }
 
@@ -53,7 +55,7 @@ export function GoodsReceiptCancelDialog({ open, onOpenChange, receipt, onCancel
           <DialogTitle>Hủy phiếu {receipt.code}?</DialogTitle>
           <DialogDescription>
             {confirmed
-              ? 'Phiếu đã nhập kho: hủy sẽ trừ lại tồn kho của các lô đã nhập (không hủy được nếu lô đã xuất bán).'
+              ? 'Phiếu đã nhập kho: hủy sẽ trừ lại tồn kho của các lô đã nhập (không hủy được nếu lô đã xuất bán hoặc còn phiếu chi lập tay). Phiếu chi tự sinh khi hoàn thành sẽ được hủy theo.'
               : 'Phiếu tạm sẽ chuyển sang Đã hủy. Tồn kho không bị ảnh hưởng.'}
           </DialogDescription>
         </DialogHeader>

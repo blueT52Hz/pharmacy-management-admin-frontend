@@ -1,27 +1,18 @@
 import { SUPPLIER_PAYMENT_METHOD_LABELS } from '@/api/contract'
 import { useGoodsReceiptPayments } from '@/api/hooks/use-goods-receipts'
 import { isRealDomain } from '@/api/real-domains'
-import { BeMissingNote } from '@/components/be-missing'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 
 const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
 
 /** Tab "Lịch sử thanh toán": phiếu thanh toán NCC đã phân bổ vào phiếu nhập này. */
-export function GoodsReceiptPaymentsTab({ id, paidAmount }: { id: string; paidAmount?: number }) {
+export function GoodsReceiptPaymentsTab({ id }: { id: string }) {
   const { data = [], isLoading } = useGoodsReceiptPayments(id, true)
-  // Chế độ BE: không có chứng từ thanh toán từng lần (R12) — chỉ có số đã trả luỹ kế.
-  if (isRealDomain('goods-receipt'))
-    return (
-      <div className='space-y-1 py-4 text-center text-sm'>
-        <p>Đã trả NCC (luỹ kế): <span className='font-semibold tabular-nums'>{money(paidAmount ?? 0)}</span></p>
-        <p className='text-muted-foreground text-xs'>Lịch sử từng lần thanh toán</p>
-        <BeMissingNote />
-      </div>
-    )
   if (isLoading) return <Skeleton className='h-24' />
   if (data.length === 0) return <p className='text-muted-foreground py-6 text-center text-sm'>Chưa có thanh toán nào cho phiếu này</p>
   return (
+    <div className='space-y-1.5'>
     <div className='bg-background overflow-auto rounded-md border'>
       <table className='w-full text-sm'>
         <thead className='bg-muted/50 text-muted-foreground text-xs'>
@@ -43,6 +34,10 @@ export function GoodsReceiptPaymentsTab({ id, paidAmount }: { id: string; paidAm
           ))}
         </tbody>
       </table>
+    </div>
+    {isRealDomain('goods-receipt') && (
+      <p className='text-muted-foreground text-xs'>Muốn giảm số đã trả: hủy phiếu chi tương ứng ở tab Công nợ của nhà cung cấp.</p>
+    )}
     </div>
   )
 }

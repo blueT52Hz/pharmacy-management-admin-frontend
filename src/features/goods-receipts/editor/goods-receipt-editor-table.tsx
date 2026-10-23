@@ -2,7 +2,6 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { PackageSearch, Trash2, X } from 'lucide-react'
 import { formatIsoDate } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
-import { BeMissing } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -31,7 +30,7 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
   // Chế độ nhập giảm giá hiển thị theo dòng (lưu luôn là VND/đơn vị).
   const [discMode, setDiscMode] = useState<Record<string, 'vnd' | 'pct'>>({})
   const { items, header } = editor
-  // Chế độ BE: giảm giá dòng + ghi chú hàng BE không có → khoá; SL/đơn giá chỉ số nguyên.
+  // Chế độ BE: SL/đơn giá chỉ số nguyên (giảm giá + ghi chú dòng BE đã có từ đợt 4).
   const be = editor.beMode
   const nameOf = (id: string) => editor.drugOf(id)?.name ?? id
   const takenFor = (it: ItemDraft, except?: string) => it.lots.filter((l) => l.key !== except).map((l) => l.lotNumber)
@@ -45,12 +44,12 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
             <TableHead className={cn(HEAD, 'w-12')}>STT</TableHead>
             <TableHead className={cn(HEAD, 'w-28')}>Mã hàng</TableHead>
             <TableHead className={HEAD}>
-              Tên hàng{be && <BeMissing className='ms-2 font-normal'>Ghi chú hàng</BeMissing>}
+              Tên hàng
             </TableHead>
             <TableHead className={cn(HEAD, 'w-28')}>ĐVT</TableHead>
             <TableHead className={cn(HEAD, 'w-40 text-end')}>Số lượng</TableHead>
             <TableHead className={cn(HEAD, 'w-32 text-end')}>Đơn giá</TableHead>
-            <TableHead className={cn(HEAD, 'w-28 text-end')}>{be ? <BeMissing className='font-semibold'>Giảm giá</BeMissing> : 'Giảm giá'}</TableHead>
+            <TableHead className={cn(HEAD, 'w-28 text-end')}>Giảm giá</TableHead>
             <TableHead className={cn(HEAD, 'w-32 text-end')}>Thành tiền</TableHead>
           </TableRow>
         </TableHeader>
@@ -92,13 +91,11 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
                   <TableCell className='font-medium text-sky-700 dark:text-sky-400'>{d?.code}</TableCell>
                   <TableCell className='whitespace-normal'>
                     <span className='font-medium'>{name}</span>
-                    {!be && (
-                      <ItemNoteCell note={header.itemNotes[it.drugId]} readOnly={readOnly} drugName={name}
-                        onChange={(v) => {
-                          const { [it.drugId]: _old, ...rest } = header.itemNotes
-                          editor.setHeader({ itemNotes: v.trim() ? { ...rest, [it.drugId]: v } : rest })
-                        }} />
-                    )}
+                    <ItemNoteCell note={header.itemNotes[it.drugId]} readOnly={readOnly} drugName={name}
+                      onChange={(v) => {
+                        const { [it.drugId]: _old, ...rest } = header.itemNotes
+                        editor.setHeader({ itemNotes: v.trim() ? { ...rest, [it.drugId]: v } : rest })
+                      }} />
                   </TableCell>
                   <TableCell>
                     {readOnly ? editor.unitsOf(it.drugId).find((u) => u.id === it.unitId)?.name : (
@@ -129,13 +126,13 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
                     )}
                   </TableCell>
                   <TableCell className='text-end'>
-                    {be ? <BeMissing className='tabular-nums'>0</BeMissing> : <DiscountPopover valueType={mode} value={shownDisc} base={it.unitCost} ariaLabel={`Giảm giá ${name}`} disabled={readOnly}
+                    <DiscountPopover valueType={mode} value={shownDisc} base={it.unitCost} ariaLabel={`Giảm giá ${name}`} disabled={readOnly}
                       onChange={(t, v) => {
                         setDiscMode((m) => ({ ...m, [it.key]: t }))
                         editor.updateItem(it.key, { discount: t === 'pct' ? Math.round((it.unitCost * v) / 100) : v })
                       }}>
                       <button type='button' className='tabular-nums underline decoration-dotted underline-offset-4'>{money(it.discount)}</button>
-                    </DiscountPopover>}
+                    </DiscountPopover>
                   </TableCell>
                   <TableCell className='text-end font-medium tabular-nums'>{money(qty * (it.unitCost - it.discount))}</TableCell>
                 </TableRow>

@@ -12,8 +12,7 @@ import { DocSearchSelect } from '@/components/stock-doc/doc-search-select'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { SupplierFormDialog } from '@/features/suppliers/components/supplier-form-dialog'
 import { MoneyInput } from '@/features/suppliers/components/amount-input'
-import { BeMissing, BeMissingNote } from '@/components/be-missing'
-import { BeExpenseRow, BeInvoiceDateRow, BeReceiverLocked, BeVatRow } from './goods-receipt-be-panel-rows'
+import { BeInvoiceDateRow, BeVatRow } from './goods-receipt-be-panel-rows'
 import { DiscountPopover } from './goods-receipt-discount-popover'
 import { ExpenseDialog } from './goods-receipt-expense-dialog'
 import { FieldBox, MoneyLink, PanelRow, PanelValue, PayMethodSelect, ReceiptDateField, money } from './goods-receipt-panel-rows'
@@ -63,7 +62,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
         <div className='flex items-center gap-2'>
           <User className='text-muted-foreground size-4 shrink-0' />
           <div className='min-w-0 flex-1'>
-            {be ? <BeReceiverLocked /> : readOnly ? <PanelValue>{staff.find((u) => u.id === h.receiverId)?.fullName ?? '—'}</PanelValue> : (
+            {readOnly ? <PanelValue>{staff.find((u) => u.id === h.receiverId)?.fullName ?? (doc?.receiverName || '—')}</PanelValue> : (
               <DocSearchSelect ariaLabel='Người nhập' placeholder='Chọn người nhập' emptyText='Không tìm thấy nhân viên'
                 options={staff.map((u) => ({ value: u.id, label: u.fullName }))} value={h.receiverId}
                 onChange={(receiverId) => editor.setHeader({ receiverId })} />
@@ -104,14 +103,13 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
           {be && <BeInvoiceDateRow editor={editor} readOnly={readOnly} />}
           <PanelRow label={`Tổng tiền hàng (${editor.items.length})`}>{money(a.goodsAmount)}</PanelRow>
           <PanelRow label='Giảm giá'>
-            <DiscountPopover valueType={be ? 'vnd' : h.discountType} value={h.discountValue} base={a.goodsAmount} ariaLabel='Giảm giá phiếu'
-              disabled={readOnly} lockPct={be} onChange={(discountType, discountValue) => editor.setHeader({ discountType, discountValue })}>
+            <DiscountPopover valueType={h.discountType} value={h.discountValue} base={a.goodsAmount} ariaLabel='Giảm giá phiếu'
+              disabled={readOnly} onChange={(discountType, discountValue) => editor.setHeader({ discountType, discountValue })}>
               {readOnly ? <span>{money(a.discount)}</span> : (
                 <button type='button' className='bg-background hover:bg-accent h-9 w-full rounded-md border px-2.5 text-end'>{money(a.discount)}</button>
               )}
             </DiscountPopover>
           </PanelRow>
-          {be && <BeExpenseRow />}
           {be && <BeVatRow editor={editor} savedVat={saved ? (saved.vatAmount ?? 0) : undefined} />}
           {showExpenses && (
             <PanelRow label='Chi phí nhập trả NCC'><MoneyLink value={a.supplierExpense} disabled={readOnly} onClick={() => setExpenseKind('supplier')} /></PanelRow>
@@ -122,8 +120,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
               <PanelRow label={
                 <div className='flex flex-col items-start gap-0.5 py-1'>
                   <span>Tiền trả nhà cung cấp (F8)</span>
-                  <PayMethodSelect value={h.payMethod} disabled={be} onChange={(payMethod) => editor.setHeader({ payMethod })} />
-                  {be && <BeMissingNote />}
+                  <PayMethodSelect value={h.payMethod} onChange={(payMethod) => editor.setHeader({ payMethod })} />
                 </div>
               }>
                 <div ref={payRef} className='w-full'>
@@ -146,7 +143,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
             <>
               <PanelRow label='Tiền đã trả NCC'>{money(doc.paidAmount)}</PanelRow>
               <PanelRow label='Hình thức trả'>
-                {be ? <BeMissing>{SUPPLIER_PAYMENT_METHOD_LABELS[doc.payMethod]}</BeMissing> : <PanelValue>{SUPPLIER_PAYMENT_METHOD_LABELS[doc.payMethod]}</PanelValue>}
+                <PanelValue>{SUPPLIER_PAYMENT_METHOD_LABELS[doc.payMethod]}</PanelValue>
               </PanelRow>
               <PanelRow label='Còn nợ'><span className='text-destructive'>{money(doc.debtAmount)}</span></PanelRow>
             </>

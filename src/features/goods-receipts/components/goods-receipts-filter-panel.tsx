@@ -6,7 +6,6 @@ import { usePurchaseExpenseTypes } from '@/api/hooks/use-purchase-expense-types'
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useBranchStore } from '@/stores/branch-store'
-import { BeMissingNote } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -21,6 +20,8 @@ import { statusesOf, useGoodsReceiptsSearch } from './use-goods-receipts-search'
 const ALL_STATUSES = goodsReceiptStatusSchema.options
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 const ids = (v?: string[]) => (v?.length ? v : undefined)
+/** BE lọc theo MỘT người (`createdBy`/`receiverId`) → giữ lựa chọn mới nhất; mock lọc nhiều. */
+const pick = (v: string[], single: boolean) => ids(single ? v.slice(-1) : v)
 
 /** Ô "Số hóa đơn đầu vào": gõ xong mới ghi URL. */
 function InvoiceNoInput() {
@@ -73,16 +74,14 @@ function FilterContent() {
         </div>
       </FilterSection>
       <DocDateFilterSection title={real ? 'Ngày lập phiếu' : 'Thời gian'} value={search} onChange={patch} />
-      <FilterSection title='Người tạo' active={Boolean(search.createdBy?.length)}>
-        {real ? <><Input className='h-8' disabled placeholder='Chọn người tạo' /><BeMissingNote /></>
-          : <MultiSelectFilter placeholder='Chọn người tạo' options={people} value={search.createdBy ?? []} onChange={(v) => patch({ createdBy: ids(v) })} />}
+      <FilterSection title={real ? 'Người tạo (chọn một)' : 'Người tạo'} active={Boolean(search.createdBy?.length)}>
+        <MultiSelectFilter placeholder='Chọn người tạo' options={people} value={search.createdBy ?? []} onChange={(v) => patch({ createdBy: pick(v, real) })} />
       </FilterSection>
       <FilterSection title='Số hóa đơn đầu vào' active={Boolean(search.invoiceNo)}>
         <InvoiceNoInput />
       </FilterSection>
-      <FilterSection title='Người nhập' active={Boolean(search.receiverIds?.length)}>
-        {real ? <><Input className='h-8' disabled placeholder='Chọn người nhập' /><BeMissingNote /></>
-          : <MultiSelectFilter placeholder='Chọn người nhập' options={people} value={search.receiverIds ?? []} onChange={(v) => patch({ receiverIds: ids(v) })} />}
+      <FilterSection title={real ? 'Người nhập (chọn một)' : 'Người nhập'} active={Boolean(search.receiverIds?.length)}>
+        <MultiSelectFilter placeholder='Chọn người nhập' options={people} value={search.receiverIds ?? []} onChange={(v) => patch({ receiverIds: pick(v, real) })} />
       </FilterSection>
       {expensesOn && !real && (
         <FilterSection title='Chi phí nhập trả NCC' active={Boolean(search.expenseTypeIds?.length)}>
