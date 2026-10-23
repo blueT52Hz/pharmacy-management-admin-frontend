@@ -12,11 +12,14 @@ export default defineConfig(({ mode }) => {
 
   return {
     server: {
+      // Port cố định, tránh đụng 5173 và các port dev phổ biến; bận thì báo lỗi thay vì nhảy port.
+      port: 5790,
+      strictPort: true,
       proxy: {
         // Request mà MSW không chặn (domain trong VITE_REAL_DOMAINS) đi qua đây tới BE.
         // Cùng origin với FE nên cookie refresh httpOnly hoạt động, không vướng CORS.
         '/api': {
-          target: env.VITE_BE_TARGET || 'http://localhost:3000',
+          target: env.VITE_BE_TARGET || 'http://localhost:3790',
           changeOrigin: true,
           // BE không đặt global prefix.
           rewrite: (p: string) => p.replace(/^\/api/, ''),
