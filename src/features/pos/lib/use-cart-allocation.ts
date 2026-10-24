@@ -24,6 +24,7 @@ interface PreviewResult {
  */
 export function useCartAllocation(branchId: string | null, enabled: boolean) {
   const lines = useCartStore((s) => s.lines)
+  const priceBookId = useCartStore((s) => s.priceBookId)
   const debouncedLines = useDebouncedValue(lines, PREVIEW_DEBOUNCE_MS)
   const { mutate } = usePreviewAllocation()
   const [result, setResult] = useState<PreviewResult | null>(null)
@@ -37,7 +38,8 @@ export function useCartAllocation(branchId: string | null, enabled: boolean) {
   useEffect(() => {
     if (!enabled || !branchId || debouncedLines.length === 0) return
     mutate(
-      { branchId, lines: debouncedLines },
+      // BE: gửi bảng giá để preview trả bookPrice/outOfBook (BLOCK ngoài bảng → 1803, không chặn Hoàn tất vì giỏ đã khoá).
+      { branchId, lines: debouncedLines, priceBookId: beMode ? priceBookId : undefined },
       {
         onSuccess: (data) => {
           setFailure(null)
@@ -52,7 +54,7 @@ export function useCartAllocation(branchId: string | null, enabled: boolean) {
         },
       }
     )
-  }, [debouncedLines, branchId, enabled, mutate])
+  }, [debouncedLines, branchId, enabled, mutate, beMode, priceBookId])
 
   const fresh = result && result.forLines === lines && result.branchId === branchId
   const failed = failure && failure.forLines === lines ? failure.message : null

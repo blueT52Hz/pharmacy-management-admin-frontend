@@ -12,6 +12,9 @@ export const bePosProductUnitSchema = z.object({
   unitName: z.string(),
   conversionRate: num,
   salePrice: num,
+  /** Giá trong bảng giá đang chọn; null = hàng không có trong bảng (hoặc không chọn bảng). */
+  bookPrice: num.nullish(),
+  outOfBook: z.boolean().default(false),
   barcode: z.string().nullish(),
   isBaseUnit: z.boolean().optional(),
   sellableQuantity: num,
