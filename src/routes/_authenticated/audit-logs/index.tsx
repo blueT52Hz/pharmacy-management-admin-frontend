@@ -15,6 +15,8 @@ const searchSchema = z.object({
   // Chỉ chế độ BE (mock bỏ qua): 1 chi nhánh + khoảng ngày YYYY-MM-DD. `action` cũ
   // deactivate|activate|override vẫn hợp lệ, bảng BE quy về STATUS_CHANGE.
   branchId: z.string().optional(),
+  // Chế độ BE: tìm trong lý do + nội dung trước/sau (`search` của BE).
+  q: z.string().optional(),
   fromDate: z.string().optional(),
   toDate: z.string().optional(),
 })
