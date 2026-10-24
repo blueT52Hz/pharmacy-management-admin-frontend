@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Ellipsis, FileDown, PackagePlus, X } from 'lucide-react'
 import type { DrugListItem } from '@/api/contract'
-import { isProductFromBe } from '@/api/contract/be-missing-fields'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useUnits } from '@/api/hooks/use-units'
 import { useCan } from '@/hooks/use-can'
@@ -12,8 +11,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { DrugsBulkConfirmDialog, type BulkKind } from './drugs-bulk-confirm-dialog'
 import { downloadDrugsCsv } from './drugs-export-csv'
-
-const BE_UNSUPPORTED_TITLE = 'BE chưa hỗ trợ'
 
 /**
  * Thanh thao tác khi đã tick checkbox (như KiotViet): "Đã chọn N ✕", Xuất file, Nhập hàng,
@@ -27,7 +24,6 @@ export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem
   const { data: categories } = useDrugCategories()
   const { data: units } = useUnits()
   const [kind, setKind] = useState<BulkKind | null>(null)
-  const beMode = isProductFromBe()
   const ids = selected.map((d) => d.id)
   // Phiếu nhập chỉ nhận hàng đang kinh doanh.
   const receivable = selected.filter((d) => d.status === 'active').map((d) => d.id)
@@ -57,12 +53,7 @@ export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem
           </DropdownMenuTrigger>
           <DropdownMenuContent align='end'>
             {canUpdate && (
-              // Chế độ BE: đổi nhóm hàng loạt chưa hỗ trợ. Item disabled không nhận hover → title đặt ở span bọc ngoài.
-              <span title={beMode ? BE_UNSUPPORTED_TITLE : undefined} className='block'>
-                <DropdownMenuItem disabled={beMode} onClick={() => setKind('change_category')}>
-                  Đổi nhóm hàng
-                </DropdownMenuItem>
-              </span>
+              <DropdownMenuItem onClick={() => setKind('change_category')}>Đổi nhóm hàng</DropdownMenuItem>
             )}
             {canDelete && (
               <>

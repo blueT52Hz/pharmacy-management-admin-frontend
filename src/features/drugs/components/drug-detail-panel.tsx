@@ -56,7 +56,7 @@ export function DrugDetailPanel({ drug }: { drug: DrugListItem; onClose: () => v
         </TabsContent>
         {drug.trackLots && (
           <TabsContent value='lots'>
-            <DrugStockMockNote><DrugLotsTab drugId={drug.id} /></DrugStockMockNote>
+            <DrugStockMockNote><DrugLotsTab drugId={drug.id} drugName={drug.name} /></DrugStockMockNote>
           </TabsContent>
         )}
       </Tabs>

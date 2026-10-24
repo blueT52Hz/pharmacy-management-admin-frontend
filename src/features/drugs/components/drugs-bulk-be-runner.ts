@@ -3,7 +3,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { beProductApi } from '@/api/hooks/use-products-be'
 import { getApiError } from '@/lib/get-api-error'
 
-export type BeBulkKind = 'activate' | 'deactivate' | 'delete'
+export type BeBulkKind = 'activate' | 'deactivate' | 'delete' | 'change_category'
 
 /**
  * Thao tác hàng loạt ở chế độ BE: BE không có API bulk nên chạy TUẦN TỰ từng id (tránh dồn request
@@ -14,13 +14,16 @@ export type BeBulkKind = 'activate' | 'deactivate' | 'delete'
 export async function runBeBulk(
   kind: BeBulkKind,
   items: { id: string; code: string }[],
-  qc: QueryClient
+  qc: QueryClient,
+  /** Bắt buộc khi `change_category`. */
+  categoryId?: string
 ): Promise<{ succeeded: number; errors: string[] }> {
   const okIds: string[] = []
   const errors: string[] = []
   for (const { id, code } of items) {
     try {
       if (kind === 'delete') await beProductApi.remove(id)
+      else if (kind === 'change_category') await beProductApi.setCategory(id, categoryId ?? '')
       else await beProductApi.setStatus(id, kind === 'activate' ? 'ACTIVE' : 'INACTIVE')
       okIds.push(id)
     } catch (error) {

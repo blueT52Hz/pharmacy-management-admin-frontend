@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { ExpiryBadge } from '@/components/expiry-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DrugBranchMinStock } from './drug-detail-branch-min-stock'
+import { DrugLotRowActions } from './drug-lot-row-actions'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
@@ -74,8 +75,8 @@ export function DrugBranchStockTab({ drugId, minStock }: { drugId: string; minSt
   )
 }
 
-/** Tab Lô – HSD: các lô còn tồn tại chi nhánh đang chọn (FEFO). */
-export function DrugLotsTab({ drugId }: { drugId: string }) {
+/** Tab Lô – HSD: các lô còn tồn tại chi nhánh đang chọn (FEFO). Chế độ BE: menu cách ly/thu hồi/mở khoá lô. */
+export function DrugLotsTab({ drugId, drugName }: { drugId: string; drugName: string }) {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const { data, isLoading } = useDrugLots(drugId, branchId, true)
   const isBe = (data ?? []).some((x) => x.status !== undefined)
@@ -91,6 +92,7 @@ export function DrugLotsTab({ drugId }: { drugId: string }) {
           <TableHead>HSD</TableHead>
           {isBe && <TableHead>Trạng thái</TableHead>}
           <TableHead className='text-end'>Tồn</TableHead>
+          {isBe && <TableHead className='w-10' />}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -106,6 +108,14 @@ export function DrugLotsTab({ drugId }: { drugId: string }) {
             </TableCell>
             {isBe && <TableCell>{status && <BatchStatusBadge status={status} />}</TableCell>}
             <TableCell className='text-end tabular-nums'>{qtyOnHand.toLocaleString('vi-VN')}</TableCell>
+            {isBe && (
+              <TableCell className='py-1'>
+                {/* BE: lot.id = id lô BE (theo chi nhánh). */}
+                {status && (
+                  <DrugLotRowActions target={{ batchId: lot.id, drugId, drugName, lotNumber: lot.lotNumber, status }} />
+                )}
+              </TableCell>
+            )}
           </TableRow>
         ))}
       </TableBody>

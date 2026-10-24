@@ -78,24 +78,15 @@ export function FilterTagsTrigger({ options, value, onChange, placeholder, open,
   )
 }
 
-/**
- * Chọn nhiều có tìm kiếm: NCC, Vị trí, Loại hàng, Dạng bào chế.
- * `single` (chế độ BE, BE chỉ nhận một giá trị): chọn mục khác thì thay mục cũ, bấm lại mục đang chọn thì bỏ.
- */
-export function MultiSelectFilter({ options, value, onChange, placeholder, single }: {
+/** Chọn nhiều có tìm kiếm: NCC, Vị trí, Loại hàng, Dạng bào chế. */
+export function MultiSelectFilter({ options, value, onChange, placeholder }: {
   options: Option[]
   value: string[]
   onChange: (next: string[] | undefined) => void
   placeholder: string
-  single?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const toggle = (v: string) => {
-    if (single) {
-      onChange(value.includes(v) ? undefined : [v])
-      setOpen(false)
-      return
-    }
     const next = value.includes(v) ? value.filter((x) => x !== v) : [...value, v]
     onChange(next.length ? next : undefined)
   }

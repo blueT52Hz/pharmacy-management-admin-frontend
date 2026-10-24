@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   NO_LOCATION, STOCK_FILTER_LABELS, STOCK_OP_LABELS, type StockFilter, type StockOp,
 } from '@/api/contract'
-import { isProductFromBe } from '@/api/contract/be-missing-fields'
+import { isBeMissing } from '@/api/contract/be-missing-fields'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useLocations } from '@/api/hooks/use-locations'
 import { buildCategoryTree } from '@/lib/category-tree'
@@ -16,11 +16,9 @@ const entries = <T extends string>(labels: Record<T, string>) =>
   (Object.entries(labels) as [T, string][]).map(([value, label]) => ({ value, label }))
 
 /** Ô "Chọn nhóm hàng" dạng tag + popover cây checkbox — thuần, dùng lại ở trang Thiết lập giá. */
-export function CategoryFilterField({ value, onChange, single }: {
+export function CategoryFilterField({ value, onChange }: {
   value: string[]
   onChange: (ids: string[] | undefined) => void
-  /** Chỉ chọn một nhóm (chế độ BE: BE lọc `categoryId` đơn). Tick nhóm khác thì thay nhóm cũ. */
-  single?: boolean
 }) {
   const { data: categories = [] } = useDrugCategories()
   const tree = useMemo(() => buildCategoryTree(categories), [categories])
@@ -44,12 +42,7 @@ export function CategoryFilterField({ value, onChange, single }: {
             search={q}
             mode='checkbox'
             selected={value}
-            onSelectedChange={(next) => {
-              if (!single) return onChange(next)
-              // Giữ đúng nhóm vừa tick (phần tử mới so với trước đó); bỏ tick thì rỗng.
-              const added = next.filter((id) => !value.includes(id))
-              onChange(added.length ? [added[added.length - 1]] : next.slice(-1))
-            }}
+            onSelectedChange={onChange}
           />
         </div>
       </div>
@@ -57,7 +50,10 @@ export function CategoryFilterField({ value, onChange, single }: {
   )
 }
 
-/** Nhóm hàng của trang Hàng hoá: gắn CategoryFilterField vào URL /products. */
+/**
+ * Nhóm hàng của trang Hàng hoá: gắn CategoryFilterField vào URL /products. Chọn nhiều cả ở chế độ BE vì
+ * danh sách lọc ở mock `/drugs` (trên danh mục BE đã nạp), không gửi `categoryId` đơn lên BE.
+ */
 export function CategoryFilterSection() {
   const { search, patch } = useProductsSearch()
   const value = search.categoryIds ?? []
@@ -65,14 +61,17 @@ export function CategoryFilterSection() {
     <FilterSection title='Nhóm hàng' active={value.length > 0}>
       <CategoryFilterField
         value={value}
-        single={isProductFromBe()}
         onChange={(ids) => patch({ categoryIds: ids?.length ? ids : undefined })}
       />
     </FilterSection>
   )
 }
 
-/** Tồn kho: dropdown "Tiêu chí tồn" như KiotViet; "Tùy chỉnh" mở toán tử + số (ghi URL khi blur/Enter). */
+/**
+ * Tồn kho: dropdown "Tiêu chí tồn" như KiotViet; "Tùy chỉnh" mở toán tử + số (ghi URL khi blur/Enter).
+ * Lọc chạy trên tồn của danh sách (`qtyOnHand`) → khoá theo cùng điều kiện với cột Tồn kho: khi `stock` thật thì
+ * tồn suy từ lô BE, lọc được.
+ */
 export function StockFilterSection() {
   const { search, patch } = useProductsSearch()
   const stock = search.stock ?? 'all'
@@ -88,7 +87,7 @@ export function StockFilterSection() {
   }
 
   return (
-    <FilterSection title='Tồn kho' active={stock !== 'all'} beMissing={isProductFromBe()}>
+    <FilterSection title='Tồn kho' active={stock !== 'all'} beMissing={isBeMissing('qtyOnHand')}>
       <p className='text-muted-foreground text-xs'>Tiêu chí tồn</p>
       <SelectFilter
         ariaLabel='Tiêu chí tồn'
@@ -129,7 +128,7 @@ export function StockFilterSection() {
   )
 }
 
-/** Thời gian tạo: Toàn thời gian | Tùy chỉnh từ–đến (input date → YYYY-MM-DD). */
+/** Thời gian tạo: Toàn thời gian | Tùy chỉnh từ–đến (input date → YYYY-MM-DD). `createdAt` là dữ liệu BE thật. */
 export function CreatedAtFilterSection() {
   const { search, patch } = useProductsSearch()
   const hasRange = Boolean(search.createdFrom || search.createdTo)
@@ -138,7 +137,7 @@ export function CreatedAtFilterSection() {
   const invalid = Boolean(search.createdFrom && search.createdTo && search.createdFrom > search.createdTo)
 
   return (
-    <FilterSection title='Thời gian tạo' active={hasRange} beMissing={isProductFromBe()}>
+    <FilterSection title='Thời gian tạo' active={hasRange}>
       <RadioList
         inline
         options={[{ value: 'all', label: 'Toàn thời gian' }, { value: 'custom', label: 'Tùy chỉnh' }]}
@@ -181,7 +180,7 @@ export function LocationFilterSection() {
   ]
   const value = search.locationIds ?? []
   return (
-    <FilterSection title='Vị trí' active={value.length > 0} beMissing={isProductFromBe()}>
+    <FilterSection title='Vị trí' active={value.length > 0}>
       <MultiSelectFilter
         placeholder='Chọn vị trí'
         options={options}

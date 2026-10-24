@@ -26,7 +26,7 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
   const trackLots = form.watch('trackLots')
   const opening = form.watch('openingStock')
   const opts = { shouldDirty: true, shouldValidate: form.formState.isSubmitted }
-  // Chế độ BE: BE chưa có tồn đầu và cờ theo lô → khoá ô, không gửi lên.
+  // Chế độ BE: tồn đầu gửi `POST /stock/opening` sau khi tạo hàng; cờ theo lô là `trackBatches`.
   const openingMissing = isBeMissingName('openingStock')
   const lotsMissing = isBeMissingName('trackLots')
 

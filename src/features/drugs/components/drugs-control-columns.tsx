@@ -2,10 +2,11 @@ import type { SyntheticEvent } from 'react'
 import { type ColumnDef } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, Star } from 'lucide-react'
 import type { DrugListItem, DrugSortKey } from '@/api/contract'
-import { isBeMissing, isProductFromBe } from '@/api/contract/be-missing-fields'
+import { isProductFromBe } from '@/api/contract/be-missing-fields'
 import { useToggleFavourite } from '@/api/hooks/use-drugs'
+import { useSetProductFavourite } from '@/api/hooks/use-products-be'
 import { cn } from '@/lib/utils'
-import { BE_MISSING_TITLE, BeMissing } from '@/components/be-missing'
+import { BeMissing } from '@/components/be-missing'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useProductsSearch } from './use-products-search'
 
@@ -84,14 +85,6 @@ export const drugSelectColumn: ColumnDef<DrugListItem> = {
 function FavouriteHeader() {
   const { search, patch } = useProductsSearch()
   const on = search.sortBy === 'favourite'
-  // Chế độ BE: BE chưa có "yêu thích" → sao khoá, đỏ, không sắp xếp được.
-  if (isBeMissing('isFavourite')) {
-    return (
-      <BeMissing>
-        <Star className='size-4' aria-label='Đánh dấu sao (BE chưa hỗ trợ)' />
-      </BeMissing>
-    )
-  }
   return (
     <button
       type='button'
@@ -106,24 +99,12 @@ function FavouriteHeader() {
 }
 
 function FavouriteCell({ drug }: { drug: DrugListItem }) {
-  const toggle = useToggleFavourite()
+  const mockToggle = useToggleFavourite()
+  const beToggle = useSetProductFavourite()
+  // Chế độ BE: sao ghi vào `products.isFavourite` (PATCH /product) rồi nạp lại thuốc vào cầu nối.
+  const toggle = isProductFromBe() ? beToggle : mockToggle
   // Hiện ngay trạng thái đang gửi, không đợi danh sách tải lại.
   const on = toggle.isPending ? !!toggle.variables?.isFavourite : !!drug.isFavourite
-  // Chế độ BE: sao khoá — BE chưa có trường yêu thích (hiện đỏ, không bấm được).
-  if (isBeMissing('isFavourite')) {
-    return (
-      <button
-        type='button'
-        disabled
-        aria-label={`Đánh dấu ${drug.name} (BE chưa hỗ trợ)`}
-        title={BE_MISSING_TITLE}
-        className='text-destructive flex cursor-not-allowed items-center opacity-60'
-        onClick={stop}
-      >
-        <Star className='size-4' />
-      </button>
-    )
-  }
   return (
     <button
       type='button'

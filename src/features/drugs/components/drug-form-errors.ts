@@ -50,7 +50,9 @@ export function reportCatalogCreateError(
   fallback: string
 ) {
   const apiError = getApiError(error)
-  if (apiError?.code === 'DUPLICATE_NAME') {
+  // Mock báo trùng tên là DUPLICATE_NAME; BE `/location`, `/route` dùng mã chung DUPLICATE_CODE (1601).
+  const duplicate = apiError?.code === 'DUPLICATE_NAME' || apiError?.code === 'DUPLICATE_CODE'
+  if (duplicate && apiError) {
     form.setError(field, { type: 'server', message: apiError.message })
     return
   }

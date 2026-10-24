@@ -59,16 +59,16 @@ export function DrugsBulkConfirmDialog({ kind, ids, items, onClose, onDone }: {
   const qc = useQueryClient()
   const { data: categories = [] } = useDrugCategories()
   const [categoryId, setCategoryId] = useState('')
-  // Chế độ BE: chạy tuần tự từng id qua /product (đổi nhóm bị khoá ở menu nên không tới đây).
+  // Chế độ BE: chạy tuần tự từng id qua /product (BE không có API hàng loạt).
   const [beRunning, setBeRunning] = useState(false)
   if (!kind) return null
   const copy = COPY[kind]
 
   const confirm = async () => {
-    if (isProductFromBe() && kind !== 'change_category') {
+    if (isProductFromBe()) {
       setBeRunning(true)
       try {
-        reportBeBulk(await runBeBulk(kind, items.map((d) => ({ id: d.id, code: d.code })), qc))
+        reportBeBulk(await runBeBulk(kind, items.map((d) => ({ id: d.id, code: d.code })), qc, categoryId))
         onDone()
         onClose()
       } finally {

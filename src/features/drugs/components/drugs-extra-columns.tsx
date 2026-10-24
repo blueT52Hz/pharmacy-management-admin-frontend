@@ -50,7 +50,7 @@ export const drugsExtraColumns: ColumnDef<DrugListItem>[] = [
   },
   {
     id: 'shortName',
-    header: () => <SortHeader title='Tên viết tắt' sortKey='shortName' beLocked />,
+    header: () => <SortHeader title='Tên viết tắt' sortKey='shortName' />,
     cell: ({ row }) => (
       <span>{row.original.shortName ? <BeMissingIf field='shortName'>{row.original.shortName}</BeMissingIf> : '—'}</span>
     ),

@@ -4,6 +4,7 @@ import {
   DRUG_ADVANCED_SEARCH_KEYS, DRUG_ADVANCED_SEARCH_LABELS, type DrugAdvancedSearchKey,
 } from '@/api/contract'
 import { isProductFromBe } from '@/api/contract/be-missing-fields'
+import { isRealDomain } from '@/api/real-domains'
 import { BeMissing } from '@/components/be-missing'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -13,8 +14,11 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import type { ProductsSearch } from '../products-search'
 import { useProductsSearch } from './use-products-search'
 
-/** Chế độ BE: BE chưa tìm theo số đăng ký, số lô, mô tả/ghi chú → ô bị khoá, nhãn đỏ gạch ngang. */
-const BE_UNSUPPORTED_KEYS: ReadonlySet<DrugAdvancedSearchKey> = new Set<DrugAdvancedSearchKey>(['qRegistration', 'qLot', 'qNote'])
+/**
+ * Tìm nâng cao chạy ở mock `/drugs` trên danh mục BE đã nạp: số đăng ký, mô tả/ghi chú BE đã có. Riêng số lô cần
+ * lô BE trong store (cầu nối kho, `stock` thật) — thiếu thì khoá, nhãn đỏ gạch ngang.
+ */
+const isLockedKey = (k: DrugAdvancedSearchKey) => isProductFromBe() && k === 'qLot' && !isRealDomain('stock')
 
 type Draft = Record<DrugAdvancedSearchKey, string>
 
@@ -60,7 +64,7 @@ export function ProductsAdvancedSearchPopover() {
         >
           <div className='grid gap-3 sm:grid-cols-2'>
             {DRUG_ADVANCED_SEARCH_KEYS.map((k) => {
-              const locked = isProductFromBe() && BE_UNSUPPORTED_KEYS.has(k)
+              const locked = isLockedKey(k)
               return (
                 <div key={k} className='space-y-1'>
                   <Label htmlFor={`adv-${k}`}>

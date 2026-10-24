@@ -1,5 +1,6 @@
 import { type ColumnDef, type VisibilityState } from '@tanstack/react-table'
 import { DRUG_TYPE_LABELS, type DrugListItem } from '@/api/contract'
+import { isBeMissing } from '@/api/contract/be-missing-fields'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { formatMoney } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
@@ -86,7 +87,7 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
   },
   {
     accessorKey: 'avgCost',
-    header: () => <SortHeader title='Giá vốn' sortKey='avgCost' align='end' beLocked />,
+    header: () => <SortHeader title='Giá vốn' sortKey='avgCost' align='end' beLocked={isBeMissing('avgCost')} />,
     cell: ({ row }) => (
       <BeMissingIf field='avgCost'><span className='tabular-nums'>{formatMoney(row.original.avgCost)}</span></BeMissingIf>
     ),
@@ -95,7 +96,7 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
   },
   {
     accessorKey: 'qtyOnHand',
-    header: () => <SortHeader title='Tồn kho' sortKey='qtyOnHand' align='end' beLocked />,
+    header: () => <SortHeader title='Tồn kho' sortKey='qtyOnHand' align='end' beLocked={isBeMissing('qtyOnHand')} />,
     cell: ({ row }) => {
       const d = row.original
       return (
