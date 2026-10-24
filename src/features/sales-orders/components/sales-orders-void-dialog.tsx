@@ -5,6 +5,7 @@ import {
   useCompleteSalesOrder,
   useVoidSalesOrder,
 } from '@/api/hooks/use-sales-orders'
+import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-dialog'
@@ -17,6 +18,29 @@ type Props = {
 
 export function SalesOrdersVoidDialog({ open, onOpenChange, order }: Props) {
   const voidOrder = useVoidSalesOrder()
+
+  // BE: lý do bắt buộc; hoàn tiền + hàng về đúng lô đã bán.
+  if (isRealDomain('sales-order')) {
+    const confirmBe = async (reason: string) => {
+      try {
+        await voidOrder.mutateAsync({ id: order.id, reason })
+        toast.success(`Đã huỷ hoá đơn ${order.code}, hàng đã trả về đúng lô`)
+      } catch (error) {
+        toast.error(getApiError(error)?.message ?? (error instanceof Error ? error.message : 'Đã có lỗi xảy ra!'))
+        throw error // giữ dialog mở để thử lại
+      }
+    }
+    return (
+      <DocCancelReasonDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        isLoading={voidOrder.isPending}
+        title={`Huỷ hoá đơn ${order.code}?`}
+        description='Hoá đơn đã thu tiền: tiền được ghi hoàn lại cho khách và toàn bộ hàng trả về đúng lô đã xuất.'
+        onConfirm={confirmBe}
+      />
+    )
+  }
 
   const handleConfirm = async () => {
     try {

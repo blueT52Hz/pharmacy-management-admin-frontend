@@ -165,13 +165,7 @@ export function SalesOrderDetailDialog({
           </div>
           <div className='flex justify-between'>
             <dt className='text-muted-foreground'>Giảm giá</dt>
-            <dd>
-              {be ? (
-                <BeMissing>- {formatMoney(order.discount)}</BeMissing>
-              ) : (
-                <>- {formatMoney(order.discount)}</>
-              )}
-            </dd>
+            <dd>- {formatMoney(order.discount)}</dd>
           </div>
           <div className='flex justify-between text-base font-bold'>
             <dt>Tổng cộng</dt>

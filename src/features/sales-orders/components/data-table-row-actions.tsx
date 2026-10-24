@@ -60,13 +60,7 @@ export function DataTableRowActions({ row }: Props) {
         {canCancel && order.status === 'completed' && (
           <>
             <DropdownMenuSeparator />
-            {/* BE chưa có huỷ đơn đã thu tiền (1701) → khoá, không mở dialog. */}
-            <DropdownMenuItem
-              variant='destructive'
-              disabled={be}
-              title={be ? 'BE chưa hỗ trợ huỷ hoá đơn đã thu tiền' : undefined}
-              onClick={() => run('void')}
-            >
+            <DropdownMenuItem variant='destructive' onClick={() => run('void')}>
               Huỷ hoá đơn
             </DropdownMenuItem>
           </>

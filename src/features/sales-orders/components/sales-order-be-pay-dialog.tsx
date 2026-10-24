@@ -34,7 +34,7 @@ export function SalesOrderBePayDialog({ open, onOpenChange, order }: Props) {
       const done = await complete.mutateAsync({
         id: order.id,
         paymentMethod: method,
-        transactionCode: method === 'transfer' ? transactionCode.trim() || undefined : undefined,
+        transactionCode: method !== 'cash' ? transactionCode.trim() || undefined : undefined,
       })
       toast.success(wasAlreadyPaid(done) ? `Đơn ${order.code} đã được thu` : `Đã thu tiền hoá đơn ${order.code}`)
       onOpenChange(false)
