@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import type { StockBatchRow } from '@/api/contract'
 import { useRecallBatch } from '@/api/hooks/use-stock-batches'
 import { formatLotNumber } from '@/lib/default-lot'
 import { getApiError } from '@/lib/get-api-error'
@@ -18,7 +17,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
-import { REASON_MAX, useReportBatchError } from './stock-batch-status-dialog'
+import { REASON_MAX, useReportBatchError, type BatchActionTarget } from './batch-status-dialog'
 
 type Level = 'RECALLED' | 'QUARANTINE'
 
@@ -26,11 +25,11 @@ type Level = 'RECALLED' | 'QUARANTINE'
  * Thu hồi/cách ly theo số lô: áp mọi lô cùng (thuốc, số lô) trong phạm vi vai trò. Chỉ nâng mức —
  * lô đã ở mức này hoặc cao hơn thì BE bỏ qua (affected = 0).
  */
-export function StockBatchRecallDialog({
-  row,
+export function BatchRecallDialog({
+  target,
   onOpenChange,
 }: {
-  row: StockBatchRow
+  target: Pick<BatchActionTarget, 'drugId' | 'drugName' | 'lotNumber'>
   onOpenChange: (open: boolean) => void
 }) {
   const isAdminScope = useCanAccessAllBranches()
@@ -43,7 +42,7 @@ export function StockBatchRecallDialog({
   const submit = () => {
     if (!trimmed) return
     mutation.mutate(
-      { productId: row.drugId, batchNumber: row.lot.lotNumber, status: level, reason: trimmed },
+      { productId: target.drugId, batchNumber: target.lotNumber, status: level, reason: trimmed },
       {
         onSuccess: ({ affected }) => {
           if (affected > 0) toast.success(`Đã khoá ${affected} lô`)
@@ -73,11 +72,11 @@ export function StockBatchRecallDialog({
         <div className='grid grid-cols-2 gap-3'>
           <div className='space-y-1.5'>
             <Label>Thuốc</Label>
-            <Input value={row.drugName} readOnly disabled />
+            <Input value={target.drugName} readOnly disabled />
           </div>
           <div className='space-y-1.5'>
             <Label>Số lô</Label>
-            <Input value={formatLotNumber(row.lot.lotNumber)} readOnly disabled className='font-mono' />
+            <Input value={formatLotNumber(target.lotNumber)} readOnly disabled className='font-mono' />
           </div>
         </div>
 

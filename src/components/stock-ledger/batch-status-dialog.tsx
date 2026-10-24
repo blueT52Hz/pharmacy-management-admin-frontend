@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { BATCH_STATUS_LABELS, type BatchStatus, type StockBatchRow } from '@/api/contract'
+import { BATCH_STATUS_LABELS, type BatchStatus } from '@/api/contract'
 import { useSetBatchStatus } from '@/api/hooks/use-stock-batches'
 import { formatLotNumber } from '@/lib/default-lot'
 import { getApiError } from '@/lib/get-api-error'
@@ -19,6 +19,15 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
 
+/** Lô BE cần cho thao tác khoá/thu hồi. `batchId` = id lô BE (theo chi nhánh). */
+export type BatchActionTarget = {
+  batchId: string
+  drugId: string
+  drugName: string
+  lotNumber: string
+  status: BatchStatus
+}
+
 export const REASON_MAX = 1000
 const STATUS_ORDER: BatchStatus[] = ['QUARANTINE', 'RECALLED', 'AVAILABLE']
 
@@ -31,25 +40,27 @@ export function useReportBatchError() {
   return (error: unknown) => {
     const apiError = getApiError(error)
     toast.error(apiError?.message ?? (error instanceof Error ? error.message : 'Không đổi được trạng thái lô'))
-    if (apiError?.code === 'CONFLICT') void qc.invalidateQueries({ queryKey: ['stock'] })
+    if (apiError?.code === 'CONFLICT') {
+      void qc.invalidateQueries({ queryKey: ['stock'] })
+      void qc.invalidateQueries({ queryKey: ['drug-detail'] })
+    }
   }
 }
 
 type Props = {
-  row: StockBatchRow
+  target: BatchActionTarget
   /** Trạng thái đích gợi ý sẵn (từ menu dòng). */
-  initialTarget: BatchStatus
+  initialStatus: BatchStatus
   onOpenChange: (open: boolean) => void
 }
 
 /** Đổi trạng thái 1 lô: Cách ly / Thu hồi / Mở khoá. Lý do bắt buộc khi khoá hoặc thu hồi (≤1000 ký tự). */
-export function StockBatchStatusDialog({ row, initialTarget, onOpenChange }: Props) {
-  const be = row.be
-  const current = be?.status ?? 'AVAILABLE'
+export function BatchStatusDialog({ target: lot, initialStatus, onOpenChange }: Props) {
+  const current = lot.status
   const isAdminScope = useCanAccessAllBranches()
   const mutation = useSetBatchStatus()
   const reportError = useReportBatchError()
-  const [target, setTarget] = useState<BatchStatus>(initialTarget)
+  const [target, setTarget] = useState<BatchStatus>(initialStatus)
   const [reason, setReason] = useState('')
 
   const needReason = target !== 'AVAILABLE'
@@ -59,18 +70,18 @@ export function StockBatchStatusDialog({ row, initialTarget, onOpenChange }: Pro
   const lockedByRecall = current === 'RECALLED' && !isAdminScope
 
   const submit = () => {
-    if (!be || reasonError || lockedByRecall) return
+    if (reasonError || lockedByRecall) return
     mutation.mutate(
       {
-        id: be.batchId,
+        id: lot.batchId,
         status: target,
         reason: needReason ? trimmed : undefined,
-        productId: row.drugId,
-        batchNumber: row.lot.lotNumber,
+        productId: lot.drugId,
+        batchNumber: lot.lotNumber,
       },
       {
         onSuccess: () => {
-          toast.success(`Đã chuyển lô ${formatLotNumber(row.lot.lotNumber)} sang "${BATCH_STATUS_LABELS[target]}"`)
+          toast.success(`Đã chuyển lô ${formatLotNumber(lot.lotNumber)} sang "${BATCH_STATUS_LABELS[target]}"`)
           onOpenChange(false)
         },
         onError: (error) => {
@@ -88,7 +99,7 @@ export function StockBatchStatusDialog({ row, initialTarget, onOpenChange }: Pro
         <DialogHeader className='text-start'>
           <DialogTitle>Đổi trạng thái lô</DialogTitle>
           <DialogDescription>
-            {row.drugName} — lô {formatLotNumber(row.lot.lotNumber)}. Hiện tại: {BATCH_STATUS_LABELS[current]}.
+            {lot.drugName} — lô {formatLotNumber(lot.lotNumber)}. Hiện tại: {BATCH_STATUS_LABELS[current]}.
             Lô bị cách ly/thu hồi không bán được.
           </DialogDescription>
         </DialogHeader>
@@ -134,7 +145,7 @@ export function StockBatchStatusDialog({ row, initialTarget, onOpenChange }: Pro
           <Button
             variant={target === 'RECALLED' ? 'destructive' : 'default'}
             onClick={submit}
-            disabled={mutation.isPending || !!reasonError || lockedByRecall || !be}
+            disabled={mutation.isPending || !!reasonError || lockedByRecall}
           >
             {mutation.isPending ? 'Đang lưu…' : 'Xác nhận'}
           </Button>
