@@ -16,8 +16,8 @@ import { toBeInternalUseCreate } from '@/api/adapters/be-adjustment-payload'
 import { toFeInternalUseDetail } from '@/api/adapters/be-adjustment-to-fe'
 import { useAuthStore } from '@/stores/auth-store'
 import {
-  beAdjustmentDetail, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment, beFetchAllAdjustments,
-  beListAdjustments,
+  beAdjustmentDetail, beAdjustmentStaff, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment,
+  beFetchAllAdjustments, beListAdjustments, beToggleAdjustmentFavourite, beUpdateAdjustment,
 } from './adjustments-be-api'
 import { mapConcurrent } from './be-map-concurrent'
 import { KEY_STATUS, KEY_TRANSACTIONS } from './use-dqg'
@@ -56,8 +56,6 @@ const toQuery = ({ statuses, createdBy, issuerIds, typeIds, receiverIds, branchI
 
 /** Chế độ BE (đợt 6): xuất nội bộ = `/stock-adjustment` type OTHER, quantity âm. BE không có PUT/sao/nhân viên/giá vốn riêng. */
 const isBe = () => isRealDomain('internal-use')
-const BE_UNSUPPORTED = 'BE chưa hỗ trợ'
-
 /** Phiếu BE thô → view FE (danh sách dùng luôn bản chi tiết vì cũng là summary hợp lệ). */
 async function toFeList(raws: BeAdjustmentDetail[]): Promise<InternalUseDetail[]> {
   const ctx = await beAdjustmentCtx()
@@ -72,6 +70,11 @@ const toBeParams = (p: InternalUsesParams) => ({
   from: p.from,
   to: p.to,
   code: p.code,
+  createdBy: p.createdBy,
+  handlerIds: p.issuerIds,
+  receiverIds: p.receiverIds,
+  internalUseTypeIds: p.typeIds,
+  sort: p.sort,
 })
 
 export function useInternalUses(params: InternalUsesParams) {
@@ -125,11 +128,11 @@ const staffSchema = z.array(z.object({ id: z.string(), fullName: z.string() }))
 export function useInternalUseStaff(branchId: string | null | undefined) {
   return useQuery({
     queryKey: [...KEY, 'staff', branchId ?? 'all'],
-    // BE không có người xuất/nhận → không gọi `/internal-uses/staff`.
-    enabled: !isBe(),
     staleTime: 5 * 60_000,
     queryFn: async () =>
-      staffSchema.parse((await api.get('/internal-uses/staff', { params: { branchId: branchId ?? undefined } })).data),
+      isBe()
+        ? beAdjustmentStaff(branchId)
+        : staffSchema.parse((await api.get('/internal-uses/staff', { params: { branchId: branchId ?? undefined } })).data),
   })
 }
 
@@ -201,9 +204,10 @@ export function useUpdateInternalUse() {
   const storeDoc = useStoreDoc()
   return useMutation({
     mutationFn: async ({ id, input }: { id: string; input: UpdateInternalUseInput }) => {
-      // BE không có PUT: phiếu nháp chỉ đọc (R6), sửa = huỷ + lập lại.
-      if (isBe()) throw new Error(`${BE_UNSUPPORTED} sửa phiếu nháp`)
-      return internalUseDetailSchema.parse((await api.put(`/internal-uses/${id}`, input)).data)
+      if (!isBe()) return internalUseDetailSchema.parse((await api.put(`/internal-uses/${id}`, input)).data)
+      // Payload tạo cần branchId để kiểm; BE PUT không nhận branchId/type nên bỏ đi trong beUpdateAdjustment.
+      const raw = await beUpdateAdjustment(id, toBeInternalUseCreate({ ...input, branchId: '' }))
+      return toFeOne(raw)
     },
     onSuccess: storeDoc,
     onError: handledByCaller,
@@ -224,7 +228,7 @@ export function useCompleteInternalUse() {
   })
 }
 
-/** Mock: `id`. BE: `{id, reason}` bắt buộc lý do (≤500); chỉ huỷ được phiếu nháp nên không cần replay. */
+/** Mock: `id`. BE: `{id, reason}` bắt buộc lý do (≤500); huỷ phiếu đã xác nhận → BE hoàn tồn, đảo store mock. */
 export function useCancelInternalUse() {
   const after = useStoreDocAndStock()
   return useMutation({
@@ -232,7 +236,17 @@ export function useCancelInternalUse() {
       const { id, reason } = typeof arg === 'string' ? { id: arg, reason: undefined } : arg
       if (!isBe()) return internalUseDetailSchema.parse((await api.post(`/internal-uses/${id}/cancel`)).data)
       if (!reason?.trim()) throw new Error('Cần nhập lý do huỷ phiếu')
-      return toFeOne(await beCancelAdjustment(id, reason.trim()))
+      const before = await beAdjustmentDetail(id)
+      const raw = await beCancelAdjustment(id, reason.trim())
+      if (before.status === 'CONFIRMED') {
+        try {
+          const mod = await import('@/mocks/bridge/stock-bridge-adjustment-replay')
+          mod.applyBeAdjustmentCancelToStore(raw, useAuthStore.getState().auth.user?.id ?? 'be-unknown')
+        } catch (error) {
+          console.warn('[stock-bridge] không đảo được tồn mock sau khi huỷ phiếu', error)
+        }
+      }
+      return toFeOne(raw)
     },
     onSuccess: after,
     onError: handledByCaller,
@@ -244,7 +258,7 @@ export function useToggleInternalUseFavourite() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
-      if (isBe()) throw new Error(`${BE_UNSUPPORTED} đánh dấu sao`)
+      if (isBe()) return beToggleAdjustmentFavourite(id)
       return (await api.post(`/internal-uses/${id}/favourite`)).data as { isFavourite: boolean }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'list'] }),

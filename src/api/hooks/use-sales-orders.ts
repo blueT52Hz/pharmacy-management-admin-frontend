@@ -16,7 +16,8 @@ import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
 import { useAuthStore } from '@/stores/auth-store'
 import {
-  beCancelOrder, beCreatePosOrder, beListOrders, beOrderDetail, beOrderDetailRaw, bePayOrder, toFeOrder,
+  beCancelOrder, beCreatePosOrder, beListOrders, beOrderDetail, beOrderDetailRaw, bePayOrder, bePreviewAllocation,
+  beVoidOrder, toFeOrder,
 } from './orders-be-api'
 import { toFeSalesOrderDetail } from '@/api/adapters/be-order-adapter'
 
@@ -98,7 +99,7 @@ function useInvalidate() {
  * invalidate (R5/R6). Cầu nối import lười để mock không vào bundle đường BE chính. Lỗi chỉ cảnh báo: BE đã ghi
  * xong, không được làm mutation reject.
  */
-async function replayToMockStore(raw: BeOrderDetail, step: 'create' | 'pay' | 'cancel', opts?: { customerId?: string }) {
+async function replayToMockStore(raw: BeOrderDetail, step: 'create' | 'pay' | 'cancel' | 'void', opts?: { customerId?: string }) {
   try {
     const mod = await import('@/mocks/bridge/stock-bridge-order-replay')
     mod.applyBeOrderToStore(raw, step, useAuthStore.getState().auth.user?.id ?? 'be-unknown', opts)
@@ -207,12 +208,17 @@ export function useCancelDraftSalesOrder() {
   })
 }
 
+/** Mock: truyền id. BE: `{id, reason}` bắt buộc lý do — hoàn tiền + hàng về đúng lô đã bán, replay hoàn tồn mock. */
 export function useVoidSalesOrder() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (id: string) => {
-      if (isBe()) throw new Error('BE chưa hỗ trợ huỷ hoá đơn đã thu tiền')
-      return salesOrderDetailSchema.parse((await api.post(`/sales-orders/${id}/void`)).data)
+    mutationFn: async (arg: string | { id: string; reason?: string }) => {
+      const { id, reason } = typeof arg === 'string' ? { id: arg, reason: undefined } : arg
+      if (!isBe()) return salesOrderDetailSchema.parse((await api.post(`/sales-orders/${id}/void`)).data)
+      if (!reason?.trim()) throw new Error('Cần nhập lý do huỷ hoá đơn')
+      const raw = await beVoidOrder(id, reason)
+      await replayToMockStore(raw, 'void')
+      return mapAfterWrite(raw)
     },
     onSuccess: invalidate,
     onError: handledByCaller,
@@ -222,12 +228,12 @@ export function useVoidSalesOrder() {
 /**
  * Xem trước FEFO. Dùng useMutation (không useQuery) để màn hình tự quyết thời
  * điểm gọi (debounce) — useQuery sẽ gọi lại mỗi lần giỏ đổi một ký tự.
- * Chỉ đọc, không đổi dữ liệu nên không invalidate gì. BE chọn lô khi lập đơn → không có preview.
+ * Chỉ đọc, không đổi dữ liệu nên không invalidate gì. BE: `POST /order/preview-allocation` (không giữ hàng).
  */
 export function usePreviewAllocation() {
   return useMutation<AllocationPreview[], Error, PreviewAllocationRequest>({
     mutationFn: async (input) => {
-      if (isBe()) throw new Error('BE chưa hỗ trợ xem trước lô FEFO')
+      if (isBe()) return bePreviewAllocation(input)
       return previewListSchema.parse((await api.post('/sales-orders/preview-allocation', input)).data)
     },
     onError: handledByCaller,

@@ -20,7 +20,7 @@ const brief = z.object({ id: z.string(), fullName: z.string() }).nullish()
 const named = z.object({ id: z.string(), name: z.string() })
 
 export const beLedgerRowSchema = z.object({
-  kind: z.enum(['RECEIPT', 'PAYMENT', 'ADJUSTMENT']),
+  kind: z.enum(['RECEIPT', 'PAYMENT', 'ADJUSTMENT', 'RETURN']),
   id: z.string(),
   code: z.string(),
   at: z.string(),
@@ -30,10 +30,9 @@ export const beLedgerRowSchema = z.object({
 })
 export type BeLedgerRow = z.infer<typeof beLedgerRowSchema>
 
-export const toFeLedgerRow = (r: BeLedgerRow): SupplierLedgerRow => ({
-  ...r,
-  kind: r.kind === 'RECEIPT' ? 'receipt' : r.kind === 'PAYMENT' ? 'payment' : 'adjustment',
-})
+const FE_LEDGER_KIND = { RECEIPT: 'receipt', PAYMENT: 'payment', ADJUSTMENT: 'adjustment', RETURN: 'return' } as const
+
+export const toFeLedgerRow = (r: BeLedgerRow): SupplierLedgerRow => ({ ...r, kind: FE_LEDGER_KIND[r.kind] })
 
 export const beOpenReceiptsSchema = z.object({
   items: z.array(z.object({

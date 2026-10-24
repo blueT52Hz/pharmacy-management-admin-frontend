@@ -4,7 +4,7 @@ import { idSchema } from './common'
 
 /**
  * Nhóm hàng theo BE (`GET /category`). BE trả thêm `isDeleted`, `createdBy`… — zod bỏ qua.
- * `productCount` chỉ mock có (đếm cộng dồn nhóm con, hàng đang KD); BE không trả → UI hiện kiểu "BE chưa có".
+ * `productCount`: số hàng đang KD cộng dồn nhóm con (mock lẫn BE `GET /category` đều trả).
  */
 export const drugCategorySchema = z.object({
   id: idSchema,

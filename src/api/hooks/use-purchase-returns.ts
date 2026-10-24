@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import {
+  purchaseExpenseTypeSchema,
   purchaseReturnDetailSchema,
   purchaseReturnPageSchema,
   returnableReceiptSchema,
@@ -16,8 +17,9 @@ import { isRealDomain } from '@/api/real-domains'
 import type { BeLotDrugResolver } from '@/api/adapters/be-adjustment-payload'
 import {
   bePurchaseReturnCancel, bePurchaseReturnConfirm, bePurchaseReturnCreate, bePurchaseReturnDetail,
-  bePurchaseReturnFetchAll, bePurchaseReturnList,
+  bePurchaseReturnFetchAll, bePurchaseReturnList, bePurchaseReturnReturnable, bePurchaseReturnUpdate,
 } from './purchase-returns-be-api'
+import { beAdjustmentStaff, beToggleAdjustmentFavourite } from './adjustments-be-api'
 import { mapConcurrent } from './be-map-concurrent'
 import { KEY_STATUS, KEY_TRANSACTIONS } from './use-dqg'
 
@@ -103,11 +105,11 @@ const staffSchema = z.array(z.object({ id: z.string(), fullName: z.string() }))
 export function usePurchaseReturnStaff(branchId: string | null | undefined) {
   return useQuery({
     queryKey: [...KEY, 'staff', branchId ?? 'all'],
-    // BE chưa có "Người trả" → không gọi `/purchase-returns/staff`.
-    enabled: !isRealDomain('purchase-return'),
     staleTime: 5 * 60_000,
     queryFn: async () =>
-      staffSchema.parse((await api.get('/purchase-returns/staff', { params: { branchId: branchId ?? undefined } })).data),
+      isRealDomain('purchase-return')
+        ? beAdjustmentStaff(branchId)
+        : staffSchema.parse((await api.get('/purchase-returns/staff', { params: { branchId: branchId ?? undefined } })).data),
   })
 }
 
@@ -125,11 +127,23 @@ export function usePurchaseReturnCosts(branchId: string | null | undefined) {
 
 /** Các lô còn trả được của phiếu nhập gốc (chế độ trả theo phiếu). Không cache lâu: tồn đổi liên tục. */
 export function useReturnableReceipt(receiptId: string | undefined) {
+  const qc = useQueryClient()
   return useQuery({
     queryKey: [...KEY, 'returnable', receiptId],
-    // BE chưa hỗ trợ trả theo phiếu nhập.
-    enabled: Boolean(receiptId) && !isRealDomain('purchase-return'),
-    queryFn: async () => returnableReceiptSchema.parse((await api.get(`/goods-receipts/${receiptId}/returnable`)).data),
+    enabled: Boolean(receiptId),
+    queryFn: async () => {
+      if (!isRealDomain('purchase-return')) {
+        return returnableReceiptSchema.parse((await api.get(`/goods-receipts/${receiptId}/returnable`)).data)
+      }
+      // BE: lọc chi phí theo cờ "Hoàn lại khi trả hàng nhập" của danh mục loại chi phí (vẫn mock), khớp theo mã.
+      const types = await qc.fetchQuery({
+        queryKey: ['purchase-expense-types'],
+        staleTime: 60_000,
+        queryFn: async () => z.array(purchaseExpenseTypeSchema).parse((await api.get('/purchase-expense-types')).data),
+      })
+      const flagOf = new Map(types.map((t) => [t.code, t.refundOnReturn]))
+      return bePurchaseReturnReturnable(receiptId as string, (code) => flagOf.get(code) ?? true)
+    },
   })
 }
 
@@ -182,8 +196,8 @@ export function useCreatePurchaseReturn() {
 export function useUpdatePurchaseReturn() {
   const storeDoc = useStoreDoc()
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: UpdatePurchaseReturnInput }) => {
-      if (isRealDomain('purchase-return')) throw new Error('BE chưa hỗ trợ sửa phiếu trả hàng nhập (huỷ nháp rồi lập lại)')
+    mutationFn: async ({ id, input, drugOf }: { id: string; input: UpdatePurchaseReturnInput; drugOf?: BeLotDrugResolver }) => {
+      if (isRealDomain('purchase-return')) return bePurchaseReturnUpdate(id, input, drugOf)
       return purchaseReturnDetailSchema.parse((await api.put(`/purchase-returns/${id}`, input)).data)
     },
     onSuccess: storeDoc,
@@ -221,7 +235,7 @@ export function useTogglePurchaseReturnFavourite() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
-      if (isRealDomain('purchase-return')) throw new Error('BE chưa hỗ trợ đánh dấu sao')
+      if (isRealDomain('purchase-return')) return beToggleAdjustmentFavourite(id)
       return (await api.post(`/purchase-returns/${id}/favourite`)).data as { isFavourite: boolean }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'list'] }),

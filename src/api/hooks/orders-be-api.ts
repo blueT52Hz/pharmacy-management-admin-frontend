@@ -1,4 +1,8 @@
-import { bePageSchema, type CreateSalesOrderInput, type SalesOrderDetail, type SalesOrderStatus } from '@/api/contract'
+import { z } from 'zod'
+import {
+  bePageSchema, type AllocationPreview, type CreateSalesOrderInput, type PreviewAllocationRequest, type SalesOrderDetail,
+  type SalesOrderStatus,
+} from '@/api/contract'
 import {
   beOrderDetailSchema,
   beOrderSummarySchema,
@@ -88,6 +92,55 @@ export async function bePayOrder(
 /** Huỷ đơn PENDING — lý do bắt buộc ≤500. */
 export async function beCancelOrder(id: string, reason: string): Promise<BeOrderDetail> {
   return beOrderDetailSchema.parse((await api.post(`/order/${id}/cancel`, { reason: reason.trim().slice(0, 500) })).data)
+}
+
+/** Huỷ hoá đơn ĐÃ THU: hoàn tiền + hàng về đúng lô đã bán. Lý do bắt buộc ≤500. */
+export async function beVoidOrder(id: string, reason: string): Promise<BeOrderDetail> {
+  return beOrderDetailSchema.parse((await api.post(`/order/${id}/void`, { reason: reason.trim().slice(0, 500) })).data)
+}
+
+const bePreviewSchema = z.array(z.object({
+  productUnitId: z.string(),
+  productId: z.string(),
+  baseQuantity: z.coerce.number(),
+  allocations: z.array(z.object({
+    batchId: z.string(), batchNumber: z.string(), expiryDate: z.string().nullish(), quantity: z.coerce.number(),
+  })),
+  availableQuantity: z.coerce.number(),
+  shortfall: z.coerce.number(),
+}))
+
+/**
+ * Xem trước lô FEFO (`POST /order/preview-allocation`) → dạng `AllocationPreview` của FE (khoá dòng = drugId + unitId
+ * FE). Dòng trùng đơn vị gộp lại như lúc lập đơn.
+ */
+export async function bePreviewAllocation(input: PreviewAllocationRequest): Promise<AllocationPreview[]> {
+  const ctx = await buildProductUnitResolver(input.lines)
+  const items = input.lines.map((l) => {
+    const productUnitId = ctx.resolveProductUnitId(l.drugId, l.unitId)
+    if (!productUnitId) throw new Error('Không tìm thấy đơn vị tính của thuốc trên BE')
+    return { productUnitId, quantity: Math.round(l.qty), line: l }
+  })
+  const merged = new Map<string, { productUnitId: string; quantity: number; line: (typeof items)[number]['line'] }>()
+  for (const it of items) {
+    const prev = merged.get(it.productUnitId)
+    merged.set(it.productUnitId, prev ? { ...prev, quantity: prev.quantity + it.quantity } : it)
+  }
+  const rows = [...merged.values()]
+  const res = bePreviewSchema.parse((await api.post('/order/preview-allocation', {
+    branchId: input.branchId,
+    items: rows.map(({ productUnitId, quantity }) => ({ productUnitId, quantity })),
+  })).data)
+  return res.map((r, i) => ({
+    drugId: rows[i].line.drugId,
+    unitId: rows[i].line.unitId,
+    qtyInBase: r.baseQuantity,
+    allocations: r.shortfall > 0 ? [] : r.allocations.map((a) => ({
+      lotId: a.batchId, lotNumber: a.batchNumber, expDate: (a.expiryDate ?? '').slice(0, 10), qtyInBase: a.quantity,
+    })),
+    availableQty: r.availableQuantity,
+    shortfall: r.shortfall,
+  }))
 }
 
 export interface BePosProductsParams {

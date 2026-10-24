@@ -96,10 +96,17 @@ export const movementSummaryRowSchema = z.object({
   drugId: idSchema,
   drugCode: z.string(),
   drugName: z.string(),
+  /** Đơn vị gốc (đơn vị đếm SL). */
+  baseUnitName: z.string(),
   opening: z.number(),
   inQty: z.number(),
   outQty: z.number(),
   closing: z.number(),
+  /** Giá trị tiền (đồng) theo giá vốn trên từng bút toán. */
+  openingValue: z.number(),
+  inValue: z.number(),
+  outValue: z.number(),
+  closingValue: z.number(),
   importQty: z.number(),
   saleQty: z.number(),
   transferInQty: z.number(),

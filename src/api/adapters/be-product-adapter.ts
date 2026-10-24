@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { MAX_STOCK_DEFAULT, type Drug, type DrugUnitConversion } from '@/api/contract'
-import { illustrativePick, illustrativeRegistration } from '@/lib/illustrative-values'
+import { MAX_DRUG_IMAGES, MAX_STOCK_DEFAULT, type Drug, type DrugUnitConversion } from '@/api/contract'
+import { toImageSrc } from './be-product-images'
 import { toFeDosageForm } from './dosage-form-map'
 
 /**
  * Sản phẩm BE (`GET /product/:id`, `POST`/`PATCH` trả về cùng hình) → `Drug` + quy đổi của FE.
- * Trường BE chưa có được điền giá trị minh hoạ (xem `be-missing-fields.ts` — UI hiện kiểu "BE chưa có").
+ * Trường BE chưa có được điền giá trị trung tính (xem `be-missing-fields.ts` — UI hiện kiểu "BE chưa có").
  */
 const ref = z.object({ id: z.string(), code: z.string().nullish(), name: z.string() })
 
@@ -15,6 +15,8 @@ export const beProductUnitSchema = z.object({
   salePrice: z.number(),
   barcode: z.string().nullish(),
   isBaseUnit: z.boolean(),
+  allowLooseSale: z.boolean().default(true),
+  nationalUnitCode: z.string().nullish(),
   status: z.string().optional(),
   unit: z.object({ id: z.string(), code: z.string().nullish(), name: z.string() }),
 })
@@ -38,46 +40,54 @@ export const beProductDetailSchema = z.object({
   storageNote: z.string().nullish(),
   minStockLevel: z.number().int().nullish(),
   status: z.enum(['ACTIVE', 'INACTIVE']),
+  type: z.enum(['DRUG', 'GOODS']),
+  trackBatches: z.boolean(),
+  isControlled: z.boolean().default(false),
+  registrationNumber: z.string().nullish(),
+  countryOfOrigin: z.string().nullish(),
+  maxStockLevel: z.number().int().nullish(),
+  shortName: z.string().nullish(),
+  // Prisma Decimal ra JSON dạng chuỗi ("1.5").
+  weight: z.coerce.number().nullish(),
+  weightUnit: z.enum(['g', 'kg']).catch('g'),
+  description: z.string().nullish(),
+  orderNote: z.string().nullish(),
+  isFavourite: z.boolean().default(false),
+  nationalDrugCode: z.string().nullish(),
+  routeId: z.string().nullish(),
   createdAt: z.string(),
   category: ref.nullish(),
   manufacturer: ref.nullish(),
   units: z.array(beProductUnitSchema).default([]),
+  // Chỉ có ở chi tiết (`GET /product/:id`); bảng nối product_locations.
+  locations: z.array(z.object({ location: z.object({ id: z.string(), name: z.string() }) })).default([]),
 })
 export type BeProductDetail = z.infer<typeof beProductDetailSchema>
 
-const COUNTRIES = ['Việt Nam', 'Pháp', 'Đức', 'Ấn Độ', 'Hàn Quốc'] as const
-
-/** Ngữ cảnh để điền giá trị minh hoạ: danh sách đường dùng (mock) và tên nhóm theo id. */
-export type BridgeContext = { routeIds: readonly string[]; categoryNameById: Map<string, string> }
-
-/** Nhóm có chữ "thuốc" → thuốc (theo lô); còn lại → hàng hoá. BE chưa có cột loại hàng. */
-const isDrugCategory = (name?: string) => !!name && /thuốc/i.test(name)
-
-export function toBridgedDrug(raw: unknown, ctx: BridgeContext): { drug: Drug; conversions: DrugUnitConversion[] } {
+export function toBridgedDrug(raw: unknown): { drug: Drug; conversions: DrugUnitConversion[] } {
   const p = beProductDetailSchema.parse(raw)
-  const categoryName = p.category?.name ?? ctx.categoryNameById.get(p.categoryId)
-  const type = isDrugCategory(categoryName) ? 'drug' : 'goods'
-  const minStock = p.minStockLevel ?? 0
+  const type = p.type === 'DRUG' ? 'drug' : 'goods'
   const drug: Drug = {
     id: p.id,
     code: p.code,
     name: p.name,
-    // --- BE chưa có: giá trị minh hoạ, trung tính với logic mock (POS/nhập hàng) ---
+    // FE tối đa 5 ảnh; BE nhận 10 (URL ngoài nhập qua API khác).
+    images: (p.imageUrls ?? []).slice(0, MAX_DRUG_IMAGES).map(toImageSrc),
     type,
-    trackLots: type === 'drug',
-    isControlled: false,
-    routeId: ctx.routeIds[0],
-    registrationNumber: type === 'drug' ? illustrativeRegistration(`reg:${p.id}`) : '',
-    countryOfOrigin: illustrativePick(`country:${p.id}`, COUNTRIES),
-    maxStock: minStock > 0 ? minStock * 10 : MAX_STOCK_DEFAULT,
-    shortName: '',
-    images: [],
-    weight: undefined,
-    weightUnit: 'g',
-    locationIds: [],
-    description: '',
-    orderNote: '',
-    // --- BE có ---
+    trackLots: p.trackBatches,
+    locationIds: p.locations.map((l) => l.location.id),
+    isControlled: p.isControlled,
+    routeId: p.routeId ?? undefined,
+    registrationNumber: p.registrationNumber ?? '',
+    countryOfOrigin: p.countryOfOrigin ?? '',
+    maxStock: p.maxStockLevel ?? MAX_STOCK_DEFAULT,
+    shortName: p.shortName ?? '',
+    weight: p.weight ?? undefined,
+    weightUnit: p.weightUnit,
+    description: p.description ?? '',
+    orderNote: p.orderNote ?? '',
+    isFavourite: p.isFavourite,
+    nationalDrugId: p.nationalDrugCode ?? undefined,
     genericName: p.activeIngredient ?? '',
     strength: p.strength ?? '',
     dosageForm: toFeDosageForm(p.dosageForm),
@@ -87,7 +97,7 @@ export function toBridgedDrug(raw: unknown, ctx: BridgeContext): { drug: Drug; c
     categoryId: p.categoryId,
     baseUnitId: p.baseUnitId,
     isPrescriptionOnly: p.requiresPrescription,
-    minStock,
+    minStock: p.minStockLevel ?? 0,
     barcode: p.barcode ?? '',
     indications: p.indications ?? '',
     dosageNote: p.dosageNote ?? '',
@@ -103,8 +113,8 @@ export function toBridgedDrug(raw: unknown, ctx: BridgeContext): { drug: Drug; c
     factor: u.conversionRate,
     sellPrice: u.salePrice,
     barcode: u.barcode ?? undefined,
-    // BE chưa có: mặc định bán lẻ được.
-    allowLooseSale: true,
+    allowLooseSale: u.allowLooseSale,
+    nationalUnitId: u.nationalUnitCode ?? undefined,
   }))
   return { drug, conversions }
 }

@@ -4,7 +4,8 @@ import type { PaymentMethod, SalesOrderDetail, SalesOrderStatus } from '@/api/co
 /**
  * Đơn bán BE (`/order`) → view model FE (đọc). Tiền parse `z.coerce.number()`; trường có thể null dùng
  * `nullish()`. Bỏ qua `paymentStatus`/`shippingFee`/`confirmedAt`/`prescriptionImageUrl` (zod không strict,
- * `status` đủ). Khách BE ≠ khách mock → `customerId` để trống; BE chưa có giảm giá/bảng giá → `discount` = 0.
+ * `status` đủ). Khách BE ≠ khách mock → `customerId` để trống. Giảm giá, ghi đè tương tác, thẻ: BE vòng 2. Bảng giá
+ * BE chưa có. Huỷ hoá đơn đã thu = CANCELLED + paymentStatus REFUNDED → FE 'voided'.
  */
 const money = z.coerce.number()
 const beStatus = z.enum(['PENDING', 'COMPLETED', 'CANCELLED'])
@@ -60,7 +61,7 @@ export type BeOrderItem = z.infer<typeof beItemSchema>
 
 const bePaymentSchema = z.object({
   id: z.string(),
-  method: z.enum(['CASH', 'BANK_TRANSFER']),
+  method: z.enum(['CASH', 'BANK_TRANSFER', 'CARD', 'COD']),
   amount: money,
   status: z.string().nullish(),
   transactionCode: z.string().nullish(),
@@ -70,6 +71,15 @@ const bePaymentSchema = z.object({
 export const beOrderDetailSchema = beOrderSummarySchema.extend({
   branchId: z.string(),
   subtotalAmount: money,
+  discountAmount: money.default(0),
+  paymentStatus: z.string().nullish(),
+  interactionOverride: z.object({
+    reason: z.string(),
+    warningIds: z.array(z.string()),
+    warningSummaries: z.array(z.string()),
+    byUserId: z.string(),
+    at: z.string(),
+  }).nullish(),
   note: z.string().nullish(),
   cancelReason: z.string().nullish(),
   prescriptionCode: z.string().nullish(),
@@ -91,7 +101,7 @@ export function toFeSalesOrderDetail(
   unitIdOf?: (productUnitId: string) => string | undefined
 ): SalesOrderDetail {
   const pay = raw.payments[0]
-  const paymentMethod: PaymentMethod = pay?.method === 'BANK_TRANSFER' ? 'transfer' : 'cash'
+  const paymentMethod: PaymentMethod = pay?.method === 'BANK_TRANSFER' ? 'transfer' : pay?.method === 'CARD' ? 'card' : 'cash'
   return {
     id: raw.id,
     code: raw.code,
@@ -100,8 +110,9 @@ export function toFeSalesOrderDetail(
     soldAt: raw.completedAt ?? raw.createdAt,
     status: toFeOrderStatus(raw.status),
     subtotal: raw.subtotalAmount,
-    discount: 0,
+    discount: raw.discountAmount,
     total: raw.totalAmount,
+    interactionOverride: raw.interactionOverride ?? undefined,
     // Đơn chưa thu: 'cash' giữ chỗ — UI chế độ BE hiện "Chưa thu" theo status draft (R11).
     paymentMethod,
     note: raw.note ?? undefined,

@@ -4,6 +4,7 @@
  */
 
 export const BE_AUDIT_ENTITY_LABELS: Record<string, string> = {
+  products: 'Hàng hóa',
   suppliers: 'Nhà cung cấp',
   supplier_groups: 'Nhóm nhà cung cấp',
   supplier_payments: 'Phiếu chi NCC',

@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type { InTransitRow, StockTransferDetail, TransferStatus } from '@/api/contract'
 import {
   beTransferDetailSchema,
@@ -93,9 +94,16 @@ export async function beShipTransfer(id: string): Promise<BeTransferDetail> {
   return parseDetail((await api.post(`/transfer/${id}/ship`)).data)
 }
 
-/** IN_TRANSIT → RECEIVED (nhận đủ; không body). Sai phía → 1506. */
-export async function beReceiveTransfer(id: string): Promise<BeTransferDetail> {
-  return parseDetail((await api.post(`/transfer/${id}/receive`)).data)
+export interface BeReceiveLine {
+  itemId: string
+  receivedQuantity: number
+  varianceReason?: string
+}
+
+/** IN_TRANSIT → RECEIVED. Không `lines` = nhận đủ; có = số thực nhận từng dòng (thiếu bắt buộc lý do). Sai phía → 1506. */
+export async function beReceiveTransfer(id: string, lines?: BeReceiveLine[]): Promise<BeTransferDetail> {
+  const body = lines?.length ? { lines } : {}
+  return parseDetail((await api.post(`/transfer/${id}/receive`, body)).data)
 }
 
 /** Huỷ từ PENDING / IN_TRANSIT (hoàn kho gửi) — lý do bắt buộc ≤500. */
@@ -103,8 +111,8 @@ export async function beCancelTransfer(id: string, reason: string): Promise<BeTr
   return parseDetail((await api.post(`/transfer/${id}/cancel`, { reason })).data)
 }
 
-/** Hàng đi đường của chi nhánh: phiếu IN_TRANSIT gửi đi + gửi đến (đóng R11 đợt 5). */
+/** Hàng đi đường của chi nhánh: phiếu IN_TRANSIT gửi đi + gửi đến, một request `GET /transfer/in-transit`. */
 export async function beInTransitRows(branchId: string): Promise<InTransitRow[]> {
-  const details = await beListTransferDetails({ branchId, status: 'in_transit' })
-  return details.flatMap((d) => toFeInTransitRows(d, branchId))
+  const res = await api.get('/transfer/in-transit', { params: { branchId } })
+  return z.array(beTransferDetailSchema).parse(res.data).flatMap((d) => toFeInTransitRows(d, branchId))
 }

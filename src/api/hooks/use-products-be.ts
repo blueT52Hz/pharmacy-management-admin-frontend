@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { bePageSchema } from '@/api/contract'
 import type { BeProductPayload } from '@/api/adapters/be-product-payload'
 import { api } from '@/api/client'
+import { useAuthStore } from '@/stores/auth-store'
 import { handledByCaller } from './use-rbac-invalidate'
 
 /**
@@ -80,6 +81,16 @@ export function useUpdateProduct() {
   })
 }
 
+/** Bấm sao ở danh sách (chế độ BE): cùng chữ ký với `useToggleFavourite` của mock để ô sao dùng chung. */
+export function useSetProductFavourite() {
+  const afterWrite = useAfterWrite()
+  return useMutation({
+    mutationFn: async ({ id, isFavourite }: { id: string; isFavourite: boolean }) =>
+      idOnly.parse((await api.patch(`/product/${id}`, { isFavourite })).data),
+    onSuccess: (p) => afterWrite(p.id),
+  })
+}
+
 export function useSetProductStatus() {
   const afterWrite = useAfterWrite()
   return useMutation({
@@ -104,7 +115,29 @@ export function useDeleteProduct() {
 }
 
 /** Gọi trực tiếp (không qua hook) cho thao tác hàng loạt chạy tuần tự. */
+/**
+ * Tồn đầu hàng không theo lô (`POST /stock/opening`) ngay sau khi tạo hàng ở BE, rồi ghi luôn vào store mock
+ * (POS/danh sách thấy tồn không cần F5). Lỗi ghi store chỉ cảnh báo — BE đã ghi xong.
+ */
+export async function createBeOpeningStock(input: {
+  productId: string; branchId: string; qtyInBase: number; unitCost: number
+}): Promise<void> {
+  const unitCost = Math.round(input.unitCost)
+  await api.post('/stock/opening', {
+    branchId: input.branchId, productId: input.productId, quantity: input.qtyInBase, unitCost,
+  })
+  try {
+    const mod = await import('@/mocks/bridge/stock-bridge-replay')
+    mod.applyBeOpeningStockToStore(
+      input.branchId, input.productId, input.qtyInBase, unitCost, useAuthStore.getState().auth.user?.id ?? 'be-unknown'
+    )
+  } catch (error) {
+    console.warn('[stock-bridge] không ghi được tồn đầu vào store mock', error)
+  }
+}
+
 export const beProductApi = {
   setStatus: (id: string, status: 'ACTIVE' | 'INACTIVE') => api.patch(`/product/${id}`, { status }),
+  setCategory: (id: string, categoryId: string) => api.patch(`/product/${id}`, { categoryId }),
   remove: (id: string) => api.delete(`/product/${id}`),
 }

@@ -59,6 +59,8 @@ export const stockLedgerRowSchema = z.object({
   refType: z.string(),
   refLabel: z.string(),
   refId: z.string(),
+  /** Mã chứng từ đọc được (BE `refCode`); null khi chứng từ không còn. */
+  refCode: z.string().nullable(),
   branchId: idSchema,
   drugId: idSchema,
   drugCode: z.string(),
@@ -79,6 +81,7 @@ export const STOCK_REF_TYPE_LABELS: Record<string, string> = {
   ORDER: 'Hoá đơn',
   STOCK_TRANSFER: 'Phiếu chuyển',
   STOCK_ADJUSTMENT: 'Phiếu điều chỉnh',
+  OPENING_STOCK: 'Tồn đầu',
 }
 
 /** Loại biến động BE → FE. FE `opening`, `internal_use` không có ở BE. */

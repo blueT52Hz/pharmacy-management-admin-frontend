@@ -20,8 +20,8 @@ import { toBeStockTakeCreate } from '@/api/adapters/be-adjustment-payload'
 import { useAuthStore } from '@/stores/auth-store'
 import { mapConcurrent } from './be-map-concurrent'
 import {
-  beAdjustmentDetail, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment,
-  beFetchAllAdjustments, beListAdjustments,
+  beAdjustmentDetail, beAdjustmentStaff, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment,
+  beFetchAllAdjustments, beListAdjustments, beToggleAdjustmentFavourite, beUpdateAdjustment,
 } from './adjustments-be-api'
 
 const KEY = ['stock-counts']
@@ -57,6 +57,7 @@ const toQuery = ({ statuses, createdBy, branchId, ...rest }: StockCountsParams) 
 /** Tham số lọc BE: chỉ trạng thái/ngày/mã; người tạo, hàng, lô, sort BE chưa có (UI đã khoá). */
 const toBeFilter = (p: StockCountsParams) => ({
   branchId: p.branchId, statuses: p.statuses?.map(toBeDocStatus), from: p.from, to: p.to, code: p.code,
+  createdBy: p.createdBy, sort: p.sort,
 })
 
 /** Detail BE thô → view FE (cần ctx đơn vị/giá vốn từ store mock đã nạp). */
@@ -125,13 +126,12 @@ export function useStockCount(id: string | undefined) {
 export function useStockCountCreators() {
   return useQuery({
     queryKey: [...KEY, 'creators'],
-    // BE không lọc theo người tạo → không gọi `/stock-counts/creators`.
-    enabled: !isBe(),
     staleTime: 5 * 60_000,
+    // BE: người tạo chọn trong nhân sự (`/stock-adjustment/staff`), lọc qua `createdBy`.
     queryFn: async () =>
-      z
-        .array(z.object({ id: z.string(), fullName: z.string() }))
-        .parse((await api.get('/stock-counts/creators')).data),
+      isBe()
+        ? beAdjustmentStaff(undefined)
+        : z.array(z.object({ id: z.string(), fullName: z.string() })).parse((await api.get('/stock-counts/creators')).data),
   })
 }
 
@@ -142,12 +142,14 @@ export function useStockCountCreators() {
 export function useCountWarnings(id: string | undefined, enabled: boolean) {
   return useQuery<CountCompletionWarning>({
     queryKey: [...KEY, 'warnings', id],
-    // BE không có cảnh báo lô mới/lô đổi tồn (chênh lệch đã chốt lúc lập phiếu).
-    enabled: Boolean(id) && enabled && !isBe(),
+    enabled: Boolean(id) && enabled,
     staleTime: 0,
     refetchOnMount: 'always',
+    // BE `/stock-adjustment/:id/warnings` trả đúng hình contract mock.
     queryFn: async () =>
-      countCompletionWarningSchema.parse((await api.get(`/stock-counts/${id}/warnings`)).data),
+      countCompletionWarningSchema.parse(
+        (await api.get(isBe() ? `/stock-adjustment/${id}/warnings` : `/stock-counts/${id}/warnings`)).data
+      ),
   })
 }
 
@@ -173,6 +175,8 @@ export function useCreateStockCount() {
         branchId: input.branchId,
         reason: input.reason || DEFAULT_ADJUSTMENT_REASON.STOCK_TAKE,
         note: input.note,
+        code: input.code,
+        countDate: input.countDate,
         lines: input.lines,
       })
       return toFe(await beCreateAdjustment(body))
@@ -185,9 +189,27 @@ export function useCreateStockCount() {
 export function useUpdateStockCount() {
   const store = useStoreCount()
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: UpdateStockCountInput }) => {
-      if (isBe()) throw new Error('BE chưa hỗ trợ sửa phiếu kiểm kho đã lưu — hãy hủy (có lý do) rồi lập lại')
-      return stockCountDetailSchema.parse((await api.put(`/stock-counts/${id}`, input)).data)
+    mutationFn: async ({ id, input }: { id: string; input: UpdateStockCountInput & { reason?: string } }) => {
+      if (!isBe()) return stockCountDetailSchema.parse((await api.put(`/stock-counts/${id}`, input)).data)
+      // Mock nhận phần thay đổi; BE PUT thay toàn bộ → ghép: dòng hiện tại (bỏ thuốc bị gỡ) rồi đè/thêm dòng gửi lên.
+      const current = await beAdjustmentDetail(id)
+      const removed = new Set(input.removeDrugIds ?? [])
+      const byLot = new Map(
+        current.items
+          .filter((it) => !removed.has(it.product.id))
+          .map((it) => [it.batch.id, { lotId: it.batch.id, countedQty: it.actualQuantity ?? 0, reason: it.reason ?? undefined }]),
+      )
+      for (const l of input.lines ?? []) byLot.set(l.lotId, l)
+      const lines = [...byLot.values()]
+      const body = toBeStockTakeCreate({
+        branchId: current.branchId,
+        reason: input.reason || current.reason || DEFAULT_ADJUSTMENT_REASON.STOCK_TAKE,
+        note: input.note ?? current.note ?? undefined,
+        code: input.code,
+        countDate: input.countDate,
+        lines,
+      })
+      return toFe(await beUpdateAdjustment(id, body))
     },
     onSuccess: store,
     onError: handledByCaller,
@@ -231,7 +253,7 @@ export function useToggleStockCountFavourite() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
-      if (isBe()) throw new Error('BE chưa hỗ trợ đánh dấu sao phiếu kiểm kho')
+      if (isBe()) return beToggleAdjustmentFavourite(id)
       return (await api.post(`/stock-counts/${id}/favourite`)).data as { isFavourite: boolean }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'list'] }),

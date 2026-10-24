@@ -31,6 +31,8 @@ const beTransferItemSchema = z.object({
   note: z.string().nullish(),
   batchId: z.string(),
   toBatchId: z.string().nullish(),
+  receivedQuantity: z.coerce.number().nullish(),
+  varianceReason: z.string().nullish(),
   product: z.object({ id: z.string(), code: z.string().nullish(), name: z.string() }),
   batch: z.object({ id: z.string(), batchNumber: z.string(), expiryDate: z.string() }),
 })
@@ -90,8 +92,9 @@ export function toFeTransferDetail(raw: BeTransferDetail): StockTransferDetail {
       drugId: it.product.id,
       lotId: it.batchId,
       qtyInBase: it.quantity,
-      // BE chỉ nhận đủ cả phiếu → thực nhận = SL gửi.
-      qtyReceived: received ? it.quantity : undefined,
+      // BE ghi số thực nhận từng dòng (phiếu nhận trước khi có cột: = SL gửi).
+      qtyReceived: received ? (it.receivedQuantity ?? it.quantity) : undefined,
+      varianceReason: it.varianceReason ?? undefined,
       drugCode: it.product.code ?? undefined,
       drugName: it.product.name,
       note: it.note ?? undefined,

@@ -23,6 +23,8 @@ export const bePosProductSchema = z.object({
   name: z.string(),
   imageUrl: z.string().nullish(),
   requiresPrescription: z.boolean().default(false),
+  /** BE vòng 2: thuốc kiểm soát đặc biệt (đơn phải có SĐT khách). */
+  isControlled: z.boolean().default(false),
   sellableBaseQuantity: num,
   units: z.array(bePosProductUnitSchema),
   matchedUnitId: z.string().nullish(),

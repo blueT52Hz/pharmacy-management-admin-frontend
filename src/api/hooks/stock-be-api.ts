@@ -3,7 +3,6 @@ import {
   type BatchStatus,
   type DrugBranchStockRow,
   type DrugLotRow,
-  type ProductStockRow,
   type StockBatchRow,
   type StockLedgerRow,
 } from '@/api/contract'
@@ -16,7 +15,6 @@ import {
   toFeBranchStockRow,
   toFeDrugLotRow,
   toFeLedgerRow,
-  toFeProductStockRow,
   toFeStockBatchRow,
 } from '@/api/adapters/be-stock-adapter'
 import { api } from '@/api/client'
@@ -37,38 +35,9 @@ export async function beFetchBranchBatches(params: {
   return rows.map(toFeStockBatchRow)
 }
 
-export async function beGetBatch(id: string): Promise<StockBatchRow> {
-  return toFeStockBatchRow(beStockBatchViewSchema.parse((await api.get(`/stock/batches/${id}`)).data))
-}
-
 /** Bản lô BE thô — replay mở khoá cần `availableQuantity/expiryDate/manufacturingDate`. */
 export async function beGetBatchRaw(id: string) {
   return beStockBatchViewSchema.parse((await api.get(`/stock/batches/${id}`)).data)
-}
-
-export interface BeProductStockParams {
-  branchId?: string | null
-  productId?: string
-  search?: string
-  page: number
-  pageSize: number
-}
-
-/** Tab Theo hàng: phân trang server. */
-export async function beListProductStock(
-  p: BeProductStockParams
-): Promise<{ items: ProductStockRow[]; total: number; page: number; pageSize: number }> {
-  const res = bePageSchema(beProductStockSchema).parse(
-    (
-      await api.get('/stock/products', {
-        params: {
-          branchId: p.branchId || undefined, productId: p.productId, search: p.search || undefined,
-          page: p.page, limit: p.pageSize,
-        },
-      })
-    ).data
-  )
-  return { items: res.hits.map(toFeProductStockRow), total: res.total, page: res.page, pageSize: res.limit }
 }
 
 /** Chi tiết thuốc: tồn theo từng chi nhánh (≤100 chi nhánh). */

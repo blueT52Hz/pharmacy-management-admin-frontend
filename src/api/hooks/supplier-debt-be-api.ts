@@ -27,12 +27,10 @@ import { fetchAllBePages } from './be-fetch-all-pages'
  * phân bổ vào nhiều phiếu nhập (nguyên tử: sai một dòng → rollback cả phiếu, mã 1714 khi vượt nợ).
  */
 
-const BE_KIND = { receipt: 'RECEIPT', payment: 'PAYMENT', adjustment: 'ADJUSTMENT' } as const
+const BE_KIND = { receipt: 'RECEIPT', payment: 'PAYMENT', adjustment: 'ADJUSTMENT', return: 'RETURN' } as const
 
 /** Một trang sổ nợ (mới nhất trước). Lọc `kind` ở BE SAU khi cộng dồn nên số dư từng dòng vẫn đúng. */
 export async function beSupplierLedger(supplierId: string, page: number, kind?: SupplierLedgerRow['kind'], pageSize = 10) {
-  // BE chưa đưa "Trả hàng nhập" vào sổ nợ (đợt trả hàng) → lọc loại này không có dòng nào.
-  if (kind === 'return') return { items: [] as SupplierLedgerRow[], total: 0, page, pageSize }
   const res = bePageSchema(beLedgerRowSchema).parse(
     (await api.get(`/supplier-debt/${supplierId}/ledger`, {
       params: { page, limit: pageSize, kind: kind ? BE_KIND[kind] : undefined },

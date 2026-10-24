@@ -3,13 +3,13 @@ import type { DosageForm } from '@/api/contract'
 /** Enum `DosageForm` của BE (prisma/schema.prisma). */
 export type BeDosageForm =
   | 'TABLET' | 'CAPSULE' | 'SYRUP' | 'CREAM' | 'OINTMENT' | 'DROPS'
-  | 'INJECTION' | 'SUPPOSITORY' | 'POWDER' | 'OTHER'
+  | 'INJECTION' | 'SUPPOSITORY' | 'POWDER' | 'EFFERVESCENT' | 'SPRAY' | 'OTHER'
 
-/** FE → BE. Viên sủi gộp vào viên nén; thuốc xịt BE chưa có → OTHER. */
+/** FE → BE, 1–1 (BE thêm EFFERVESCENT, SPRAY ở migration 20261024020000). */
 const TO_BE: Record<DosageForm, BeDosageForm> = {
   'vien-nen': 'TABLET',
   'vien-nang': 'CAPSULE',
-  'vien-sui': 'TABLET',
+  'vien-sui': 'EFFERVESCENT',
   siro: 'SYRUP',
   'thuoc-tiem': 'INJECTION',
   'kem-boi': 'CREAM',
@@ -17,7 +17,7 @@ const TO_BE: Record<DosageForm, BeDosageForm> = {
   'thuoc-nho-mat': 'DROPS',
   'bot-pha': 'POWDER',
   'thuoc-dat': 'SUPPOSITORY',
-  xit: 'OTHER',
+  xit: 'SPRAY',
   khac: 'OTHER',
 }
 
@@ -32,6 +32,8 @@ const TO_FE: Record<BeDosageForm, DosageForm> = {
   INJECTION: 'thuoc-tiem',
   SUPPOSITORY: 'thuoc-dat',
   POWDER: 'bot-pha',
+  EFFERVESCENT: 'vien-sui',
+  SPRAY: 'xit',
   OTHER: 'khac',
 }
 

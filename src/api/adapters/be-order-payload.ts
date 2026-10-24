@@ -1,9 +1,9 @@
 import type { CreateSalesOrderInput, PaymentMethod } from '@/api/contract'
 
 /**
- * Payload đơn bán gửi BE. Chỉ trường DTO (`forbidNonWhitelisted` → 400): KHÔNG gửi `discount, priceBookId,
- * paymentMethod, customerId, interactionOverride, lines, drugId, unitId, qty`. Lỗi nhập liệu ném `Error`
- * tiếng Việt để caller hiện nguyên câu.
+ * Payload đơn bán gửi BE. Chỉ trường DTO (`forbidNonWhitelisted` → 400): `discount` → `discountAmount`,
+ * `interactionOverride` gửi nguyên; KHÔNG gửi `priceBookId, paymentMethod, customerId, lines, drugId, unitId, qty`.
+ * Lỗi nhập liệu ném `Error` tiếng Việt để caller hiện nguyên câu.
  */
 const MAX_LINES = 100
 
@@ -27,6 +27,8 @@ export interface BeOrderCreateBody {
   customerName?: string
   note?: string
   prescription?: { code: string; prescriberName: string }
+  discountAmount?: number
+  interactionOverride?: { reason: string; warningIds: string[]; warningSummaries: string[] }
 }
 
 export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloadContext): BeOrderCreateBody {
@@ -54,14 +56,22 @@ export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloa
   if (input.prescription) {
     body.prescription = { code: input.prescription.code.trim(), prescriberName: input.prescription.prescriberName.trim() }
   }
+  const discount = Math.round(input.discount ?? 0)
+  if (discount > 0) body.discountAmount = discount
+  if (input.interactionOverride) {
+    const o = input.interactionOverride
+    body.interactionOverride = { reason: o.reason.trim(), warningIds: o.warningIds, warningSummaries: o.warningSummaries }
+  }
   return body
 }
 
+const BE_METHOD = { cash: 'CASH', transfer: 'BANK_TRANSFER', card: 'CARD' } as const
+
+/** Mã giao dịch chỉ gửi cho chuyển khoản / thẻ (BE unique theo (hình thức, mã)). */
 export function toBePayBody(arg: { paymentMethod: PaymentMethod; transactionCode?: string }) {
-  if (arg.paymentMethod === 'card') throw new Error('BE chưa hỗ trợ thanh toán thẻ')
   const code = arg.transactionCode?.trim()
   return {
-    method: arg.paymentMethod === 'transfer' ? 'BANK_TRANSFER' : 'CASH',
-    ...(arg.paymentMethod === 'transfer' && code ? { transactionCode: code } : {}),
-  } as { method: 'CASH' | 'BANK_TRANSFER'; transactionCode?: string }
+    method: BE_METHOD[arg.paymentMethod],
+    ...(arg.paymentMethod !== 'cash' && code ? { transactionCode: code } : {}),
+  } as { method: (typeof BE_METHOD)[PaymentMethod]; transactionCode?: string }
 }

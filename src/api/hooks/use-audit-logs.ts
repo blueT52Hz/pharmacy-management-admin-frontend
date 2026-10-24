@@ -37,9 +37,11 @@ export function useAuditLogs(params: UseAuditLogsParams) {
   })
 }
 
-/** Bộ lọc BE: chỉ tham số trong DTO `/audit-log` (không q/page/pageSize/branchIds). Ngày `YYYY-MM-DD` giờ VN. */
+/** Bộ lọc BE theo DTO `/audit-log`. Ngày `YYYY-MM-DD` giờ VN; `q` → `search`, `branchIds` nối dấu phẩy. */
 export interface AuditLogBeFilter {
   branchId?: string
+  branchIds?: string[]
+  q?: string
   entityType?: string
   action?: string
   fromDate?: string
@@ -59,6 +61,8 @@ export function useAuditLogFeed(filter: AuditLogBeFilter) {
       const { data } = await api.get('/audit-log', {
         params: {
           branchId: filter.branchId || undefined,
+          branchIds: csv(filter.branchIds),
+          search: filter.q?.trim() || undefined,
           entityType: filter.entityType || undefined,
           action: filter.action ? toBeAuditAction(filter.action) : undefined,
           fromDate: filter.fromDate || undefined,

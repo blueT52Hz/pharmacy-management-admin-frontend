@@ -15,6 +15,8 @@ export const beAuditLogSchema = z.object({
   ipAddress: z.string().nullish(),
   branch: z.object({ id: z.string(), code: z.string().nullish(), name: z.string() }).nullish(),
   actor: z.object({ id: z.string(), fullName: z.string() }),
+  /** Mã/tên đối tượng BE tra lúc đọc; null = loại chưa hỗ trợ. */
+  entityLabel: z.string().nullish(),
 })
 export type BeAuditLog = z.infer<typeof beAuditLogSchema>
 
@@ -42,7 +44,8 @@ export function toFeAuditLog(raw: BeAuditLog): AuditLog {
     action,
     entityType: raw.entityType,
     entityId: raw.entityId,
-    entityLabel,
+    // Ưu tiên nhãn BE (tra bảng gốc) — log cũ không có mã trong before/after.
+    entityLabel: raw.entityLabel || entityLabel,
     summary,
     branchId: raw.branch?.id,
     at: raw.createdAt.toISOString(),

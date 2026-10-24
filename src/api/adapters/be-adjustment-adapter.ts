@@ -28,6 +28,21 @@ export const beAdjustmentSummarySchema = z.object({
   branch: idName,
   supplier: idName.nullish(),
   _count: z.object({ items: z.number() }).optional(),
+  // BE vòng 2: ngày chứng từ, người xuất/trả, người nhận, loại xuất, sao (phiếu cũ: ngày = lúc lập).
+  documentDate: z.string().nullish(),
+  isFavourite: z.boolean().default(false),
+  handler: z.object({ id: z.string(), fullName: z.string() }).nullish(),
+  receiver: z.object({ id: z.string(), fullName: z.string() }).nullish(),
+  internalUseType: z.object({ id: z.string(), name: z.string() }).nullish(),
+  // Tiền phiếu trả NCC (loại khác = 0). BigInt → số; Decimal % → chuỗi.
+  goodsReceipt: z.object({ id: z.string(), code: z.string() }).nullish(),
+  goodsAmount: num.default(0),
+  discountAmount: num.default(0),
+  discountPercent: num.nullish(),
+  refundExpenseAmount: num.default(0),
+  totalAmount: num.default(0),
+  supplierPaid: num.default(0),
+  paymentMethod: z.enum(['CASH', 'BANK_TRANSFER', 'COD']).nullish(),
 })
 export type BeAdjustmentSummary = z.infer<typeof beAdjustmentSummarySchema>
 
@@ -40,6 +55,9 @@ const beAdjustmentItemSchema = z.object({
   /** 0 khi nháp; chốt = giá nhập lô lúc xác nhận. */
   unitCost: num.nullish(),
   reason: z.string().nullish(),
+  /** Trả NCC: giá trả / đơn vị cơ bản + dòng phiếu nhập gốc. */
+  returnPrice: num.nullish(),
+  goodsReceiptItemId: z.string().nullish(),
   product: idName,
   batch: z.object({
     id: z.string(),
@@ -57,6 +75,9 @@ export const beAdjustmentDetailSchema = beAdjustmentSummarySchema.extend({
   createdByUser: userBrief,
   confirmedByUser: userBrief,
   cancelledByUser: userBrief,
+  refundExpenses: z.array(z.object({
+    code: z.string(), name: z.string(), receivedAmount: num, amount: num,
+  })).nullish(),
   items: z.array(beAdjustmentItemSchema),
 })
 export type BeAdjustmentDetail = z.infer<typeof beAdjustmentDetailSchema>

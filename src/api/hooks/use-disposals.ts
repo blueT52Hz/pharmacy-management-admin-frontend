@@ -16,7 +16,8 @@ import { toFeDisposalDetail } from '@/api/adapters/be-adjustment-to-fe'
 import { isRealDomain } from '@/api/real-domains'
 import { useAuthStore } from '@/stores/auth-store'
 import {
-  beAdjustmentDetail, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment, beFetchAllAdjustments, beListAdjustments,
+  beAdjustmentDetail, beAdjustmentStaff, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment, beFetchAllAdjustments,
+  beListAdjustments, beToggleAdjustmentFavourite, beUpdateAdjustment,
 } from './adjustments-be-api'
 import { mapConcurrent } from './be-map-concurrent'
 import { KEY_STATUS, KEY_TRANSACTIONS } from './use-dqg'
@@ -56,8 +57,8 @@ const toQuery = ({ statuses, createdBy, issuerIds, branchId, ...rest }: Disposal
 const real = () => isRealDomain('disposal')
 const toBeParams = (p: DisposalsParams) => ({
   branchId: p.branchId, from: p.from, to: p.to, code: p.code, statuses: p.statuses?.map(toBeDocStatus),
+  createdBy: p.createdBy, handlerIds: p.issuerIds, product: p.productQ, lot: p.lotQ, sort: p.sort,
 })
-const beUnsupported = (what: string) => new Error(`BE chưa hỗ trợ ${what}`)
 
 export function useDisposals(params: DisposalsParams) {
   return useQuery({
@@ -117,11 +118,11 @@ const staffSchema = z.array(z.object({ id: z.string(), fullName: z.string() }))
 export function useDisposalStaff(branchId: string | null | undefined) {
   return useQuery({
     queryKey: [...KEY, 'staff', branchId ?? 'all'],
-    // BE không có "Người xuất hủy" → không gọi `/disposals/staff`.
-    enabled: !real(),
     staleTime: 5 * 60_000,
     queryFn: async () =>
-      staffSchema.parse((await api.get('/disposals/staff', { params: { branchId: branchId ?? undefined } })).data),
+      real()
+        ? beAdjustmentStaff(branchId)
+        : staffSchema.parse((await api.get('/disposals/staff', { params: { branchId: branchId ?? undefined } })).data),
   })
 }
 
@@ -177,6 +178,15 @@ async function replayToMockStore(raw: BeAdjustmentDetail) {
   }
 }
 
+async function replayCancelToMockStore(raw: BeAdjustmentDetail) {
+  try {
+    const mod = await import('@/mocks/bridge/stock-bridge-adjustment-replay')
+    mod.applyBeAdjustmentCancelToStore(raw, useAuthStore.getState().auth.user?.id ?? 'be-unknown')
+  } catch (error) {
+    console.warn('[stock-bridge] không đảo được tồn mock sau khi huỷ phiếu', error)
+  }
+}
+
 export function useCreateDisposal() {
   const storeDoc = useStoreDoc()
   return useMutation({
@@ -193,9 +203,11 @@ export function useCreateDisposal() {
 export function useUpdateDisposal() {
   const storeDoc = useStoreDoc()
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: UpdateDisposalInput }) => {
-      if (real()) throw beUnsupported('sửa phiếu xuất huỷ đã lưu — huỷ phiếu rồi lập lại')
-      return disposalDetailSchema.parse((await api.put(`/disposals/${id}`, input)).data)
+    mutationFn: async ({ id, input, drugOf }: { id: string; input: UpdateDisposalInput; drugOf?: BeLotDrugResolver }) => {
+      if (!real()) return disposalDetailSchema.parse((await api.put(`/disposals/${id}`, input)).data)
+      // Payload tạo cần branchId để kiểm dữ liệu; BE bỏ qua (PUT không nhận branchId/type).
+      const raw = await beUpdateAdjustment(id, toBeDisposalCreate({ ...input, branchId: '' }, drugOf))
+      return toFeDisposalDetail(raw, await beAdjustmentCtx())
     },
     onSuccess: storeDoc,
     onError: handledByCaller,
@@ -224,7 +236,11 @@ export function useCancelDisposal() {
       const { id, reason } = typeof arg === 'string' ? { id: arg, reason: undefined } : arg
       if (!real()) return disposalDetailSchema.parse((await api.post(`/disposals/${id}/cancel`)).data)
       if (!reason?.trim()) throw new Error('Cần nhập lý do huỷ phiếu')
-      return toFeDisposalDetail(await beCancelAdjustment(id, reason.trim()), await beAdjustmentCtx())
+      const before = await beAdjustmentDetail(id)
+      const raw = await beCancelAdjustment(id, reason.trim())
+      // Huỷ phiếu đã xác nhận: BE đã hoàn tồn → đảo trong store mock (POS thấy ngay).
+      if (before.status === 'CONFIRMED') await replayCancelToMockStore(raw)
+      return toFeDisposalDetail(raw, await beAdjustmentCtx())
     },
     onSuccess: after,
     onError: handledByCaller,
@@ -236,7 +252,7 @@ export function useToggleDisposalFavourite() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
-      if (real()) throw beUnsupported('đánh dấu sao')
+      if (real()) return beToggleAdjustmentFavourite(id)
       return (await api.post(`/disposals/${id}/favourite`)).data as { isFavourite: boolean }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'list'] }),

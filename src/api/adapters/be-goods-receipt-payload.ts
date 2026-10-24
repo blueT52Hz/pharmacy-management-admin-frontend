@@ -1,6 +1,7 @@
 import type { CreateGoodsReceiptInput } from '@/api/contract'
 import type { GoodsReceiptsParams } from '@/api/hooks/use-goods-receipts'
 import { BE_NO_EXPIRY, DEFAULT_LOT_NUMBER } from '@/lib/default-lot'
+import { beExpenseCode } from './be-goods-receipt-line-adapter'
 
 /**
  * Phiếu nhập FE → payload BE (ghi) + query danh sách. BE `forbidNonWhitelisted` (400): CHỈ gửi trường trong DTO.
@@ -143,14 +144,26 @@ export function toBeReceiptUpdate(input: CreateGoodsReceiptInput, ctx: BeReceipt
 export function toBeReceiptQuery(params: GoodsReceiptsParams): Record<string, unknown> {
   const desc = (params.sort ?? '-receiptDate').startsWith('-')
   const key = (params.sort ?? '-receiptDate').replace(/^-/, '')
+  const csv = (xs?: string[]) => (xs?.length ? xs.join(',') : undefined)
+  const text = (v?: string) => v?.trim() || undefined
   return {
     branchId: params.branchId ?? undefined,
-    status: params.statuses?.length === 1 ? params.statuses[0].toUpperCase() : undefined,
-    createdBy: params.createdBy?.[0] || undefined,
-    receiverId: params.receiverIds?.[0] || undefined,
-    search: params.code?.trim() || params.invoiceNo?.trim() || undefined,
+    statuses: csv(params.statuses?.map((s) => s.toUpperCase())),
+    createdByIds: csv(params.createdBy),
+    receiverIds: csv(params.receiverIds),
+    search: text(params.code),
+    invoiceNo: text(params.invoiceNo),
+    // FE lọc theo Ngày nhập (`receiptDate`) → BE `receivedAt` (chưa nhập thì ngày lập).
     fromDate: params.from || undefined,
     toDate: params.to || undefined,
+    dateBy: params.from || params.to ? 'receivedAt' : undefined,
+    // Chi phí: panel BE dùng id `be-exp-<mã>` → mã trong bản chụp.
+    expenseCodes: csv(params.expenseTypeIds?.map(beExpenseCode)),
+    productQ: text(params.productQ),
+    supplierQ: text(params.supplierQ),
+    lotQ: text(params.lotQ),
+    noteQ: text(params.noteQ),
+    itemNoteQ: text(params.itemNoteQ),
     sort: `${key === 'code' ? 'code' : 'createdAt'}:${desc ? 'desc' : 'asc'}`,
     page: params.page ?? 1,
     limit: params.pageSize ?? 20,

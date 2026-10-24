@@ -9,7 +9,7 @@ import {
 } from '@/api/contract'
 import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
-import { toFeTransferDetail, type BeTransferDetail } from '@/api/adapters/be-transfer-adapter'
+import { beTransferDetailSchema, toFeTransferDetail, type BeTransferDetail } from '@/api/adapters/be-transfer-adapter'
 import { getApiError } from '@/lib/get-api-error'
 import { useAuthStore } from '@/stores/auth-store'
 import {
@@ -25,6 +25,18 @@ export interface UseStockTransfersParams {
   /** incoming: branchId là bên nhận; outgoing: bên gửi. Bỏ trống: cả hai. */
   direction?: 'incoming' | 'outgoing'
   q?: string
+}
+
+/** Nơi nhận khi lập phiếu (BE): mọi chi nhánh đang hoạt động — kể cả với PM bị ép phạm vi ở `/branch`. */
+export function useTransferDestinations(enabled: boolean) {
+  return useQuery({
+    queryKey: ['transfer-destinations'],
+    enabled,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () =>
+      z.array(z.object({ id: z.string(), code: z.string(), name: z.string() }))
+        .parse((await api.get('/transfer/destinations')).data),
+  })
 }
 
 export function useStockTransfers(params: UseStockTransfersParams) {
@@ -122,8 +134,15 @@ export function useUpdateStockTransfer() {
   const invalidate = useInvalidateTransfers()
   return useMutation({
     mutationFn: async ({ id, input }: { id: string; input: CreateStockTransferInput }) => {
-      if (isRealDomain('stock-transfer')) throw beUnsupported('sửa phiếu điều chuyển')
-      return stockTransferDetailSchema.parse((await api.put(`/stock-transfers/${id}`, input)).data)
+      if (!isRealDomain('stock-transfer'))
+        return stockTransferDetailSchema.parse((await api.put(`/stock-transfers/${id}`, input)).data)
+      // BE PUT /transfer/:id: chỉ phiếu PENDING, không đổi chi nhánh gửi.
+      const raw = await api.put(`/transfer/${id}`, {
+        toBranchId: input.toBranchId,
+        note: input.note,
+        items: input.lines.map((l) => ({ batchId: l.lotId, quantity: l.qtyInBase })),
+      })
+      return toFeTransferDetail(beTransferDetailSchema.parse(raw.data))
     },
     onSuccess: invalidate,
     onError: handledByCaller,
@@ -186,13 +205,20 @@ export function useShipTransfer() {
   })
 }
 
-/** BE nhận đủ cả phiếu, không body → `input` bị bỏ; mock bắt buộc `input` (số thực nhận từng dòng). */
+/** Số thực nhận từng dòng (`input.lines`): BE `{itemId, receivedQuantity, varianceReason}`; bỏ trống = BE nhận đủ. */
 export function useReceiveTransfer() {
   const invalidate = useInvalidateWithStock()
   return useMutation({
     mutationFn: async ({ id, input }: { id: string; input?: ReceiveTransferInput }) => {
       if (isRealDomain('stock-transfer')) {
-        const raw = await beReceiveTransfer(id)
+        const raw = await beReceiveTransfer(
+          id,
+          input?.lines.map((l) => ({
+            itemId: l.lineId,
+            receivedQuantity: l.qtyReceived,
+            varianceReason: l.varianceReason?.trim() || undefined,
+          })),
+        )
         await replayToMockStore(raw, 'receive')
         return toFeTransferDetail(raw)
       }

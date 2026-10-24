@@ -79,9 +79,13 @@ export function toFeItemNotes(items: BeReceiptItem[]): Record<string, string> | 
  * `expenseTypeId` mock chưa biết ở tầng adapter → id tạm `be-exp-<code>`; editor map lại theo `code` với danh mục
  * mock (danh mục loại chi phí vẫn mock). Tên/mức luôn lấy từ bản chụp.
  */
+export const beExpenseId = (code: string) => `be-exp-${code}`
+/** Ngược của `beExpenseId` (id danh mục mock thật → giữ nguyên, BE sẽ báo không khớp mã). */
+export const beExpenseCode = (expenseTypeId: string) => expenseTypeId.replace(/^be-exp-/, '')
+
 export function toFeExpenses(raw: z.infer<typeof beReceiptExpensesSchema>): ReceiptExpense[] {
   return (raw ?? []).map((e) => ({
-    expenseTypeId: `be-exp-${e.code}`,
+    expenseTypeId: beExpenseId(e.code),
     code: e.code,
     name: e.name,
     kind: e.kind === 'SUPPLIER' ? 'supplier' : 'other',

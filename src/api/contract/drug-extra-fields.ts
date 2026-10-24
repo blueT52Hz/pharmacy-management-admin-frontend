@@ -8,12 +8,14 @@ export const MAX_DRUG_IMAGE_BYTES = 2 * 1024 * 1024
 export const MAX_DRUG_IMAGE_DATA_URL_LENGTH = Math.ceil(MAX_DRUG_IMAGE_BYTES / 3) * 4 + 64
 
 const IMAGE_DATA_URL = /^data:image\/[a-z0-9.+-]+;base64,/i
+/** Ảnh đã lưu ở BE (`/api/uploads/…` qua proxy) hoặc URL ngoài. */
+const IMAGE_STORED_URL = /^(https?:\/\/|\/)\S+$/
 
-/** Ảnh lưu dạng data URL (mock RAM). Backend thật sau thay bằng URL upload. */
+/** Ảnh mới chọn là data URL (mock lưu luôn trong RAM; chế độ BE tải lên lúc lưu); ảnh đã lưu ở BE là đường dẫn. */
 export const drugImageSchema = z
   .string()
-  .regex(IMAGE_DATA_URL, 'Ảnh phải là tệp hình ảnh')
-  .max(MAX_DRUG_IMAGE_DATA_URL_LENGTH, 'Ảnh vượt quá 2MB')
+  .refine((s) => IMAGE_DATA_URL.test(s) || IMAGE_STORED_URL.test(s), 'Ảnh phải là tệp hình ảnh')
+  .refine((s) => s.length <= MAX_DRUG_IMAGE_DATA_URL_LENGTH, 'Ảnh vượt quá 2MB')
 
 /** Trường Spec A2 thêm vào hàng hóa — trộn vào drugFields của drug.ts. */
 export const drugExtraFields = {

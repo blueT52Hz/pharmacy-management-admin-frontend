@@ -5,8 +5,8 @@ import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
 import { useAuthStore } from '@/stores/auth-store'
 import {
-  beFetchBranchBatches, beGetBatch, beGetBatchRaw, beListProductStock, beMovementsPage, beNearExpiry,
-  beRecallBatch, beSetBatchStatus, type BeMovementsFilter, type BeProductStockParams,
+  beFetchBranchBatches, beGetBatchRaw, beMovementsPage, beNearExpiry,
+  beRecallBatch, beSetBatchStatus, type BeMovementsFilter,
 } from './stock-be-api'
 
 /**
@@ -18,8 +18,8 @@ import {
 const handledByCaller = () => {}
 
 /**
- * Bảng tồn theo lô của màn `/stock`. Mock: `/stock` như `useStock` (`inStockOnly` bỏ qua, mock chỉ có lô còn tồn).
- * BE: toàn bộ lô của chi nhánh (fetch-all) — bảng lọc/sắp/phân trang phía client như cũ.
+ * Toàn bộ lô của một chi nhánh (chọn lô ở phiếu xuất hủy/trả hàng nhập…). Mock: `/stock` như `useStock`
+ * (`inStockOnly` bỏ qua, mock chỉ có lô còn tồn). BE: fetch-all lô của chi nhánh.
  */
 export function useStockScreenRows(params: { branchId: string | null | undefined; inStockOnly: boolean }) {
   const { branchId, inStockOnly } = params
@@ -31,29 +31,6 @@ export function useStockScreenRows(params: { branchId: string | null | undefined
       real
         ? beFetchBranchBatches({ branchId: branchId!, inStockOnly })
         : z.array(stockRowSchema).parse((await api.get('/stock', { params: { branchId } })).data),
-  })
-}
-
-/** Chi tiết 1 lô BE (dialog chi tiết). Chỉ chạy ở chế độ BE. */
-export function useStockBatch(id: string | null | undefined) {
-  return useQuery<StockBatchRow>({
-    queryKey: ['stock', 'be', 'batch', id],
-    enabled: isRealDomain('stock') && Boolean(id),
-    queryFn: () => beGetBatch(id!),
-  })
-}
-
-/** Tab Theo hàng: phân trang server. */
-export function useProductStock(params: BeProductStockParams) {
-  return useQuery({
-    queryKey: ['stock', 'be', 'products', params],
-    enabled: isRealDomain('stock') && Boolean(params.branchId),
-    // Giữ dữ liệu cũ khi chuyển trang; KHÔNG giữ khi đổi chi nhánh/từ khoá (tránh hiện tồn chi nhánh khác).
-    placeholderData: (prev, prevQuery) => {
-      const old = prevQuery?.queryKey[3] as BeProductStockParams | undefined
-      return old && old.branchId === params.branchId && old.search === params.search ? prev : undefined
-    },
-    queryFn: () => beListProductStock(params),
   })
 }
 

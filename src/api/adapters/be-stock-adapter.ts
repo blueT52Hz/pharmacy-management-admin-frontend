@@ -72,6 +72,7 @@ export const beStockMovementSchema = z.object({
   unitCost: num.nullish(),
   refType: z.string(),
   refId: z.string(),
+  refCode: z.string().nullish(),
   note: z.string().nullish(),
   branch: idName,
   product: idName,
@@ -180,11 +181,12 @@ export function toFeLedgerRow(raw: BeStockMovement): StockLedgerRow {
   return {
     id: raw.id,
     occurredAt: raw.createdAt,
-    // Loại lạ (BE thêm sau) → điều chỉnh, tránh vỡ cả trang.
-    type: BE_MOVEMENT_TYPE_TO_FE[raw.type] ?? 'adjustment',
+    // Tồn đầu BE là IMPORT tham chiếu OPENING_STOCK → loại `opening` của FE. Loại lạ (BE thêm sau) → điều chỉnh.
+    type: raw.refType === 'OPENING_STOCK' ? 'opening' : (BE_MOVEMENT_TYPE_TO_FE[raw.type] ?? 'adjustment'),
     refType: raw.refType,
     refLabel: STOCK_REF_TYPE_LABELS[raw.refType] ?? raw.refType,
     refId: raw.refId,
+    refCode: raw.refCode ?? null,
     branchId: raw.branch.id,
     drugId: raw.product.id,
     drugCode: raw.product.code ?? '',
