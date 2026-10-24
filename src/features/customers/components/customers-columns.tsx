@@ -17,7 +17,7 @@ export const CUSTOMERS_DEFAULT_HIDDEN = {
 }
 
 /**
- * showDebt: có quyền customer_debt:view — không có thì bỏ hẳn cột nợ.
+ * showDebt: có quyền customer-debt:read — không có thì bỏ hẳn cột nợ.
  * showBranch: bật "Quản lý KH theo chi nhánh" — có thêm cột Chi nhánh (ẩn mặc định).
  */
 type Opts = { sort: string; onSort: (key: CustomerSort) => void; showDebt: boolean; showBranch: boolean }

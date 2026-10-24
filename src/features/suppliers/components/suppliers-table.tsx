@@ -52,7 +52,7 @@ export function SuppliersTable() {
   }, [onlyId])
 
   const sort = search.sort ?? '-createdAt'
-  const showDebt = useCan('supplier_debt:view')
+  const showDebt = useCan('supplier-debt:read')
   const columns = useMemo(
     () =>
       buildSuppliersColumns({
@@ -63,7 +63,7 @@ export function SuppliersTable() {
       }),
     [sort, showDebt] // eslint-disable-line react-hooks/exhaustive-deps
   )
-  // Dòng tổng: số nào hiện ở cột nào.
+  // Dòng tổng: tổng trên MỌI NCC khớp lọc (BE/mock đều trả sẵn trong `summary`).
   const summaryOf: Record<string, number | undefined> = {
     totalPurchase: data?.summary.totalPurchase,
     currentDebt: data?.summary.currentDebt,
@@ -101,7 +101,7 @@ export function SuppliersTable() {
                 ))}
               </TableRow>
             ))}
-            {/* Dòng tổng như KiotViet: tổng trên mọi NCC khớp lọc, không chỉ trang này. */}
+            {/* Dòng tổng như KiotViet: tổng trên mọi NCC khớp lọc. */}
             <TableRow className='hover:bg-transparent'>
               {visible.map((c) => (
                 <TableHead key={c.id} className={cn('h-9 text-sm font-semibold tabular-nums', c.columnDef.meta?.className)}>

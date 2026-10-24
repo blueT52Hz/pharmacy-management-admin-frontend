@@ -8,7 +8,7 @@ import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { PurchaseReturnStatusBadge } from './purchase-return-status-badge'
 
 export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
-const dash = <span className='text-muted-foreground'>—</span>
+const dash =<span className='text-muted-foreground'>—</span>
 
 type SortKey = 'code' | 'returnedAt'
 
@@ -46,7 +46,7 @@ export function buildPurchaseReturnsColumns({ sort, onSort, showPaid, onToggleFa
           onClick={(e) => e.stopPropagation()} onCheckedChange={(v) => row.toggleSelected(v === true)} />
       ),
     },
-    {
+    ...([{
       id: 'favourite', enableHiding: false, meta: { className: 'w-9 px-0' },
       header: () => <Star className='text-muted-foreground size-4' aria-label='Đánh dấu' />,
       cell: ({ row }) => (
@@ -55,7 +55,7 @@ export function buildPurchaseReturnsColumns({ sort, onSort, showPaid, onToggleFa
           <Star className={cn('size-4', row.original.isFavourite ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/50 hover:text-amber-400')} />
         </button>
       ),
-    },
+    } as ColumnDef<PurchaseReturnSummary>]),
     {
       accessorKey: 'code', enableHiding: false, meta: { label: 'Mã trả hàng nhập' },
       header: () => <DocSortHeader title='Mã trả hàng nhập' field='code' sort={sort} onSort={onSort} />,

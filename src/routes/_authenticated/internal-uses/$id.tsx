@@ -10,6 +10,6 @@ function InternalUseRoute() {
 
 // Phiếu tạm: sửa tiếp (nếu có quyền tạo). Hoàn thành / Đã hủy: chỉ xem.
 export const Route = createFileRoute('/_authenticated/internal-uses/$id')({
-  beforeLoad: requirePermission('internal_use:view'),
+  beforeLoad: requirePermission('stock-adjustment:read'),
   component: InternalUseRoute,
 })

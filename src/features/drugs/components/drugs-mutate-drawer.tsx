@@ -6,8 +6,8 @@ import {
   updateDrugSchema, type DqgNationalDrug, type DrugConversionInput,
   type DrugListItem, type DrugType, type UpdateDrugInput,
 } from '@/api/contract'
+import { isProductFromBe } from '@/api/contract/be-missing-fields'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
-import { useCreateDrug, useUpdateDrug } from '@/api/hooks/use-drugs'
 import { useUnits } from '@/api/hooks/use-units'
 import { validateConversions } from '@/lib/unit-conversion'
 import { getApiError } from '@/lib/get-api-error'
@@ -17,12 +17,16 @@ import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { collectConversionErrors, mapDrugApiError, tabOfErrors, type DrugFormTab } from './drug-form-errors'
+import { beUpdateDrugSchema } from './drug-form-be-schema'
+import {
+  collectConversionErrors, mapBeProductError, mapDrugApiError, tabOfErrors, type DrugFormTab,
+} from './drug-form-errors'
 import { DrugFormDescriptionTab } from './drug-form-description-tab'
 import { DrugFormInfoTab } from './drug-form-info-tab'
 import { applyNationalDrug } from './drug-form-national-fields'
 import { createDefaults, toFormValues, withBaseUnitRow } from './drug-form-values'
 import { UNDERLINE_TAB, UNDERLINE_TAB_LIST } from './underline-tabs-classes'
+import { useDrugFormPersist } from './use-drug-form-persist'
 
 /**
  * Kích thước đo từ form Tạo thuốc của KiotViet: nhãn 12px chữ thường cách ô 4px,
@@ -54,8 +58,9 @@ export function DrugsMutateDrawer({
   const isUpdate = !!currentRow
   const { data: units = [] } = useUnits()
   const { data: categories = [] } = useDrugCategories()
-  const createDrug = useCreateDrug()
-  const updateDrug = useUpdateDrug()
+  // Mock toàn phần ghi qua /drugs, chế độ BE ghi thẳng /product (xem use-drug-form-persist).
+  const { persist, isPending } = useDrugFormPersist()
+  const beMode = isProductFromBe()
   // Lỗi bộ quy đổi do server trả (INVALID_CONVERSIONS), hiện ở khối editor.
   const [serverConvErrors, setServerConvErrors] = useState<string[]>([])
   const [tab, setTab] = useState<DrugFormTab>('info')
@@ -63,8 +68,9 @@ export function DrugsMutateDrawer({
   const saveAndNew = useRef(false)
 
   // Cùng một schema cho cả tạo và sửa: tạo thì status mặc định 'active'.
+  // Chế độ BE dùng biến thể bỏ các luật gắn với trường BE chưa có (ô đã khoá).
   const form = useForm<UpdateDrugInput>({
-    resolver: zodResolver(updateDrugSchema),
+    resolver: zodResolver(beMode ? beUpdateDrugSchema : updateDrugSchema),
     defaultValues: currentRow
       ? toFormValues(currentRow)
       : (prefill ?? createDefaults(createType ?? 'drug')),
@@ -98,9 +104,9 @@ export function DrugsMutateDrawer({
     // Cùng hàm với handler — editor đã hiện lỗi, ở đây chỉ chặn không cho gửi.
     if (validateConversions(data.baseUnitId, data.conversions).length > 0) return
     try {
-      if (currentRow) await updateDrug.mutateAsync({ id: currentRow.id, input: data })
-      else await createDrug.mutateAsync(data)
-      toast.success(data.type === 'drug' ? 'Đã lưu thuốc' : 'Đã lưu hàng hóa')
+      // saved=false: chế độ BE, sửa mà không đổi gì → đóng form, không gọi API, không toast.
+      const saved = await persist(data, currentRow)
+      if (saved) toast.success(data.type === 'drug' ? 'Đã lưu thuốc' : 'Đã lưu hàng hóa')
       setTab('info') // đóng sau khi lưu không đi qua onOpenChange của Dialog → tự đưa tab về Thông tin
       if (saveAndNew.current) {
         // "Lưu & Tạo thêm": giữ modal mở, form trống cùng loại hàng.
@@ -111,8 +117,12 @@ export function DrugsMutateDrawer({
       form.reset()
     } catch (error) {
       const apiError = getApiError(error)
-      // Mọi ô nhận lỗi server đều ở tab Thông tin.
-      if (mapDrugApiError(form, apiError, setServerConvErrors)) setTab('info')
+      // Mọi ô nhận lỗi server đều ở tab Thông tin. Chế độ BE chỉ dùng bộ ánh xạ của BE: rơi sang bộ của mock
+      // thì DUPLICATE_CODE (trùng mã vạch) lại bị gắn vào ô Mã hàng.
+      const mapped = beMode
+        ? mapBeProductError(form, apiError)
+        : mapDrugApiError(form, apiError, setServerConvErrors)
+      if (mapped) setTab('info')
       else toast.error(apiError?.message ?? 'Đã có lỗi xảy ra!')
     }
   }
@@ -122,7 +132,6 @@ export function DrugsMutateDrawer({
     ...serverConvErrors,
   ]
 
-  const isPending = createDrug.isPending || updateDrug.isPending
   const isDrug = type === 'drug'
   const noun = isDrug ? 'thuốc' : 'hàng hóa'
 

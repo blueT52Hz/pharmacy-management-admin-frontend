@@ -6,6 +6,7 @@ import { DEFAULT_GR_STATUSES, type GoodsReceiptsSearch } from '../goods-receipts
 
 const route = getRouteApi('/_authenticated/goods-receipts/')
 
+// Mặc định Phiếu tạm + Đã nhập hàng (BE vòng 2 lọc được nhiều trạng thái như mock).
 export const statusesOf = (s: GoodsReceiptsSearch) => s.statuses ?? DEFAULT_GR_STATUSES
 const t = (v?: string) => v?.trim() || undefined
 

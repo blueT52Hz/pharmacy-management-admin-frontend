@@ -14,6 +14,7 @@ import { DiscountPopover } from '@/features/goods-receipts/editor/goods-receipt-
 import { MoneyLink, PanelRow, PanelValue, PayMethodSelect, ReceiptDateField, money } from '@/features/goods-receipts/editor/goods-receipt-panel-rows'
 import { MoneyInput } from '@/features/suppliers/components/amount-input'
 import { SupplierFormDialog } from '@/features/suppliers/components/supplier-form-dialog'
+import { PurchaseReturnReasonField } from './purchase-return-be-panel-rows'
 import { PurchaseReturnRefundDialog } from './purchase-return-refund-dialog'
 import type { PurchaseReturnEditor } from './use-purchase-return-editor'
 
@@ -28,8 +29,10 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
   actions: ReactNode
 }) {
   const h = editor.header
+  // BE thêm ô lý do trả hàng (bắt buộc); tiền tính như mock, BE tự tính lại + kiểm trần khi lưu.
+  const real = editor.beMode
   const a = editor.amounts
-  const canSeeDebt = useCan('supplier_debt:view')
+  const canSeeDebt = useCan('supplier-debt:read')
   const canCreateSupplier = useCan('supplier:create')
   const [creatingSupplier, setCreatingSupplier] = useState(false)
   const [refundOpen, setRefundOpen] = useState(false)
@@ -38,7 +41,7 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
   const supplierOptions = suppliers
     .filter((s) => s.isActive || s.id === h.supplierId)
     .map((s) => ({ value: s.id, label: `${s.name} (${s.code})` }))
-  const supplierLabel = supplierOptions.find((o) => o.value === h.supplierId)?.label ?? editor.returnable.data?.supplierName ?? '—'
+  const supplierLabel = supplierOptions.find((o) => o.value === h.supplierId)?.label ?? editor.returnable.data?.supplierName ?? doc?.supplierName ?? '—'
   const fixedSupplier = readOnly || !!receiptCode
 
   return (
@@ -47,7 +50,7 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
         <div className='flex items-center gap-2'>
           <User className='text-muted-foreground size-4 shrink-0' />
           <div className='min-w-0 flex-1'>
-            {readOnly ? <PanelValue>{doc?.returnerName ?? '—'}</PanelValue> : (
+            {readOnly ? <PanelValue>{doc?.returnerName || '—'}</PanelValue> : (
               <DocSearchSelect ariaLabel='Người trả' placeholder='Chọn người trả' emptyText='Không tìm thấy nhân viên'
                 options={staff.map((u) => ({ value: u.id, label: u.fullName }))} value={h.returnerId}
                 onChange={(returnerId) => editor.setHeader({ returnerId })} />
@@ -81,7 +84,7 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
             </PanelRow>
           )}
           <PanelRow label='Mã trả hàng nhập'>
-            {readOnly ? <PanelValue>{doc?.code}</PanelValue> : (
+            {readOnly ? <PanelValue>{doc?.code ?? 'Tự động'}</PanelValue> : (
               <Input className='bg-background h-9 w-full text-end' aria-label='Mã trả hàng nhập' placeholder='Mã phiếu tự động'
                 value={h.code} onChange={(e) => editor.setHeader({ code: e.target.value })} />
             )}
@@ -122,6 +125,7 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
           ))}
         </div>
 
+        {real && <PurchaseReturnReasonField doc={doc} editor={editor} readOnly={readOnly} />}
         {readOnly ? (
           h.note && <p className='bg-background rounded-md border px-3 py-2 text-sm whitespace-pre-wrap'>{h.note}</p>
         ) : (

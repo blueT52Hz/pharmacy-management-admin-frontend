@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { LayoutGrid } from 'lucide-react'
 import { useDrugs } from '@/api/hooks/use-drugs'
-import { useStock } from '@/api/hooks/use-stock'
+import { useDocStockRows } from '@/api/hooks/use-doc-stock-rows'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -19,7 +19,8 @@ export function CountCategoryAddPopover({ branchId, onAdd }: {
   const [open, setOpen] = useState(false)
   const [categoryIds, setCategoryIds] = useState<string[]>([])
   const [all, setAll] = useState(false)
-  const { data: stockRows = [] } = useStock({ branchId })
+  // Cùng nguồn lô với editor (BE: lô thật /stock/batches, kể cả lô khoá; mock: useStock).
+  const { data: stockRows } = useDocStockRows({ branchId, domain: 'stock-count', basis: 'onHand', includeBlocked: true })
   // Lấy nhóm của từng thuốc (hàng tồn không mang categoryId).
   const { data: drugPage } = useDrugs({ statuses: ['active'], page: 1, pageSize: 1000 })
 

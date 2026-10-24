@@ -1,10 +1,12 @@
 import { type ColumnDef, type VisibilityState } from '@tanstack/react-table'
 import { DRUG_TYPE_LABELS, type DrugListItem } from '@/api/contract'
+import { isBeMissing } from '@/api/contract/be-missing-fields'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { formatMoney } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { DataTableColumnHeader } from '@/components/data-table'
+import { BeMissingIf } from './be-missing-if'
 import { drugFavouriteColumn, drugSelectColumn, SortHeader } from './drugs-control-columns'
 import { drugImageColumn, drugsExtraColumns } from './drugs-extra-columns'
 import { drugsOptionalColumns } from './drugs-optional-columns'
@@ -68,12 +70,13 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
   {
     accessorKey: 'type',
     header: ({ column }) => <DataTableColumnHeader column={column} title='Loại hàng' />,
-    cell: ({ row }) => <span>{DRUG_TYPE_LABELS[row.original.type]}</span>,
+    cell: ({ row }) => <BeMissingIf field='type'>{DRUG_TYPE_LABELS[row.original.type]}</BeMissingIf>,
     enableSorting: false,
     meta: { label: 'Loại hàng' },
   },
   {
     id: 'price',
+    // Giá bán là số thật (BE salePrice, đã nạp vào store mock) nên sắp theo giá vẫn đúng — không khoá.
     header: () => <SortHeader title='Giá bán' sortKey='price' align='end' />,
     cell: ({ row }) => {
       const price = baseSellPrice(row.original)
@@ -84,20 +87,24 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
   },
   {
     accessorKey: 'avgCost',
-    header: () => <SortHeader title='Giá vốn' sortKey='avgCost' align='end' />,
-    cell: ({ row }) => <span className='tabular-nums'>{formatMoney(row.original.avgCost)}</span>,
+    header: () => <SortHeader title='Giá vốn' sortKey='avgCost' align='end' beLocked={isBeMissing('avgCost')} />,
+    cell: ({ row }) => (
+      <BeMissingIf field='avgCost'><span className='tabular-nums'>{formatMoney(row.original.avgCost)}</span></BeMissingIf>
+    ),
     enableSorting: false,
     meta: { label: 'Giá vốn', className: 'text-end' },
   },
   {
     accessorKey: 'qtyOnHand',
-    header: () => <SortHeader title='Tồn kho' sortKey='qtyOnHand' align='end' />,
+    header: () => <SortHeader title='Tồn kho' sortKey='qtyOnHand' align='end' beLocked={isBeMissing('qtyOnHand')} />,
     cell: ({ row }) => {
       const d = row.original
       return (
-        <span className={cn('tabular-nums', d.qtyOnHand < d.minStock && 'text-destructive font-medium')}>
-          {d.qtyOnHand.toLocaleString('vi-VN')}
-        </span>
+        <BeMissingIf field='qtyOnHand'>
+          <span className={cn('tabular-nums', d.qtyOnHand < d.minStock && 'text-destructive font-medium')}>
+            {d.qtyOnHand.toLocaleString('vi-VN')}
+          </span>
+        </BeMissingIf>
       )
     },
     enableSorting: false,

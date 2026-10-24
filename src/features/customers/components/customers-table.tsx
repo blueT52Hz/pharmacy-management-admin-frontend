@@ -53,7 +53,7 @@ export function CustomersTable() {
   }, [onlyId])
 
   const sort = search.sort ?? '-createdAt'
-  const showDebt = useCan('customer_debt:view')
+  const showDebt = useCan('customer-debt:read')
   const columns = useMemo(
     () =>
       buildCustomersColumns({

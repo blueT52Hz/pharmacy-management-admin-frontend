@@ -11,11 +11,14 @@ import { Textarea } from '@/components/ui/textarea'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 
 /** Tạo / sửa / xoá nhóm NCC. `group` có = sửa. */
-export function SupplierGroupDialog({ open, onOpenChange, group }: {
+export function SupplierGroupDialog({ open, onOpenChange, group: groupProp }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   group?: SupplierGroup
 }) {
+  // Cha xoá `group` ngay khi đóng → giữ nhóm của lần mở gần nhất để tiêu đề không chớp "Thêm…" lúc hiệu ứng đóng.
+  const [group, setGroup] = useState(groupProp)
+  if (open && group !== groupProp) setGroup(groupProp)
   const create = useCreateSupplierGroup()
   const update = useUpdateSupplierGroup()
   const remove = useDeleteSupplierGroup()
@@ -41,7 +44,7 @@ export function SupplierGroupDialog({ open, onOpenChange, group }: {
       onOpenChange(false)
     } catch (e) {
       const api = getApiError(e)
-      if (api?.code === 'DUPLICATE_GROUP_NAME') setError(api.message)
+      if (api?.code === 'DUPLICATE_GROUP_NAME' || api?.code === 'DUPLICATE_CODE') setError(api.message)
       else toast.error(api?.message ?? 'Đã có lỗi xảy ra!')
     }
   }

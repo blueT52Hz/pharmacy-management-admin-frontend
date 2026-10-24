@@ -1,7 +1,7 @@
 import { ShieldAlert, FileText } from 'lucide-react'
 import type { Customer, Drug } from '@/api/contract'
 import { useCartStore } from '@/stores/cart-store'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Alert,AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { CustomerCombobox } from './customer-combobox'
@@ -15,6 +15,8 @@ type Props = {
   controlledConfirmed: boolean
   onControlledConfirmedChange: (v: boolean) => void
   disabled?: boolean
+  /** Chế độ BE (`sales-order` thật): bỏ checkbox xác nhận (BE kiểm đơn thuốc + SĐT khách ở server). */
+  beMode?: boolean
 }
 
 /**
@@ -30,6 +32,7 @@ export function PrescriptionWarning({
   controlledConfirmed,
   onControlledConfirmedChange,
   disabled,
+  beMode,
 }: Props) {
   const setCustomerId = useCartStore((s) => s.setCustomerId)
   const customerId = useCartStore((s) => s.customerId)
@@ -37,6 +40,74 @@ export function PrescriptionWarning({
   // Thuốc kiểm soát thường cũng kê đơn; chỉ hỏi Rx riêng cho phần còn lại
   // để người bán không phải tích hai lần cho cùng một thuốc.
   const rxOnly = rxDrugs.filter((d) => !d.isControlled)
+
+  // Khối thuốc kiểm soát: bắt buộc khách có SĐT. Mock thêm checkbox xác nhận; BE chặn đơn không SĐT ở server.
+  const controlledBlock = controlledDrugs.length > 0 && (
+    <Alert variant='destructive' className='border-destructive/50'>
+      <ShieldAlert />
+      <AlertTitle>Thuốc kiểm soát đặc biệt</AlertTitle>
+      <AlertDescription className='space-y-3'>
+        <ul className='list-inside list-disc'>
+          {controlledDrugs.map((d) => (
+            <li key={d.id}>{d.name}</li>
+          ))}
+        </ul>
+        <p>
+          Bắt buộc có thông tin khách hàng (tên và số điện thoại) để ghi sổ
+          theo dõi.
+        </p>
+        {/* Chưa chọn khách thì cho chọn ngay trong dialog, khỏi đóng ra. */}
+        {(!customer || !customer.phone) && (
+          <div className='space-y-1.5'>
+            <CustomerCombobox
+              value={customerId}
+              onChange={setCustomerId}
+              disabled={disabled}
+            />
+            {customer && !customer.phone && (
+              <p>Khách này chưa có số điện thoại — chọn khách khác hoặc bổ sung ở mục Khách hàng.</p>
+            )}
+          </div>
+        )}
+        {!beMode && (
+          <div className='flex items-center gap-2'>
+            <Checkbox
+              id='confirm-controlled'
+              checked={controlledConfirmed}
+              disabled={disabled}
+              onCheckedChange={(v) => onControlledConfirmedChange(v === true)}
+            />
+            <Label htmlFor='confirm-controlled' className='text-destructive'>
+              Tôi xác nhận khách có đơn thuốc hợp lệ và đã ghi nhận thông tin khách
+            </Label>
+          </div>
+        )}
+      </AlertDescription>
+    </Alert>
+  )
+
+  // Chế độ BE: mọi thuốc kê đơn nhập mã đơn + bác sĩ ở form checkout (thay checkbox xác nhận).
+  if (beMode) {
+    return (
+      <div className='space-y-3'>
+        {rxDrugs.length > 0 && (
+          <Alert>
+            <FileText />
+            <AlertTitle>Thuốc kê đơn</AlertTitle>
+            <AlertDescription>
+              <ul className='list-inside list-disc'>
+                {rxDrugs.map((d) => (
+                  <li key={d.id}>{d.name}</li>
+                ))}
+              </ul>
+              <p>Nhập mã đơn thuốc và bác sĩ kê đơn bên dưới (bắt buộc).</p>
+            </AlertDescription>
+          </Alert>
+        )}
+        {controlledBlock}
+      </div>
+    )
+  }
 
   return (
     <div className='space-y-3'>
@@ -65,47 +136,7 @@ export function PrescriptionWarning({
         </Alert>
       )}
 
-      {controlledDrugs.length > 0 && (
-        <Alert variant='destructive' className='border-destructive/50'>
-          <ShieldAlert />
-          <AlertTitle>Thuốc kiểm soát đặc biệt</AlertTitle>
-          <AlertDescription className='space-y-3'>
-            <ul className='list-inside list-disc'>
-              {controlledDrugs.map((d) => (
-                <li key={d.id}>{d.name}</li>
-              ))}
-            </ul>
-            <p>
-              Bắt buộc có thông tin khách hàng (tên và số điện thoại) để ghi sổ
-              theo dõi.
-            </p>
-            {/* Chưa chọn khách thì cho chọn ngay trong dialog, khỏi đóng ra. */}
-            {(!customer || !customer.phone) && (
-              <div className='space-y-1.5'>
-                <CustomerCombobox
-                  value={customerId}
-                  onChange={setCustomerId}
-                  disabled={disabled}
-                />
-                {customer && !customer.phone && (
-                  <p>Khách này chưa có số điện thoại — chọn khách khác hoặc bổ sung ở mục Khách hàng.</p>
-                )}
-              </div>
-            )}
-            <div className='flex items-center gap-2'>
-              <Checkbox
-                id='confirm-controlled'
-                checked={controlledConfirmed}
-                disabled={disabled}
-                onCheckedChange={(v) => onControlledConfirmedChange(v === true)}
-              />
-              <Label htmlFor='confirm-controlled' className='text-destructive'>
-                Tôi xác nhận khách có đơn thuốc hợp lệ và đã ghi nhận thông tin khách
-              </Label>
-            </div>
-          </AlertDescription>
-        </Alert>
-      )}
+      {controlledBlock}
     </div>
   )
 }

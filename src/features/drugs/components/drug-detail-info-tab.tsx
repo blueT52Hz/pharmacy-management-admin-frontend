@@ -8,26 +8,31 @@ import { useUnits } from '@/api/hooks/use-units'
 import { formatDateTime, formatMoney } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
+import { BeMissingIf } from './be-missing-if'
 import { DrugImageGallery, DrugTitleBlock } from './drug-detail-info-header'
 
 const isEmpty = (v: ReactNode) => v === undefined || v === null || v === ''
 
-/** Ô số liệu chính: nhãn trên, giá trị đậm dưới. Dùng chung cho chi tiết NCC. */
-export function Stat({ label, children }: { label: string; children?: ReactNode }) {
+/** Giá trị minh hoạ (BE chưa có) hiện đỏ gạch ngang; ô trống vẫn là '—' thường. */
+const shown = (v: ReactNode, beField?: string) =>
+  isEmpty(v) ? '—' : beField ? <BeMissingIf field={beField}>{v}</BeMissingIf> : v
+
+/** Ô số liệu chính: nhãn trên, giá trị đậm dưới. Dùng chung cho chi tiết NCC. `beField` = tên trường có thể là minh hoạ. */
+export function Stat({ label, children, beField }: { label: string; children?: ReactNode; beField?: string }) {
   return (
     <div className='min-w-0'>
       <dt className='text-muted-foreground text-xs'>{label}</dt>
-      <dd className='truncate text-sm font-medium'>{isEmpty(children) ? '—' : children}</dd>
+      <dd className='truncate text-sm font-medium'>{shown(children, beField)}</dd>
     </div>
   )
 }
 
 /** Dòng nhãn – giá trị nằm ngang trong thẻ phụ (gọn chiều cao). */
-export function Row({ label, children }: { label: string; children?: ReactNode }) {
+export function Row({ label, children, beField }: { label: string; children?: ReactNode; beField?: string }) {
   return (
     <div className='flex items-baseline justify-between gap-3 py-1 text-sm'>
       <dt className='text-muted-foreground shrink-0'>{label}</dt>
-      <dd className='min-w-0 truncate text-end'>{isEmpty(children) ? '—' : children}</dd>
+      <dd className='min-w-0 truncate text-end'>{shown(children, beField)}</dd>
     </div>
   )
 }
@@ -56,6 +61,7 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
   const isDrug = drug.type === 'drug'
 
   // Trên: ảnh nhỏ + tên/nhóm/chip + dải 8 số liệu chính. Dưới: các thẻ phụ xếp ngang.
+  // beField: tên trường BE chưa có — chế độ BE hiện giá trị minh hoạ đỏ gạch ngang.
   return (
     <div className='space-y-4'>
       <div className='flex gap-4'>
@@ -65,15 +71,17 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
           <dl className='bg-background grid grid-cols-2 gap-x-6 gap-y-2 rounded-lg border p-3 sm:grid-cols-4'>
             <Stat label='Mã hàng'><span className='font-mono'>{drug.code}</span></Stat>
             <Stat label='Mã vạch'>{drug.barcode}</Stat>
-            <Stat label='Tồn kho'>{drug.qtyOnHand.toLocaleString('vi-VN')} {unitName(drug.baseUnitId)}</Stat>
+            <Stat label='Tồn kho' beField='qtyOnHand'>{drug.qtyOnHand.toLocaleString('vi-VN')} {unitName(drug.baseUnitId)}</Stat>
             <Stat label='Định mức tồn'>
               {drug.minStock.toLocaleString('vi-VN')} –{' '}
-              {drug.maxStock >= MAX_STOCK_DEFAULT ? 'Không giới hạn' : drug.maxStock.toLocaleString('vi-VN')}
+              <BeMissingIf field='maxStock'>
+                {drug.maxStock >= MAX_STOCK_DEFAULT ? 'Không giới hạn' : drug.maxStock.toLocaleString('vi-VN')}
+              </BeMissingIf>
             </Stat>
-            <Stat label='Giá vốn'>{formatMoney(drug.avgCost)}</Stat>
+            <Stat label='Giá vốn' beField='avgCost'>{formatMoney(drug.avgCost)}</Stat>
             <Stat label='Giá bán'>{basePrice === undefined ? undefined : formatMoney(basePrice)}</Stat>
-            <Stat label='Vị trí'>{locationNames}</Stat>
-            <Stat label='Trọng lượng'>
+            <Stat label='Vị trí' beField='locationIds'>{locationNames}</Stat>
+            <Stat label='Trọng lượng' beField='weight'>
               {drug.weight === undefined ? undefined : `${drug.weight.toLocaleString('vi-VN')} ${drug.weightUnit}`}
             </Stat>
           </dl>
@@ -86,25 +94,29 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
             <Row label='Đơn vị gốc'>{unitName(drug.baseUnitId)}</Row>
             <Row label='Quy cách'>{drug.packaging}</Row>
             <Row label='Hãng sản xuất'>{drug.manufacturer}</Row>
-            <Row label='Nước sản xuất'>{drug.countryOfOrigin}</Row>
-            <Row label='Tên viết tắt'>{drug.shortName}</Row>
+            <Row label='Nước sản xuất' beField='countryOfOrigin'>{drug.countryOfOrigin}</Row>
+            <Row label='Tên viết tắt' beField='shortName'>{drug.shortName}</Row>
             <Row label='Thời gian tạo'>{formatDateTime(drug.createdAt)}</Row>
           </dl>
         </InfoCard>
         {isDrug && (
           <InfoCard title='Thông tin dược'>
             <dl>
-              <Row label='Số đăng ký'>{drug.registrationNumber}</Row>
+              <Row label='Số đăng ký' beField='registrationNumber'>{drug.registrationNumber}</Row>
               <Row label='Hoạt chất'>{drug.genericName}</Row>
               <Row label='Hàm lượng'>{drug.strength}</Row>
               <Row label='Dạng bào chế'>{drug.dosageForm && DOSAGE_FORM_LABELS[drug.dosageForm]}</Row>
-              <Row label='Đường dùng'>{routeName}</Row>
+              <Row label='Đường dùng' beField='routeId'>{routeName}</Row>
               <Row label='Mã DQG'>
                 {drug.nationalDrugId ? (
-                  <Badge variant='outline' className='border-emerald-600 text-emerald-600'>Đã liên thông</Badge>
+                  <BeMissingIf field='nationalDrugId'>
+                    <Badge variant='outline' className='border-emerald-600 text-emerald-600'>Đã liên thông</Badge>
+                  </BeMissingIf>
                 ) : (
                   <span className='inline-flex items-center gap-2'>
-                    <Badge variant='outline' className='border-amber-600 text-amber-600'>Chưa ghép mã</Badge>
+                    <BeMissingIf field='nationalDrugId'>
+                      <Badge variant='outline' className='border-amber-600 text-amber-600'>Chưa ghép mã</Badge>
+                    </BeMissingIf>
                     <Link to='/dqg-mapping' className='text-xs underline'>Ghép mã</Link>
                   </span>
                 )}
@@ -131,7 +143,9 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
                   </td>
                   <td className='py-1.5 text-end tabular-nums'>{c.factor.toLocaleString('vi-VN')}</td>
                   <td className='py-1.5 text-end tabular-nums'>{formatMoney(c.sellPrice)}</td>
-                  <td className='py-1.5 text-end'>{c.allowLooseSale ? 'Có' : 'Không'}</td>
+                  <td className='py-1.5 text-end'>
+                    <BeMissingIf field='allowLooseSale'>{c.allowLooseSale ? 'Có' : 'Không'}</BeMissingIf>
+                  </td>
                 </tr>
               ))}
             </tbody>

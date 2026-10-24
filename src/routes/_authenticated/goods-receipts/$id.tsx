@@ -3,7 +3,7 @@ import { requirePermission } from '@/lib/require-permission'
 import { GoodsReceiptEditorPage } from '@/features/goods-receipts/editor/goods-receipt-editor-page'
 
 export const Route = createFileRoute('/_authenticated/goods-receipts/$id')({
-  beforeLoad: requirePermission('goods_receipt:view'),
+  beforeLoad: requirePermission('goods-receipt:read'),
   component: GoodsReceiptRoute,
 })
 

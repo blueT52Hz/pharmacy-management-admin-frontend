@@ -52,7 +52,7 @@ export function GoodsReceiptEditorPage({ id, copyFrom, drugIds }: { id?: string;
 function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptWithLines | undefined; copySource: GoodsReceiptWithLines | undefined; copyFrom?: string; drugIds?: string }) {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.auth.user)
-  const canWrite = useCan('goods_receipt:write')
+  const canWrite = useCan('goods-receipt:create')
   const selectedBranch = useBranchStore((s) => s.selectedBranchId)
   // Phiếu mới GHIM chi nhánh lúc mở trang (như Xuất hủy).
   const [pinnedBranch, setPinnedBranch] = useState(selectedBranch)
@@ -112,6 +112,7 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
       editor.setHeader({
         supplierId: copySource.supplierId, note: copySource.note ?? '', itemNotes: copySource.itemNotes ?? {},
         discountType: copySource.discountType, discountValue: copySource.discountValue,
+        vatAmount: copySource.vatAmount ?? 0,
         expenses: copySource.expenses.map(({ amount: _a, ...e }) => e),
       })
       if (missing) toast.warning(`${missing} hàng của phiếu ${copySource.code} đã ngừng kinh doanh, đã bỏ qua`)

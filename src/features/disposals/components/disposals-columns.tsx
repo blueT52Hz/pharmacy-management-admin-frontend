@@ -19,7 +19,7 @@ const text = (key: 'createdByName' | 'issuerName', label: string): ColumnDef<Dis
   accessorKey: key,
   header: label,
   meta: { label },
-  cell: ({ row }) => row.original[key] ?? dash,
+  cell: ({ row }) => row.original[key] || dash,
 })
 
 /** Cột như KiotViet: ☐ ★ Mã xuất hủy · Tổng giá trị hủy · Thời gian · Chi nhánh · Ghi chú · Trạng thái. */

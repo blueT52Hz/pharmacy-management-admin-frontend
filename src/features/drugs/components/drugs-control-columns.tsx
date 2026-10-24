@@ -2,8 +2,11 @@ import type { SyntheticEvent } from 'react'
 import { type ColumnDef } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, Star } from 'lucide-react'
 import type { DrugListItem, DrugSortKey } from '@/api/contract'
+import { isProductFromBe } from '@/api/contract/be-missing-fields'
 import { useToggleFavourite } from '@/api/hooks/use-drugs'
+import { useSetProductFavourite } from '@/api/hooks/use-products-be'
 import { cn } from '@/lib/utils'
+import { BeMissing } from '@/components/be-missing'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useProductsSearch } from './use-products-search'
 
@@ -14,8 +17,17 @@ const stop = (e: SyntheticEvent) => e.stopPropagation()
  * Tiêu đề bấm để sắp xếp như KiotViet: lần 1 tăng dần, lần 2 giảm dần, lần 3 bỏ sắp xếp.
  * Sắp xếp làm ở server (theo toàn bộ kết quả lọc), lưu trên URL.
  */
-export function SortHeader({ title, sortKey, align }: { title: string; sortKey: DrugSortKey; align?: 'end' }) {
+export function SortHeader({ title, sortKey, align, beLocked }: {
+  title: string
+  sortKey: DrugSortKey
+  align?: 'end'
+  /** Chế độ BE: sắp xếp theo cột này chưa hỗ trợ → tiêu đề đỏ gạch ngang, không bấm được. */
+  beLocked?: boolean
+}) {
   const { search, patch } = useProductsSearch()
+  if (beLocked && isProductFromBe()) {
+    return <BeMissing className='font-medium'>{title}</BeMissing>
+  }
   const active = search.sortBy === sortKey
   const dir = active ? (search.sortDir ?? 'asc') : undefined
   const next = () => {
@@ -87,7 +99,10 @@ function FavouriteHeader() {
 }
 
 function FavouriteCell({ drug }: { drug: DrugListItem }) {
-  const toggle = useToggleFavourite()
+  const mockToggle = useToggleFavourite()
+  const beToggle = useSetProductFavourite()
+  // Chế độ BE: sao ghi vào `products.isFavourite` (PATCH /product) rồi nạp lại thuốc vào cầu nối.
+  const toggle = isProductFromBe() ? beToggle : mockToggle
   // Hiện ngay trạng thái đang gửi, không đợi danh sách tải lại.
   const on = toggle.isPending ? !!toggle.variables?.isFavourite : !!drug.isFavourite
   return (

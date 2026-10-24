@@ -75,7 +75,8 @@ export function DiscountPopover({ title = 'Giảm giá', valueType, value, base,
           )}
           <div className='flex overflow-hidden rounded-md border text-xs'>
             {(['vnd', 'pct'] as const).map((t) => (
-              <button key={t} type='button' className={cn('px-2', t === type ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
+              <button key={t} type='button'
+                className={cn('px-2', t === type ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
                 onClick={() => switchType(t)}>
                 {t === 'vnd' ? 'VND' : '%'}
               </button>

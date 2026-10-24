@@ -27,7 +27,7 @@ import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 
 /** Dược sĩ, quản lý, chủ nhà thuốc được bán hàng. Thủ kho không. */
-const canSell = (s: Session) => can(s, 'sales_order:sell')
+const canSell = (s: Session) => can(s, 'order:create')
 
 const FORBIDDEN_WRITE = () =>
   apiError(403, 'FORBIDDEN', 'Bạn không có quyền bán hàng')

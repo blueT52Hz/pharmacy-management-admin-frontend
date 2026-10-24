@@ -10,6 +10,6 @@ function DisposalRoute() {
 
 // Phiếu tạm: sửa tiếp (nếu có quyền tạo). Hoàn thành / Đã hủy: chỉ xem.
 export const Route = createFileRoute('/_authenticated/disposals/$id')({
-  beforeLoad: requirePermission('disposal:view'),
+  beforeLoad: requirePermission('stock-adjustment:read'),
   component: DisposalRoute,
 })

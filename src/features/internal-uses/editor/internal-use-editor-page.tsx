@@ -65,6 +65,7 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
   const branchId = doc?.branchId ?? pinnedBranch
   const mayCreate = !!session && !!branchId && canCreateInternalUse(session, { branchId })
   const mayComplete = !!session && !!branchId && canCompleteInternalUse(session, { branchId })
+  // BE không có PUT: phiếu nháp đã lưu chỉ đọc (R6) — chỉ còn Hoàn thành / Hủy.
   const readOnly = (doc ? doc.status !== 'draft' : false) || !mayCreate
   const editor = useInternalUseEditor(doc, branchId, me?.id ?? '', readOnly)
   const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
@@ -112,7 +113,11 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
     const totals: Record<string, number> = {}
     for (const l of copySource.lines) totals[l.drugId] = (totals[l.drugId] ?? 0) + l.qty
     const r = editor.addDrugs(totals)
-    editor.setHeader({ typeId: copySource.typeId ?? '', receiverId: copySource.receiverId ?? '', note: copySource.note ?? '' })
+    editor.setHeader({
+      typeId: copySource.typeId ?? '', receiverId: copySource.receiverId ?? '', note: copySource.note ?? '',
+      // BE: giữ lý do của phiếu nguồn (mock không có → giữ mặc định).
+      ...(copySource.reason ? { reason: copySource.reason } : {}),
+    })
     if (r.noStock.length) toast.warning(`${r.noStock.length} hàng của phiếu ${copySource.code} không còn tồn, đã bỏ qua`)
   }, [doc, copySource, editor, draft.pending])
 

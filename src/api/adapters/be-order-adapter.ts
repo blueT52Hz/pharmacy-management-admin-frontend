@@ -1,0 +1,150 @@
+import { z } from 'zod'
+import type { PaymentMethod, SalesOrderDetail, SalesOrderStatus } from '@/api/contract'
+
+/**
+ * Đơn bán BE (`/order`) → view model FE (đọc). Tiền parse `z.coerce.number()`; trường có thể null dùng
+ * `nullish()`. Bỏ qua `paymentStatus`/`shippingFee`/`confirmedAt`/`prescriptionImageUrl` (zod không strict,
+ * `status` đủ). Khách BE ≠ khách mock → `customerId` để trống. Giảm giá, ghi đè tương tác, thẻ: BE vòng 2. Bảng giá
+ * BE chưa có. Huỷ hoá đơn đã thu = CANCELLED + paymentStatus REFUNDED → FE 'voided'.
+ */
+const money = z.coerce.number()
+const beStatus = z.enum(['PENDING', 'COMPLETED', 'CANCELLED'])
+export type BeOrderStatus = z.infer<typeof beStatus>
+
+const STATUS_TO_FE: Record<BeOrderStatus, SalesOrderStatus> = {
+  PENDING: 'draft',
+  COMPLETED: 'completed',
+  CANCELLED: 'voided',
+}
+export const toFeOrderStatus = (s: BeOrderStatus): SalesOrderStatus => STATUS_TO_FE[s]
+export const toBeOrderStatus = (s: SalesOrderStatus): BeOrderStatus =>
+  (Object.keys(STATUS_TO_FE) as BeOrderStatus[]).find((k) => STATUS_TO_FE[k] === s)!
+
+export const beOrderSummarySchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  channel: z.string().nullish(),
+  status: beStatus,
+  totalAmount: money,
+  createdAt: z.string(),
+  completedAt: z.string().nullish(),
+  cancelledAt: z.string().nullish(),
+  branch: z.object({ id: z.string(), code: z.string().nullish(), name: z.string() }),
+  customer: z.object({ id: z.string(), fullName: z.string(), phoneNumber: z.string().nullish() }).nullish(),
+  staff: z.object({ id: z.string(), fullName: z.string() }),
+  _count: z.object({ items: z.number() }).optional(),
+})
+export type BeOrderSummary = z.infer<typeof beOrderSummarySchema>
+
+const beBatchSchema = z.object({
+  id: z.string(),
+  /** Số lượng theo đơn vị gốc. */
+  quantity: money,
+  unitCost: money.nullish(),
+  batch: z.object({ id: z.string(), batchNumber: z.string(), expiryDate: z.string() }),
+})
+
+const beItemSchema = z.object({
+  id: z.string(),
+  productId: z.string(),
+  productUnitId: z.string(),
+  productName: z.string(),
+  unitName: z.string(),
+  conversionRate: money.nullish(),
+  quantity: money,
+  baseQuantity: money,
+  unitPrice: money,
+  totalPrice: money,
+  batches: z.array(beBatchSchema).default([]),
+})
+export type BeOrderItem = z.infer<typeof beItemSchema>
+
+const bePaymentSchema = z.object({
+  id: z.string(),
+  method: z.enum(['CASH', 'BANK_TRANSFER', 'CARD', 'COD']),
+  amount: money,
+  status: z.string().nullish(),
+  transactionCode: z.string().nullish(),
+  paidAt: z.string().nullish(),
+})
+
+export const beOrderDetailSchema = beOrderSummarySchema.extend({
+  branchId: z.string(),
+  subtotalAmount: money,
+  discountAmount: money.default(0),
+  paymentStatus: z.string().nullish(),
+  interactionOverride: z.object({
+    reason: z.string(),
+    warningIds: z.array(z.string()),
+    warningSummaries: z.array(z.string()),
+    byUserId: z.string(),
+    at: z.string(),
+  }).nullish(),
+  note: z.string().nullish(),
+  cancelReason: z.string().nullish(),
+  prescriptionCode: z.string().nullish(),
+  prescriberName: z.string().nullish(),
+  items: z.array(beItemSchema),
+  payments: z.array(bePaymentSchema).default([]),
+})
+export type BeOrderDetail = z.infer<typeof beOrderDetailSchema>
+
+/** Lô BE trả `expiryDate` dạng `YYYY-MM-DD` (hoặc ISO) → lấy phần ngày. */
+const dateOnly = (v: string) => v.slice(0, 10)
+
+/**
+ * `unitIdOf`: productUnitId BE → unitId FE (store.drugUnitConversions); thiếu → dùng chính productUnitId
+ * (UI ưu tiên `unitName` chụp từ BE nên vẫn hiển thị đúng).
+ */
+export function toFeSalesOrderDetail(
+  raw: BeOrderDetail,
+  unitIdOf?: (productUnitId: string) => string | undefined
+): SalesOrderDetail {
+  const pay = raw.payments[0]
+  const paymentMethod: PaymentMethod = pay?.method === 'BANK_TRANSFER' ? 'transfer' : pay?.method === 'CARD' ? 'card' : 'cash'
+  return {
+    id: raw.id,
+    code: raw.code,
+    branchId: raw.branchId,
+    customerId: undefined,
+    soldAt: raw.completedAt ?? raw.createdAt,
+    status: toFeOrderStatus(raw.status),
+    subtotal: raw.subtotalAmount,
+    discount: raw.discountAmount,
+    total: raw.totalAmount,
+    interactionOverride: raw.interactionOverride ?? undefined,
+    // Đơn chưa thu: 'cash' giữ chỗ — UI chế độ BE hiện "Chưa thu" theo status draft (R11).
+    paymentMethod,
+    note: raw.note ?? undefined,
+    createdBy: raw.staff.id,
+    customerName: raw.customer?.fullName,
+    customerPhone: raw.customer?.phoneNumber ?? undefined,
+    staffName: raw.staff.fullName,
+    cancelReason: raw.cancelReason ?? undefined,
+    cancelledAt: raw.cancelledAt ?? undefined,
+    prescriptionCode: raw.prescriptionCode ?? undefined,
+    prescriberName: raw.prescriberName ?? undefined,
+    transactionCode: pay?.transactionCode ?? undefined,
+    lineCount: raw._count?.items ?? raw.items.length,
+    lines: raw.items.map((it) => ({
+      id: it.id,
+      orderId: raw.id,
+      drugId: it.productId,
+      unitId: unitIdOf?.(it.productUnitId) ?? it.productUnitId,
+      qty: it.quantity,
+      qtyInBase: it.baseQuantity,
+      unitPrice: it.unitPrice,
+      lineAmount: it.totalPrice,
+      drugName: it.productName,
+      unitName: it.unitName,
+      allocations: it.batches.map((b) => ({
+        id: b.id,
+        lineId: it.id,
+        lotId: b.batch.id,
+        qtyInBase: b.quantity,
+        lotNumber: b.batch.batchNumber,
+        expDate: dateOnly(b.batch.expiryDate),
+      })),
+    })),
+  }
+}

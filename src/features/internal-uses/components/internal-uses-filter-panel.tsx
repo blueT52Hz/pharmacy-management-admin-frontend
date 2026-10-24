@@ -25,7 +25,7 @@ function FilterContent() {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const { data: staff = [] } = useInternalUseStaff(branchId)
   const { data: types = [] } = useInternalUseTypes()
-  const canManage = useCan('internal_use:create')
+  const canManage = useCan('stock-adjustment:create')
   const [manage, setManage] = useState(false)
   const statuses = statusesOf(search)
   const people = staff.map((u) => ({ value: u.id, label: u.fullName }))

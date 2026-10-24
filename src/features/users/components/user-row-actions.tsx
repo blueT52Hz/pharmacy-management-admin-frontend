@@ -2,7 +2,7 @@ import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import type { User } from '@/api/contract'
 import { useRoles } from '@/api/hooks/use-roles'
 import { useCan, useSession } from '@/hooks/use-can'
-import { canManageUser } from '@/lib/rbac-guards'
+import { canManageUser, myRoleLevel } from '@/lib/rbac-guards'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -20,8 +20,8 @@ export function UserRowActions({ user }: { user: User }) {
   const canDelete = useCan('user:delete')
   const { setOpen, setCurrentRow } = useUsersContext()
 
-  // Không tự sửa/khoá/xoá chính mình, không đụng người có quyền cao hơn.
-  const manageable = !!session && canManageUser(session, user, roles)
+  // Không tự thao tác lên chính mình, không đụng người level cao hơn hoặc ngoài phạm vi chi nhánh.
+  const manageable = !!session && canManageUser(session, user, myRoleLevel(session, roles))
   if (!manageable || (!canUpdate && !canDelete)) return null
 
   const open = (type: 'update' | 'status' | 'delete') => {
@@ -42,7 +42,7 @@ export function UserRowActions({ user }: { user: User }) {
           <>
             <DropdownMenuItem onClick={() => open('update')}>Sửa</DropdownMenuItem>
             <DropdownMenuItem onClick={() => open('status')}>
-              {user.isActive ? 'Khoá tài khoản' : 'Mở khoá'}
+              {user.status === 'ACTIVE' ? 'Khoá tài khoản' : 'Mở khoá'}
             </DropdownMenuItem>
           </>
         )}

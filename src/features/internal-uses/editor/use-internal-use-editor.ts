@@ -1,11 +1,18 @@
 import { useMemo, useState } from 'react'
 import type { CreateInternalUseInput, InternalUseDetail, UpdateInternalUseInput } from '@/api/contract'
 import { useInternalUseCosts } from '@/api/hooks/use-internal-uses'
-import { useStock } from '@/api/hooks/use-stock'
+import { useDocStockRows } from '@/api/hooks/use-doc-stock-rows'
+import { isRealDomain } from '@/api/real-domains'
+import { DEFAULT_ADJUSTMENT_REASON } from '@/api/adapters/be-adjustment-adapter'
 import { toLocalInput } from '@/lib/local-datetime-input'
 import { buildGroups, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
 
-export type Header = { code: string; usedAt: string; typeId: string; issuerId: string; receiverId: string; note: string }
+export type Header = {
+  code: string; usedAt: string; typeId: string; issuerId: string; receiverId: string; note: string
+  /** Chế độ BE: lý do xuất (bắt buộc ≤1000). Mock: '' và không gửi. */
+  reason: string
+}
+export const REASON_MAX = 1000
 
 /** Phiếu nội bộ KHÔNG được xuất lô hết hạn. */
 const RULES: LotRules = { allowExpired: false }
@@ -27,8 +34,11 @@ const normQty = (q: Record<string, string>) =>
  * lưu xong gọi `resetLocal()` để bản server mới là chuẩn. Lưu = gửi TOÀN BỘ (PUT thay hết).
  */
 export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchId: string | null, meId: string, readOnly: boolean) {
-  const { data: stockRows = [] } = useStock({ branchId })
-  const { data: costs = {} } = useInternalUseCosts(branchId)
+  const real = isRealDomain('internal-use')
+  // BE (R3): lô BE khả dụng (trừ phần giữ), bỏ lô khoá/thu hồi; giá vốn tạm tính = bình quân importPrice của lô.
+  const { data: stockRows, costs: beCosts } = useDocStockRows({ branchId, domain: 'internal-use', basis: 'available', includeBlocked: false })
+  const { data: mockCosts = {} } = useInternalUseCosts(branchId)
+  const costs = beCosts ?? mockCosts
   // Giờ mở trang — phiếu mới lấy làm thời gian xuất mặc định.
   const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
 
@@ -40,13 +50,14 @@ export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchI
       issuerId: doc?.issuerId ?? meId,
       receiverId: doc?.receiverId ?? '',
       note: doc?.note ?? '',
+      reason: real ? (doc?.reason ?? DEFAULT_ADJUSTMENT_REASON.OTHER) : '',
     }
     return {
       header,
       qty: Object.fromEntries((doc?.lines ?? []).map((l) => [l.lotId, String(l.qty)])) as Record<string, string>,
       drugIds: unique((doc?.lines ?? []).map((l) => l.drugId)),
     }
-  }, [doc, meId, openedAt])
+  }, [doc, meId, openedAt, real])
 
   const [headerPatch, setHeaderPatch] = useState<Partial<Header>>({})
   const [localQty, setLocalQty] = useState<Record<string, string> | null>(null)
@@ -116,9 +127,12 @@ export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchI
     note: header.note.trim() || undefined,
     lines,
   }
+  // BE chỉ nhận branchId/reason/note/lines (payload adapter lọc phần còn lại); mock không có `reason`.
+  const reasonInvalid = real && (header.reason.trim() === '' || header.reason.length > REASON_MAX)
   const toCreateInput = (forBranch: string): CreateInternalUseInput => ({
     ...body,
     code: header.code.trim() || undefined,
+    reason: real ? header.reason.trim() : undefined,
     branchId: forBranch,
   })
   const toUpdateInput = (): UpdateInternalUseInput => ({ ...body, code: codeChanged ? header.code.trim() : undefined })
@@ -141,7 +155,7 @@ export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchI
   return {
     header, setHeader, groups, stockRows, setTotal, setLotQty, addDrugs, removeDrug,
     hasDrug: (id: string) => drugIds.includes(id),
-    lines, totalValue, over, dirty, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
+    lines, totalValue, over, dirty, reasonInvalid, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }
 }
 export type InternalUseEditor = ReturnType<typeof useInternalUseEditor>

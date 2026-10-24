@@ -2,7 +2,7 @@ import type { DrugCategory } from '@/api/contract'
 
 export type CategoryNode = DrugCategory & { depth: number; children: CategoryNode[] }
 
-/** Dựng cây từ danh sách phẳng (parentId). Nhóm có cha không tồn tại coi là gốc. Sắp theo tên. */
+/** Dựng cây từ danh sách phẳng (parentId). Nhóm có cha không tồn tại coi là gốc. Sắp theo thứ tự rồi tên. */
 export function buildCategoryTree(cats: DrugCategory[]): CategoryNode[] {
   const ids = new Set(cats.map((c) => c.id))
   const byParent = new Map<string | null, DrugCategory[]>()
@@ -12,7 +12,7 @@ export function buildCategoryTree(cats: DrugCategory[]): CategoryNode[] {
   }
   const build = (parentId: string | null, depth: number): CategoryNode[] =>
     (byParent.get(parentId) ?? [])
-      .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'vi'))
       .map((c) => ({ ...c, depth, children: build(c.id, depth + 1) }))
   return build(null, 0)
 }

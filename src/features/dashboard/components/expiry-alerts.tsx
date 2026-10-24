@@ -1,4 +1,7 @@
 import { Link } from '@tanstack/react-router'
+import type { StockBatchRow } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
+import { useNearExpiryAlerts } from '@/api/hooks/use-stock-batches'
 import { useStock } from '@/api/hooks/use-stock'
 import { daysUntilExpiry } from '@/lib/expiry'
 import { formatIsoDate } from '@/lib/format-display'
@@ -6,6 +9,7 @@ import { formatLotNumber } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
 import { useCan } from '@/hooks/use-can'
+import { BatchStatusBadge } from '@/components/stock-ledger/batch-status-badge'
 import { ExpiryBadge } from '@/components/expiry-badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -27,13 +31,20 @@ const MAX_ROWS = 10
  */
 export function ExpiryAlerts() {
   const branchId = useBranchStore((s) => s.selectedBranchId)
-  const canViewReports = useCan('report:view')
-  const { data, isLoading } = useStock({ branchId })
+  const canViewReports = useCan('report:read')
+  const be = isRealDomain('stock')
+  // Hai hook luôn gọi (đúng quy tắc hook); hook không dùng sẽ tự tắt (BE) hoặc bị bỏ qua (mock).
+  const mockQ = useStock({ branchId: be ? null : branchId })
+  const beQ = useNearExpiryAlerts(branchId, WINDOW_DAYS, MAX_ROWS)
+  const isLoading = be ? beQ.isLoading : mockQ.isLoading
 
-  // HSD tăng dần: ngày âm (đã quá hạn) tự nhiên đứng đầu.
-  const rows = (data ?? [])
-    .filter((r) => daysUntilExpiry(r.lot.expDate) <= WINDOW_DAYS)
-    .sort((a, b) => a.lot.expDate.localeCompare(b.lot.expDate))
+  // BE: server đã lọc/sắp HSD + trả tổng. Mock: HSD tăng dần, ngày âm (đã quá hạn) đứng đầu.
+  const rows: StockBatchRow[] = be
+    ? (beQ.data?.items ?? [])
+    : (mockQ.data ?? [])
+        .filter((r) => daysUntilExpiry(r.lot.expDate) <= WINDOW_DAYS)
+        .sort((a, b) => a.lot.expDate.localeCompare(b.lot.expDate))
+  const totalCount = be ? (beQ.data?.total ?? rows.length) : rows.length
   const shown = rows.slice(0, MAX_ROWS)
 
   return (
@@ -42,12 +53,12 @@ export function ExpiryAlerts() {
         <div>
           <CardTitle>Lô cận hạn cần xử lý</CardTitle>
           <CardDescription>
-            {rows.length > MAX_ROWS
-              ? `${MAX_ROWS} lô gần hạn nhất trong ${rows.length} lô dưới ${WINDOW_DAYS} ngày`
+            {totalCount > MAX_ROWS
+              ? `${MAX_ROWS} lô gần hạn nhất trong ${totalCount} lô dưới ${WINDOW_DAYS} ngày`
               : `Các lô còn dưới ${WINDOW_DAYS} ngày hoặc đã quá hạn`}
           </CardDescription>
         </div>
-        {/* Không có report:view mà hiện nút là dẫn tới 403. */}
+        {/* Không có report:read mà hiện nút là dẫn tới 403. */}
         {canViewReports && (
           <Button asChild variant='outline' size='sm'>
             <Link to='/reports' search={{ tab: 'expiring' }}>
@@ -83,7 +94,10 @@ export function ExpiryAlerts() {
                       {r.baseUnitName.toLowerCase()}
                     </div>
                   </div>
-                  <ExpiryBadge expDate={r.lot.expDate} />
+                  <span className='inline-flex items-center gap-2'>
+                    {r.be && r.be.status !== 'AVAILABLE' && <BatchStatusBadge status={r.be.status} />}
+                    <ExpiryBadge expDate={r.lot.expDate} />
+                  </span>
                 </li>
               )
             })}

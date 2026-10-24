@@ -1,8 +1,11 @@
 import type { RequestHandler } from 'msw'
+import { isRealDomain, type MockDomain } from '@/api/real-domains'
 import { aiHandlers } from './ai'
 import { auditLogHandlers } from './audit-logs'
 import { authHandlers } from './auth'
+import { verifyPasswordHandlers } from './auth-verify-password'
 import { branchHandlers } from './branches'
+import { branchProductHandlers } from './branch-products'
 import { customerAddressHandlers } from './customer-addresses'
 import { customerGroupHandlers } from './customer-groups'
 import { customerHandlers } from './customers'
@@ -15,11 +18,12 @@ import { internalUseHandlers } from './internal-uses'
 import { disposalHandlers } from './disposals'
 import { purchaseReturnHandlers } from './purchase-returns'
 import { lotHandlers } from './lots'
+import { manufacturerHandlers } from './manufacturers'
 import { nationalDrugHandlers } from './national-drugs'
 import { priceBookHandlers } from './price-books'
 import { purchaseExpenseTypeHandlers } from './purchase-expense-types'
 import { storeSettingsHandlers } from './store-settings'
-import { reportHandlers } from './reports'
+import { reportHandlers, reportStockHandlers } from './reports'
 import { locationHandlers, routeHandlers } from './routes-and-locations'
 import { roleHandlers } from './roles'
 import { salesOrderHandlers } from './sales-orders'
@@ -34,41 +38,52 @@ import { supplierHandlers } from './suppliers'
 import { unitHandlers } from './units'
 import { userHandlers } from './users'
 
+/**
+ * Handler nhóm theo domain. Thứ tự giữ như cũ — MSW khớp handler đầu tiên.
+ * Domain có trong `VITE_REAL_DOMAINS` bị bỏ qua để request đi tới BE thật.
+ */
+const handlersByDomain: [MockDomain, RequestHandler[]][] = [
+  ['auth', authHandlers],
+  ['interactions', verifyPasswordHandlers],
+  ['branch', branchHandlers],
+  ['branch-product', branchProductHandlers],
+  ['unit', unitHandlers],
+  ['drug-category', drugCategoryHandlers],
+  ['manufacturer', manufacturerHandlers],
+  ['route-location', [...routeHandlers, ...locationHandlers]],
+  ['drug', drugHandlers],
+  ['national-drug', nationalDrugHandlers],
+  ['price-book', priceBookHandlers],
+  ['store-settings', storeSettingsHandlers],
+  ['purchase-expense-type', purchaseExpenseTypeHandlers],
+  ['supplier', [...supplierHandlers, ...supplierGroupHandlers]],
+  [
+    'supplier-debt',
+    [...supplierDebtReadHandlers, ...supplierPaymentHandlers, ...supplierDebtAdjustmentHandlers],
+  ],
+  ['customer', [...customerGroupHandlers, ...customerAddressHandlers, ...customerHandlers]],
+  ['lot', lotHandlers],
+  ['goods-receipt', goodsReceiptHandlers],
+  ['purchase-return', purchaseReturnHandlers],
+  ['sales-order', salesOrderHandlers],
+  ['stock-transfer', stockTransferHandlers],
+  ['stock-count', stockCountHandlers],
+  ['internal-use', [...internalUseHandlers, ...internalUseTypeHandlers]],
+  ['disposal', disposalHandlers],
+  ['user', userHandlers],
+  ['role', roleHandlers],
+  ['report', reportHandlers],
+  ['report-stock', reportStockHandlers],
+  ['audit-log', auditLogHandlers],
+  ['ai', aiHandlers],
+  ['dqg', dqgHandlers],
+]
+
 export const handlers: RequestHandler[] = [
-  ...authHandlers,
-  ...branchHandlers,
-  ...unitHandlers,
-  ...drugCategoryHandlers,
-  ...routeHandlers,
-  ...locationHandlers,
-  ...drugHandlers,
-  ...nationalDrugHandlers,
-  ...priceBookHandlers,
-  ...storeSettingsHandlers,
-  ...purchaseExpenseTypeHandlers,
-  ...supplierHandlers,
-  ...supplierGroupHandlers,
-  ...supplierDebtReadHandlers,
-  ...supplierPaymentHandlers,
-  ...supplierDebtAdjustmentHandlers,
-  ...customerGroupHandlers,
-  ...customerAddressHandlers,
-  ...customerHandlers,
-  ...lotHandlers,
-  // /stock/expiring khai báo cùng mảng với /stock — khác path, không đè nhau.
+  ...handlersByDomain.flatMap(([domain, list]) => (isRealDomain(domain) ? [] : list)),
+  // R1 (đợt 5): `/api/stock`, `/stock/expiring`, `/stock/in-transit` LUÔN bật dù `stock` thật — ~12 màn mock
+  // (POS, editor xuất huỷ/kiểm kho/chuyển kho, chọn lô phiếu nhập, dashboard) vẫn đọc store mock đã được cầu nối
+  // kho nạp từ BE. 3 path này khớp chính xác nên không bắt nhầm route BE `/stock/batches|products|movements|…`.
+  // Bỏ khi các màn đó chuyển sang BE (đợt 6/7). Cuối mảng: khác path với handler khác nên thứ tự không ảnh hưởng.
   ...stockHandlers,
-  ...goodsReceiptHandlers,
-  ...purchaseReturnHandlers,
-  ...salesOrderHandlers,
-  ...stockTransferHandlers,
-  ...stockCountHandlers,
-  ...internalUseHandlers,
-  ...internalUseTypeHandlers,
-  ...disposalHandlers,
-  ...userHandlers,
-  ...roleHandlers,
-  ...reportHandlers,
-  ...auditLogHandlers,
-  ...aiHandlers,
-  ...dqgHandlers,
 ]

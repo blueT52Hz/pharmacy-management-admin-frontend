@@ -8,8 +8,8 @@ import { can, canAccessBranch } from '@/lib/authz'
 
 /** Tạo / sửa / hủy phiếu tạm. */
 export const canCreateDisposal = (s: Session, d: Pick<Disposal, 'branchId'>) =>
-  can(s, 'disposal:create') && canAccessBranch(s, d.branchId)
+  can(s, 'stock-adjustment:create') && canAccessBranch(s, d.branchId)
 
 /** Hoàn thành (trừ tồn) và hủy phiếu đã hoàn thành (hoàn tồn). */
 export const canCompleteDisposal = (s: Session, d: Pick<Disposal, 'branchId'>) =>
-  can(s, 'disposal:complete') && canAccessBranch(s, d.branchId)
+  can(s, 'stock-adjustment:confirm') && canAccessBranch(s, d.branchId)

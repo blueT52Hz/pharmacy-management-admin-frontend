@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { SalesOrderDetail } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -13,7 +14,7 @@ import { DrugSearchPanel } from './components/drug-search-panel'
 import { ReceiptPrint } from './components/receipt-print'
 
 export function Pos() {
-  const canSell = useCan('sales_order:sell')
+  const canSell = useCan('order:create')
   // Hoá đơn vừa bán xong, mở ra để in. Giỏ đã được xoá nên cần giữ riêng ở đây.
   const [printed, setPrinted] = useState<SalesOrderDetail | null>(null)
   const [printOpen, setPrintOpen] = useState(false)
@@ -31,8 +32,9 @@ export function Pos() {
         <div>
           <h2 className='text-2xl font-bold tracking-tight'>Bán hàng</h2>
           <p className='text-muted-foreground'>
-            Hệ thống tự chọn lô theo hạn dùng gần nhất (FEFO) — lô sẽ xuất hiện
-            dưới từng dòng trong giỏ
+            {isRealDomain('sales-order')
+              ? 'Tra hàng theo tồn bán được của chi nhánh (Enter trong ô tìm = quét mã vạch) — lô xuất dự kiến (FEFO) hiện dưới từng dòng trong giỏ'
+              : 'Hệ thống tự chọn lô theo hạn dùng gần nhất (FEFO) — lô sẽ xuất hiện dưới từng dòng trong giỏ'}
           </p>
         </div>
 

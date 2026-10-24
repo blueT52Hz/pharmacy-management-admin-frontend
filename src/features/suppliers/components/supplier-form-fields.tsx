@@ -1,5 +1,6 @@
 import type { UseFormReturn } from 'react-hook-form'
 import type { CreateSupplierInput, SupplierGroup } from '@/api/contract'
+import { useSuppliers } from '@/api/hooks/use-suppliers'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -24,7 +25,9 @@ export function TextField({ form, name, label, placeholder, required, multiline 
         <FormItem>
           <FormLabel>{label}{required && <span className='text-destructive'> *</span>}</FormLabel>
           <FormControl>
-            {multiline ? <Textarea rows={2} placeholder={placeholder} {...field} /> : <Input placeholder={placeholder} {...field} />}
+            {multiline
+              ? <Textarea rows={2} placeholder={placeholder} {...field} />
+              : <Input placeholder={placeholder} {...field} />}
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -63,6 +66,21 @@ export function GroupField({ form, groups }: { form: Form; groups: SupplierGroup
         </FormItem>
       )}
     />
+  )
+}
+
+/** Mã gợi ý chế độ BE: `NCC` + (số lớn nhất trong các mã dạng NCC### đã có + 1), đệm 3 chữ số. */
+export const suggestSupplierCode = (codes: string[]) => {
+  const max = codes.reduce((m, c) => Math.max(m, Number(/^NCC(\d+)$/i.exec(c)?.[1] ?? 0)), 0)
+  return `NCC${String(max + 1).padStart(3, '0')}`
+}
+
+/** Ô Mã chế độ BE: bắt buộc (server không tự sinh), placeholder gợi ý mã kế tiếp. */
+export function BeCodeField({ form }: { form: Form }) {
+  const { data: suppliers = [] } = useSuppliers()
+  return (
+    <TextField form={form} name='code' label='Mã nhà cung cấp' required
+      placeholder={suggestSupplierCode(suppliers.map((s) => s.code))} />
   )
 }
 

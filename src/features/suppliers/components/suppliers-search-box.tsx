@@ -87,7 +87,8 @@ export function SuppliersSearchBox() {
           }}
         >
           <Input autoFocus className='h-8' placeholder={CODE_LABEL} aria-label={CODE_LABEL} value={code} onChange={(e) => setCode(e.target.value)} />
-          <Input className='h-8' placeholder={NOTE_LABEL} aria-label={NOTE_LABEL} value={note} onChange={(e) => setNote(e.target.value)} />
+          <Input className='h-8' placeholder={NOTE_LABEL} aria-label={NOTE_LABEL} value={note}
+            onChange={(e) => setNote(e.target.value)} />
           <div className='flex justify-end'>
             <Button type='submit' size='sm'>Tìm kiếm</Button>
           </div>

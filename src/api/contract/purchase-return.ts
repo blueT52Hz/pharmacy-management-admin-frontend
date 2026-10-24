@@ -91,6 +91,9 @@ export const purchaseReturnSchema = z.object({
   cancelledAt: z.string().optional(),
   /** ☆ đánh dấu ở danh sách (KiotViet). */
   isFavourite: z.boolean().optional(),
+  /** Chế độ BE: lý do trả hàng (BE bắt buộc ≤1000), lý do huỷ phiếu. Mock không có. */
+  reason: z.string().optional(),
+  cancelReason: z.string().optional(),
 })
 export type PurchaseReturn =z.infer<typeof purchaseReturnSchema>
 
@@ -100,6 +103,8 @@ export const purchaseReturnSummarySchema = purchaseReturnSchema.extend({
   branchName: z.string(),
   createdByName: z.string(),
   returnerName: z.string(),
+  completedByName: z.string().optional(),
+  cancelledByName: z.string().optional(),
   goodsReceiptCode: z.string().optional(),
   /** Tổng SL (đơn vị gốc) và số mặt hàng (thuốc, không đếm lô). */
   totalQty: z.number(),
@@ -148,6 +153,8 @@ export const createPurchaseReturnSchema = z.object({
   returnerId: idSchema,
   returnedAt: z.string().min(1, 'Thiếu thời gian trả'),
   note: z.string().max(500, 'Ghi chú tối đa 500 ký tự').optional(),
+  /** Chế độ BE: lý do trả hàng (bắt buộc ở BE). */
+  reason: z.string().max(1000, 'Lý do tối đa 1000 ký tự').optional(),
   itemNotes: z.record(z.string(), z.string().trim().max(200, 'Ghi chú hàng tối đa 200 ký tự')).optional(),
   discountType: amountValueTypeSchema.default('vnd'),
   discountValue: z.number().nonnegative('Giảm giá không được âm').default(0),

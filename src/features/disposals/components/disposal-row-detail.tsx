@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Ban, Copy, ExternalLink, FileDown } from 'lucide-react'
 import { useDisposal } from '@/api/hooks/use-disposals'
+import { isRealDomain } from '@/api/real-domains'
 import { useCan, useSession } from '@/hooks/use-can'
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { isExpired } from '@/lib/expiry'
@@ -12,7 +13,7 @@ import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { DisposalStatusBadge } from './disposal-status-badge'
 import { money } from './disposals-columns'
 import { downloadDisposalDetailsCsv } from './disposals-export'
-import { canCancelDisposal, useCancelDisposalDialog } from './use-cancel-disposal'
+import { CONFIRMED_NO_CANCEL_HINT, canCancelDisposal, useCancelDisposalDialog } from './use-cancel-disposal'
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -27,8 +28,9 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 export function DisposalRowDetail({ id }: { id: string }) {
   const { data: d, isLoading } = useDisposal(id)
   const session = useSession()
-  const canCreate = useCan('disposal:create')
+  const canCreate = useCan('stock-adjustment:create')
   const navigate = useNavigate()
+  const real = isRealDomain('disposal')
   const { request, dialog } = useCancelDisposalDialog()
   if (isLoading || !d) return <Skeleton className='m-3 h-40' />
 
@@ -39,9 +41,11 @@ export function DisposalRowDetail({ id }: { id: string }) {
         <Info label='Mã phiếu'>{d.code}</Info>
         <Info label='Thời gian'>{formatDocDateTime(d.disposedAt)}</Info>
         <Info label='Trạng thái'><DisposalStatusBadge status={d.status} /></Info>
-        <Info label='Người xuất hủy'>{d.issuerName}</Info>
+        <Info label='Người xuất hủy'>{d.issuerName || '—'}</Info>
         <Info label='Người tạo'>{d.createdByName}</Info>
         <Info label='Chi nhánh'>{d.branchName}</Info>
+        {real && d.reason && <Info label='Lý do'>{d.reason}</Info>}
+        {real && d.cancelReason && <Info label='Lý do hủy'>{d.cancelReason}</Info>}
       </div>
 
       <div className='bg-background max-h-72 overflow-auto rounded-md border'>
@@ -52,7 +56,9 @@ export function DisposalRowDetail({ id }: { id: string }) {
               <th className='text-start'>Tên hàng</th>
               <th className='text-start'>Lô · HSD</th>
               <th className='text-end'>SL hủy</th>
-              <th className='text-end'>Giá vốn</th>
+              <th className='text-end' title={real && d.status === 'draft' ? 'Tạm tính theo giá nhập lô; BE chốt khi xác nhận' : undefined}>
+                Giá vốn{real && d.status === 'draft' && ' (tạm tính)'}
+              </th>
               <th className='text-end'>Giá trị hủy</th>
             </tr>
           </thead>
@@ -88,6 +94,12 @@ export function DisposalRowDetail({ id }: { id: string }) {
         </p>
         {canCancelDisposal(session, d) && (
           <Button variant='outline' size='sm' className='text-destructive' onClick={() => request(d)}>
+            <Ban className='size-4' /> Hủy
+          </Button>
+        )}
+        {real && d.status === 'completed' && (
+          // BE: phiếu đã xác nhận không huỷ được (1701).
+          <Button variant='outline' size='sm' disabled title={CONFIRMED_NO_CANCEL_HINT}>
             <Ban className='size-4' /> Hủy
           </Button>
         )}

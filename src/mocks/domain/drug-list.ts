@@ -48,16 +48,17 @@ function matchesSearch(d: Drug, q: string, field: DrugSearchField): boolean {
   }
 }
 
-/** Hàng từng nhập từ các NCC này (theo phiếu nhập ĐÃ xác nhận). */
+/** Hàng từng nhập từ các NCC này: phiếu nhập mock ĐÃ xác nhận + liên kết từ lô BE (cầu nối kho). */
 function drugIdsFromSuppliers(supplierIds: string[]): Set<string> {
   const receiptIds = new Set(
     store.goodsReceipts
       .filter((r) => r.status === 'confirmed' && supplierIds.includes(r.supplierId))
       .map((r) => r.id)
   )
-  return new Set(
-    store.goodsReceiptLines.filter((l) => receiptIds.has(l.receiptId)).map((l) => l.drugId)
-  )
+  return new Set([
+    ...store.goodsReceiptLines.filter((l) => receiptIds.has(l.receiptId)).map((l) => l.drugId),
+    ...store.drugSupplierLinks.filter((l) => supplierIds.includes(l.supplierId)).map((l) => l.drugId),
+  ])
 }
 
 function matchesStock(d: Drug, f: DrugFilterParams): boolean {

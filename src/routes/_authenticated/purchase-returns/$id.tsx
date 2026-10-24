@@ -10,6 +10,6 @@ function PurchaseReturnRoute() {
 
 // Phiếu tạm: sửa tiếp (nếu có quyền ghi). Đã trả / Đã hủy: chuyển về danh sách mở sẵn dòng.
 export const Route = createFileRoute('/_authenticated/purchase-returns/$id')({
-  beforeLoad: requirePermission('purchase_return:view'),
+  beforeLoad: requirePermission('stock-adjustment:read'),
   component: PurchaseReturnRoute,
 })

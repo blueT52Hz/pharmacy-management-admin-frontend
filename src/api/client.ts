@@ -1,29 +1,62 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import { toFeApiError, unwrapBeEnvelope } from './adapters/be-response-adapter'
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? '/api'
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** Request không được kích hoạt refresh khi gặp 401 (chính request refresh). */
+    _skipAuthRefresh?: boolean
+  }
+}
+
+export const BASE_URL = import.meta.env.VITE_API_URL ?? '/api'
 
 export const api = axios.create({
   baseURL: BASE_URL,
   headers: { 'Content-Type': 'application/json' },
+  // Refresh token nằm trong cookie httpOnly do BE đặt — phải cho trình duyệt gửi kèm.
+  withCredentials: true,
 })
 
+/**
+ * Access token CHỈ nằm trong bộ nhớ. Refresh token do BE giữ trong cookie httpOnly,
+ * JS không đọc được — reload trang thì gọi `refreshAccessToken()` để lấy lại access token.
+ */
 let accessToken = ''
-let refreshToken = ''
 
-export function setAuthTokens(access: string, refresh: string) {
-  accessToken = access
-  refreshToken = refresh
+export function setAccessToken(token: string) {
+  accessToken = token
 }
 
-export function clearAuthTokens() {
+export function clearAccessToken() {
   accessToken = ''
-  refreshToken = ''
+}
+
+export const hasAccessToken = () => accessToken !== ''
+
+/**
+ * Nhiều request cùng gặp 401 chỉ được gọi refresh MỘT lần — BE throttle 30 lần/phút
+ * và refresh lặp sẽ dính 429. Các request còn lại chờ chung promise này.
+ */
+let refreshing: Promise<string> | null = null
+
+export function refreshAccessToken(): Promise<string> {
+  refreshing ??= api
+    .post<{ accessToken: string }>('/auth/refresh', null, { _skipAuthRefresh: true })
+    .then(({ data }) => {
+      setAccessToken(data.accessToken)
+      return data.accessToken
+    })
+    .catch((e) => {
+      clearAccessToken()
+      throw e
+    })
+    .finally(() => {
+      refreshing = null
+    })
+  return refreshing
 }
 
 api.interceptors.request.use((config) => {
-  // KHÔNG ghi đè nếu caller đã tự đặt Authorization. Request refresh
-  // truyền refresh token qua header; gán vô điều kiện ở đây sẽ thay nó
-  // bằng access token đã hết hạn và refresh luôn thất bại.
   if (accessToken && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${accessToken}`
   }
@@ -34,33 +67,36 @@ api.interceptors.request.use((config) => {
 type Retriable = InternalAxiosRequestConfig & { _retried?: boolean }
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    // BE bọc `{ data, errorCode, traceId }`; mock thì không — hàm tự nhận diện.
+    res.data = unwrapBeEnvelope(res.data)
+    return res
+  },
   async (error: AxiosError) => {
-    const config = error.config as Retriable | undefined
+    // Lỗi BE `{ message, errorCode: số }` → `{ code: chuỗi, message }` để getApiError() đọc được.
+    if (error.response) error.response.data = toFeApiError(error.response.data)
 
+    const config = error.config as Retriable | undefined
     const shouldRefresh =
       error.response?.status === 401 &&
       config &&
       !config._retried &&
-      // chính request refresh thất bại thì không refresh tiếp
-      !config.url?.includes('/auth/refresh') &&
-      // Sai mật khẩu xác nhận là 401 nghiệp vụ, không phải token hết hạn.
-      (error.response?.data as { code?: string } | undefined)?.code !== 'INVALID_PASSWORD' &&
-      refreshToken
+      !config._skipAuthRefresh &&
+      // Sai mật khẩu xác nhận / sai thông tin đăng nhập là 401 nghiệp vụ, không phải token hết hạn.
+      !['INVALID_PASSWORD', 'INVALID_CREDENTIALS'].includes(
+        (error.response?.data as { code?: string } | undefined)?.code ?? ''
+      ) &&
+      accessToken
 
     if (!shouldRefresh) throw error
 
     config._retried = true
     try {
-      const { data } = await api.post('/auth/refresh', null, {
-        headers: { Authorization: `Bearer ${refreshToken}` },
-      })
-      setAuthTokens(data.accessToken, data.refreshToken)
+      const token = await refreshAccessToken()
       // config còn giữ Bearer token cũ; interceptor không ghi đè nên phải gán token mới.
-      config.headers.Authorization = `Bearer ${data.accessToken}`
+      config.headers.Authorization = `Bearer ${token}`
       return api.request(config)
     } catch {
-      clearAuthTokens()
       throw error
     }
   }

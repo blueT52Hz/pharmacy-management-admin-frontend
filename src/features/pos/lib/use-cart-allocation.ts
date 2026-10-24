@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { AllocationPreview } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { usePreviewAllocation } from '@/api/hooks/use-sales-orders'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { getApiError } from '@/lib/get-api-error'
@@ -30,6 +31,9 @@ export function useCartAllocation(branchId: string | null, enabled: boolean) {
     null
   )
 
+  // BE: `POST /order/preview-allocation` (chỉ đọc). Lỗi xem trước KHÔNG chặn Hoàn tất ở BE — BE tự chọn lô lúc lập đơn.
+  const beMode = isRealDomain('sales-order')
+
   useEffect(() => {
     if (!enabled || !branchId || debouncedLines.length === 0) return
     mutate(
@@ -52,6 +56,9 @@ export function useCartAllocation(branchId: string | null, enabled: boolean) {
 
   const fresh = result && result.forLines === lines && result.branchId === branchId
   const failed = failure && failure.forLines === lines ? failure.message : null
+
+  // BE: preview chỉ để hiển thị; lỗi gọi preview (mạng…) không chặn — BE kiểm tồn khi lập đơn.
+  if (beMode && failed) return { previews: null, isReady: true, error: null }
 
   return {
     previews: fresh ? result.data : null,

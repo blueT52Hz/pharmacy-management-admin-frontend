@@ -4,6 +4,7 @@ import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { formatIsoDate } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { BatchStatusBadge } from '@/components/stock-ledger/batch-status-badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DocQtyInput } from '@/components/stock-doc/doc-qty-input'
 import { ExpiryBadge, ItemNoteCell } from '@/features/disposals/editor/disposal-editor-cells'
@@ -89,6 +90,7 @@ export function PurchaseReturnEditorTable(p: Props) {
                   <TableCell className='whitespace-normal'>
                     <span className='font-medium'>{g.drugName}</span>
                     {g.noLot && single && <ExpiryBadge expDate={single.expDate} />}
+                    {g.noLot && single?.blockStatus && <BatchStatusBadge status={single.blockStatus} className='ms-1.5' />}
                     <ItemNoteCell note={p.itemNotes[g.drugId]} readOnly={p.readOnly} drugName={g.drugName} onChange={(v) => p.onNote(g.drugId, v)} />
                   </TableCell>
                   <TableCell>{g.unitName}</TableCell>
@@ -114,6 +116,7 @@ export function PurchaseReturnEditorTable(p: Props) {
                       Lô <span className='text-foreground font-medium'>{formatLotNumber(l.lotNumber)}</span>
                       {!isNoExpiry(l.expDate) && <> · HSD {formatIsoDate(l.expDate)}</>}
                       <ExpiryBadge expDate={l.expDate} />
+                      {l.blockStatus && <BatchStatusBadge status={l.blockStatus} className='ms-1.5' />}
                     </TableCell>
                     <TableCell className='py-1 text-end'>
                       <Qty lot={l} readOnly={p.readOnly} label={`SL trả lô ${formatLotNumber(l.lotNumber)}`} onChange={(v) => p.onQty(l.key, v)} />

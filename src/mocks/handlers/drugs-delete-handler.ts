@@ -27,7 +27,7 @@ export function isDrugInUse(drugId: string): boolean {
 export const drugDeleteHandler = http.delete('/api/drugs/:id', ({ request, params }) => {
   const auth = requireAuth(request)
   if (auth instanceof Response) return auth
-  if (!can(auth.session, 'drug:delete')) {
+  if (!can(auth.session, 'product:delete')) {
     return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xóa hàng hóa')
   }
   const id = String(params.id)

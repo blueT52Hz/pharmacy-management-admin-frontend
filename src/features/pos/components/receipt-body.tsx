@@ -45,8 +45,8 @@ export function ReceiptBody({
       <div className='mt-2 space-y-0.5 border-t border-dashed border-black pt-2'>
         <div>Số: {order.code}</div>
         <div>Ngày: {formatDateTime(order.soldAt)}</div>
-        {sellerName && <div>Người bán: {sellerName}</div>}
-        <div>Khách: {customerName ?? 'Khách lẻ'}</div>
+        {(order.staffName ?? sellerName) && <div>Người bán: {order.staffName ?? sellerName}</div>}
+        <div>Khách: {order.customerName ?? customerName ?? 'Khách lẻ'}</div>
         {order.status === 'voided' && (
           <div className='font-bold'>*** HOÁ ĐƠN ĐÃ HUỶ ***</div>
         )}
@@ -55,10 +55,10 @@ export function ReceiptBody({
       <div className='mt-2 space-y-1.5 border-t border-dashed border-black pt-2'>
         {order.lines.map((l) => (
           <div key={l.id}>
-            <div className='font-bold'>{drugName(l.drugId)}</div>
+            <div className='font-bold'>{l.drugName ?? drugName(l.drugId)}</div>
             <div className='flex justify-between'>
               <span>
-                {l.qty} {unitName(l.unitId).toLowerCase()} x {formatMoney(l.unitPrice)}
+                {l.qty} {(l.unitName ?? unitName(l.unitId)).toLowerCase()} x {formatMoney(l.unitPrice)}
               </span>
               <span>{formatMoney(l.lineAmount)}</span>
             </div>

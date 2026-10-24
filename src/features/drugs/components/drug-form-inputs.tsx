@@ -11,6 +11,8 @@ import {
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { SelectDropdown } from '@/components/select-dropdown'
+import { BeMissingNote } from '@/components/be-missing'
+import { isBeMissingName } from './be-missing-field'
 
 export type DrugForm = UseFormReturn<UpdateDrugInput>
 
@@ -26,7 +28,10 @@ type TextFieldName =
   | 'code' | 'name' | 'genericName' | 'strength' | 'packaging'
   | 'manufacturer' | 'countryOfOrigin' | 'registrationNumber' | 'barcode' | 'shortName'
 
-/** Ô chữ. `locked` = điền từ DQG, chỉ đọc. */
+/**
+ * Ô chữ. `locked` = điền từ DQG, chỉ đọc. Trường BE chưa có (chế độ BE) tự bị khoá `disabled`
+ * + ghi chú "BE chưa hỗ trợ" — giá trị không được gửi lên BE.
+ */
 export function TextField({ form, name, label, required, locked, placeholder }: {
   form: DrugForm
   name: TextFieldName
@@ -35,17 +40,25 @@ export function TextField({ form, name, label, required, locked, placeholder }: 
   locked?: boolean
   placeholder?: string
 }) {
+  const beMissing = isBeMissingName(name)
   return (
     <FormField
       control={form.control}
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{label}{required && ' *'}</FormLabel>
+          <FormLabel>{label}{required && !beMissing && ' *'}</FormLabel>
           <FormControl>
-            <Input {...field} placeholder={placeholder} readOnly={locked} className={cn(locked && 'bg-muted')} />
+            <Input
+              {...field}
+              placeholder={placeholder}
+              readOnly={locked}
+              disabled={beMissing}
+              className={cn(locked && 'bg-muted')}
+            />
           </FormControl>
           <FormMessage />
+          {beMissing && <BeMissingNote />}
         </FormItem>
       )}
     />
@@ -57,6 +70,7 @@ export function NumberField({ form, name, label }: {
   name: 'minStock' | 'maxStock'
   label: string
 }) {
+  const beMissing = isBeMissingName(name)
   return (
     <FormField
       control={form.control}
@@ -66,9 +80,17 @@ export function NumberField({ form, name, label }: {
           <FormLabel>{label}</FormLabel>
           <FormControl>
             {/* Số canh phải như KiotViet. */}
-            <Input type='number' min={0} {...field} className='text-end' onChange={(e) => field.onChange(Number(e.target.value))} />
+            <Input
+              type='number'
+              min={0}
+              {...field}
+              disabled={beMissing}
+              className='text-end'
+              onChange={(e) => field.onChange(Number(e.target.value))}
+            />
           </FormControl>
           <FormMessage />
+          {beMissing && <BeMissingNote />}
         </FormItem>
       )}
     />
@@ -80,7 +102,9 @@ export function NumberField({ form, name, label }: {
  * enum/id rỗng không phải tiếng Việt dễ hiểu); đã chọn mà vẫn lỗi (lỗi server
  * như BASE_UNIT_LOCKED) → hiện message thật.
  */
-export function RequiredSelectField({ form, name, label, items, emptyMessage, onChange, placeholder = 'Chọn' }: {
+export function RequiredSelectField({
+  form, name, label, items, emptyMessage, onChange, placeholder = 'Chọn', required = true,
+}: {
   form: DrugForm
   name: 'dosageForm' | 'categoryId' | 'baseUnitId'
   label: string
@@ -88,6 +112,8 @@ export function RequiredSelectField({ form, name, label, items, emptyMessage, on
   emptyMessage: string
   onChange?: (value: string) => void
   placeholder?: string
+  /** false = không đòi chọn (vd dạng bào chế ở chế độ BE) → bỏ dấu *. */
+  required?: boolean
 }) {
   return (
     <FormField
@@ -95,7 +121,7 @@ export function RequiredSelectField({ form, name, label, items, emptyMessage, on
       name={name}
       render={({ field, fieldState }) => (
         <FormItem>
-          <FormLabel>{label} *</FormLabel>
+          <FormLabel>{label}{required && ' *'}</FormLabel>
           <SelectDropdown
             isControlled
             defaultValue={field.value ?? ''}
@@ -124,6 +150,7 @@ export function SwitchField({ form, name, label }: {
   name: 'isPrescriptionOnly' | 'isControlled'
   label: string
 }) {
+  const beMissing = isBeMissingName(name)
   return (
     <FormField
       control={form.control}
@@ -132,11 +159,12 @@ export function SwitchField({ form, name, label }: {
         <FormItem>
           <div className='flex items-center gap-2'>
             <FormControl>
-              <Switch checked={field.value} onCheckedChange={field.onChange} />
+              <Switch checked={field.value} onCheckedChange={field.onChange} disabled={beMissing} />
             </FormControl>
             <FormLabel className='font-normal'>{label}</FormLabel>
           </div>
           <FormMessage />
+          {beMissing && <BeMissingNote />}
         </FormItem>
       )}
     />

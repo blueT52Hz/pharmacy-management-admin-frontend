@@ -1,6 +1,6 @@
 import { Sparkles, Trash2 } from 'lucide-react'
 import type { DrugWithUnits } from '@/api/contract'
-import { useStock } from '@/api/hooks/use-stock'
+import { useDocStockRows } from '@/api/hooks/use-doc-stock-rows'
 import { formatIsoDate } from '@/lib/format-display'
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { ExpiryBadge } from '@/components/expiry-badge'
@@ -45,9 +45,12 @@ export function TransferLineRow({
   missingIssue,
   disabled,
 }: Props) {
-  // Chỉ tải tồn của thuốc đã chọn tại chi nhánh GỬI.
-  const { data: stockRows, isLoading } = useStock({
+  // Chỉ tải tồn của thuốc đã chọn tại chi nhánh GỬI. BE: lô thật khả dụng, bỏ lô khoá/thu hồi.
+  const { data: stockRows, isLoading } = useDocStockRows({
     branchId: line.drugId ? fromBranchId : null,
+    domain: 'stock-transfer',
+    basis: 'available',
+    includeBlocked: false,
     drugId: line.drugId || undefined,
   })
   const lots = transferableLots(stockRows ?? [])

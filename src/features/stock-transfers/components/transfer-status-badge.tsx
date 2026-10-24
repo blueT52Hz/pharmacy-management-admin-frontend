@@ -1,4 +1,5 @@
 import { TRANSFER_STATUS_LABELS, type TransferStatus } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 
@@ -12,10 +13,17 @@ const STATUS_CLASS: Record<TransferStatus, string> = {
   cancelled: 'bg-muted text-muted-foreground line-through',
 }
 
+/** BE không có nháp/chờ duyệt: `pending` là phiếu đã tạo, chờ kho gửi bấm Gửi hàng. */
+export function statusLabel(status: TransferStatus): string {
+  return status === 'pending' && isRealDomain('stock-transfer')
+    ? 'Chờ gửi hàng'
+    : TRANSFER_STATUS_LABELS[status]
+}
+
 export function TransferStatusBadge({ status }: { status: TransferStatus }) {
   return (
     <Badge variant='outline' className={cn(STATUS_CLASS[status])}>
-      {TRANSFER_STATUS_LABELS[status]}
+      {statusLabel(status)}
     </Badge>
   )
 }

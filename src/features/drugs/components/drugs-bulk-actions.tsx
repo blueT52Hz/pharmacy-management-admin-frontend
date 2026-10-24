@@ -18,9 +18,9 @@ import { downloadDrugsCsv } from './drugs-export-csv'
  * `selected` gồm cả hàng ở trang khác (bảng giữ lại dữ liệu hàng đã chọn).
  */
 export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem[]; onClear: () => void }) {
-  const canUpdate = useCan('drug:update')
-  const canDelete = useCan('drug:delete')
-  const canReceive = useCan('goods_receipt:write')
+  const canUpdate = useCan('product:update')
+  const canDelete = useCan('product:delete')
+  const canReceive = useCan('goods-receipt:create')
   const { data: categories } = useDrugCategories()
   const { data: units } = useUnits()
   const [kind, setKind] = useState<BulkKind | null>(null)
@@ -52,7 +52,9 @@ export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align='end'>
-            {canUpdate && <DropdownMenuItem onClick={() => setKind('change_category')}>Đổi nhóm hàng</DropdownMenuItem>}
+            {canUpdate && (
+              <DropdownMenuItem onClick={() => setKind('change_category')}>Đổi nhóm hàng</DropdownMenuItem>
+            )}
             {canDelete && (
               <>
                 <DropdownMenuItem onClick={() => setKind('activate')}>Cho phép kinh doanh</DropdownMenuItem>
@@ -64,7 +66,7 @@ export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      <DrugsBulkConfirmDialog key={kind ?? 'none'} kind={kind} ids={ids} onClose={() => setKind(null)} onDone={onClear} />
+      <DrugsBulkConfirmDialog key={kind ?? 'none'} kind={kind} ids={ids} items={selected} onClose={() => setKind(null)} onDone={onClear} />
     </div>
   )
 }

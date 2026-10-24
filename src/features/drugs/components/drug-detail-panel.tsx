@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DrugDetailDescriptionTab } from './drug-detail-description-tab'
 import { DrugDetailInfoTab } from './drug-detail-info-tab'
 import { DrugDetailMovementsTab } from './drug-detail-movements-tab'
+import { DrugStockMockNote } from './drug-detail-mock-stock-note'
 import { DrugBranchStockTab, DrugLotsTab } from './drug-detail-stock-tabs'
 import { toCopyValues } from './drug-form-values'
 import { useDrugsContext } from './drugs-provider'
@@ -21,10 +22,10 @@ const TAB = UNDERLINE_TAB
 /** Nội dung dòng mở rộng: 4 tab + các thao tác trên hàng hóa. */
 export function DrugDetailPanel({ drug }: { drug: DrugListItem; onClose: () => void }) {
   const { setOpen, setCurrentRow, setPrefill, setCreateType } = useDrugsContext()
-  const canUpdate = useCan('drug:update')
-  const canCreate = useCan('drug:create')
-  const canDelete = useCan('drug:delete')
-  const canReceive = useCan('goods_receipt:write')
+  const canUpdate = useCan('product:update')
+  const canCreate = useCan('product:create')
+  const canDelete = useCan('product:delete')
+  const canReceive = useCan('goods-receipt:create')
   const showReceive = canReceive && drug.status === 'active'
 
   const act = (dialog: 'update' | 'deactivate' | 'activate' | 'delete') => {
@@ -46,10 +47,17 @@ export function DrugDetailPanel({ drug }: { drug: DrugListItem; onClose: () => v
         </TabsList>
         <TabsContent value='info'><DrugDetailInfoTab drug={drug} /></TabsContent>
         <TabsContent value='description'><DrugDetailDescriptionTab drug={drug} /></TabsContent>
-        <TabsContent value='movements'><DrugDetailMovementsTab drugId={drug.id} /></TabsContent>
-        <TabsContent value='stock'><DrugBranchStockTab drugId={drug.id} /></TabsContent>
+        {/* Ba tab kho: chế độ BE có thêm dòng ghi chú "dữ liệu kho minh hoạ (mock)" ở đầu. */}
+        <TabsContent value='movements'>
+          <DrugStockMockNote><DrugDetailMovementsTab drugId={drug.id} /></DrugStockMockNote>
+        </TabsContent>
+        <TabsContent value='stock'>
+          <DrugStockMockNote><DrugBranchStockTab drugId={drug.id} minStock={drug.minStock} /></DrugStockMockNote>
+        </TabsContent>
         {drug.trackLots && (
-          <TabsContent value='lots'><DrugLotsTab drugId={drug.id} /></TabsContent>
+          <TabsContent value='lots'>
+            <DrugStockMockNote><DrugLotsTab drugId={drug.id} drugName={drug.name} /></DrugStockMockNote>
+          </TabsContent>
         )}
       </Tabs>
       {/* Footer như KiotViet: trái là nút chữ (Xóa, Sao chép), phải là Chỉnh sửa + menu "…" (Nhập hàng, Ngừng/Kinh doanh lại) */}

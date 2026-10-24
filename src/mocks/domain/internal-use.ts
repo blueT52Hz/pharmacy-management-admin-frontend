@@ -9,6 +9,7 @@ import {
 } from '@/api/contract'
 import { formatLotNumber } from '@/lib/default-lot'
 import { isExpired } from '@/lib/expiry'
+import { isUserActive } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { getDrugCost } from './drug-cost'
 import { onHandByLot, recordMovement } from './stock'
@@ -22,7 +23,7 @@ export function validateInternalUseRefs(input: { typeId?: string; issuerId: stri
   if (input.typeId && !store.internalUseTypes.some((t) => t.id === input.typeId)) {
     return { code: 'TYPE_NOT_FOUND', error: 'Loại xuất không tồn tại' }
   }
-  const active = (id: string) => store.users.some((u) => u.id === id && u.isActive)
+  const active = (id: string) => store.users.some((u) => u.id === id && isUserActive(u))
   if (!active(input.issuerId)) return { code: 'ISSUER_NOT_FOUND', error: 'Người xuất không tồn tại hoặc đã bị khoá' }
   if (input.receiverId && !active(input.receiverId)) {
     return { code: 'RECEIVER_NOT_FOUND', error: 'Người nhận không tồn tại hoặc đã bị khoá' }

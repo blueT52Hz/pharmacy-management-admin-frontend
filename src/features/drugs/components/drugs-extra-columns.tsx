@@ -5,6 +5,7 @@ import { useLocations } from '@/api/hooks/use-locations'
 import { formatDateTime } from '@/lib/format-display'
 import { DataTableColumnHeader } from '@/components/data-table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { BeMissingIf } from './be-missing-if'
 import { SortHeader } from './drugs-control-columns'
 
 function LocationsCell({ ids }: { ids: string[] }) {
@@ -50,14 +51,16 @@ export const drugsExtraColumns: ColumnDef<DrugListItem>[] = [
   {
     id: 'shortName',
     header: () => <SortHeader title='Tên viết tắt' sortKey='shortName' />,
-    cell: ({ row }) => <span>{row.original.shortName || '—'}</span>,
+    cell: ({ row }) => (
+      <span>{row.original.shortName ? <BeMissingIf field='shortName'>{row.original.shortName}</BeMissingIf> : '—'}</span>
+    ),
     enableSorting: false,
     meta: { label: 'Tên viết tắt' },
   },
   {
     id: 'locations',
     header: ({ column }) => <DataTableColumnHeader column={column} title='Vị trí' />,
-    cell: ({ row }) => <LocationsCell ids={row.original.locationIds} />,
+    cell: ({ row }) => <BeMissingIf field='locationIds'><LocationsCell ids={row.original.locationIds} /></BeMissingIf>,
     enableSorting: false,
     meta: { label: 'Vị trí' },
   },
@@ -66,7 +69,12 @@ export const drugsExtraColumns: ColumnDef<DrugListItem>[] = [
     header: ({ column }) => <DataTableColumnHeader column={column} title='Trọng lượng' />,
     cell: ({ row }) => {
       const { weight, weightUnit } = row.original
-      return <span className='tabular-nums'>{weight === undefined ? '—' : `${weight.toLocaleString('vi-VN')} ${weightUnit}`}</span>
+      if (weight === undefined) return <span className='tabular-nums'>—</span>
+      return (
+        <span className='tabular-nums'>
+          <BeMissingIf field='weight'>{`${weight.toLocaleString('vi-VN')} ${weightUnit}`}</BeMissingIf>
+        </span>
+      )
     },
     enableSorting: false,
     meta: { label: 'Trọng lượng', className: 'text-end' },
@@ -83,9 +91,16 @@ export const drugsExtraColumns: ColumnDef<DrugListItem>[] = [
     header: ({ column }) => <DataTableColumnHeader column={column} title='Dự kiến hết hàng' />,
     cell: ({ row }) => {
       const { stockoutDate, qtyOnHand } = row.original
-      if (qtyOnHand <= 0) return <span className='text-destructive text-sm'>Đã hết</span>
+      // Chế độ BE: cả "Đã hết" lẫn ngày dự kiến đều suy từ tồn minh hoạ → đỏ gạch ngang.
+      if (qtyOnHand <= 0) {
+        return <BeMissingIf field='stockoutDate'><span className='text-destructive text-sm'>Đã hết</span></BeMissingIf>
+      }
       // Chỉ lấy phần ngày "dd/MM/yyyy"; không có lượng bán trong 30 ngày → không ước lượng được.
-      return <span className='tabular-nums text-sm'>{stockoutDate ? formatDateTime(stockoutDate).slice(0, 10) : '—'}</span>
+      return (
+        <span className='tabular-nums text-sm'>
+          {stockoutDate ? <BeMissingIf field='stockoutDate'>{formatDateTime(stockoutDate).slice(0, 10)}</BeMissingIf> : '—'}
+        </span>
+      )
     },
     enableSorting: false,
     meta: { label: 'Dự kiến hết hàng' },

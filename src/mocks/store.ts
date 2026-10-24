@@ -1,12 +1,12 @@
 import type {
-  AdministrationRoute, AuditLog, Branch, Customer, CustomerAddress, CustomerGroup, DqgNationalDrug, DqgNationalUnit, Drug,
-  DrugCategory, DrugCost, DrugUnitConversion, PriceBook, PriceBookItem,
+  AdministrationRoute, AuditLog, Customer, CustomerAddress, CustomerGroup, DqgNationalDrug, DqgNationalUnit, Drug,
+  DrugCost, DrugUnitConversion, PriceBook, PriceBookItem,
   GoodsReceipt, GoodsReceiptLine, Lot, StockLevel, StockMovement,
   SalesOrder, SalesOrderAllocation, SalesOrderLine,
   StockCount, StockCountLine, StockTransfer, StockTransferLine,
   InternalUse, InternalUseLine, InternalUseType,
   Disposal, DisposalLine, PurchaseReturn, PurchaseReturnLine,
-  PurchaseExpenseType, ShelfLocation, StoreSettings, Supplier, SupplierDebtAdjustment, SupplierGroup, SupplierPayment, Unit, User,
+  PurchaseExpenseType, ShelfLocation, StoreSettings, Supplier, SupplierDebtAdjustment, SupplierGroup, SupplierPayment,
 } from '@/api/contract'
 import { NO_REQUIRED_CUSTOMER_FIELDS } from '@/api/contract/customer-required-fields'
 import type {
@@ -14,16 +14,17 @@ import type {
   DqgConnectionRecord,
   DqgTransactionRecord,
 } from './domain/dqg-types'
-import { seedBranches } from './seed/branches'
+import { seedBranches, type StoredBranch } from './seed/branches'
 import { seedDqgConnections } from './seed/dqg-connections'
 import { seedCustomerAddresses } from './seed/customer-addresses'
 import { seedCustomerGroups } from './seed/customer-groups'
 import { seedCustomers } from './seed/customers'
-import { seedDrugCategories } from './seed/drug-categories'
+import { seedDrugCategories, type StoredDrugCategory } from './seed/drug-categories'
 import {
   linkSeedDrugsToNational, seedDqgNationalDrugs, seedDqgNationalUnits,
 } from './seed/dqg-master-data'
 import { seedLocations } from './seed/locations'
+import { seedManufacturers, type StoredManufacturer } from './seed/manufacturers'
 import { seedRoutes } from './seed/routes'
 import { seedDrugCosts } from './seed/drug-costs'
 import { seedDrugs } from './seed/drugs'
@@ -35,8 +36,17 @@ import { seedInteractionPairs, type InteractionPair } from './seed/drug-interact
 import { seedStock } from './seed/stock'
 import { seedSupplierGroups } from './seed/supplier-groups'
 import { seedSuppliers } from './seed/suppliers'
-import { seedUnits } from './seed/units'
-import { seedUsers } from './seed/users'
+import { seedUnits, type StoredUnit } from './seed/units'
+import { seedUsers, type StoredUser } from './seed/users'
+
+/** Ngưỡng tồn riêng của chi nhánh (BE `/branch-product`); xoá mềm như BE. */
+export type StoredBranchProduct = {
+  id: string
+  branchId: string
+  productId: string
+  minStockLevel: number
+  deletedAt?: string
+}
 
 /**
  * State giả lập, sống trong RAM. Reload trang = seed lại sạch.
@@ -45,18 +55,22 @@ import { seedUsers } from './seed/users'
  * stockLevels CHỈ được sửa qua recordMovement() (mocks/domain/stock.ts).
  */
 export interface MockStore {
-  branches: Branch[]
-  users: User[]
+  branches: StoredBranch[]
+  users: StoredUser[]
   roles: StoredRole[]
   /** Mật khẩu của user tạo từ UI (userId → password). User seed dùng DEMO_PASSWORD. */
   passwords: Record<string, string>
-  units: Unit[]
-  drugCategories: DrugCategory[]
+  units: StoredUnit[]
+  /** Ngưỡng tồn tối thiểu riêng theo (chi nhánh, thuốc) — không dùng cho cảnh báo "dưới định mức" mock (R16). */
+  branchProducts: StoredBranchProduct[]
+  drugCategories: StoredDrugCategory[]
   /** Danh mục Đường dùng (tự thêm được). Drug.routeId trỏ vào đây. */
   routes: AdministrationRoute[]
   /** Danh mục Vị trí toàn chuỗi. Drug.locationIds trỏ vào đây. */
   locations: ShelfLocation[]
   drugs: Drug[]
+  /** Danh mục Nhà sản xuất (BE `/manufacturer`). Drug.manufacturer vẫn là chuỗi tên. */
+  manufacturers: StoredManufacturer[]
   drugUnitConversions: DrugUnitConversion[]
   /** Giá vốn bình quân theo (chi nhánh, hàng). Chỉ sửa qua applyPurchaseCost(). */
   drugCosts: DrugCost[]
@@ -79,6 +93,11 @@ export interface MockStore {
   stockMovements: StockMovement[]
   goodsReceipts: GoodsReceipt[]
   goodsReceiptLines: GoodsReceiptLine[]
+  /**
+   * Hàng từng nhập từ NCC nào, lấy từ lô BE (cầu nối kho) khi phiếu nhập chạy BE thật — lúc đó
+   * `goodsReceipts` mock rỗng. Lọc "Nhà cung cấp" ở /products gộp nguồn này với phiếu mock.
+   */
+  drugSupplierLinks: { drugId: string; supplierId: string }[]
   /** Danh mục Loại chi phí nhập hàng (CHK…), dùng chung toàn nhà thuốc. */
   purchaseExpenseTypes: PurchaseExpenseType[]
   salesOrders: SalesOrder[]
@@ -125,13 +144,13 @@ const defaultStoreSettings = (): StoreSettings => ({
 })
 
 export const store: MockStore = {
-  branches: [], users: [], roles: [], passwords: {}, units: [],
-  drugCategories: [], routes: [], locations: [], drugs: [], drugUnitConversions: [], drugCosts: [],
+  branches: [], users: [], roles: [], passwords: {}, units: [], branchProducts: [],
+  drugCategories: [], routes: [], locations: [], drugs: [], manufacturers: [], drugUnitConversions: [], drugCosts: [],
   priceBooks: [], priceBookItems: [],
   suppliers: [], supplierGroups: [], supplierPayments: [], supplierDebtAdjustments: [], customers: [],
   customerGroups: [], customerAddresses: [],
   lots: [], stockLevels: [], stockMovements: [],
-  goodsReceipts: [], goodsReceiptLines: [], purchaseExpenseTypes: [],
+  goodsReceipts: [], goodsReceiptLines: [], drugSupplierLinks: [], purchaseExpenseTypes: [],
   salesOrders: [], salesOrderLines: [], salesOrderAllocations: [],
   stockTransfers: [], stockTransferLines: [],
   stockCounts: [], stockCountLines: [],
@@ -151,6 +170,7 @@ export function resetStore(): void {
   store.roles = seedRoles()
   store.passwords = {}
   store.units = seedUnits()
+  store.branchProducts = []
   store.drugCategories = seedDrugCategories()
   store.routes = seedRoutes()
   store.locations = seedLocations()
@@ -158,6 +178,8 @@ export function resetStore(): void {
   const goods = seedGoods()
   store.drugs = [...drugs, ...goods.drugs]
   store.drugUnitConversions = [...conversions, ...goods.conversions]
+  // Sau khi seed thuốc: nhà sản xuất dựng từ tên hãng của thuốc.
+  store.manufacturers = seedManufacturers()
   store.suppliers = seedSuppliers()
   store.supplierGroups = seedSupplierGroups()
   // Không seed công nợ: phiếu thanh toán sinh khi xác nhận phiếu nhập / lập từ trang NCC.
@@ -173,6 +195,7 @@ export function resetStore(): void {
   store.stockMovements = stockMovements
   store.goodsReceipts = []
   store.goodsReceiptLines = []
+  store.drugSupplierLinks = []
   // Không seed loại chi phí: shop tự tạo trong Thiết lập → Mua hàng (như KiotViet).
   store.purchaseExpenseTypes = []
   // Không seed hoá đơn: demo bắt đầu từ sổ sạch.

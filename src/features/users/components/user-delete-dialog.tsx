@@ -12,11 +12,12 @@ type Props = {
 
 export function UserDeleteDialog({ open, onOpenChange, currentRow }: Props) {
   const deleteUser = useDeleteUser()
+  const label = currentRow.username ?? currentRow.fullName
 
   const handleConfirm = async () => {
     try {
       await deleteUser.mutateAsync(currentRow.id)
-      toast.success(`Đã xoá ${currentRow.username}`)
+      toast.success(`Đã xoá ${label}`)
       onOpenChange(false)
     } catch (error) {
       toast.error(getApiError(error)?.message ?? 'Đã có lỗi xảy ra!')
@@ -31,8 +32,8 @@ export function UserDeleteDialog({ open, onOpenChange, currentRow }: Props) {
       handleConfirm={handleConfirm}
       isLoading={deleteUser.isPending}
       className='max-w-md'
-      title={`Xoá người dùng ${currentRow.username}?`}
-      desc='Tài khoản bị xoá vĩnh viễn. Nhật ký thao tác cũ vẫn giữ tên người này.'
+      title={`Xoá người dùng ${label}?`}
+      desc='Xoá mềm: tài khoản bị thu hồi phiên và không đăng nhập được nữa. Nhật ký thao tác cũ vẫn giữ tên người này.'
       confirmText='Xoá'
     />
   )

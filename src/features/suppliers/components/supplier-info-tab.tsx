@@ -31,8 +31,9 @@ function InlineNote({ supplier: s }: { supplier: SupplierListItem }) {
   const [text, setText] = useState(s.note)
   const save = async () => {
     try {
-      await update.mutateAsync({ id: s.id, input: { ...toInput(s), note: text.trim() } })
-      toast.success('Đã lưu ghi chú')
+      const saved = await update.mutateAsync({ id: s.id, input: { ...toInput(s), note: text.trim() } })
+      if (saved.unchanged) toast.info('Không có thay đổi')
+      else toast.success('Đã lưu ghi chú')
       setEditing(false)
     } catch (e) {
       toast.error(getApiError(e)?.message ?? 'Đã có lỗi xảy ra!')
@@ -70,7 +71,10 @@ export function SupplierInfoTab({ supplier: s }: { supplier: SupplierListItem })
       <p className='text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm'>
         <span>Người tạo: <span className='text-foreground'>{s.createdByName || '—'}</span></span>
         <span>Ngày tạo: <span className='text-foreground'>{formatIsoDate(s.createdAt.slice(0, 10))}</span></span>
-        <span>Nhóm nhà cung cấp: {s.groupName ? <span className='text-foreground'>{s.groupName}</span> : 'Chưa có'}</span>
+        <span>
+          Nhóm nhà cung cấp:{' '}
+          {s.groupName ? <span className='text-foreground'>{s.groupName}</span> : 'Chưa có'}
+        </span>
       </p>
       <div className='grid gap-x-6 gap-y-4 md:grid-cols-2'>
         <Field label='Điện thoại'>{s.phone}</Field>

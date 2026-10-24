@@ -1,7 +1,9 @@
 import { PURCHASE_RETURN_STATUS_LABELS, purchaseReturnStatusSchema } from '@/api/contract'
+import { beExpenseId } from '@/api/adapters/be-goods-receipt-line-adapter'
 import { usePurchaseExpenseTypes } from '@/api/hooks/use-purchase-expense-types'
 import { usePurchaseReturnStaff } from '@/api/hooks/use-purchase-returns'
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
+import { isRealDomain } from '@/api/real-domains'
 import { useBranchStore } from '@/stores/branch-store'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -24,9 +26,12 @@ function FilterContent() {
   const { data: staff = [] } = usePurchaseReturnStaff(branchId)
   const { data: expenseTypes = [] } = usePurchaseExpenseTypes()
   const expensesOn = useStoreSettings().settings.purchaseExpenseEnabled
+  // BE: chi phí hoàn lại khoá theo mã → giá trị lọc `be-exp-<mã>` (như id chi phí của phiếu BE).
+  const real = isRealDomain('purchase-return')
   const statuses = statusesOf(search)
   const people = staff.map((u) => ({ value: u.id, label: u.fullName }))
-  const expenseOptions = expenseTypes.filter((t) => t.kind === 'supplier' && t.refundOnReturn).map((t) => ({ value: t.id, label: t.name }))
+  const expenseOptions = expenseTypes.filter((t) => t.kind === 'supplier' && t.refundOnReturn)
+    .map((t) => ({ value: real ? beExpenseId(t.code) : t.id, label: t.name }))
 
   const toggleStatus = (s: (typeof ALL_STATUSES)[number], on: boolean) => {
     const next = on ? [...statuses, s] : statuses.filter((x) => x !== s)

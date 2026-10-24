@@ -1,7 +1,10 @@
 import { ReceiptPrint } from '@/features/pos/components/receipt-print'
+import { isRealDomain } from '@/api/real-domains'
+import { SalesOrderBePayDialog } from './sales-order-be-pay-dialog'
 import { SalesOrderDetailDialog } from './sales-order-detail-dialog'
 import { useSalesOrdersContext } from './sales-orders-provider'
 import {
+  SalesOrdersBeCancelDialog,
   SalesOrdersCancelDraftDialog,
   SalesOrdersCompleteDialog,
   SalesOrdersVoidDialog,
@@ -9,6 +12,7 @@ import {
 
 export function SalesOrdersDialogs() {
   const { open, setOpen, currentRow, setCurrentRow } = useSalesOrdersContext()
+  const be = isRealDomain('sales-order')
 
   // Giữ currentRow thêm 500ms để animation đóng không bị nháy nội dung.
   const clearRowLater = () => setTimeout(() => setCurrentRow(null), 500)
@@ -40,25 +44,43 @@ export function SalesOrdersDialogs() {
         order={currentRow}
       />
 
-      <SalesOrdersCompleteDialog
-        key={`so-complete-${currentRow.id}`}
-        open={open === 'complete'}
-        onOpenChange={() => {
-          setOpen('complete')
-          clearRowLater()
-        }}
-        order={currentRow}
-      />
+      {/* Chế độ BE: Hoàn tất = thu tiền (hình thức + mã GD), Huỷ = có lý do; mock giữ ConfirmDialog. */}
+      {be ? (
+        <SalesOrderBePayDialog
+          key={`so-be-pay-${currentRow.id}`}
+          open={open === 'complete'}
+          onOpenChange={() => {
+            setOpen('complete')
+            clearRowLater()
+          }}
+          order={currentRow}
+        />
+      ) : (
+        <SalesOrdersCompleteDialog
+          key={`so-complete-${currentRow.id}`}
+          open={open === 'complete'}
+          onOpenChange={() => {
+            setOpen('complete')
+            clearRowLater()
+          }}
+          order={currentRow}
+        />
+      )}
 
-      <SalesOrdersCancelDraftDialog
-        key={`so-cancel-draft-${currentRow.id}`}
-        open={open === 'cancel-draft'}
-        onOpenChange={() => {
-          setOpen('cancel-draft')
-          clearRowLater()
-        }}
-        order={currentRow}
-      />
+      {(() => {
+        const Cancel = be ? SalesOrdersBeCancelDialog : SalesOrdersCancelDraftDialog
+        return (
+          <Cancel
+            key={`so-cancel-draft-${currentRow.id}`}
+            open={open === 'cancel-draft'}
+            onOpenChange={() => {
+              setOpen('cancel-draft')
+              clearRowLater()
+            }}
+            order={currentRow}
+          />
+        )
+      })()}
 
       <ReceiptPrint
         order={currentRow}

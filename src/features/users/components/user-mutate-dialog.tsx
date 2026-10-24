@@ -1,13 +1,10 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { toast } from 'sonner'
 import type { User } from '@/api/contract'
 import { useBranches } from '@/api/hooks/use-branches'
 import { useRoles } from '@/api/hooks/use-roles'
-import { useCreateUser, useUpdateUser } from '@/api/hooks/use-users'
-import { useSession } from '@/hooks/use-can'
-import { getApiError } from '@/lib/get-api-error'
-import { canAssignRole, grantsAllBranches } from '@/lib/rbac-guards'
+import { useCan, useSession } from '@/hooks/use-can'
+import { canAssignRole, myRoleLevel } from '@/lib/rbac-guards'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -17,10 +14,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Form, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
-import { CheckboxListField } from './checkbox-list-field'
+import { Form } from '@/components/ui/form'
+import { useUserFormSubmit } from './use-user-form-submit'
 import { UserAccountFields } from './user-account-fields'
 import { userFormSchema, type UserFormValues } from './user-form-schema'
+import { UserProfileFields } from './user-profile-fields'
+import { UserRoleBranchFields } from './user-role-branch-fields'
 
 type Props = {
   open: boolean
@@ -31,70 +30,46 @@ type Props = {
 export function UserMutateDialog({ open, onOpenChange, currentRow }: Props) {
   const isCreate = !currentRow
   const session = useSession()
+  const canChangeRole = useCan('user:role:update')
   const { data: roles = [] } = useRoles()
-  // /branches đã lọc theo phạm vi của người thao tác → chỉ hiện chi nhánh được gán.
-  const { data: branches = [] } = useBranches()
-  const createUser = useCreateUser()
-  const updateUser = useUpdateUser()
+  const { data: allBranches = [] } = useBranches()
+  // Chỉ gán vào chi nhánh đang hoạt động; chi nhánh đang gán (dù đã ngừng) vẫn hiện để ô chọn không trống.
+  // Người gọi phạm vi BRANCH chỉ thao tác trong chi nhánh mình (chọn nơi khác sẽ bị BE từ chối).
+  const branches = allBranches
+    .filter((b) => b.status === 'ACTIVE' || b.id === currentRow?.branchId)
+    .filter((b) => session?.branchScope !== 'BRANCH' || session.user.branchIds.includes(b.id))
+    .map((b) => ({
+      id: b.id,
+      name: b.status === 'ACTIVE' ? b.name : `${b.name} (ngừng hoạt động)`,
+    }))
 
   const form = useForm<UserFormValues>({
     resolver: zodResolver(userFormSchema),
     defaultValues: {
       isCreate,
       fullName: currentRow?.fullName ?? '',
-      username: currentRow?.username ?? '',
+      phoneNumber: currentRow?.phoneNumber ?? '',
       email: currentRow?.email ?? '',
-      roleIds: currentRow?.roleIds ?? [],
-      branchIds: currentRow?.branchIds ?? [],
+      address: currentRow?.address ?? '',
+      dateOfBirth: currentRow?.dateOfBirth?.slice(0, 10) ?? '',
+      gender: currentRow?.gender ?? '',
+      roleCode: currentRow?.roleCode ?? '',
+      branchId: currentRow?.branchId ?? '',
+      username: '',
       password: '',
       confirmPassword: '',
     },
   })
-  const roleIds = form.watch('roleIds')
-  const allBranches = grantsAllBranches(roleIds, roles)
 
-  const roleOptions = roles.map((r) => ({
-    value: r.id,
-    label: r.name,
-    description: r.description,
-    disabledReason:
-      session && !canAssignRole(session, r) ? 'Vai trò có quyền vượt quá bạn' : undefined,
-  }))
-  const branchOptions = branches.map((b) => ({ value: b.id, label: b.name }))
+  const myLevel = session ? myRoleLevel(session, roles) : 0
+  const assignable = (r: (typeof roles)[number]) =>
+    canAssignRole(r, myLevel, !!session?.isSuperAdmin)
 
-  const onSubmit = async (values: UserFormValues) => {
-    const { isCreate: _isCreate, confirmPassword: _confirm, password, ...rest } = values
-    if (!allBranches && rest.branchIds.length === 0) {
-      form.setError('branchIds', {
-        message: 'Vai trò đã chọn không có quyền mọi chi nhánh — chọn ít nhất 1 chi nhánh',
-      })
-      return
-    }
-    try {
-      if (currentRow) {
-        await updateUser.mutateAsync({
-          id: currentRow.id,
-          input: { ...rest, password: password || undefined },
-        })
-      } else {
-        await createUser.mutateAsync({ ...rest, password })
-      }
-      toast.success('Đã lưu người dùng')
-      onOpenChange(false)
-      form.reset()
-    } catch (error) {
-      const apiError = getApiError(error)
-      if (apiError?.code === 'DUPLICATE_USERNAME') {
-        form.setError('username', { message: apiError.message })
-      } else if (apiError?.code === 'BRANCH_REQUIRED') {
-        form.setError('branchIds', { message: apiError.message })
-      } else {
-        toast.error(apiError?.message ?? 'Đã có lỗi xảy ra!')
-      }
-    }
+  const close = () => {
+    onOpenChange(false)
+    form.reset()
   }
-
-  const isPending = createUser.isPending || updateUser.isPending
+  const { submit, isPending } = useUserFormSubmit(form, currentRow, close)
 
   return (
     <Dialog
@@ -109,56 +84,27 @@ export function UserMutateDialog({ open, onOpenChange, currentRow }: Props) {
           <DialogTitle>{isCreate ? 'Thêm người dùng' : 'Sửa người dùng'}</DialogTitle>
           <DialogDescription>
             {isCreate
-              ? 'Tạo tài khoản và gán vai trò.'
-              : 'Để trống mật khẩu nếu không muốn đổi.'}
+              ? 'Tạo tài khoản đăng nhập và gán vai trò.'
+              : 'Cập nhật thông tin, vai trò và chi nhánh. Mật khẩu do người dùng tự đổi ở trang Tài khoản.'}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form
             id='user-form'
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={form.handleSubmit(submit)}
             className='grid max-h-[65vh] gap-4 overflow-y-auto px-1 sm:grid-cols-2'
           >
-            <UserAccountFields control={form.control} isCreate={isCreate} />
-            <FormField
+            <UserProfileFields control={form.control} />
+            <UserRoleBranchFields
               control={form.control}
-              name='roleIds'
-              render={({ field }) => (
-                <FormItem className='sm:col-span-2'>
-                  <FormLabel>Vai trò *</FormLabel>
-                  <CheckboxListField
-                    idPrefix='user-role'
-                    options={roleOptions}
-                    value={field.value}
-                    onChange={field.onChange}
-                    emptyText='Chưa có vai trò nào'
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
+              roles={roles}
+              branches={branches}
+              roleCode={form.watch('roleCode')}
+              assignable={assignable}
+              roleDisabled={!isCreate && !canChangeRole}
+              currentRoleCode={currentRow?.roleCode}
             />
-            <FormField
-              control={form.control}
-              name='branchIds'
-              render={({ field }) => (
-                <FormItem className='sm:col-span-2'>
-                  <FormLabel>
-                    Chi nhánh
-                    {allBranches
-                      ? ' (vai trò đã có quyền mọi chi nhánh — không bắt buộc)'
-                      : ' *'}
-                  </FormLabel>
-                  <CheckboxListField
-                    idPrefix='user-branch'
-                    options={branchOptions}
-                    value={field.value}
-                    onChange={field.onChange}
-                    emptyText='Bạn chưa được gán chi nhánh nào'
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {isCreate && <UserAccountFields control={form.control} />}
           </form>
         </Form>
         <DialogFooter className='gap-2'>

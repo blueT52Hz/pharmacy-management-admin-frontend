@@ -14,13 +14,15 @@ export type AmountExpense = { kind: ExpenseKind; valueType: AmountValueType; val
 
 /**
  * Tổng tiền hàng → giảm giá phiếu (kẹp ≤ tổng) → chi phí % tính trên (tổng − giảm giá)
- * → Cần trả NCC = tổng − giảm giá + chi phí trả NCC. Chi phí khác không vào Cần trả.
+ * → Cần trả NCC = tổng − giảm giá + chi phí trả NCC + VAT. Chi phí khác không vào Cần trả.
  */
 export function receiptAmounts(input: {
   lines: AmountLine[]
   discountType: AmountValueType
   discountValue: number
   expenses: AmountExpense[]
+  /** VAT (chỉ phiếu BE; mock không truyền → 0). Cộng vào Cần trả NCC. */
+  vatAmount?: number
 }) {
   const goodsAmount = input.lines.reduce((s, l) => s + Math.round(l.qty * Math.max(0, l.unitCost - l.discount)), 0)
   const discount = Math.min(toVnd(input.discountType, input.discountValue, goodsAmount), goodsAmount)
@@ -30,7 +32,7 @@ export function receiptAmounts(input: {
     input.expenses.reduce((s, e, i) => s + (e.kind === kind ? expenseAmounts[i] : 0), 0)
   const supplierExpense = sumKind('supplier')
   const otherExpense = sumKind('other')
-  return { goodsAmount, discount, expenseAmounts, supplierExpense, otherExpense, payable: base + supplierExpense }
+  return { goodsAmount, discount, expenseAmounts, supplierExpense, otherExpense, payable: base + supplierExpense + Math.max(0, Math.round(input.vatAmount ?? 0)) }
 }
 
 /**

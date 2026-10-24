@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ShoppingBag } from 'lucide-react'
 import type { SalesOrderDetail } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
 import { useDrugCatalog } from '@/hooks/use-drug-catalog'
 import { formatMoney } from '@/lib/format-display'
@@ -9,6 +10,7 @@ import { useCartStore } from '@/stores/cart-store'
 import { usePatientContextStore } from '@/stores/patient-context-store'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { beCartBlockers } from '../lib/be-cart-blockers'
 import { computeCartSubtotal, lineBlockedByBook } from '../lib/cart-subtotal'
 import { useCartAllocation } from '../lib/use-cart-allocation'
 import { useCartCompliance } from '../lib/use-cart-compliance'
@@ -26,7 +28,9 @@ type Props = { onCompleted: (order: SalesOrderDetail) => void }
 
 export function CartPanel({ onCompleted }: Props) {
   const branchId = useBranchStore((s) => s.selectedBranchId)
-  const canSell = useCan('sales_order:sell')
+  const canSell = useCan('order:create')
+  const canPay = useCan('order:pay')
+  const beMode = isRealDomain('sales-order')
   const lines = useCartStore((s) => s.lines)
   const discount = useCartStore((s) => s.discount)
   const clearCart = useCartStore((s) => s.clear)
@@ -60,15 +64,20 @@ export function CartPanel({ onCompleted }: Props) {
   // Mỗi lý do chặn là một câu để người bán biết VÌ SAO nút Hoàn tất mờ.
   const blockers: string[] = []
   if (lines.length === 0) blockers.push('Giỏ hàng trống')
-  else if (allocation.error) blockers.push(allocation.error)
-  else if (!allocation.isReady) blockers.push('Đang kiểm tra tồn kho...')
-  else if (allocation.previews?.some((p) => p.shortfall > 0)) {
-    blockers.push('Có thuốc không đủ tồn — giảm số lượng hoặc xoá dòng đó')
+  else {
+    // BE: thêm R12/R14/quyền thu; xem trước FEFO là `POST /order/preview-allocation` (BE vẫn kiểm lại khi lập đơn).
+    if (beMode) blockers.push(...beCartBlockers({ lines, customer: compliance.customer, canPay }))
+    if (allocation.error) blockers.push(allocation.error)
+    else if (!allocation.isReady) blockers.push('Đang kiểm tra tồn kho...')
+    else if (allocation.previews?.some((p) => p.shortfall > 0)) {
+      blockers.push('Có thuốc không đủ tồn — giảm số lượng hoặc xoá dòng đó')
+    }
   }
   if (discount > subtotal) blockers.push('Giảm giá lớn hơn tạm tính')
   if (book && lines.some((l) => lineBlockedByBook(drugById.get(l.drugId), l, book))) {
     blockers.push(`Có hàng không có trong bảng giá "${book.name}" — xoá dòng đó hoặc đổi bảng giá`)
   }
+  // Thuốc kiểm soát (BE vòng 2 có cờ `isControlled`; BE cũng chặn đơn không SĐT khách).
   if (compliance.controlledDrugs.length > 0) {
     if (!compliance.customer) {
       blockers.push('Thuốc kiểm soát: bắt buộc chọn khách hàng')

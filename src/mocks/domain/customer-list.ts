@@ -19,7 +19,7 @@ export interface CustomerListFilter {
   branchOk: (branchId: string) => boolean
   /** Lọc KH theo chi nhánh tạo — chỉ khi bật "Quản lý KH theo chi nhánh"; tắt thì luôn true. */
   customerBranchOk: (branchId: string) => boolean
-  /** Có quyền customer_debt:view — không có thì bỏ qua lọc nợ. */
+  /** Có quyền customer-debt:read — không có thì bỏ qua lọc nợ. */
   debtVisible: boolean
   q: string
   groupId: string

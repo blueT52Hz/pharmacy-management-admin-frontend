@@ -1,68 +1,34 @@
 import { http, HttpResponse } from 'msw'
-import {
-  createUserSchema, updateUserSchema, userStatusSchema,
-  type Session, type User,
-} from '@/api/contract'
+import { z } from 'zod'
+import { createUserSchema, updateUserSchema, type User } from '@/api/contract'
 import { can } from '@/lib/authz'
-import {
-  canAssignBranches, canAssignRole, canManageUser, grantsAllBranches,
-} from '@/lib/rbac-guards'
 import { recordAudit } from '@/mocks/domain/audit'
 import { apiError } from '@/mocks/lib/crud-handlers'
+import { beError } from '@/mocks/lib/be-error'
+import { matchesText } from '@/mocks/lib/paginate'
+import {
+  checkBranchFit, checkBranchScope, checkCanManage, checkDuplicate, checkRoleAssignable,
+} from '@/mocks/lib/user-rules'
+import { findRole, toBeUser } from '@/mocks/lib/user-view'
+import type { StoredUser } from '@/mocks/seed/users'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 
-const FORBIDDEN = (message: string) => apiError(403, 'FORBIDDEN', message)
+const FORBIDDEN = (message: string) => beError(1004, message)
 const INVALID = (issues: unknown) =>
   apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', issues)
+const NOT_FOUND = () => beError(1200, 'Không tìm thấy người dùng')
 
 let seq = 100
 
-/** Người không có access_all chỉ thấy user cùng ít nhất 1 chi nhánh (và chính mình). */
-function visibleUsers(s: Session): User[] {
-  if (s.isSuperAdmin || can(s, 'branch:access_all')) return store.users
-  return store.users.filter(
-    (u) => u.id === s.user.id || u.branchIds.some((id) => s.user.branchIds.includes(id))
-  )
-}
+const changeRoleSchema = z.object({ roleCode: z.string().min(1) })
 
-/** Kiểm role + chi nhánh được gán. Trả Response lỗi, hoặc null nếu hợp lệ. */
-function validateAssignment(
-  s: Session,
-  input: { roleIds: string[]; branchIds: string[] }
-): Response | null {
-  const roles = store.roles.filter((r) => input.roleIds.includes(r.id))
-  if (roles.length !== new Set(input.roleIds).size) {
-    return apiError(400, 'VALIDATION_ERROR', 'Có vai trò không tồn tại')
-  }
-  if (!roles.every((r) => canAssignRole(s, r))) {
-    return FORBIDDEN('Bạn không thể gán vai trò có quyền vượt quá bạn')
-  }
-  if (input.branchIds.some((id) => !store.branches.some((b) => b.id === id))) {
-    return apiError(400, 'VALIDATION_ERROR', 'Có chi nhánh không tồn tại')
-  }
-  if (!canAssignBranches(s, input.branchIds)) {
-    return FORBIDDEN('Bạn không thể gán chi nhánh ngoài phạm vi của bạn')
-  }
-  if (input.branchIds.length === 0 && !grantsAllBranches(input.roleIds, store.roles)) {
-    return apiError(
-      400,
-      'BRANCH_REQUIRED',
-      'Vai trò đã chọn không có quyền mọi chi nhánh — phải chọn ít nhất 1 chi nhánh'
-    )
-  }
-  return null
-}
-
-const usernameTaken = (username: string, exceptId?: string) =>
-  store.users.some((u) => u.username === username && u.id !== exceptId)
-
-const DUPLICATE_USERNAME = () =>
-  apiError(409, 'DUPLICATE_USERNAME', 'Tên đăng nhập đã tồn tại')
+/** Bản ghi chưa xoá mềm. */
+const visibleUsers = () => store.users.filter((u) => !u.deletedAt)
 
 const audit = (
   actor: User,
-  target: User,
+  target: StoredUser,
   action: 'create' | 'update' | 'delete' | 'deactivate',
   summary: string
 ) =>
@@ -71,100 +37,151 @@ const audit = (
     entityLabel: `Người dùng ${target.username}`, summary,
   })
 
-/** Tìm user + kiểm quyền thao tác lên user đó. */
-function findManageable(s: Session, id: string): User | Response {
-  const target = store.users.find((u) => u.id === id)
-  if (!target) return apiError(404, 'NOT_FOUND', 'Không tìm thấy người dùng')
-  if (!canManageUser(s, target, store.roles)) {
-    return FORBIDDEN('Bạn không thể thao tác trên người dùng này')
-  }
-  return target
-}
-
 export const userHandlers = [
-  // Thiếu user:view vẫn nhận [chính mình] — giữ hành vi tra tên cũ.
-  http.get('/api/users', ({ request }) => {
+  // GET /user: phân trang kiểu BE `{ hits, total, page, totalPages, limit }`.
+  http.get('/api/user', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    return HttpResponse.json(
-      can(auth.session, 'user:view') ? visibleUsers(auth.session) : [auth.user]
-    )
+    if (!can(auth.session, 'user:read')) return FORBIDDEN('Bạn không có quyền xem người dùng')
+
+    const q = new URL(request.url).searchParams
+    const page = Math.max(1, Number(q.get('page') ?? 1))
+    const limit = Math.min(100, Math.max(1, Number(q.get('limit') ?? 20)))
+    const search = q.get('search')?.trim()
+    const scoped = auth.session.branchScope !== 'ALL'
+
+    const rows = visibleUsers()
+      .filter((u) => !scoped || u.branchId === auth.stored.branchId)
+      .filter((u) => !q.get('roleCode') || u.roleCode === q.get('roleCode'))
+      .filter((u) => !q.get('branchId') || u.branchId === q.get('branchId'))
+      .filter((u) => !q.get('status') || u.status === q.get('status'))
+      .filter((u) => q.get('excludeCustomer') !== 'true' || u.roleCode !== 'CUSTOMER')
+      .filter(
+        (u) =>
+          !search ||
+          [u.fullName, u.phoneNumber, u.email ?? '', u.username].some((v) => matchesText(v, search))
+      )
+      // Level cao trước, cùng level giữ thứ tự trong store.
+      .sort((a, b) => (findRole(b.roleCode)?.level ?? 0) - (findRole(a.roleCode)?.level ?? 0))
+
+    return HttpResponse.json({
+      hits: rows.slice((page - 1) * limit, page * limit).map(toBeUser),
+      total: rows.length,
+      page,
+      totalPages: Math.ceil(rows.length / limit),
+      limit,
+    })
   }),
 
-  http.post('/api/users', async ({ request }) => {
+  http.get('/api/user/:id', ({ request, params }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'user:read')) return FORBIDDEN('Bạn không có quyền xem người dùng')
+    const target = visibleUsers().find(
+      (u) => u.id === params.id && (auth.session.branchScope === 'ALL' || u.branchId === auth.stored.branchId)
+    )
+    return target ? HttpResponse.json(toBeUser(target)) : NOT_FOUND()
+  }),
+
+  http.post('/api/user', async ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
     if (!can(auth.session, 'user:create')) return FORBIDDEN('Bạn không có quyền thêm người dùng')
 
     const parsed = createUserSchema.safeParse(await request.json())
     if (!parsed.success) return INVALID(parsed.error.issues)
-    const { password, ...input } = parsed.data
-    if (usernameTaken(input.username)) return DUPLICATE_USERNAME()
-    const invalid = validateAssignment(auth.session, input)
+    const { password, roleCode, branchId = null, ...info } = parsed.data
+
+    const role = findRole(roleCode)
+    if (!role) return beError(1502, 'Không tìm thấy vai trò')
+    const invalid =
+      checkRoleAssignable(auth.stored, role) ??
+      checkBranchFit(role, branchId) ??
+      (branchId ? checkBranchScope(auth.stored, branchId) : null) ??
+      checkDuplicate(info)
     if (invalid) return invalid
 
-    const user: User = { ...input, id: `u-${++seq}`, isActive: true }
+    const user: StoredUser = {
+      id: `u-${++seq}`, status: 'ACTIVE', createdAt: new Date().toISOString(),
+      ...info, roleCode, branchId,
+      email: info.email ?? null, address: info.address ?? null,
+      dateOfBirth: info.dateOfBirth ?? null, gender: info.gender ?? null,
+    }
     store.users.push(user)
     store.passwords[user.id] = password
     audit(auth.user, user, 'create', 'Tạo tài khoản')
-    return HttpResponse.json(user, { status: 201 })
+    return HttpResponse.json(toBeUser(user), { status: 201 })
   }),
 
-  http.put('/api/users/:id', async ({ request, params }) => {
+  // PATCH: thông tin, chi nhánh, status. Đổi vai trò đi đường riêng (/permission/users/:id/role).
+  http.patch('/api/user/:id', async ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
     if (!can(auth.session, 'user:update')) return FORBIDDEN('Bạn không có quyền sửa người dùng')
 
-    const target = findManageable(auth.session, String(params.id))
-    if (target instanceof Response) return target
-
+    const target = visibleUsers().find((u) => u.id === params.id)
+    if (!target) return NOT_FOUND()
     const parsed = updateUserSchema.safeParse(await request.json())
     if (!parsed.success) return INVALID(parsed.error.issues)
-    const { password, ...input } = parsed.data
-    if (usernameTaken(input.username, target.id)) return DUPLICATE_USERNAME()
-    const invalid = validateAssignment(auth.session, input)
+    const input = parsed.data
+
+    const nextBranch = input.branchId === undefined ? target.branchId : input.branchId
+    const role = findRole(target.roleCode)
+    const invalid =
+      checkCanManage(auth.stored, target) ??
+      (role && input.branchId !== undefined ? checkBranchFit(role, nextBranch) : null) ??
+      (input.branchId ? checkBranchScope(auth.stored, input.branchId) : null) ??
+      checkDuplicate(input, target.id)
     if (invalid) return invalid
 
-    Object.assign(target, input)
-    if (password) store.passwords[target.id] = password
-    audit(
-      auth.user, target, 'update',
-      password ? 'Cập nhật thông tin và mật khẩu' : 'Cập nhật thông tin'
-    )
-    return HttpResponse.json(target)
+    Object.assign(target, { ...input, branchId: nextBranch })
+    if (input.status) {
+      audit(auth.user, target, input.status === 'ACTIVE' ? 'update' : 'deactivate',
+        input.status === 'ACTIVE' ? 'Mở khoá' : 'Khoá tài khoản')
+    } else {
+      audit(auth.user, target, 'update', 'Cập nhật thông tin')
+    }
+    return HttpResponse.json(toBeUser(target))
   }),
 
-  // Khoá xong, requireAuth chặn user đó ngay ở request kế tiếp (u.isActive).
-  http.patch('/api/users/:id/status', async ({ request, params }) => {
-    const auth = requireAuth(request)
-    if (auth instanceof Response) return auth
-    if (!can(auth.session, 'user:update')) return FORBIDDEN('Bạn không có quyền khoá người dùng')
-
-    const target = findManageable(auth.session, String(params.id))
-    if (target instanceof Response) return target
-    const parsed = userStatusSchema.safeParse(await request.json())
-    if (!parsed.success) return INVALID(parsed.error.issues)
-
-    target.isActive = parsed.data.isActive
-    audit(
-      auth.user, target,
-      target.isActive ? 'update' : 'deactivate',
-      target.isActive ? 'Mở khoá' : 'Khoá tài khoản'
-    )
-    return HttpResponse.json(target)
-  }),
-
-  http.delete('/api/users/:id', ({ request, params }) => {
+  // Xoá mềm: ẩn khỏi danh sách, không đăng nhập được (isUserActive), vẫn giữ tên trên chứng từ cũ.
+  http.delete('/api/user/:id', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
     if (!can(auth.session, 'user:delete')) return FORBIDDEN('Bạn không có quyền xoá người dùng')
 
-    const target = findManageable(auth.session, String(params.id))
-    if (target instanceof Response) return target
+    const target = visibleUsers().find((u) => u.id === params.id)
+    if (!target) return NOT_FOUND()
+    const invalid = checkCanManage(auth.stored, target)
+    if (invalid) return invalid
 
-    store.users = store.users.filter((u) => u.id !== target.id)
-    delete store.passwords[target.id]
+    target.deletedAt = new Date().toISOString()
     audit(auth.user, target, 'delete', 'Xoá tài khoản')
-    return new HttpResponse(null, { status: 204 })
+    return HttpResponse.json({ success: true })
+  }),
+
+  http.patch('/api/permission/users/:id/role', async ({ request, params }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'user:role:update')) {
+      return FORBIDDEN('Bạn không có quyền đổi vai trò người dùng')
+    }
+    const target = visibleUsers().find((u) => u.id === params.id)
+    if (!target) return NOT_FOUND()
+    if (target.id === auth.stored.id) return beError(1505, 'Không thể tự đổi vai trò của mình')
+    const parsed = changeRoleSchema.safeParse(await request.json())
+    if (!parsed.success) return INVALID(parsed.error.issues)
+
+    const role = findRole(parsed.data.roleCode)
+    if (!role) return beError(1502, 'Không tìm thấy vai trò')
+    const invalid =
+      checkCanManage(auth.stored, target) ??
+      checkRoleAssignable(auth.stored, role) ??
+      checkBranchFit(role, target.branchId)
+    if (invalid) return invalid
+
+    target.roleCode = role.code
+    audit(auth.user, target, 'update', `Đổi vai trò sang ${role.code}`)
+    return HttpResponse.json(toBeUser(target))
   }),
 ]

@@ -10,6 +10,6 @@ function StockCountRoute() {
 
 // Phiếu tạm: sửa tiếp (nếu có quyền đếm). Đã cân bằng kho / đã hủy: chỉ xem.
 export const Route = createFileRoute('/_authenticated/stock-counts/$id')({
-  beforeLoad: requirePermission('stock_count:view'),
+  beforeLoad: requirePermission('stock-adjustment:read'),
   component: StockCountRoute,
 })

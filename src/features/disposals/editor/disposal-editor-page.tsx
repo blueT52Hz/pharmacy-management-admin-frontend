@@ -65,6 +65,7 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
   const branchId = doc?.branchId ?? pinnedBranch
   const mayCreate = !!session && !!branchId && canCreateDisposal(session, { branchId })
   const mayComplete = !!session && !!branchId && canCompleteDisposal(session, { branchId })
+  // BE không có PUT (R6): phiếu đã lưu luôn chỉ đọc — chỉ còn Hoàn thành / Huỷ (có lý do).
   const readOnly = (doc ? doc.status !== 'draft' : false) || !mayCreate
   const editor = useDisposalEditor(doc, branchId, me?.id ?? '', readOnly)
   const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(

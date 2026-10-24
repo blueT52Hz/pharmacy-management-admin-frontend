@@ -14,10 +14,10 @@ const label = (d: { type: string; name: string }) => `${d.type === 'drug' ? 'Thu
 
 /** Quyền cần cho từng thao tác hàng loạt. */
 const BULK_PERMISSION: Record<DrugBulkAction['action'], PermissionCode> = {
-  activate: 'drug:delete',
-  deactivate: 'drug:delete',
-  delete: 'drug:delete',
-  change_category: 'drug:update',
+  activate: 'product:delete',
+  deactivate: 'product:delete',
+  delete: 'product:delete',
+  change_category: 'product:update',
 }
 
 export const drugBulkHandlers = [

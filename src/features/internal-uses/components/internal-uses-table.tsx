@@ -3,6 +3,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import type { InternalUseSort, InternalUseSummary } from '@/api/contract'
 import { useInternalUses, useToggleInternalUseFavourite } from '@/api/hooks/use-internal-uses'
+import { isRealDomain } from '@/api/real-domains'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
@@ -39,6 +40,13 @@ export function InternalUsesTable() {
     globalFilter: { enabled: false },
   })
   const params = internalUsesParams(search, branchId)
+  // Đổi chi nhánh / bộ lọc / trang → bỏ chọn + đóng chi tiết để "Đã chọn n" và xuất file khớp danh sách đang thấy.
+  const paramsKey = JSON.stringify(params)
+  useEffect(() => {
+    if (!isRealDomain('internal-use')) return // mock giữ hành vi cũ
+    setRowSelection({})
+    setExpandedId(null)
+  }, [paramsKey, pagination.pageIndex, pagination.pageSize])
   const { data, isLoading } = useInternalUses({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {

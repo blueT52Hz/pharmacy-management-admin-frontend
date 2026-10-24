@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Ban, Copy, ExternalLink, FileDown } from 'lucide-react'
 import { useInternalUse } from '@/api/hooks/use-internal-uses'
+import { isRealDomain } from '@/api/real-domains'
 import { useCan, useSession } from '@/hooks/use-can'
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { formatIsoDate } from '@/lib/format-display'
@@ -26,9 +27,10 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 export function InternalUseRowDetail({ id }: { id: string }) {
   const { data: d, isLoading } = useInternalUse(id)
   const session = useSession()
-  const canCreate = useCan('internal_use:create')
+  const canCreate = useCan('stock-adjustment:create')
   const navigate = useNavigate()
   const { request, dialog } = useCancelInternalUseDialog()
+  const real = isRealDomain('internal-use')
   if (isLoading || !d) return <Skeleton className='m-3 h-40' />
 
   return (
@@ -38,11 +40,14 @@ export function InternalUseRowDetail({ id }: { id: string }) {
         <Info label='Mã phiếu'>{d.code}</Info>
         <Info label='Thời gian'>{formatDocDateTime(d.usedAt)}</Info>
         <Info label='Trạng thái'><InternalUseStatusBadge status={d.status} /></Info>
+        {/* Chế độ BE: loại xuất / người xuất / người nhận chưa có → minh hoạ đỏ gạch ngang. */}
         <Info label='Loại xuất'>{d.typeName ?? '—'}</Info>
-        <Info label='Người xuất'>{d.issuerName}</Info>
+        <Info label='Người xuất'>{d.issuerName || '—'}</Info>
         <Info label='Người nhận'>{d.receiverName ?? '—'}</Info>
         <Info label='Người tạo'>{d.createdByName}</Info>
         <Info label='Chi nhánh'>{d.branchName}</Info>
+        {real && d.reason && <Info label='Lý do'>{d.reason}</Info>}
+        {real && d.status === 'cancelled' && <Info label='Lý do huỷ'>{d.cancelReason ?? '—'}</Info>}
       </div>
 
       <div className='bg-background max-h-72 overflow-auto rounded-md border'>
@@ -84,6 +89,11 @@ export function InternalUseRowDetail({ id }: { id: string }) {
           <Button variant='outline' size='sm' className='text-destructive' onClick={() => request(d)}>
             <Ban className='size-4' /> Hủy
           </Button>
+        )}
+        {real && d.status === 'completed' && (
+          <span className='text-muted-foreground text-xs' title='Phiếu đã xác nhận không huỷ được — lập phiếu bù'>
+            Phiếu đã xác nhận không huỷ được
+          </span>
         )}
         {canCreate && (
           <Button variant='outline' size='sm' onClick={() => navigate({ to: '/internal-uses/new', search: { copyFrom: d.id } })}>

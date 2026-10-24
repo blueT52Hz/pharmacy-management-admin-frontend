@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { idSchema } from './common'
+import { batchStatusSchema } from './stock-batch'
 
 export const reportRangeSchema = z.object({
   from: z.string().min(1, 'Thiếu ngày bắt đầu'),
@@ -68,5 +69,63 @@ export const expiringLotRowSchema = z.object({
   daysLeft: z.number().int(),
   qtyOnHand: z.number().int(),
   estimatedValue: z.number(),
+  /** Chỉ có khi đọc BE (đợt 8): id lô + trạng thái lô. */
+  batchId: idSchema.optional(),
+  status: batchStatusSchema.optional(),
 })
 export type ExpiringLotRow = z.infer<typeof expiringLotRowSchema>
+
+/** Dòng "Sắp hết hàng" (BE `/stock/reports/low-stock`, một chi nhánh). `shortage` = ngưỡng − bán được. */
+export const lowStockRowSchema = z.object({
+  branchId: idSchema,
+  branchCode: z.string(),
+  drugId: idSchema,
+  drugCode: z.string(),
+  drugName: z.string(),
+  onHand: z.number(),
+  reserved: z.number(),
+  sellable: z.number(),
+  nearestExpiry: z.string().nullable(),
+  minStockLevel: z.number(),
+  shortage: z.number(),
+})
+export type LowStockRow = z.infer<typeof lowStockRowSchema>
+
+/** Dòng xuất nhập tồn theo hàng (đơn vị gốc). `inQty/outQty` = tổng nhập/xuất; các `*Qty` còn lại theo loại phát sinh. */
+export const movementSummaryRowSchema = z.object({
+  drugId: idSchema,
+  drugCode: z.string(),
+  drugName: z.string(),
+  /** Đơn vị gốc (đơn vị đếm SL). */
+  baseUnitName: z.string(),
+  opening: z.number(),
+  inQty: z.number(),
+  outQty: z.number(),
+  closing: z.number(),
+  /** Giá trị tiền (đồng) theo giá vốn trên từng bút toán. */
+  openingValue: z.number(),
+  inValue: z.number(),
+  outValue: z.number(),
+  closingValue: z.number(),
+  importQty: z.number(),
+  saleQty: z.number(),
+  transferInQty: z.number(),
+  transferOutQty: z.number(),
+  adjustQty: z.number(),
+  disposeQty: z.number(),
+  returnInQty: z.number(),
+  returnOutQty: z.number(),
+})
+export type MovementSummaryRow = z.infer<typeof movementSummaryRowSchema>
+
+/** `branchId` null = toàn chuỗi. */
+export const movementSummarySchema = z.object({
+  branchId: z.string().nullable(),
+  fromDate: z.string(),
+  toDate: z.string(),
+  rows: z.array(movementSummaryRowSchema),
+})
+export type MovementSummary = z.infer<typeof movementSummarySchema>
+
+/** BE từ chối kỳ dài hơn mức này (400) — client chặn trước khi gọi. */
+export const MOVEMENT_SUMMARY_MAX_DAYS = 366

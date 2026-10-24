@@ -4,10 +4,13 @@ import {
   useApproveTransfer,
   useCancelTransfer,
   useRejectTransfer,
+  useShipTransfer,
   useSubmitTransfer,
 } from '@/api/hooks/use-stock-transfers'
+import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-dialog'
 
 type Props = {
   open: boolean
@@ -26,7 +29,7 @@ async function runTransition(
     toast.success(successMsg)
     onDone()
   } catch (error) {
-    toast.error(getApiError(error)?.message ?? 'Đã có lỗi xảy ra!')
+    toast.error(getApiError(error)?.message ?? (error instanceof Error && error.message ? error.message : 'Đã có lỗi xảy ra!'))
   }
 }
 
@@ -53,8 +56,44 @@ export function SubmitTransferDialog({ open, onOpenChange, transfer }: Props) {
   )
 }
 
+/** Chế độ BE: "Gửi hàng" (ship) — cũng dùng làm câu hỏi "Gửi hàng luôn?" sau khi tạo phiếu. */
+function ShipTransferDialog({ open, onOpenChange, transfer }: Props) {
+  const ship = useShipTransfer()
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      isLoading={ship.isPending}
+      className='max-w-md'
+      title={`Gửi hàng phiếu ${transfer.code}?`}
+      desc={
+        <>
+          Gửi hàng sẽ <strong>trừ hàng khỏi kho chi nhánh gửi ngay bây giờ</strong>. Hàng ở
+          trạng thái đang chuyển cho tới khi chi nhánh nhận xác nhận.
+        </>
+      }
+      confirmText='Gửi hàng'
+      cancelBtnText='Để sau'
+      handleConfirm={() =>
+        runTransition(
+          () => ship.mutateAsync(transfer.id),
+          `Đã gửi hàng phiếu ${transfer.code}`,
+          () => onOpenChange(false)
+        )
+      }
+    />
+  )
+}
+
 /** Người duyệt phải biết hàng bị trừ NGAY lúc duyệt, không phải lúc bên kia nhận. */
 export function ApproveTransferDialog({ open, onOpenChange, transfer }: Props) {
+  if (isRealDomain('stock-transfer')) {
+    return <ShipTransferDialog open={open} onOpenChange={onOpenChange} transfer={transfer} />
+  }
+  return <MockApproveDialog open={open} onOpenChange={onOpenChange} transfer={transfer} />
+}
+
+function MockApproveDialog({ open, onOpenChange, transfer }: Props) {
   const approve = useApproveTransfer()
   return (
     <ConfirmDialog
@@ -108,6 +147,31 @@ export function RejectTransferDialog({ open, onOpenChange, transfer }: Props) {
 export function CancelTransferDialog({ open, onOpenChange, transfer }: Props) {
   const cancel = useCancelTransfer()
   const inTransit = transfer.status === 'in_transit'
+  // Chế độ BE: huỷ bắt buộc lý do (≤500) qua dialog dùng chung.
+  if (isRealDomain('stock-transfer')) {
+    return (
+      <DocCancelReasonDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        title={`Huỷ phiếu ${transfer.code}?`}
+        description={
+          inTransit
+            ? 'Toàn bộ hàng được trả về kho chi nhánh gửi, đúng lô đã xuất.'
+            : 'Phiếu chờ gửi hàng sẽ bị huỷ. Chưa có hàng nào bị trừ.'
+        }
+        isLoading={cancel.isPending}
+        onConfirm={async (reason) => {
+          try {
+            await cancel.mutateAsync({ id: transfer.id, reason })
+            toast.success(`Đã huỷ phiếu ${transfer.code}`)
+          } catch (error) {
+            toast.error(getApiError(error)?.message ?? (error instanceof Error && error.message ? error.message : 'Đã có lỗi xảy ra!'))
+            throw error
+          }
+        }}
+      />
+    )
+  }
   return (
     <ConfirmDialog
       destructive

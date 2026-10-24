@@ -1,5 +1,8 @@
 import type { DrugConversionInput } from '@/api/contract'
+import { isBeMissing } from '@/api/contract/be-missing-fields'
+import { BE_MISSING_TITLE } from '@/components/be-missing'
 import { formatMoney } from '@/lib/format-display'
+import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cardGrid } from './drug-form-inputs'
@@ -18,6 +21,8 @@ export function DrugFormPriceCard({ baseUnitId, conversions, onConversionsChange
   avgCost?: number
   disabled?: boolean
 }) {
+  // Chế độ BE: giá vốn là số minh hoạ (BE chưa có) → chữ đỏ gạch ngang như các chỗ khác.
+  const costMissing = isBeMissing('avgCost')
   const base = conversions.find((c) => c.unitId === baseUnitId && baseUnitId)
   const setPrice = (sellPrice: number) =>
     onConversionsChange(conversions.map((c) => (c.unitId === baseUnitId ? { ...c, sellPrice } : c)))
@@ -30,7 +35,8 @@ export function DrugFormPriceCard({ baseUnitId, conversions, onConversionsChange
           <Input
             readOnly
             tabIndex={-1}
-            className='bg-muted text-end'
+            title={costMissing ? BE_MISSING_TITLE : undefined}
+            className={cn('bg-muted text-end', costMissing && 'text-destructive line-through')}
             value={avgCost === undefined ? '' : formatMoney(avgCost)}
             placeholder='Tự tính khi nhập hàng'
           />

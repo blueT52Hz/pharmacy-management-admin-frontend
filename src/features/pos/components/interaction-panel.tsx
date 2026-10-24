@@ -1,6 +1,6 @@
 import { ShieldAlert, TriangleAlert } from 'lucide-react'
 import type { InteractionOverrideInput } from '@/api/contract'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Alert,AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'

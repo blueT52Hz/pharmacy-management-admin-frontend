@@ -1,31 +1,51 @@
 import { z } from 'zod'
-import { updateUserSchema } from '@/api/contract'
+import { genderSchema } from '@/api/contract'
+import { branchScopeOfRole } from '@/lib/branch-scope'
+
+const phone = z
+  .string()
+  .trim()
+  .regex(/^(0|\+?84)\d{9}$/, 'Số điện thoại không đúng định dạng')
 
 /**
- * Schema của FORM (khác contract): thêm ô nhập lại mật khẩu, và password là
- * chuỗi ('' = không đổi khi sửa). Bắt buộc password khi tạo kiểm ở superRefine.
- * Ràng buộc "phải chọn chi nhánh" cần danh sách role nên kiểm trong dialog.
+ * Schema của FORM (khác contract): mọi ô là chuỗi ('' = bỏ trống), thêm ô nhập lại mật khẩu.
+ * Tạo mới: bắt buộc username + mật khẩu. Chi nhánh bắt buộc khi vai trò thuộc phạm vi BRANCH.
  */
-export const userFormSchema = updateUserSchema
-  .omit({ password: true })
-  .extend({
+export const userFormSchema = z
+  .object({
     isCreate: z.boolean(),
+    fullName: z.string().trim().min(1, 'Nhập họ tên').max(150),
+    phoneNumber: phone,
+    email: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || z.email().safeParse(v).success, 'Email không đúng định dạng'),
+    address: z.string().trim().max(300, 'Địa chỉ tối đa 300 ký tự'),
+    dateOfBirth: z.string(),
+    gender: z.union([genderSchema, z.literal('')]),
+    roleCode: z.string().min(1, 'Chọn vai trò'),
+    branchId: z.string(),
+    username: z.string().trim(),
     password: z.string(),
     confirmPassword: z.string(),
   })
   .superRefine((v, ctx) => {
-    if (v.isCreate && v.password.length === 0) {
-      ctx.addIssue({ code: 'custom', path: ['password'], message: 'Nhập mật khẩu' })
+    const issue = (path: string, message: string) =>
+      ctx.addIssue({ code: 'custom', path: [path], message })
+    if (v.roleCode && branchScopeOfRole(v.roleCode) === 'BRANCH' && !v.branchId) {
+      issue('branchId', 'Vai trò này bắt buộc chọn chi nhánh')
     }
-    if (v.password.length > 0 && v.password.length < 8) {
-      ctx.addIssue({ code: 'custom', path: ['password'], message: 'Mật khẩu tối thiểu 8 ký tự' })
+    if (!v.isCreate) return
+    if (v.username.length < 3 || v.username.length > 50) {
+      issue('username', 'Tên đăng nhập 3–50 ký tự')
+    } else if (!/^[a-z0-9._]+$/.test(v.username)) {
+      issue('username', 'Chỉ dùng chữ thường không dấu, số, dấu chấm, gạch dưới')
+    }
+    if (v.password.length < 8 || v.password.length > 72) {
+      issue('password', 'Mật khẩu 8–72 ký tự')
     }
     if (v.password !== v.confirmPassword) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['confirmPassword'],
-        message: 'Mật khẩu nhập lại không khớp',
-      })
+      issue('confirmPassword', 'Mật khẩu nhập lại không khớp')
     }
   })
 

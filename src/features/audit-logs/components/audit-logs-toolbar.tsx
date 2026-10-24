@@ -18,16 +18,18 @@ import { ENTITY_TYPE_LABELS } from '../data/audit-labels'
 const ALL = 'all'
 
 /** Một ô chọn một giá trị, gắn vào column filter kiểu string (đồng bộ lên URL). */
-function SingleSelectFilter({
+export function SingleSelectFilter({
   table,
   columnId,
   placeholder,
   options,
+  disabled,
 }: {
   table: Table<AuditLog>
   columnId: string
   placeholder: string
   options: { value: string; label: string }[]
+  disabled?: boolean
 }) {
   const current = (table.getState().columnFilters.find((f) => f.id === columnId)
     ?.value ?? ALL) as string
@@ -39,7 +41,7 @@ function SingleSelectFilter({
     ])
 
   return (
-    <Select value={current} onValueChange={onChange}>
+    <Select value={current} onValueChange={onChange} disabled={disabled}>
       <SelectTrigger size='sm' className='h-8 w-44'>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

@@ -12,6 +12,7 @@ import { DocSearchSelect } from '@/components/stock-doc/doc-search-select'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { SupplierFormDialog } from '@/features/suppliers/components/supplier-form-dialog'
 import { MoneyInput } from '@/features/suppliers/components/amount-input'
+import { BeInvoiceDateRow, BeVatRow } from './goods-receipt-be-panel-rows'
 import { DiscountPopover } from './goods-receipt-discount-popover'
 import { ExpenseDialog } from './goods-receipt-expense-dialog'
 import { FieldBox, MoneyLink, PanelRow, PanelValue, PayMethodSelect, ReceiptDateField, money } from './goods-receipt-panel-rows'
@@ -26,13 +27,14 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
   actions: ReactNode
 }) {
   const h = editor.header
+  const be = editor.beMode
   // Phiếu chỉ xem (đã xác nhận/hủy/không quyền ghi): hiện số ĐÃ LƯU, không tính lại ở client (spec §5).
   const saved = readOnly && doc ? doc : null
   const a = saved
     ? { goodsAmount: saved.goodsAmount, discount: saved.discount, supplierExpense: saved.supplierExpense, otherExpense: saved.otherExpense, payable: saved.totalAmount }
     : editor.amounts
   const showExpenses = saved ? saved.expenses.length > 0 : editor.expensesOn
-  const canSeeDebt = useCan('supplier_debt:view')
+  const canSeeDebt = useCan('supplier-debt:read')
   const canCreateSupplier = useCan('supplier:create')
   const [creatingSupplier, setCreatingSupplier] = useState(false)
   const { data: staff = [] } = useGoodsReceiptStaff(branchId)
@@ -60,7 +62,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
         <div className='flex items-center gap-2'>
           <User className='text-muted-foreground size-4 shrink-0' />
           <div className='min-w-0 flex-1'>
-            {readOnly ? <PanelValue>{staff.find((u) => u.id === h.receiverId)?.fullName ?? '—'}</PanelValue> : (
+            {readOnly ? <PanelValue>{staff.find((u) => u.id === h.receiverId)?.fullName ?? (doc?.receiverName || '—')}</PanelValue> : (
               <DocSearchSelect ariaLabel='Người nhập' placeholder='Chọn người nhập' emptyText='Không tìm thấy nhân viên'
                 options={staff.map((u) => ({ value: u.id, label: u.fullName }))} value={h.receiverId}
                 onChange={(receiverId) => editor.setHeader({ receiverId })} />
@@ -71,7 +73,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
         </div>
 
         {readOnly ? (
-          <PanelRow label='Nhà cung cấp'><PanelValue>{supplierOptions.find((o) => o.value === h.supplierId)?.label ?? '—'}</PanelValue></PanelRow>
+          <PanelRow label='Nhà cung cấp'><PanelValue>{supplierOptions.find((o) => o.value === h.supplierId)?.label ?? (doc ? `${doc.supplierName} (${doc.supplierCode})` : '—')}</PanelValue></PanelRow>
         ) : (
           <div className='flex items-center gap-2'>
             <div ref={supplierRef} className='min-w-0 flex-1'>
@@ -98,6 +100,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
                 onChange={(e) => editor.setHeader({ invoiceNo: e.target.value })} />
             )}
           </PanelRow>
+          {be && <BeInvoiceDateRow editor={editor} readOnly={readOnly} />}
           <PanelRow label={`Tổng tiền hàng (${editor.items.length})`}>{money(a.goodsAmount)}</PanelRow>
           <PanelRow label='Giảm giá'>
             <DiscountPopover valueType={h.discountType} value={h.discountValue} base={a.goodsAmount} ariaLabel='Giảm giá phiếu'
@@ -107,6 +110,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
               )}
             </DiscountPopover>
           </PanelRow>
+          {be && <BeVatRow editor={editor} savedVat={saved ? (saved.vatAmount ?? 0) : undefined} />}
           {showExpenses && (
             <PanelRow label='Chi phí nhập trả NCC'><MoneyLink value={a.supplierExpense} disabled={readOnly} onClick={() => setExpenseKind('supplier')} /></PanelRow>
           )}
@@ -121,7 +125,8 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
               }>
                 <div ref={payRef} className='w-full'>
                   <MoneyInput className='bg-background h-9 w-full text-end' aria-label='Tiền trả nhà cung cấp' placeholder='0'
-                    value={editor.payNow || undefined} onChange={(v) => editor.setHeader({ payNow: v ?? 0 })} />
+                    value={editor.payNow || undefined}
+                    onChange={(v) => editor.setHeader({ payNow: be ? Math.min(v ?? 0, a.payable) : v ?? 0 })} />
                 </div>
               </PanelRow>
               <PanelRow label='Tính vào công nợ'>
@@ -137,7 +142,9 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
           {readOnly && doc?.status === 'confirmed' && canSeeDebt && (
             <>
               <PanelRow label='Tiền đã trả NCC'>{money(doc.paidAmount)}</PanelRow>
-              <PanelRow label='Hình thức trả'><PanelValue>{SUPPLIER_PAYMENT_METHOD_LABELS[doc.payMethod]}</PanelValue></PanelRow>
+              <PanelRow label='Hình thức trả'>
+                <PanelValue>{SUPPLIER_PAYMENT_METHOD_LABELS[doc.payMethod]}</PanelValue>
+              </PanelRow>
               <PanelRow label='Còn nợ'><span className='text-destructive'>{money(doc.debtAmount)}</span></PanelRow>
             </>
           )}

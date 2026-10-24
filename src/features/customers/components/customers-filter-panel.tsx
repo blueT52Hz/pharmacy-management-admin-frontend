@@ -24,7 +24,7 @@ const SubLabel = ({ children }: { children: string }) => <p className='text-mute
  */
 function FilterContent() {
   const { search, patch, patchDate, reset, activeCount, byBranch } = useCustomersSearch()
-  const canSeeDebt = useCan('customer_debt:view')
+  const canSeeDebt = useCan('customer-debt:read')
   const [resetTick, setResetTick] = useState(0)
   const { salesMin, salesMax, debtMin, debtMax } = search
   const salesDate = dateValueOf(search, 'sales')

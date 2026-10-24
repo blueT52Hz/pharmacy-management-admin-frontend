@@ -22,6 +22,7 @@ export function createDefaults(type: DrugType): UpdateDrugInput {
     // Trường Spec A2 — trọng lượng mặc định tính theo gam.
     barcode: '', shortName: '', images: [], weight: undefined, weightUnit: 'g',
     locationIds: [], description: '', orderNote: '',
+    manufacturerId: null, indications: '', dosageNote: '', storageNote: '',
   }
 }
 
@@ -41,6 +42,8 @@ export function toFormValues(row: DrugWithUnits): UpdateDrugInput {
     barcode: row.barcode, shortName: row.shortName, images: row.images,
     weight: row.weight, weightUnit: row.weightUnit, locationIds: row.locationIds,
     description: row.description, orderNote: row.orderNote,
+    manufacturerId: row.manufacturerId ?? null,
+    indications: row.indications ?? '', dosageNote: row.dosageNote ?? '', storageNote: row.storageNote ?? '',
     conversions: row.conversions.map((c) => ({
       unitId: c.unitId, factor: c.factor, allowLooseSale: c.allowLooseSale,
       sellPrice: c.sellPrice, barcode: c.barcode,

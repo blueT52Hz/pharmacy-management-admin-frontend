@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import type { SupplierListItem } from '@/api/contract'
 import { useActivateSupplier, useDeactivateSupplier, useDeleteSupplier } from '@/api/hooks/use-suppliers'
+import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 
@@ -14,6 +15,8 @@ export function useSupplierStatusActions() {
   const deactivate = useDeactivateSupplier()
   const activate = useActivateSupplier()
   const [pending, setPending] = useState<Pending>(null)
+  // NCC xoá không được vì đã có chứng từ (chế độ BE) → gợi ý ngừng hoạt động.
+  const [blocked, setBlocked] = useState<SupplierListItem | null>(null)
 
   const run = async () => {
     if (!pending) return
@@ -27,10 +30,27 @@ export function useSupplierStatusActions() {
         toast.success(`Đã ngừng hoạt động ${s.name}`)
       }
     } catch (e) {
-      // SUPPLIER_IN_USE: "Nhà cung cấp đã có phiếu nhập, chỉ có thể ngừng hoạt động".
+      // Chế độ BE: 1602 (INVALID_REFERENCE) / SUPPLIER_IN_USE = đã có chứng từ → hộp "chỉ có thể ngừng hoạt động".
+      const code = getApiError(e)?.code
+      if (kind === 'delete' && isRealDomain('supplier') && (code === 'INVALID_REFERENCE' || code === 'SUPPLIER_IN_USE')) {
+        setPending(null)
+        setBlocked(s)
+        return
+      }
       fail(e)
     }
     setPending(null)
+  }
+
+  const deactivateBlocked = async () => {
+    if (!blocked) return
+    try {
+      await deactivate.mutateAsync(blocked.id)
+      toast.success(`Đã ngừng hoạt động ${blocked.name}`)
+    } catch (e) {
+      fail(e)
+    }
+    setBlocked(null)
   }
 
   const activateNow = async (s: SupplierListItem) => {
@@ -57,12 +77,23 @@ export function useSupplierStatusActions() {
       handleConfirm={run}
     />
   )
+  const blockedDialog = (
+    <ConfirmDialog
+      open={blocked !== null}
+      onOpenChange={(o) => !o && setBlocked(null)}
+      isLoading={deactivate.isPending}
+      title={`Không xoá được ${blocked?.name ?? ''}`}
+      desc='Nhà cung cấp đã có phiếu nhập hoặc chứng từ kho nên chỉ có thể ngừng hoạt động. Ngừng hoạt động ngay?'
+      confirmText='Ngừng hoạt động'
+      handleConfirm={deactivateBlocked}
+    />
+  )
 
   return {
     requestDelete: (s: SupplierListItem) => setPending({ kind: 'delete', supplier: s }),
     requestDeactivate: (s: SupplierListItem) => setPending({ kind: 'deactivate', supplier: s }),
     activateNow,
     activating: activate.isPending,
-    dialog,
+    dialog: <>{dialog}{blockedDialog}</>,
   }
 }

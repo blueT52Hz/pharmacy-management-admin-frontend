@@ -1,20 +1,14 @@
 import type { PermissionCode, Role, Session, User } from '@/api/contract'
-import { can, canAccessBranch } from './authz'
+import { canAccessAllBranches, canAccessBranch } from './authz'
 
 /**
- * Luật chống leo thang quyền — UI dùng để ẩn/disable, handler dùng để trả 403.
- * Nguyên tắc: người không phải superadmin chỉ trao được những gì mình đang có.
+ * Luật chống leo thang quyền — UI dùng để ẩn/disable, BE (và mock) vẫn là nơi quyết định cuối.
+ * Nguyên tắc khớp BE: chỉ thao tác được trên người / vai trò có level THẤP HƠN mình,
+ * không tự thao tác lên chính mình, chỉ trao được quyền mình đang có.
  */
-export type RoleLike = Pick<Role, 'id' | 'permissions' | 'isSystem'>
-
-/** Quyền hiệu lực = hợp quyền của mọi role được gán. */
-export function effectivePermissions(roleIds: string[], roles: RoleLike[]): PermissionCode[] {
-  const set = new Set<PermissionCode>()
-  for (const r of roles) {
-    if (roleIds.includes(r.id)) r.permissions.forEach((p) => set.add(p))
-  }
-  return [...set]
-}
+const SUPER_ADMIN_LEVEL = 100
+/** Level CUSTOMER ở BE: vai trò tự tạo phải cao hơn mức này. */
+export const CUSTOMER_ROLE_LEVEL = 20
 
 const isSubsetOf = (perms: readonly PermissionCode[], s: Session) =>
   s.isSuperAdmin || perms.every((p) => s.permissions.includes(p))
@@ -23,37 +17,35 @@ const isSubsetOf = (perms: readonly PermissionCode[], s: Session) =>
 export const canGrantPermissions = (s: Session, perms: readonly PermissionCode[]) =>
   isSubsetOf(perms, s)
 
-/** Gán (hoặc sửa/xoá) một role: role hệ thống chỉ superadmin đụng được. */
-export function canAssignRole(s: Session, role: RoleLike): boolean {
-  if (s.isSuperAdmin) return true
-  return !role.isSystem && isSubsetOf(role.permissions, s)
+/**
+ * Level của người đang đăng nhập. `session.roles[0].name` là MÃ vai trò (adapter lấy từ
+ * `/permission/me.role`) nên tra được trong danh sách vai trò. SUPER_ADMIN luôn 100;
+ * chưa tải xong `roles` thì trả 0 (mọi nút thao tác tạm khoá).
+ */
+export function myRoleLevel(s: Session, roles: Pick<Role, 'code' | 'level'>[]): number {
+  if (s.isSuperAdmin) return SUPER_ADMIN_LEVEL
+  const code = s.roles[0]?.name
+  return roles.find((r) => r.code === code)?.level ?? 0
 }
-
-/** Superadmin không có quyền nghiệp vụ ở chi nhánh nào nhưng vẫn gán được mọi chi nhánh. */
-export const canAssignBranches = (s: Session, branchIds: string[]) =>
-  s.isSuperAdmin || branchIds.every((id) => canAccessBranch(s, id))
 
 /**
- * Sửa / khoá / xoá user khác. Không ai tự thao tác lên chính mình ở đây
- * (tránh tự khoá, tự hạ quyền). User mục tiêu phải "thấp hơn hoặc bằng" mình:
- * mọi role của họ mình đều gán được, mọi chi nhánh của họ mình đều có quyền.
+ * Có được gán vai trò này cho người khác không. SUPER_ADMIN và CUSTOMER không bao giờ gán qua màn
+ * Người dùng; SUPER_ADMIN (người thao tác) gán được mọi vai trò còn lại; người khác cần level thấp hơn mình.
  */
-export function canManageUser(
-  s: Session,
-  target: Pick<User, 'id' | 'roleIds' | 'branchIds'>,
-  roles: RoleLike[]
-): boolean {
-  if (target.id === s.user.id) return false
-  if (s.isSuperAdmin) return true
-  // branchIds rỗng = "mọi chi nhánh" (hoặc không ở đâu): chỉ người có access_all
-  // mới được đụng tới. Nếu không, `every` trên mảng rỗng luôn true → lọt quyền.
-  if (target.branchIds.length === 0 && !can(s, 'branch:access_all')) return false
-  const targetRoles = roles.filter((r) => target.roleIds.includes(r.id))
-  return targetRoles.every((r) => canAssignRole(s, r)) && canAssignBranches(s, target.branchIds)
+export function canAssignRole(role: Pick<Role, 'code' | 'level'>, myLevel: number, isSuperAdmin: boolean): boolean {
+  if (role.code === 'SUPER_ADMIN' || role.code === 'CUSTOMER') return false
+  return isSuperAdmin || role.level < myLevel
 }
 
-/** Các role đã chọn có cho truy cập mọi chi nhánh không → quyết định có bắt buộc chọn chi nhánh. */
-export const grantsAllBranches = (roleIds: string[], roles: RoleLike[]) =>
-  roles.some(
-    (r) => roleIds.includes(r.id) && (r.isSystem || r.permissions.includes('branch:access_all'))
-  )
+/**
+ * Sửa / khoá / xoá / đổi vai trò user khác. Không ai tự thao tác lên chính mình.
+ * Người không phải SUPER_ADMIN: mục tiêu phải level thấp hơn mình và nằm trong phạm vi chi nhánh của mình
+ * (vai trò phạm vi ALL thì mọi chi nhánh).
+ */
+export function canManageUser(s: Session, target: User, myLevel: number): boolean {
+  if (target.id === s.user.id) return false
+  if (s.isSuperAdmin) return true
+  if (target.roleLevel >= myLevel) return false
+  if (canAccessAllBranches(s)) return true
+  return target.branchId !== null && canAccessBranch(s, target.branchId)
+}

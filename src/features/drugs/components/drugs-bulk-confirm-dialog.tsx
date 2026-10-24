@@ -1,11 +1,14 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import type { DrugBulkAction, DrugBulkResult } from '@/api/contract'
+import type { DrugBulkAction, DrugBulkResult, DrugListItem } from '@/api/contract'
+import { isProductFromBe } from '@/api/contract/be-missing-fields'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useBulkDrugAction } from '@/api/hooks/use-drugs'
 import { getApiError } from '@/lib/get-api-error'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { reportBeBulk, runBeBulk } from './drugs-bulk-be-runner'
 
 export type BulkKind = DrugBulkAction['action']
 
@@ -28,6 +31,10 @@ const COPY: Record<BulkKind, { title: string; desc: string; confirm: string; don
   },
 }
 
+/** BE xoá mềm; hàng còn tồn hoặc còn chứng từ dở bị BE từ chối từng dòng. */
+const BE_DELETE_DESC =
+  'Các hàng đã chọn sẽ bị xóa khỏi danh mục (xóa mềm). Hàng còn tồn hoặc còn chứng từ dở sẽ bị từ chối — hãy dùng Ngừng kinh doanh cho các hàng đó.'
+
 /** Báo kết quả: số làm được + tối đa 3 hàng bị từ chối kèm lý do. */
 function reportResult(kind: BulkKind, r: DrugBulkResult) {
   if (r.succeeded) toast.success(`${COPY[kind].done} ${r.succeeded} hàng hóa`)
@@ -39,20 +46,36 @@ function reportResult(kind: BulkKind, r: DrugBulkResult) {
 }
 
 /** Xác nhận một thao tác hàng loạt; đổi nhóm thì chọn nhóm ngay trong hộp thoại. */
-export function DrugsBulkConfirmDialog({ kind, ids, onClose, onDone }: {
+export function DrugsBulkConfirmDialog({ kind, ids, items, onClose, onDone }: {
   kind: BulkKind | null
   ids: string[]
+  /** Hàng đã chọn — chế độ BE cần mã hàng để báo lỗi từng dòng. */
+  items: DrugListItem[]
   onClose: () => void
   /** Gọi khi server đã xử lý (kể cả có hàng bị từ chối) — để bỏ chọn. */
   onDone: () => void
 }) {
   const bulk = useBulkDrugAction()
+  const qc = useQueryClient()
   const { data: categories = [] } = useDrugCategories()
   const [categoryId, setCategoryId] = useState('')
+  // Chế độ BE: chạy tuần tự từng id qua /product (BE không có API hàng loạt).
+  const [beRunning, setBeRunning] = useState(false)
   if (!kind) return null
   const copy = COPY[kind]
 
   const confirm = async () => {
+    if (isProductFromBe()) {
+      setBeRunning(true)
+      try {
+        reportBeBulk(await runBeBulk(kind, items.map((d) => ({ id: d.id, code: d.code })), qc, categoryId))
+        onDone()
+        onClose()
+      } finally {
+        setBeRunning(false)
+      }
+      return
+    }
     try {
       const input: DrugBulkAction = kind === 'change_category'
         ? { action: kind, ids, categoryId }
@@ -71,9 +94,9 @@ export function DrugsBulkConfirmDialog({ kind, ids, onClose, onDone }: {
       onOpenChange={(o) => !o && onClose()}
       destructive={copy.destructive}
       title={`${copy.title} ${ids.length} hàng hóa?`}
-      desc={copy.desc}
+      desc={isProductFromBe() && kind === 'delete' ? BE_DELETE_DESC : copy.desc}
       confirmText={copy.confirm}
-      isLoading={bulk.isPending}
+      isLoading={bulk.isPending || beRunning}
       disabled={kind === 'change_category' && !categoryId}
       handleConfirm={confirm}
       className='max-w-md'

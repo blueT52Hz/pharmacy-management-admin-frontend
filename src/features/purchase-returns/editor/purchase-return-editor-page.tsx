@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import type { PurchaseReturnDetail } from '@/api/contract'
 import { usePurchaseReturn } from '@/api/hooks/use-purchase-returns'
+import { isRealDomain } from '@/api/real-domains'
 import { useSession } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
 import { toLocalInput } from '@/lib/local-datetime-input'
@@ -36,6 +37,7 @@ export function PurchaseReturnEditorPage({ id, receiptId, copyFrom }: { id?: str
     const day = toLocalInput(doc.returnedAt).slice(0, 10)
     navigate({ to: '/purchase-returns', search: { expand: doc.id, code: doc.code, from: day, to: day, statuses: [doc.status] }, replace: true })
   }, [doc, navigate])
+  // Cả BE lẫn mock trả được theo phiếu nhập (BE: `GET /stock-adjustment/returnable/:receiptId`).
   const effReceipt = doc?.goodsReceiptId ?? receiptId ?? source?.goodsReceiptId
   const waiting = (!!id && (isLoading || (!!doc && doc.status !== 'draft'))) || (!!copyFrom && !id && sourceLoading)
   return (
@@ -71,7 +73,8 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
   }, [pinnedBranch, selectedBranch])
   const branchId = doc?.branchId ?? pinnedBranch
   const canWrite = !!session && !!branchId && canWritePurchaseReturn(session, { branchId })
-  const readOnly = !canWrite
+  // BE: phiếu nháp sửa được (PUT); phiếu đã trả/huỷ chỉ đọc.
+  const readOnly = !canWrite || (isRealDomain('purchase-return') && !!doc && doc.status !== 'draft')
   const editor = usePurchaseReturnEditor({ doc, branchId, meId: me?.id ?? '', readOnly, receiptId })
   const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
     editor.dirty && !readOnly,
@@ -137,6 +140,7 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
           </Button>
           <h2 className='me-2 text-xl font-bold tracking-tight'>Trả hàng nhập</h2>
           {!readOnly && !receiptId && <DocDrugSearch branchId={branchId} onPick={pick} />}
+          {canWrite && readOnly && <span className='text-muted-foreground text-sm'>Phiếu đã trả / đã hủy chỉ xem.</span>}
           {nothingLeft && <span className='text-destructive text-sm'>Phiếu nhập {receiptCode} đã trả hết hàng hoặc hết tồn.</span>}
         </div>
         <PurchaseReturnEditorTable

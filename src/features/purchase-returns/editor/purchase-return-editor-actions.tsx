@@ -41,8 +41,9 @@ export function PurchaseReturnEditorActions({ doc, editor, branchId, canWrite, a
 
   const onError = (error: unknown, fallback: string) => {
     const err = getApiError(error)
-    toast.error(err?.message ?? fallback)
-    if (err?.code === 'INVALID_STATUS' && doc) void qc.invalidateQueries({ queryKey: ['purchase-returns', 'detail', doc.id] })
+    // Lỗi BE (ErrorException) → toast nguyên câu; lỗi thường (vd. "BE chưa hỗ trợ") → message của Error.
+    toast.error(err?.message ?? (error instanceof Error && error.message ? error.message : fallback))
+    if ((err?.code === 'INVALID_STATUS' || err?.code === 'INVALID_DOCUMENT_STATE') && doc) void qc.invalidateQueries({ queryKey: ['purchase-returns', 'detail', doc.id] })
     if (STALE_CODES.includes(err?.code ?? '')) {
       void qc.invalidateQueries({ queryKey: ['stock'] })
       void qc.invalidateQueries({ queryKey: ['purchase-returns', 'returnable'] })
@@ -50,18 +51,24 @@ export function PurchaseReturnEditorActions({ doc, editor, branchId, canWrite, a
     if (err?.code === 'RETURNER_INVALID') editor.setHeader({ returnerId: '' })
   }
 
+  const goDoc = (id: string) => {
+    allowNextLeave()
+    navigate({ to: '/purchase-returns/$id', params: { id }, replace: true })
+  }
+
   /** Lưu (tạo hoặc cập nhật); phiếu mới thì chuyển URL sang /$id. Trả phiếu đã lưu, null nếu lỗi. */
-  const save = async (): Promise<PurchaseReturnDetail | null> => {
+  const save = async (deferNav = false): Promise<PurchaseReturnDetail | null> => {
     if (doc && !editor.dirty) return doc
     try {
       if (!doc) {
         if (!branchId) return null
         const saved = await create.mutateAsync(editor.toCreateInput(branchId))
-        allowNextLeave()
-        navigate({ to: '/purchase-returns/$id', params: { id: saved.id }, replace: true })
+        // deferNav (Hoàn thành từ phiếu mới): chỉ chuyển trang SAU khi confirm xong, tránh nút bấm lại ở trang mới.
+        if (!deferNav) goDoc(saved.id)
         return saved
       }
-      const saved = await update.mutateAsync({ id: doc.id, input: editor.toUpdateInput() })
+      // BE: PUT thay toàn bộ; `drugOf` để ghi chú theo thuốc thành `reason` dòng lô.
+      const saved = await update.mutateAsync({ id: doc.id, input: editor.toUpdateInput(), drugOf: editor.drugOf })
       editor.resetLocal()
       return saved
     } catch (error) {
@@ -71,7 +78,8 @@ export function PurchaseReturnEditorActions({ doc, editor, branchId, canWrite, a
   }
 
   const doComplete = async () => {
-    const saved = await save()
+    const wasNew = !doc
+    const saved = await save(true)
     if (!saved) {
       setConfirm(false)
       return
@@ -83,18 +91,23 @@ export function PurchaseReturnEditorActions({ doc, editor, branchId, canWrite, a
       navigate({ to: '/purchase-returns', search: { expand: saved.id } })
     } catch (error) {
       onError(error, 'Hoàn thành phiếu thất bại')
+      if (wasNew) goDoc(saved.id) // confirm lỗi: tới phiếu nháp đã tạo
     } finally {
       setConfirm(false)
     }
   }
 
   const a = editor.amounts
+  // BE: thêm lý do trả hàng bắt buộc ≤1000.
+  const beReason = editor.header.reason.trim()
+  const beBlock = !editor.beMode ? undefined
+    : !beReason ? 'Nhập lý do trả hàng' : beReason.length > 1000 ? 'Lý do tối đa 1000 ký tự' : undefined
   const block = editor.lines.length === 0 ? 'Phiếu chưa có hàng nào'
     : editor.over ? 'Có dòng vượt số còn trả được / tồn — sửa ô tô đỏ'
       : !editor.header.supplierId ? 'Chọn nhà cung cấp'
         : !editor.header.returnerId ? 'Chọn người trả'
           : a.supplierPaid > a.totalAmount ? 'Tiền NCC trả lớn hơn NCC cần trả'
-            : undefined
+            : beBlock
 
   if (!canWrite) return null
   return (
@@ -125,7 +138,9 @@ export function PurchaseReturnEditorActions({ doc, editor, branchId, canWrite, a
         open={confirm}
         onOpenChange={setConfirm}
         title='Hoàn thành phiếu trả hàng nhập?'
-        desc={`Tồn kho bị trừ theo từng lô, công nợ NCC giảm ${Math.round(a.debtAmount).toLocaleString('vi-VN')} và phiếu được xếp vào hàng đợi liên thông CSDL Dược Quốc gia.`}
+        desc={editor.beMode
+          ? `Tồn kho bị trừ theo từng lô, công nợ NCC giảm ${Math.round(a.debtAmount).toLocaleString('vi-VN')}. Huỷ phiếu sau này sẽ hoàn tồn và công nợ.`
+          : `Tồn kho bị trừ theo từng lô, công nợ NCC giảm ${Math.round(a.debtAmount).toLocaleString('vi-VN')} và phiếu được xếp vào hàng đợi liên thông CSDL Dược Quốc gia.`}
         confirmText='Hoàn thành'
         cancelBtnText='Xem lại'
         isLoading={busy}

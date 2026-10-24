@@ -6,8 +6,11 @@ import { toast } from 'sonner'
 import type { GoodsReceiptWithLines } from '@/api/contract'
 import { useCancelGoodsReceipt, useConfirmGoodsReceipt, useCreateGoodsReceipt, useUpdateGoodsReceipt } from '@/api/hooks/use-goods-receipts'
 import { getApiError } from '@/lib/get-api-error'
+import { useCan } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { GoodsReceiptCancelDialog } from '../components/goods-receipt-cancel-dialog'
+import { toastReceiptWarnings } from '../lib/toast-receipt-warnings'
 import type { GoodsReceiptEditor } from './use-goods-receipt-editor'
 
 type Props = {
@@ -28,31 +31,41 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
   const update = useUpdateGoodsReceipt()
   const confirm = useConfirmGoodsReceipt()
   const cancel = useCancelGoodsReceipt()
+  // BE tách quyền: lập/sửa nháp (canWrite = goods-receipt:create), xác nhận và huỷ là hai quyền riêng.
+  const canConfirm = useCan('goods-receipt:confirm')
+  const canCancel = useCan('goods-receipt:cancel')
   const [ask, setAsk] = useState<'complete' | 'cancel' | null>(null)
   const saving = create.isPending || update.isPending
   const busy = saving || confirm.isPending || cancel.isPending
 
   const onError = (error: unknown, fallback: string) => {
     const err = getApiError(error)
-    toast.error(err?.message ?? fallback)
+    // Lỗi payload BE (thiếu ĐVT, SL/giá không nguyên…) là Error tiếng Việt thường, không phải lỗi API.
+    toast.error(err?.message ?? (error instanceof Error && error.message ? error.message : fallback))
     const drugId = (err?.details as { drugId?: string } | undefined)?.drugId
     if (drugId) onHighlight(drugId)
-    if (err?.code === 'INVALID_STATUS' && doc) void qc.invalidateQueries({ queryKey: ['goods-receipts', 'detail', doc.id] })
+    if ((err?.code === 'INVALID_STATUS' || err?.code === 'INVALID_DOCUMENT_STATE') && doc) void qc.invalidateQueries({ queryKey: ['goods-receipts', 'detail', doc.id] })
   }
 
   /** Lưu (tạo/cập nhật); phiếu mới chuyển URL sang /$id. Trả phiếu đã lưu, null nếu lỗi. */
-  const save = async (): Promise<GoodsReceiptWithLines | null> => {
+  const save = async (quiet = false): Promise<GoodsReceiptWithLines | null> => {
     if (doc && !editor.dirty) return doc
-    if (!branchId) return null
+    if (!branchId) {
+      // ADMIN BE phải có chi nhánh đang chọn mới tạo được phiếu.
+      if (editor.beMode) toast.error('Chọn chi nhánh trước khi lưu phiếu nhập')
+      return null
+    }
     try {
       if (!doc) {
         const saved = await create.mutateAsync(editor.toInput(branchId))
+        if (!quiet) toastReceiptWarnings(saved.warnings)
         allowNextLeave()
         navigate({ to: '/goods-receipts/$id', params: { id: saved.id }, replace: true })
         return saved
       }
       const saved = await update.mutateAsync({ id: doc.id, input: editor.toInput(doc.branchId) })
       editor.resetLocal()
+      if (!quiet) toastReceiptWarnings(saved.warnings)
       return saved
     } catch (error) {
       onError(error, 'Lưu phiếu thất bại')
@@ -62,11 +75,12 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
 
   /** Hoàn thành tính trên số ĐÃ LƯU → lưu trước rồi xác nhận (một lần bấm). */
   const doComplete = async () => {
-    const saved = await save()
+    const saved = await save(true) // cảnh báo hạn dùng chỉ toast ở bước xác nhận (BE kiểm cả hai bước)
     if (!saved) return setAsk(null)
     try {
-      await confirm.mutateAsync(saved.id)
+      const confirmed = await confirm.mutateAsync(saved.id)
       toast.success(`Đã nhập hàng phiếu ${saved.code}`)
+      toastReceiptWarnings(confirmed.warnings)
       allowNextLeave()
       navigate({ to: '/goods-receipts', search: { expand: saved.id } })
     } catch (error) {
@@ -102,7 +116,7 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
           {saving ? <Loader2 className='size-5 animate-spin' /> : <Save className='size-5' />} Lưu tạm
         </Button>
         <span title={block} className='grid'>
-          <Button className='h-12 rounded-xl bg-[#0070f4] text-base font-semibold text-white hover:bg-[#005fd0]' disabled={busy || !!block} onClick={() => setAsk('complete')}>
+          <Button className='h-12 rounded-xl bg-[#0070f4] text-base font-semibold text-white hover:bg-[#005fd0]' disabled={busy || !!block || !canConfirm} onClick={() => setAsk('complete')}>
             <Check className='size-5' /> Hoàn thành
           </Button>
         </span>
@@ -113,7 +127,7 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
           <AlertCircle className='size-3.5 shrink-0' /> {block}
         </button>
       )}
-      {doc && (
+      {doc && canCancel && (
         <Button variant='link' size='sm' className='text-destructive h-auto p-0' onClick={() => setAsk('cancel')}>Hủy phiếu</Button>
       )}
       <ConfirmDialog
@@ -126,13 +140,18 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
         isLoading={busy}
         handleConfirm={() => void doComplete()}
       />
+      {/* Chế độ BE: hỏi lý do (bắt buộc) qua dialog của danh sách phiếu; mock giữ hộp xác nhận cũ. */}
+      {editor.beMode && doc && (
+        <GoodsReceiptCancelDialog open={ask === 'cancel'} onOpenChange={(v) => !v && setAsk(null)}
+          receipt={{ id: doc.id, code: doc.code, status: doc.status }}
+          onCancelled={() => { allowNextLeave(); navigate({ to: '/goods-receipts' }) }} />
+      )}
       <ConfirmDialog
         destructive
-        open={ask === 'cancel'}
+        open={!editor.beMode && ask === 'cancel'}
         onOpenChange={(v) => !v && setAsk(null)}
         title={`Hủy phiếu ${doc?.code ?? ''}?`}
-        desc='Phiếu tạm sẽ chuyển sang Đã hủy. Tồn kho không bị ảnh hưởng.'
-        confirmText='Hủy phiếu'
+        desc='Phiếu tạm sẽ chuyển sang Đã hủy. Tồn kho không bị ảnh hưởng.'        confirmText='Hủy phiếu'
         isLoading={busy}
         handleConfirm={() => void doCancel()}
       />

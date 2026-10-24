@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   NO_LOCATION, STOCK_FILTER_LABELS, STOCK_OP_LABELS, type StockFilter, type StockOp,
 } from '@/api/contract'
+import { isBeMissing } from '@/api/contract/be-missing-fields'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useLocations } from '@/api/hooks/use-locations'
 import { buildCategoryTree } from '@/lib/category-tree'
@@ -36,25 +37,41 @@ export function CategoryFilterField({ value, onChange }: {
       <div className='space-y-2 p-2'>
         <Input autoFocus placeholder='Tìm nhóm...' value={q} onChange={(e) => setQ(e.target.value)} className='h-8' />
         <div className='max-h-72 overflow-y-auto'>
-          <CategoryTreeList nodes={tree} search={q} mode='checkbox' selected={value} onSelectedChange={onChange} />
+          <CategoryTreeList
+            nodes={tree}
+            search={q}
+            mode='checkbox'
+            selected={value}
+            onSelectedChange={onChange}
+          />
         </div>
       </div>
     </FilterTagsTrigger>
   )
 }
 
-/** Nhóm hàng của trang Hàng hoá: gắn CategoryFilterField vào URL /products. */
+/**
+ * Nhóm hàng của trang Hàng hoá: gắn CategoryFilterField vào URL /products. Chọn nhiều cả ở chế độ BE vì
+ * danh sách lọc ở mock `/drugs` (trên danh mục BE đã nạp), không gửi `categoryId` đơn lên BE.
+ */
 export function CategoryFilterSection() {
   const { search, patch } = useProductsSearch()
   const value = search.categoryIds ?? []
   return (
     <FilterSection title='Nhóm hàng' active={value.length > 0}>
-      <CategoryFilterField value={value} onChange={(ids) => patch({ categoryIds: ids?.length ? ids : undefined })} />
+      <CategoryFilterField
+        value={value}
+        onChange={(ids) => patch({ categoryIds: ids?.length ? ids : undefined })}
+      />
     </FilterSection>
   )
 }
 
-/** Tồn kho: dropdown "Tiêu chí tồn" như KiotViet; "Tùy chỉnh" mở toán tử + số (ghi URL khi blur/Enter). */
+/**
+ * Tồn kho: dropdown "Tiêu chí tồn" như KiotViet; "Tùy chỉnh" mở toán tử + số (ghi URL khi blur/Enter).
+ * Lọc chạy trên tồn của danh sách (`qtyOnHand`) → khoá theo cùng điều kiện với cột Tồn kho: khi `stock` thật thì
+ * tồn suy từ lô BE, lọc được.
+ */
 export function StockFilterSection() {
   const { search, patch } = useProductsSearch()
   const stock = search.stock ?? 'all'
@@ -70,7 +87,7 @@ export function StockFilterSection() {
   }
 
   return (
-    <FilterSection title='Tồn kho' active={stock !== 'all'}>
+    <FilterSection title='Tồn kho' active={stock !== 'all'} beMissing={isBeMissing('qtyOnHand')}>
       <p className='text-muted-foreground text-xs'>Tiêu chí tồn</p>
       <SelectFilter
         ariaLabel='Tiêu chí tồn'
@@ -111,7 +128,7 @@ export function StockFilterSection() {
   )
 }
 
-/** Thời gian tạo: Toàn thời gian | Tùy chỉnh từ–đến (input date → YYYY-MM-DD). */
+/** Thời gian tạo: Toàn thời gian | Tùy chỉnh từ–đến (input date → YYYY-MM-DD). `createdAt` là dữ liệu BE thật. */
 export function CreatedAtFilterSection() {
   const { search, patch } = useProductsSearch()
   const hasRange = Boolean(search.createdFrom || search.createdTo)

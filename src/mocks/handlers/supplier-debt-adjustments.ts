@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { createSupplierDebtAdjustmentSchema, type SupplierDebtAdjustment } from '@/api/contract'
-import { can, canAccessBranch } from '@/lib/authz'
+import { can, canAccessAllBranches, canAccessBranch } from '@/lib/authz'
 import { recordAudit } from '@/mocks/domain/audit'
 import { nextDocCode, supplierDebt } from '@/mocks/domain/supplier-debt'
 import { apiError } from '@/mocks/lib/crud-handlers'
@@ -10,12 +10,12 @@ import { requireAuth } from './auth'
 let seq = 6000
 const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
 
-/** Điều chỉnh là chứng từ toàn chuỗi → ghi cần thêm branch:access_all (xem mọi chi nhánh). */
-function auth(request: Request, perm: 'supplier_debt:view' | 'supplier_debt:write') {
+/** Điều chỉnh là chứng từ toàn chuỗi → ghi cần thêm phạm vi chi nhánh ALL (xem mọi chi nhánh). */
+function auth(request: Request, perm: 'supplier-debt:read' | 'supplier-debt:write') {
   const a = requireAuth(request)
   if (a instanceof Response) return a
   if (!can(a.session, perm)) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền với công nợ nhà cung cấp')
-  if (perm === 'supplier_debt:write' && !can(a.session, 'branch:access_all'))
+  if (perm === 'supplier-debt:write' && !canAccessAllBranches(a.session))
     return apiError(403, 'FORBIDDEN', 'Điều chỉnh nợ áp dụng cho cả chuỗi — cần quyền xem mọi chi nhánh')
   return a
 }
@@ -30,7 +30,7 @@ const toDetail = (d: SupplierDebtAdjustment) => ({
 export const supplierDebtAdjustmentHandlers = [
   // "Giá trị nợ điều chỉnh" = nợ mới; server tự tính nợ trước + chênh lệch theo phạm vi chi nhánh user.
   http.post('/api/supplier-debt-adjustments', async ({ request }) => {
-    const a = auth(request, 'supplier_debt:write')
+    const a = auth(request, 'supplier-debt:write')
     if (a instanceof Response) return a
     const parsed = createSupplierDebtAdjustmentSchema.safeParse(await request.json())
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
@@ -61,7 +61,7 @@ export const supplierDebtAdjustmentHandlers = [
   }),
 
   http.get('/api/supplier-debt-adjustments/:id', ({ request, params }) => {
-    const a = auth(request, 'supplier_debt:view')
+    const a = auth(request, 'supplier-debt:read')
     if (a instanceof Response) return a
     const d = store.supplierDebtAdjustments.find((x) => x.id === params.id)
     if (!d) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu điều chỉnh')
@@ -70,7 +70,7 @@ export const supplierDebtAdjustmentHandlers = [
   }),
 
   http.post('/api/supplier-debt-adjustments/:id/cancel', ({ request, params }) => {
-    const a = auth(request, 'supplier_debt:write')
+    const a = auth(request, 'supplier-debt:write')
     if (a instanceof Response) return a
     const d = store.supplierDebtAdjustments.find((x) => x.id === params.id)
     if (!d) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu điều chỉnh')

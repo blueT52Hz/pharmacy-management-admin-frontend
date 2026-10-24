@@ -5,7 +5,7 @@ import { useDrugCategoriesContext } from './drug-categories-provider'
 
 export function DrugCategoriesPrimaryButtons() {
   const { setOpen } = useDrugCategoriesContext()
-  const canEdit = useCan('drug_category:create')
+  const canEdit = useCan('category:create')
 
   // Không có quyền thêm thì chỉ xem danh mục.
   if (!canEdit) return null

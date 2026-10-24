@@ -1,7 +1,7 @@
 import { useGoodsReceipts } from '@/api/hooks/use-goods-receipts'
 import { useStock, useInTransitStock } from '@/api/hooks/use-stock'
 import { useStockCounts } from '@/api/hooks/use-stock-counts'
-import { useStockTransfers } from '@/api/hooks/use-stock-transfers'
+import { usePendingTransferCount } from '@/api/hooks/use-transfer-counts'
 import { expiryStatus } from '@/lib/expiry'
 import { useBranchStore } from '@/stores/branch-store'
 import { KpiCard } from '@/components/kpi-card'
@@ -15,7 +15,7 @@ export function Overview() {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const { data: stock = [] } = useStock({ branchId })
   const { data: inTransit = [] } = useInTransitStock(branchId)
-  const { data: transfers = [] } = useStockTransfers({ branchId })
+  const { data: pendingTransfers = 0 } = usePendingTransferCount(branchId)
   // Chỉ cần tổng số phiếu tạm (mọi thời điểm) → pageSize 1, đọc total.
   const { data: draftReceipts } = useGoodsReceipts({ branchId, statuses: ['draft'], page: 1, pageSize: 1 })
   const { data: draftCounts } = useStockCounts({ branchId, statuses: ['draft'], page: 1, pageSize: 1 })
@@ -32,11 +32,7 @@ export function Overview() {
   // nhận về chi nhánh này, kiểm kê chưa chốt.
   const pending =
     (draftReceipts?.total ?? 0) +
-    transfers.filter(
-      (t) =>
-        t.status === 'pending' ||
-        (t.status === 'in_transit' && t.toBranchId === branchId)
-    ).length +
+    pendingTransfers +
     (draftCounts?.total ?? 0)
 
   return (

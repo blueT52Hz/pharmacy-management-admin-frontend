@@ -10,7 +10,7 @@ import { useDrugsContext } from './drugs-provider'
 /** "Tạo mới ▾": chọn Thuốc hoặc Hàng hóa trước khi mở form. */
 export function DrugsPrimaryButtons() {
   const { setOpen, setCreateType, setCurrentRow } = useDrugsContext()
-  const canCreate = useCan('drug:create')
+  const canCreate = useCan('product:create')
   // Không có quyền thêm thì chỉ xem danh sách.
   if (!canCreate) return null
   const start = (type: DrugType) => {

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { isRealDomain } from '@/api/real-domains'
 import { useBranches } from '@/api/hooks/use-branches'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -33,13 +34,15 @@ export function StockTransfers() {
           <div>
             <h2 className='text-2xl font-bold tracking-tight'>Điều chuyển</h2>
             <p className='text-muted-foreground'>
-              Chuyển hàng giữa các chi nhánh. Bên gửi duyệt, bên nhận xác nhận số thực nhận.
+              {isRealDomain('stock-transfer')
+                ? 'Chuyển hàng giữa các chi nhánh. Bên gửi bấm Gửi hàng, bên nhận xác nhận số thực nhận.'
+                : 'Chuyển hàng giữa các chi nhánh. Bên gửi duyệt, bên nhận xác nhận số thực nhận.'}
             </p>
           </div>
           <TransfersPrimaryButtons />
         </div>
 
-        {/* Hai tab vì hai luồng khác hẳn: bên gửi duyệt/huỷ, bên nhận nhận hàng. */}
+        {/* Hai tab vì hai luồng khác hẳn: bên gửi duyệt (BE: gửi hàng)/huỷ, bên nhận nhận hàng. */}
         <Tabs defaultValue='outgoing' className='flex flex-1 flex-col gap-4'>
           <TabsList>
             <TabsTrigger value='outgoing'>Chuyển đi</TabsTrigger>

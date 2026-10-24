@@ -1,12 +1,18 @@
 import { useMemo, useState } from 'react'
-import type { CreateDisposalInput, DisposalDetail, UpdateDisposalInput } from '@/api/contract'
-import { useDisposalCosts } from '@/api/hooks/use-disposals'
-import { useStock } from '@/api/hooks/use-stock'
+import type { DisposalDetail, UpdateDisposalInput } from '@/api/contract'
+import { DEFAULT_ADJUSTMENT_REASON } from '@/api/adapters/be-adjustment-adapter'
+import { useDisposalCosts, type CreateDisposalArg } from '@/api/hooks/use-disposals'
+import { useDocStockRows } from '@/api/hooks/use-doc-stock-rows'
+import { isRealDomain } from '@/api/real-domains'
 import { buildGroups, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
 import { toLocalInput } from '@/lib/local-datetime-input'
+import { useBlockedLotLabel } from './use-blocked-lot-label'
 
-/** `itemNotes`: ghi chú theo dòng hàng, drugId → ghi chú (nằm trong header để so "có thay đổi" chung). */
-export type Header = { code: string; disposedAt: string; issuerId: string; note: string; itemNotes: Record<string, string> }
+/**
+ * `itemNotes`: ghi chú theo dòng hàng, drugId → ghi chú (nằm trong header để so "có thay đổi" chung).
+ * `reason`: chỉ chế độ BE (bắt buộc ≤1000, mặc định "Xuất huỷ hàng").
+ */
+export type Header = { code: string; disposedAt: string; issuerId: string; note: string; reason: string; itemNotes: Record<string, string> }
 
 /** Phiếu hủy ĐƯỢC chọn lô hết hạn; HSD tăng dần nên lô hết hạn lên đầu, được rải trước. */
 const RULES: LotRules = { allowExpired: true }
@@ -28,8 +34,14 @@ const normQty = (q: Record<string, string>) =>
  * lưu xong gọi `resetLocal()` để bản server mới là chuẩn. Lưu = gửi TOÀN BỘ (PUT thay hết).
  */
 export function useDisposalEditor(doc: DisposalDetail | undefined, branchId: string | null, meId: string, readOnly: boolean) {
-  const { data: stockRows = [] } = useStock({ branchId })
-  const { data: costs = {} } = useDisposalCosts(branchId)
+  const real = isRealDomain('disposal')
+  // Lô: BE = lô `/stock/batches` (khả dụng = tồn − giữ, gồm lô khoá/thu hồi); mock = useStock như cũ.
+  const docRows = useDocStockRows({ branchId, domain: 'disposal', basis: 'available', includeBlocked: true })
+  const { data: mockCosts = {} } = useDisposalCosts(branchId)
+  const costs = docRows.costs ?? mockCosts
+  const labelLot = useBlockedLotLabel(branchId)
+  const stockRows = docRows.data.map((r) => ({ ...r, lot: { ...r.lot, lotNumber: labelLot(r.lot.id, r.lot.lotNumber) } }))
+  const savedLines = (doc?.lines ?? []).map((l) => ({ ...l, lotNumber: labelLot(l.lotId, l.lotNumber) }))
   // Giờ mở trang — phiếu mới lấy làm thời gian xuất hủy mặc định.
   const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
 
@@ -39,6 +51,7 @@ export function useDisposalEditor(doc: DisposalDetail | undefined, branchId: str
       disposedAt: doc ? toLocalInput(doc.disposedAt) : openedAt,
       issuerId: doc?.issuerId ?? meId,
       note: doc?.note ?? '',
+      reason: doc?.reason ?? DEFAULT_ADJUSTMENT_REASON.DISPOSE,
       itemNotes: doc?.itemNotes ?? {},
     }
     return {
@@ -55,7 +68,7 @@ export function useDisposalEditor(doc: DisposalDetail | undefined, branchId: str
   const qty = localQty ?? server.qty
   const drugIds = localIds ?? server.drugIds
 
-  const groups = buildGroups({ drugIds, savedLines: doc?.lines ?? [], stockRows, qty, costs, editable: !readOnly }, RULES)
+  const groups = buildGroups({ drugIds, savedLines, stockRows, qty, costs, editable: !readOnly }, RULES)
   const groupOf = (drugId: string) => groups.find((g) => g.drugId === drugId)
 
   const setHeader = (patch: Partial<Header>) => setHeaderPatch((h) => ({ ...h, ...patch }))
@@ -122,11 +135,11 @@ export function useDisposalEditor(doc: DisposalDetail | undefined, branchId: str
     itemNotes: Object.keys(header.itemNotes).length ? header.itemNotes : undefined,
     lines,
   }
-  const toCreateInput = (forBranch: string): CreateDisposalInput => ({
-    ...body,
-    code: header.code.trim() || undefined,
-    branchId: forBranch,
-  })
+  /** BE: bỏ mã/người xuất (không có DTO), gửi lý do; `drugOf` để ghi chú hàng thành `reason` dòng (R8). */
+  const toCreateInput = (forBranch: string): CreateDisposalArg =>
+    real
+      ? { ...body, branchId: forBranch, reason: header.reason.trim(), drugOf: (lotId) => stockRows.find((r) => r.lot.id === lotId)?.drugId }
+      : { ...body, code: header.code.trim() || undefined, branchId: forBranch }
   const toUpdateInput = (): UpdateDisposalInput => ({ ...body, code: codeChanged ? header.code.trim() : undefined })
 
   /** Sau khi lưu: bản server mới là chuẩn, bỏ mọi thay đổi cục bộ. */

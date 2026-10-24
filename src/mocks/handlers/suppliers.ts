@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { can, canAccessBranch } from '@/lib/authz'
+import { can, canAccessAllBranches, canAccessBranch } from '@/lib/authz'
 import { listSuppliers, readSupplierFilter, supplierReceipts } from '@/mocks/domain/supplier-list'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { matchesText, paginate } from '@/mocks/lib/paginate'
@@ -30,14 +30,14 @@ export const supplierHandlers = [
   http.get('/api/suppliers/list', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'supplier:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem nhà cung cấp')
+    if (!can(auth.session, 'supplier:read')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem nhà cung cấp')
     const url = new URL(request.url)
     const q = (k: string) => url.searchParams.get(k)
     const filter = readSupplierFilter(
       q,
       (b) => canAccessBranch(auth.session, b),
-      can(auth.session, 'supplier_debt:view'),
-      can(auth.session, 'branch:access_all')
+      can(auth.session, 'supplier-debt:read'),
+      canAccessAllBranches(auth.session)
     )
     const { items, totalPurchase, currentDebt } = listSuppliers(filter)
     return HttpResponse.json({
@@ -49,7 +49,7 @@ export const supplierHandlers = [
   http.get('/api/suppliers/:id/receipts', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'goods_receipt:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem phiếu nhập')
+    if (!can(auth.session, 'goods-receipt:read')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem phiếu nhập')
     if (!store.suppliers.some((s) => s.id === params.id)) return apiError(404, 'NOT_FOUND', 'Không tìm thấy nhà cung cấp')
     const url = new URL(request.url)
     const items = supplierReceipts(String(params.id), (b) => canAccessBranch(auth.session, b))

@@ -3,9 +3,9 @@ import { requirePermission } from '@/lib/require-permission'
 import { Suppliers } from '@/features/suppliers'
 import { suppliersSearchSchema } from '@/features/suppliers/suppliers-search'
 
-// Cần supplier:view; thao tác chặn ở handler (403) và ẩn nút ở UI.
+// Cần supplier:read; thao tác chặn ở handler (403) và ẩn nút ở UI.
 export const Route = createFileRoute('/_authenticated/suppliers/')({
-  beforeLoad: requirePermission('supplier:view'),
+  beforeLoad: requirePermission('supplier:read'),
   component: Suppliers,
   validateSearch: suppliersSearchSchema,
 })

@@ -32,7 +32,7 @@ export function suppliersParams(search: SuppliersSearch): SupplierListParams {
 export function useSuppliersSearch() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
-  const canSeeDebt = useCan('supplier_debt:view')
+  const canSeeDebt = useCan('supplier-debt:read')
   const patch = (next: Partial<SuppliersSearch>) =>
     navigate({ search: (prev: SuppliersSearch) => ({ ...prev, ...next, page: undefined }), replace: true })
   // Bỏ lọc giữ pageSize + sắp xếp + ô tìm (ô tìm nằm ở toolbar, không phải cột lọc).

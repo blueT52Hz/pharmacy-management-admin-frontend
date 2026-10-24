@@ -14,7 +14,7 @@ export const auditLogHandlers = [
   http.get('/api/audit-logs', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'audit_log:view')) return REPORT_FORBIDDEN()
+    if (!can(auth.session, 'audit-log:read')) return REPORT_FORBIDDEN()
 
     const url = new URL(request.url)
     const q = url.searchParams.get('q') ?? ''

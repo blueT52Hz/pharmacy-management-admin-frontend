@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { SupplierListItem } from '@/api/contract'
-import { useCreateDebtAdjustment } from '@/api/hooks/use-supplier-debt'
+import { useBranchDebt, useCreateDebtAdjustment } from '@/api/hooks/use-supplier-debt'
+import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
 import { useBranchStore } from '@/stores/branch-store'
 import { Button } from '@/components/ui/button'
@@ -14,7 +15,11 @@ import { toLocalInput } from '@/lib/local-datetime-input'
 import { MoneyInput } from './amount-input'
 import { money } from './suppliers-columns'
 
-/** Điều chỉnh nợ (KiotViet): nhập "Giá trị nợ điều chỉnh" = số nợ mới; chiết khấu thanh toán cũng ghi ở đây. */
+/**
+ * Điều chỉnh nợ (KiotViet): nhập "Giá trị nợ điều chỉnh" = số nợ mới; chiết khấu thanh toán cũng ghi ở đây.
+ * Chế độ BE: điều chỉnh theo CHI NHÁNH đang chọn — nợ hiện tại lấy từ BE đúng chi nhánh đó (không lộ số chi nhánh khác)
+ * và gửi lại làm `expectedDebtBefore`; mock giữ `supplier.currentDebt`.
+ */
 export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -22,6 +27,10 @@ export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
 }) {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const create = useCreateDebtAdjustment()
+  const branchDebt = useBranchDebt(supplier.id, branchId, open)
+  const beMode = isRealDomain('goods-receipt')
+  // BE: chờ nợ chi nhánh tải xong mới cho nhập (tránh tính chênh lệch trên số khác).
+  const currentDebt = beMode ? branchDebt.data : supplier.currentDebt
   const qc = useQueryClient()
   const [adjustedAt, setAdjustedAt] = useState('')
   const [debtAfter, setDebtAfter] = useState<number | undefined>()
@@ -38,22 +47,27 @@ export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
     setError(null)
   }, [open, qc])
 
-  const delta = debtAfter === undefined ? 0 : debtAfter - supplier.currentDebt
+  const delta = debtAfter === undefined || currentDebt === undefined ? 0 : debtAfter - currentDebt
 
   const submit = async () => {
-    if (debtAfter === undefined || !branchId) return
+    if (debtAfter === undefined || !branchId || currentDebt === undefined) return
     if (!note.trim()) return setError('Nhập mô tả lý do điều chỉnh')
     try {
       const saved = await create.mutateAsync({
         supplierId: supplier.id, branchId, adjustedAt: new Date(adjustedAt).toISOString(), debtAfter, note: note.trim(),
+        expectedDebtBefore: beMode ? currentDebt : undefined,
       })
       // Báo đúng số server đã tính (nợ trước có thể khác số đang hiện nếu vừa có giao dịch khác).
       toast.success(`Đã điều chỉnh nợ ${money(saved.debtBefore)} → ${money(saved.debtAfter)} (${saved.code})`)
       onOpenChange(false)
     } catch (e) {
       const err = getApiError(e)
-      if (err?.code === 'NO_CHANGE') setError(err.message)
-      else toast.error(err?.message ?? 'Đã có lỗi xảy ra!')
+      if (err?.code === 'NO_CHANGE' || (beMode && err?.code === 'VALIDATION_ERROR')) setError(err.message)
+      else if (err?.code === 'DEBT_CHANGED') {
+        // Nợ chi nhánh vừa đổi: tải lại số mới để người dùng xem lại chênh lệch rồi bấm lại.
+        setError(err.message)
+        branchDebt.refetch()
+      } else toast.error(err?.message ?? 'Đã có lỗi xảy ra!')
     }
   }
 
@@ -63,7 +77,7 @@ export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
         <DialogHeader>
           <DialogTitle>Điều chỉnh</DialogTitle>
           <DialogDescription>
-            {supplier.name} · Nợ cần trả hiện tại: <span className='text-foreground font-semibold'>{money(supplier.currentDebt)}</span>
+            {supplier.name} · Nợ cần trả hiện tại: <span className='text-foreground font-semibold'>{currentDebt === undefined ? '…' : money(currentDebt)}</span>
           </DialogDescription>
         </DialogHeader>
         <div className='space-y-3'>
@@ -75,7 +89,7 @@ export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
             <Label>Giá trị nợ điều chỉnh</Label>
             <MoneyInput className='h-9' aria-label='Giá trị nợ điều chỉnh' placeholder='Nợ mới' value={debtAfter}
               onChange={(v) => { setDebtAfter(v); setError(null) }} />
-            {debtAfter !== undefined && (
+            {debtAfter !== undefined && currentDebt !== undefined && (
               <p className='text-muted-foreground text-xs'>
                 Chênh lệch: <span className={delta < 0 ? 'text-emerald-600' : 'text-destructive'}>{delta > 0 ? '+' : ''}{money(delta)}</span>
               </p>
@@ -90,7 +104,7 @@ export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
         </div>
         <DialogFooter className='gap-2'>
           <Button variant='outline' onClick={() => onOpenChange(false)}>Bỏ qua</Button>
-          <Button disabled={debtAfter === undefined || !adjustedAt || !branchId || create.isPending} onClick={submit}>Điều chỉnh</Button>
+          <Button disabled={debtAfter === undefined || currentDebt === undefined || !adjustedAt || !branchId || create.isPending} onClick={submit}>Điều chỉnh</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -81,7 +81,8 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
       const err = getApiError(e)
       toast.error(err?.message ?? 'Đã có lỗi xảy ra!')
       // Có người vừa trả phiếu → tải lại số còn nợ, rải lại từ đầu.
-      if (err?.code === 'ALLOCATION_EXCEEDS_DEBT' || err?.code === 'EXCEEDS_SUPPLIER_DEBT') {
+      // Mock: ALLOCATION_EXCEEDS_DEBT / EXCEEDS_SUPPLIER_DEBT; BE: 1714 DEBT_EXCEEDED (message nêu mã phiếu + số còn nợ).
+      if (err?.code === 'ALLOCATION_EXCEEDS_DEBT' || err?.code === 'EXCEEDS_SUPPLIER_DEBT' || err?.code === 'DEBT_EXCEEDED') {
         setAmounts({})
         refetch()
         // Nợ hiện tại (prop từ danh sách) cũng có thể đã đổi → làm mới để mức trả tối đa đúng.
@@ -136,7 +137,9 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
             <span className='text-foreground font-semibold tabular-nums'>{money(Math.max(0, supplier.currentDebt - total))}</span>
           </span>
           <Button variant='outline' onClick={() => onOpenChange(false)}>Bỏ qua</Button>
-          <Button disabled={total <= 0 || overRow || overDebt || !paidAt || !branchId || create.isPending} onClick={submit}>Tạo phiếu chi</Button>
+          <Button disabled={total <= 0 || overRow || overDebt || !paidAt || !branchId || create.isPending} onClick={submit}>
+            Tạo phiếu chi
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

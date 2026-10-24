@@ -37,23 +37,23 @@ export const customerHandlers = [
   http.get('/api/customers/list', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'customer:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem khách hàng')
+    if (!can(auth.session, 'customer:read')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem khách hàng')
     const url = new URL(request.url)
     const q = (k: string) => url.searchParams.get(k)
     const filter = readCustomerFilter(
       q,
       (b) => canAccessBranch(auth.session, b),
-      can(auth.session, 'customer_debt:view')
+      can(auth.session, 'customer-debt:read')
     )
     const { items, summary } = listCustomers(filter)
     return HttpResponse.json({ ...paginate(items, intOr(q('page'), 1), intOr(q('pageSize'), 15)), summary })
   }),
 
-  // Ô lọc "Người tạo": chỉ những người đã tạo KH (không cần user:view như /api/users).
+  // Ô lọc "Người tạo": chỉ những người đã tạo KH (không cần user:read như /api/users).
   http.get('/api/customers/creators', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'customer:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem khách hàng')
+    if (!can(auth.session, 'customer:read')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem khách hàng')
     const ids = [...new Set(store.customers.map((c) => c.createdBy))]
     return HttpResponse.json(
       ids
@@ -65,7 +65,7 @@ export const customerHandlers = [
   http.get('/api/customers/:id/orders', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'sales_order:view')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem hoá đơn')
+    if (!can(auth.session, 'order:read')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem hoá đơn')
     if (!findVisibleCustomer(auth.session, params.id)) return NOT_FOUND()
     const url = new URL(request.url)
     const items = customerOrders(String(params.id), (b) => canAccessBranch(auth.session, b))
@@ -78,7 +78,7 @@ export const customerHandlers = [
   http.get('/api/customers/:id/debt-ledger', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'customer_debt:view'))
+    if (!can(auth.session, 'customer-debt:read'))
       return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem công nợ khách hàng')
     if (!findVisibleCustomer(auth.session, params.id)) return NOT_FOUND()
     const url = new URL(request.url)

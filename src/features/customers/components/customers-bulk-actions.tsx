@@ -22,7 +22,7 @@ type Pending = 'deactivate' | 'activate' | 'delete' | null
 export function CustomersBulkActions({ selected, onDone }: { selected: CustomerListItem[]; onDone: () => void }) {
   const canUpdate = useCan('customer:update')
   const canDelete = useCan('customer:delete')
-  const canSeeDebt = useCan('customer_debt:view')
+  const canSeeDebt = useCan('customer-debt:read')
   const byBranch = useStoreSettings().settings.customerByBranch
   const { data: groups = [] } = useCustomerGroups()
   const update = useUpdateCustomer()

@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import type { StockTransferDetail } from '@/api/contract'
 import { useReceiveTransfer } from '@/api/hooks/use-stock-transfers'
 import { formatIsoDate } from '@/lib/format-display'
-import { formatLotNumber } from '@/lib/default-lot'
+import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { getApiError } from '@/lib/get-api-error'
 import { ExpiryBadge } from '@/components/expiry-badge'
 import { Button } from '@/components/ui/button'
@@ -93,7 +93,7 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
       toast.success(`Đã nhận hàng phiếu ${transfer.code}`)
       onOpenChange(false)
     } catch (error) {
-      // VARIANCE_REASON_REQUIRED, RECEIVED_TOO_MUCH, INVALID_TRANSITION...
+      // Mock: VARIANCE_REASON_REQUIRED, RECEIVED_TOO_MUCH...; BE: 1506 sai phía, 1701 sai trạng thái, 400 thiếu lý do.
       toast.error(getApiError(error)?.message ?? 'Đã có lỗi xảy ra!')
     }
   }
@@ -141,10 +141,14 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
                     <TableCell className='font-medium'>{meta.drugName}</TableCell>
                     <TableCell>{formatLotNumber(meta.lotNumber)}</TableCell>
                     <TableCell>
-                      <div className='space-y-1'>
-                        <div>{meta.expDate ? formatIsoDate(meta.expDate) : '—'}</div>
-                        {meta.expDate && <ExpiryBadge expDate={meta.expDate} />}
-                      </div>
+                      {meta.expDate && !isNoExpiry(meta.expDate) ? (
+                        <div className='space-y-1'>
+                          <div>{formatIsoDate(meta.expDate)}</div>
+                          <ExpiryBadge expDate={meta.expDate} />
+                        </div>
+                      ) : (
+                        '—'
+                      )}
                     </TableCell>
                     <TableCell className='text-end'>
                       {l.qtyInBase.toLocaleString('vi-VN')}

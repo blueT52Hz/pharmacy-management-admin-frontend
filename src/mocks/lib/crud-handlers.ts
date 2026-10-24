@@ -15,7 +15,7 @@ export const apiError = (
 
 interface CrudConfig<T extends { id: string }, TInput> {
   /** Module quyền: POST cần `<prefix>:create`, PUT `:update`, DELETE `:delete`. */
-  permissionPrefix: Extract<PermissionModule, 'drug_category' | 'supplier' | 'customer'>
+  permissionPrefix: Extract<PermissionModule, 'category' | 'supplier' | 'customer'>
   /** Đường dẫn không có /api, ví dụ 'suppliers'. */
   path: string
   /** Lấy mảng từ store — truyền hàm để luôn đọc mảng hiện tại, không bị giữ tham chiếu cũ. */

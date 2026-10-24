@@ -97,4 +97,13 @@ export const seedInteractionPairs = (): InteractionPair[] => [
       'Dùng liều thấp nhất có hiệu quả, không quá vài ngày. Nếu cần dài hơn, theo dõi INR.',
     reference: 'Dược thư Quốc gia Việt Nam 2022, chuyên luận Paracetamol',
   },
+  // Cặp có cả hai hoạt chất trong seed BE (SP0002 × SP0005) — để còn demo khi danh mục lấy từ BE (đợt 3).
+  {
+    id: 'ix-011', a: 'amoxicillin', b: 'tetracycline', severity: 'moderate',
+    description:
+      'Tetracyclin kìm khuẩn có thể làm giảm tác dụng diệt khuẩn của amoxicillin (penicilin cần vi khuẩn đang phân chia).',
+    recommendation:
+      'Tránh phối hợp hai kháng sinh này. Nếu cần điều trị phối hợp, hỏi ý kiến bác sĩ để chọn kháng sinh phù hợp.',
+    reference: 'Dược thư Quốc gia Việt Nam 2022, chuyên luận Amoxicilin',
+  },
 ]

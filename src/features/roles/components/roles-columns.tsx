@@ -3,7 +3,6 @@ import { ShieldCheck } from 'lucide-react'
 import type { Role } from '@/api/contract'
 import { Badge } from '@/components/ui/badge'
 import { DataTableColumnHeader } from '@/components/data-table'
-import { LongText } from '@/components/long-text'
 import { RoleRowActions } from './role-row-actions'
 
 const header =
@@ -25,18 +24,19 @@ export const rolesColumns: ColumnDef<Role>[] = [
     enableHiding: false,
   },
   {
-    accessorKey: 'description',
-    header: header('Mô tả'),
-    cell: ({ row }) => (
-      <LongText className='max-w-64'>{row.original.description || '—'}</LongText>
-    ),
-    enableSorting: false,
+    accessorKey: 'code',
+    header: header('Mã'),
+    cell: ({ row }) => <code className='text-xs'>{row.original.code}</code>,
   },
   {
-    id: 'permissionCount',
-    accessorFn: (r) => r.permissions.length,
+    accessorKey: 'level',
+    header: header('Level'),
+    cell: ({ row }) => <span className='tabular-nums'>{row.original.level}</span>,
+  },
+  {
+    accessorKey: 'permissionCount',
     header: header('Số quyền'),
-    cell: ({ getValue }) => <span className='tabular-nums'>{getValue<number>()}</span>,
+    cell: ({ row }) => <span className='tabular-nums'>{row.original.permissionCount}</span>,
   },
   {
     accessorKey: 'userCount',
@@ -44,9 +44,9 @@ export const rolesColumns: ColumnDef<Role>[] = [
     cell: ({ row }) => <span className='tabular-nums'>{row.original.userCount}</span>,
   },
   {
-    accessorKey: 'createdAt',
-    header: header('Ngày tạo'),
-    cell: ({ row }) => new Date(row.original.createdAt).toLocaleDateString('vi-VN'),
+    accessorKey: 'isSystem',
+    header: header('Loại'),
+    cell: ({ row }) => (row.original.isSystem ? <Badge variant='outline'>Hệ thống</Badge> : null),
   },
   {
     id: 'actions',

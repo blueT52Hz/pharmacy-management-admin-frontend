@@ -5,7 +5,7 @@ import { filterStockCounts, readListFilter } from '@/mocks/domain/stock-count-li
 import { toCountDetail, toCountSummary } from '@/mocks/domain/stock-count-view'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { paginate } from '@/mocks/lib/paginate'
-import { SUPER_ADMIN_ROLE_ID } from '@/mocks/seed/roles'
+import { isUserActive } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 import { stockCountWriteHandlers } from './stock-counts-write'
@@ -19,7 +19,7 @@ export const stockCountHandlers = [
   http.get('/api/stock-counts', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'stock_count:view')) return FORBIDDEN('Bạn không có quyền xem phiếu kiểm kho')
+    if (!can(auth.session, 'stock-adjustment:read')) return FORBIDDEN('Bạn không có quyền xem phiếu kiểm kho')
 
     const url = new URL(request.url)
     const q = (k: string) => url.searchParams.get(k)
@@ -32,14 +32,14 @@ export const stockCountHandlers = [
     return HttpResponse.json(paginate(items, Number(q('page') ?? 1), Number(q('pageSize') ?? 15)))
   }),
 
-  // Ô "Người tạo" của bộ lọc: chỉ {id, fullName}, không đòi quyền user:view (OWNER không có).
+  // Ô "Người tạo" của bộ lọc: chỉ {id, fullName}, không đòi quyền user:read.
   http.get('/api/stock-counts/creators', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'stock_count:view')) return FORBIDDEN('Bạn không có quyền xem phiếu kiểm kho')
+    if (!can(auth.session, 'stock-adjustment:read')) return FORBIDDEN('Bạn không có quyền xem phiếu kiểm kho')
     return HttpResponse.json(
       store.users
-        .filter((u) => u.isActive && !u.roleIds.includes(SUPER_ADMIN_ROLE_ID))
+        .filter((u) => isUserActive(u) && u.roleCode !== 'SUPER_ADMIN')
         .map((u) => ({ id: u.id, fullName: u.fullName }))
     )
   }),

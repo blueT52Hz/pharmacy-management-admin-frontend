@@ -5,7 +5,7 @@ import { DisposalEditorPage } from '@/features/disposals/editor/disposal-editor-
 
 // Phiếu chỉ được tạo trên server khi bấm "Lưu tạm"/"Hoàn thành" lần đầu. ?copyFrom= = Sao chép phiếu.
 export const Route = createFileRoute('/_authenticated/disposals/new')({
-  beforeLoad: requirePermission('disposal:create'),
+  beforeLoad: requirePermission('stock-adjustment:create'),
   validateSearch: z.object({ copyFrom: z.string().optional().catch(undefined) }),
   component: NewDisposalRoute,
 })

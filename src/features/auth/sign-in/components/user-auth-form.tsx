@@ -3,7 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Loader2, LogIn } from 'lucide-react'
 import { loginRequestSchema, type LoginRequest } from '@/api/contract'
-import { useLogin } from '@/api/hooks/use-auth'
+import { NoAdminAccessError, useLogin } from '@/api/hooks/use-auth'
+import { getApiError } from '@/lib/get-api-error'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
@@ -37,10 +38,17 @@ export function UserAuthForm({
   function onSubmit(values: LoginRequest) {
     login.mutate(values, {
       onSuccess: () => navigate({ to: redirectTo || '/', replace: true }),
-      onError: () =>
-        form.setError('password', {
-          message: 'Tên đăng nhập hoặc mật khẩu không đúng',
-        }),
+      onError: (error) => {
+        // Sai thông tin đăng nhập giữ câu chung; lỗi khác (quá số lần, không có quyền vào quản trị) hiện đúng lý do.
+        const apiError = getApiError(error)
+        const message =
+          error instanceof NoAdminAccessError
+            ? error.message
+            : apiError && apiError.code !== 'INVALID_CREDENTIALS'
+              ? apiError.message
+              : 'Tên đăng nhập hoặc mật khẩu không đúng'
+        form.setError('password', { message })
+      },
     })
   }
 

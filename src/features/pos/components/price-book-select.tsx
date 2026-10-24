@@ -1,7 +1,9 @@
 import { Tags } from 'lucide-react'
+import { isRealDomain } from '@/api/real-domains'
 import { useApplicablePriceBooks } from '@/api/hooks/use-price-books'
 import { useBranchStore } from '@/stores/branch-store'
 import { useCartStore } from '@/stores/cart-store'
+import { BeMissing } from '@/components/be-missing'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 const GENERAL = '__general__'
@@ -9,9 +11,19 @@ const GENERAL = '__general__'
 /** Ô chọn bảng giá đầu giỏ. Chỉ liệt kê bảng dùng được ở chi nhánh này cho người đang đăng nhập. */
 export function PriceBookSelect({ disabled }: { disabled?: boolean }) {
   const branchId = useBranchStore((s) => s.selectedBranchId)
-  const { data: books = [] } = useApplicablePriceBooks(branchId)
+  const beMode = isRealDomain('sales-order')
+  const { data: books = [] } = useApplicablePriceBooks(beMode ? null : branchId)
   const priceBookId = useCartStore((s) => s.priceBookId)
   const setPriceBookId = useCartStore((s) => s.setPriceBookId)
+  // BE chưa có bảng giá: ô khoá, chỉ hiện Bảng giá chung (đỏ gạch ngang).
+  if (beMode) {
+    return (
+      <div className='border-input flex h-8 w-48 items-center gap-2 rounded-md border px-3 text-sm' aria-label='Bảng giá'>
+        <Tags className='size-4' />
+        <BeMissing>Bảng giá chung</BeMissing>
+      </div>
+    )
+  }
   return (
     <Select
       value={priceBookId ?? GENERAL}

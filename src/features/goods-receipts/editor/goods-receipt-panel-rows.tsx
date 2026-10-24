@@ -50,9 +50,9 @@ export function ReceiptDateField({ value, onChange, ariaLabel = 'Ngày nhập' }
 }
 
 /** Hình thức trả NCC (Tiền mặt | Chuyển khoản). */
-export function PayMethodSelect({ value, onChange }: { value: SupplierPaymentMethod; onChange: (v: SupplierPaymentMethod) => void }) {
+export function PayMethodSelect({ value, onChange, disabled }: { value: SupplierPaymentMethod; onChange: (v: SupplierPaymentMethod) => void; disabled?: boolean }) {
   return (
-    <Select value={value} onValueChange={(v) => onChange(supplierPaymentMethodSchema.parse(v))}>
+    <Select value={value} onValueChange={(v) => onChange(supplierPaymentMethodSchema.parse(v))} disabled={disabled}>
       <SelectTrigger aria-label='Hình thức trả NCC' className='h-7 w-36 gap-1 px-2 text-xs'>
         <SelectValue />
       </SelectTrigger>

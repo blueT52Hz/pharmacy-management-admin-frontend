@@ -4,7 +4,9 @@ import type {
   StockCountDetail,
   UpdateStockCountInput,
 } from '@/api/contract'
-import { useStock } from '@/api/hooks/use-stock'
+import { useDocStockRows } from '@/api/hooks/use-doc-stock-rows'
+import { isRealDomain } from '@/api/real-domains'
+import { DEFAULT_ADJUSTMENT_REASON } from '@/api/adapters/be-adjustment-adapter'
 import { toLocalInput } from '@/lib/local-datetime-input'
 import { EMPTY_DRAFT, parseCounted, type EditorLine, type LotDraft } from './count-editor-groups'
 
@@ -26,6 +28,8 @@ export type StockCountDraftSnapshot = {
   note: string | null
   code: string | null
   countDate: string | null
+  /** Chế độ BE: lý do lập phiếu (null = mặc định). */
+  reason?: string | null
 }
 
 export type RecentItem = { drugId: string; drugName: string }
@@ -38,7 +42,8 @@ export type RecentItem = { drugId: string; drugName: string }
  * - `drafts`: số đếm / lý do đang gõ theo lotId; thiếu = lấy theo bản server.
  */
 export function useStockCountEditor(count: StockCountDetail | undefined, branchId: string | null) {
-  const { data: stockRows = [] } = useStock({ branchId })
+  // R3: kiểm kê đếm theo tồn sổ sách, hiện cả lô khoá/thu hồi (BE: lô thật /stock/batches; mock: useStock).
+  const { data: stockRows } = useDocStockRows({ branchId, domain: 'stock-count', basis: 'onHand', includeBlocked: true })
   const [added, setAdded] = useState<string[]>([])
   const [removed, setRemoved] = useState<string[]>([])
   const [drafts, setDrafts] = useState<Record<string, LotDraft>>({})
@@ -46,6 +51,8 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   /** Mã phiếu tự gõ; null = giữ như server (phiếu mới: để trống = tự sinh). */
   const [code, setCode] = useState<string | null>(null)
   const [countDate, setCountDate] = useState<string | null>(null)
+  /** Chế độ BE: lý do lập phiếu (bắt buộc ≤1000); null = giữ theo phiếu / mặc định. */
+  const [reason, setReason] = useState<string | null>(null)
   const [recent, setRecent] = useState<RecentItem[]>([])
   // Giờ mở trang — phiếu mới lấy làm thời gian kiểm mặc định.
   const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
@@ -139,6 +146,7 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   const serverDate = count ? toLocalInput(count.countDate) : openedAt
   const noteValue = note ?? serverNote
   const dateValue = countDate ?? serverDate
+  const reasonValue = reason ?? count?.reason ?? DEFAULT_ADJUSTMENT_REASON.STOCK_TAKE
   const serverCode = count?.code ?? ''
   const codeValue = code ?? serverCode
   // Phiếu đã lưu: xoá trắng ô mã = giữ mã cũ (server không nhận mã rỗng).
@@ -159,6 +167,7 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
     branchId: forBranch,
     countDate: new Date(dateValue).toISOString(),
     note: noteValue.trim() || undefined,
+    reason: isRealDomain('stock-count') ? reasonValue.trim() || undefined : undefined,
     drugIds: added,
     lines: changedLots.map((l) => toInput(l.lotId, draftOf(l.lotId))),
   })
@@ -180,10 +189,11 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
     setNote(null)
     setCode(null)
     setCountDate(null)
+    setReason(null)
   }
 
   /** Bản nháp tự lưu (useDocDraft): mọi thay đổi cục bộ (không gồm "Kiểm gần đây"). */
-  const draftSnapshot: StockCountDraftSnapshot = { added, removed, drafts, note, code, countDate }
+  const draftSnapshot: StockCountDraftSnapshot = { added, removed, drafts, note, code, countDate, reason }
   const restoreDraft = (s: StockCountDraftSnapshot) => {
     setAdded(s.added ?? [])
     setRemoved(s.removed ?? [])
@@ -191,11 +201,12 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
     setNote(s.note ?? null)
     setCode(s.code ?? null)
     setCountDate(s.countDate ?? null)
+    setReason(s.reason ?? null)
   }
 
   return {
     lines, draftOf, addDrugs, removeDrug, setLot, applyImport, stockRows, hasDrug: (id: string) => drugIds.has(id),
-    note: noteValue, setNote, code: codeValue, setCode, countDate: dateValue, setCountDate,
+    note: noteValue, setNote, reason: reasonValue, setReason, code: codeValue, setCode, countDate: dateValue, setCountDate,
     recent, dirty, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }
 }

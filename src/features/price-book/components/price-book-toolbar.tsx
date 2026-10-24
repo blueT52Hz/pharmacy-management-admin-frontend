@@ -24,7 +24,7 @@ type Props = {
 
 /** Ô chọn hàng "Theo mã, tên hàng" · + Bảng giá · Thêm theo công thức · Xuất file · Hiển thị cột. */
 export function PriceBookToolbar({ table, params, books, total, onCreateBook }: Props) {
-  const canEdit = useCan('price:update')
+  const canEdit = useCan('price-book:update')
   const { search, patch } = usePriceBookSearch()
 
   const [exporting, setExporting] = useState(false)

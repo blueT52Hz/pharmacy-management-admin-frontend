@@ -12,7 +12,10 @@ import type { RecentItem, StockCountEditor } from './use-stock-count-editor'
 type Props = {
   count: StockCountDetail | undefined
   editor: StockCountEditor
+  /** Khoá trường nhập (BE: nháp đã lưu chỉ đọc nhưng vẫn có nút Hoàn thành/Hủy). */
   readOnly: boolean
+  /** Hiện khối nút; mặc định = !readOnly. */
+  showActions?: boolean
   creatorName: string
   totalCounted: number
   /** Tổng thực tế đã đếm của một thuốc (null = chưa đếm lô nào). */
@@ -31,7 +34,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Panel phải của trang kiểm kho (KiotViet): người tạo, thời gian, mã, trạng thái, ghi chú, kiểm gần đây. */
-export function CountEditorSidePanel({ count, editor, readOnly, creatorName, totalCounted, countedOf, onPickRecent, actions }: Props) {
+export function CountEditorSidePanel({ count, editor, readOnly, showActions, creatorName, totalCounted, countedOf, onPickRecent, actions }: Props) {
+  const locked = readOnly
   return (
     <aside className='bg-card flex min-h-0 w-full flex-col gap-3 rounded-md border p-3 lg:w-[22rem]'>
       {/* Người tạo một hàng riêng — không bị ô ngày giờ chen làm cắt tên. */}
@@ -46,7 +50,7 @@ export function CountEditorSidePanel({ count, editor, readOnly, creatorName, tot
       </div>
 
       <Field label='Thời gian'>
-        {readOnly ? (
+        {locked ? (
           <span className='text-sm'>{formatCountDateTime(count?.countDate)}</span>
         ) : (
           <Input
@@ -64,8 +68,8 @@ export function CountEditorSidePanel({ count, editor, readOnly, creatorName, tot
         <Input
           className='h-8'
           aria-label='Mã kiểm kho'
-          disabled={readOnly}
-          value={editor.code}
+          disabled={locked}
+          value={locked && count ? count.code : editor.code}
           placeholder='Mã phiếu tự động'
           onChange={(e) => editor.setCode(e.target.value)}
         />
@@ -81,6 +85,29 @@ export function CountEditorSidePanel({ count, editor, readOnly, creatorName, tot
           <Field label='Ngày cân bằng'>{formatCountDateTime(count.completedAt)}</Field>
           <Field label='Người cân bằng'>{count.completedByName ?? '—'}</Field>
         </>
+      )}
+      {count?.status === 'cancelled' && count.cancelReason && (
+        <Field label='Lý do hủy'><span className='text-sm'>{count.cancelReason}</span></Field>
+      )}
+
+      {be && (
+        <div className='space-y-1'>
+          <span className='text-muted-foreground text-sm'>Lý do kiểm kho <span className='text-destructive'>*</span></span>
+          {readOnly ? (
+            <p className='bg-muted/40 rounded-md px-3 py-2 text-sm whitespace-pre-wrap'>{editor.reason || '—'}</p>
+          ) : (
+            <>
+              <Textarea
+                rows={2}
+                maxLength={1000}
+                aria-label='Lý do kiểm kho'
+                value={editor.reason}
+                onChange={(e) => editor.setReason(e.target.value)}
+              />
+              {!editor.reason.trim() && <p className='text-destructive text-xs'>Nhập lý do (bắt buộc)</p>}
+            </>
+          )}
+        </div>
       )}
 
       {readOnly ? (
@@ -129,7 +156,7 @@ export function CountEditorSidePanel({ count, editor, readOnly, creatorName, tot
         </div>
       )}
 
-      {!readOnly && <div className='mt-auto'>{actions}</div>}
+      {(showActions ?? !readOnly) && <div className='mt-auto'>{actions}</div>}
     </aside>
   )
 }

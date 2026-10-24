@@ -2,8 +2,10 @@ import { useRef } from 'react'
 import { ImageIcon, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { MAX_DRUG_IMAGE_BYTES, MAX_DRUG_IMAGES } from '@/api/contract'
+import { BeMissingNote } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { FormField, FormItem, FormMessage } from '@/components/ui/form'
+import { isBeMissingName } from './be-missing-field'
 import type { DrugForm } from './drug-form-inputs'
 
 function readAsDataUrl(file: File): Promise<string> {
@@ -36,7 +38,9 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
 export function DrugFormImageField({ form }: { form: DrugForm }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const images = form.watch('images')
-  const full = images.length >= MAX_DRUG_IMAGES
+  // Chế độ BE: BE chỉ nhận URL ảnh, chưa có API tải lên → chỉ xem ảnh có sẵn, khoá thêm/xoá.
+  const locked = isBeMissingName('images')
+  const full = images.length >= MAX_DRUG_IMAGES || locked
 
   const setImages = (next: string[]) => {
     // Bỏ lỗi server cũ (TOO_MANY_IMAGES/IMAGE_TOO_LARGE) khi người dùng sửa lại ảnh.
@@ -85,12 +89,14 @@ export function DrugFormImageField({ form }: { form: DrugForm }) {
               {images[0] ? (
                 <>
                   <img src={images[0]} alt='Ảnh 1' className='size-full object-cover' />
-                  <RemoveButton label='Xoá ảnh 1' onClick={() => removeAt(0)} />
+                  {!locked && <RemoveButton label='Xoá ảnh 1' onClick={() => removeAt(0)} />}
                 </>
               ) : (
                 <>
-                  <Button type='button' variant='outline' size='sm' onClick={pick}>Thêm ảnh</Button>
-                  <span className='text-muted-foreground text-xs'>Mỗi ảnh không quá 2 MB</span>
+                  <Button type='button' variant='outline' size='sm' disabled={locked} onClick={pick}>Thêm ảnh</Button>
+                  {locked
+                    ? <BeMissingNote />
+                    : <span className='text-muted-foreground text-xs'>Mỗi ảnh không quá 2 MB</span>}
                 </>
               )}
             </div>
@@ -99,7 +105,7 @@ export function DrugFormImageField({ form }: { form: DrugForm }) {
                 images[i] ? (
                   <div key={i} className='relative size-[42px] overflow-hidden rounded-[6px] border'>
                     <img src={images[i]} alt={`Ảnh ${i + 1}`} className='size-full object-cover' />
-                    <RemoveButton label={`Xoá ảnh ${i + 1}`} onClick={() => removeAt(i)} />
+                    {!locked && <RemoveButton label={`Xoá ảnh ${i + 1}`} onClick={() => removeAt(i)} />}
                   </div>
                 ) : (
                   <button

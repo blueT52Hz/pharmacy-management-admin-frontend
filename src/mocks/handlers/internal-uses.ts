@@ -4,7 +4,7 @@ import { filterInternalUses, readInternalUseFilter } from '@/mocks/domain/intern
 import { toInternalUseDetail, toInternalUseSummary } from '@/mocks/domain/internal-use-view'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { paginate } from '@/mocks/lib/paginate'
-import { SUPER_ADMIN_ROLE_ID } from '@/mocks/seed/roles'
+import { isUserActive, worksAtBranch } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 import { internalUseWriteHandlers } from './internal-uses-write'
@@ -12,12 +12,9 @@ import { internalUseWriteHandlers } from './internal-uses-write'
 const FORBIDDEN = (msg: string) => apiError(403, 'FORBIDDEN', msg)
 const NO_VIEW = () => FORBIDDEN('Bạn không có quyền xem phiếu xuất dùng nội bộ')
 
-/** User làm được ở chi nhánh: branchIds chứa chi nhánh, hoặc rỗng + vai trò có branch:access_all. */
-function worksAt(userId: string, branchId: string | null) {
-  const u = store.users.find((x) => x.id === userId)!
-  if (!branchId || u.branchIds.includes(branchId)) return true
-  return u.branchIds.length === 0 &&
-    u.roleIds.some((r) => store.roles.find((x) => x.id === r)?.permissions.includes('branch:access_all'))
+/** User làm được ở chi nhánh: đúng chi nhánh của user, hoặc vai trò phạm vi ALL (không gắn chi nhánh). */
+export function worksAt(userId: string, branchId: string | null) {
+  return worksAtBranch(store.users.find((x) => x.id === userId)!, branchId)
 }
 
 /** Đọc phiếu xuất dùng nội bộ. Ghi ở internal-uses-write.ts. Path tĩnh (staff, costs) khai báo TRƯỚC /:id. */
@@ -25,7 +22,7 @@ export const internalUseHandlers = [
   http.get('/api/internal-uses', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'internal_use:view')) return NO_VIEW()
+    if (!can(auth.session, 'stock-adjustment:read')) return NO_VIEW()
     const url = new URL(request.url)
     const q = (k: string) => url.searchParams.get(k)
     const branchId = q('branchId')
@@ -35,15 +32,15 @@ export const internalUseHandlers = [
     return HttpResponse.json(paginate(items, Number(q('page') ?? 1), Number(q('pageSize') ?? 15)))
   }),
 
-  // Ô Người xuất / Người nhận / Người tạo: chỉ {id, fullName}, không đòi user:view (OWNER không có).
+  // Ô Người xuất / Người nhận / Người tạo: chỉ {id, fullName}, không đòi user:read.
   http.get('/api/internal-uses/staff', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'internal_use:view')) return NO_VIEW()
+    if (!can(auth.session, 'stock-adjustment:read')) return NO_VIEW()
     const branchId = new URL(request.url).searchParams.get('branchId')
     return HttpResponse.json(
       store.users
-        .filter((u) => u.isActive && !u.roleIds.includes(SUPER_ADMIN_ROLE_ID) && worksAt(u.id, branchId))
+        .filter((u) => isUserActive(u) && u.roleCode !== 'SUPER_ADMIN' && worksAt(u.id, branchId))
         .map((u) => ({ id: u.id, fullName: u.fullName }))
     )
   }),
@@ -52,7 +49,7 @@ export const internalUseHandlers = [
   http.get('/api/internal-uses/costs', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'internal_use:view')) return NO_VIEW()
+    if (!can(auth.session, 'stock-adjustment:read')) return NO_VIEW()
     const branchId = new URL(request.url).searchParams.get('branchId')
     if (!branchId) return apiError(400, 'VALIDATION_ERROR', 'Thiếu chi nhánh')
     if (!canAccessBranch(auth.session, branchId)) return FORBIDDEN('Bạn không có quyền với chi nhánh này')

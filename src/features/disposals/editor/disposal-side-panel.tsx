@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { DisposalDetail } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -44,6 +45,8 @@ function Total({ label, value, strong }: { label: string; value: string; strong?
 /** Panel phải (KiotViet): thông tin phiếu, tổng kết, ghi chú, thao tác ở đáy. */
 export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: Props) {
   const h = editor.header
+  // Chế độ BE: thêm ô Lý do bắt buộc, đơn giá nháp là tạm tính (giá vốn chốt lúc hoàn thành).
+  const real = isRealDomain('disposal')
   const totalQty = editor.groups.reduce((s, g) => s + g.total, 0)
 
   return (
@@ -56,7 +59,7 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
       <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4'>
         <div className='space-y-2.5'>
           <Field label='Người xuất hủy'>
-            {readOnly ? <Value>{doc?.issuerName ?? '—'}</Value> : (
+            {readOnly ? <Value>{doc?.issuerName || '—'}</Value> : (
               <DisposalStaffSelect branchId={branchId} ariaLabel='Người xuất hủy' placeholder='Chọn người xuất hủy'
                 value={h.issuerId} onChange={(issuerId) => editor.setHeader({ issuerId })} />
             )}
@@ -87,9 +90,22 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
           <Total label='Số mặt hàng' value={money(editor.groups.length)} />
           <Total label='Tổng SL hủy' value={money(totalQty)} />
           <div className='border-t pt-1.5'>
-            <Total label='Tổng giá trị hủy' value={money(editor.totalValue)} strong />
+            <Total label={real && doc?.status !== 'completed' ? 'Giá trị hủy (tạm tính)' : 'Tổng giá trị hủy'} value={money(editor.totalValue)} strong />
           </div>
         </div>
+
+        {real && (
+          <div className='space-y-1.5'>
+            <span className='text-muted-foreground text-sm'>Lý do <span className='text-destructive'>*</span></span>
+            {readOnly ? (
+              <p className='bg-muted/40 rounded-md px-3 py-2 text-sm whitespace-pre-wrap'>{doc?.reason || '—'}</p>
+            ) : (
+              <Textarea rows={2} aria-label='Lý do xuất huỷ' maxLength={1000} className='resize-none' placeholder='Lý do xuất huỷ (bắt buộc)'
+                value={h.reason} onChange={(e) => editor.setHeader({ reason: e.target.value })} />
+            )}
+            {doc?.cancelReason && <p className='text-destructive text-xs'>Lý do hủy phiếu: {doc.cancelReason}</p>}
+          </div>
+        )}
 
         {readOnly ? (
           // Chỉ xem: ghi chú là chữ thường; không có thì thôi.
@@ -99,7 +115,8 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
             value={h.note} onChange={(e) => editor.setHeader({ note: e.target.value })} />
         )}
 
-        {doc?.status === 'completed' && <DqgStatusBlock docType='stock_out' docId={doc.id} />}
+        {/* Phiếu BE không vào hàng đợi liên thông DQG (DQG giữ mock). */}
+        {!real && doc?.status === 'completed' && <DqgStatusBlock docType='stock_out' docId={doc.id} />}
       </div>
 
       <footer className='border-t px-4 py-3 empty:hidden'>{actions}</footer>

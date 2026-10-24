@@ -8,6 +8,7 @@ import {
   type DisposalStatus,
 } from '@/api/contract'
 import { formatLotNumber } from '@/lib/default-lot'
+import { isUserActive } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { getDrugCost } from './drug-cost'
 import { onHandByLot, recordMovement } from './stock'
@@ -18,7 +19,7 @@ export type DisposalFail = { code: string; error: string; details?: unknown }
 
 /** Người xuất hủy phải tồn tại và còn hoạt động. */
 export function validateDisposalRefs(input: { issuerId: string }): DisposalFail | null {
-  if (!store.users.some((u) => u.id === input.issuerId && u.isActive)) {
+  if (!store.users.some((u) => u.id === input.issuerId && isUserActive(u))) {
     return { code: 'ISSUER_NOT_FOUND', error: 'Người xuất hủy không tồn tại hoặc đã bị khoá' }
   }
   return null

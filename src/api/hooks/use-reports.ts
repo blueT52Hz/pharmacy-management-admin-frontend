@@ -10,6 +10,9 @@ import {
   type SalesReport,
 } from '@/api/contract'
 import { api } from '@/api/client'
+import { beNearExpiryBatchSchema, toFeExpiringLotRow } from '@/api/adapters/be-stock-report-adapter'
+import { isRealDomain } from '@/api/real-domains'
+import { fetchAllBePages } from './be-fetch-all-pages'
 
 /**
  * Mảng nối bằng dấu phẩy (`branchIds=a,b`) — cùng quy ước với use-drugs.ts.
@@ -49,18 +52,33 @@ export function useInventoryReport(branchIds?: string[]) {
   })
 }
 
-export function useExpiringLots(params: { days: number; branchIds?: string[] }) {
+/**
+ * Cận hạn. `report-stock` thật: đọc lô BE (`/stock/reports/near-expiry`, fetch-all) cho MỘT chi nhánh (`branchId`,
+ * không có = toàn chuỗi); giá trị = giá nhập × tồn. Mock: như cũ (`branchIds`).
+ */
+export function useExpiringLots(params: { days: number; branchIds?: string[]; branchId?: string }) {
+  const be = isRealDomain('report-stock')
   return useQuery<ExpiringLotRow[]>({
-    queryKey: ['reports', 'expiring', params.days, csv(params.branchIds) ?? 'all'],
+    queryKey: be
+      ? ['reports', 'expiring', 'be', params.days, params.branchId ?? 'all']
+      : ['reports', 'expiring', params.days, csv(params.branchIds) ?? 'all'],
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () =>
-      z.array(expiringLotRowSchema).parse(
+    queryFn: async () => {
+      if (be) {
+        const batches = await fetchAllBePages('/stock/reports/near-expiry', beNearExpiryBatchSchema, {
+          branchId: params.branchId,
+          days: params.days,
+        })
+        return batches.map(toFeExpiringLotRow)
+      }
+      return z.array(expiringLotRowSchema).parse(
         (
           await api.get('/reports/expiring', {
             params: { days: params.days, branchIds: csv(params.branchIds) },
           })
         ).data
-      ),
+      )
+    },
   })
 }

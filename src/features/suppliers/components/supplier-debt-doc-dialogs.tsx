@@ -5,7 +5,8 @@ import { SUPPLIER_PAYMENT_METHOD_LABELS } from '@/api/contract'
 import {
   useCancelDebtAdjustment, useCancelSupplierPayment, useSupplierAdjustment, useSupplierPayment,
 } from '@/api/hooks/use-supplier-debt'
-import { useCan } from '@/hooks/use-can'
+import { isRealDomain } from '@/api/real-domains'
+import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -57,7 +58,7 @@ function DocDialog({ open, onClose, title, loading, error, cancellable, onCancel
       </Dialog>
       <ConfirmDialog
         destructive open={confirm} onOpenChange={setConfirm} isLoading={cancelling}
-        title={`Hủy ${title.toLowerCase()}?`}
+        title={`Hủy ${title.charAt(0).toLowerCase()}${title.slice(1)}?`}
         desc='Phiếu không bị xoá mà chuyển "Đã hủy" và không còn tính vào công nợ. Nợ nhà cung cấp sẽ tăng/giảm lại tương ứng.'
         confirmText='Hủy phiếu'
         handleConfirm={async () => { await onCancel(); setConfirm(false) }}
@@ -71,7 +72,7 @@ const fail = (e: unknown) => toast.error(getApiError(e)?.message ?? 'Đã có l�
 export function SupplierPaymentDetailDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { data: p, isLoading, isError } = useSupplierPayment(id)
   const cancel = useCancelSupplierPayment()
-  const canWrite = useCan('supplier_debt:write')
+  const canWrite = useCan('supplier-debt:write')
   return (
     <DocDialog
       open={Boolean(id)} onClose={onClose} title={`Phiếu thanh toán ${p?.code ?? ''}`} loading={isLoading || !p} error={isError && !p}
@@ -113,10 +114,10 @@ export function SupplierPaymentDetailDialog({ id, onClose }: { id: string | null
 export function SupplierAdjustmentDetailDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { data: d, isLoading, isError } = useSupplierAdjustment(id)
   const cancel = useCancelDebtAdjustment()
-  // Điều chỉnh là chứng từ toàn chuỗi → hủy cần thêm quyền xem mọi chi nhánh.
-  const canDebtWrite = useCan('supplier_debt:write')
-  const chainWide = useCan('branch:access_all')
-  const canWrite = canDebtWrite && chainWide
+  // Mock: điều chỉnh là chứng từ toàn chuỗi → hủy cần xem mọi chi nhánh. Chế độ BE: chỉ cần `supplier-debt:write`.
+  const canDebtWrite = useCan('supplier-debt:write')
+  const chainWide = useCanAccessAllBranches()
+  const canWrite = canDebtWrite && (isRealDomain('goods-receipt') || chainWide)
   return (
     <DocDialog
       open={Boolean(id)} onClose={onClose} title={`Phiếu điều chỉnh ${d?.code ?? ''}`} loading={isLoading || !d} error={isError && !d}

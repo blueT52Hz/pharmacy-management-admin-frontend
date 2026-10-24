@@ -5,7 +5,7 @@ import { GoodsReceiptEditorPage } from '@/features/goods-receipts/editor/goods-r
 
 // Phiếu chỉ tạo trên server khi bấm "Lưu tạm"/"Hoàn thành". ?copyFrom = Sao chép; ?drugIds=a,b = điền sẵn hàng.
 export const Route = createFileRoute('/_authenticated/goods-receipts/new')({
-  beforeLoad: requirePermission('goods_receipt:write'),
+  beforeLoad: requirePermission('goods-receipt:create'),
   validateSearch: z.object({
     copyFrom: z.string().optional().catch(undefined),
     drugIds: z.string().optional().catch(undefined),

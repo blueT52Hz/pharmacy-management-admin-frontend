@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 /** Nút "Thêm vào hàng hóa": chuyển sang /products, nơi drawer tạo thuốc tự mở và điền sẵn từ DQG. */
 function AddToProductsButton({ row }: { row: NationalDrugRow }) {
   const navigate = useNavigate()
-  const canCreate = useCan('drug:create')
+  const canCreate = useCan('product:create')
   if (!canCreate) return <span className='text-muted-foreground'>Chưa có</span>
   // Nút ghost cao h-7 = đúng chiều cao nhãn "Đã có" → mọi dòng cao bằng nhau, cột cuối không bị nặng.
   return (

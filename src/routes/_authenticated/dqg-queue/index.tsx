@@ -3,13 +3,13 @@ import { z } from 'zod'
 import { requirePermission } from '@/lib/require-permission'
 import { DqgQueue } from '@/features/dqg-queue'
 
-// Cần dqg:view để xem danh sách; nút Gửi/Tra trạng thái và payload chỉ có với
+// Cần dqg:read để xem danh sách; nút Gửi/Tra trạng thái và payload chỉ có với
 // người có dqg:write (UI ẩn, handler chặn ghi bằng 403).
 // `branchId`: lọc sẵn khi mở từ màn Kết nối CSDL Dược.
 const searchSchema = z.object({ branchId: z.string().optional() })
 
 export const Route = createFileRoute('/_authenticated/dqg-queue/')({
-  beforeLoad: requirePermission('dqg:view'),
+  beforeLoad: requirePermission('dqg:read'),
   validateSearch: searchSchema,
   component: DqgQueueRoute,
 })

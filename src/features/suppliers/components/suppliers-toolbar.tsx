@@ -15,7 +15,7 @@ import { SuppliersSearchBox } from './suppliers-search-box'
 /** Ô tìm (kèm tìm nâng cao) · + Nhà cung cấp · Xuất file · Ẩn hiện cột — như KiotViet. */
 export function SuppliersToolbar({ table, params }: { table: Table<SupplierListItem>; params: SupplierListParams }) {
   const canCreate = useCan('supplier:create')
-  const canSeeDebt = useCan('supplier_debt:view')
+  const canSeeDebt = useCan('supplier-debt:read')
   const [creating, setCreating] = useState(false)
   const [exporting, setExporting] = useState(false)
 

@@ -27,7 +27,7 @@ export function GoodsReceiptsTable() {
   const { search, patch } = useGoodsReceiptsSearch()
   const navigate = route.useNavigate()
   const branchId = useBranchStore((s) => s.selectedBranchId)
-  const showPaid = useCan('supplier_debt:view')
+  const showPaid = useCan('supplier-debt:read')
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('goods-receipts-columns', GOODS_RECEIPTS_DEFAULT_HIDDEN)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   // ?expand= (sau Hoàn thành) chỉ mở sẵn dòng lúc vào trang; sau đó state cục bộ quyết định.

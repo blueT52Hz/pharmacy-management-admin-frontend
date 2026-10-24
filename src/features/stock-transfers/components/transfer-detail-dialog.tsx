@@ -1,7 +1,8 @@
 import type { StockTransferDetail } from '@/api/contract'
-import { useUsers } from '@/api/hooks/use-users'
+import { isRealDomain } from '@/api/real-domains'
+import { useUserLookup } from '@/api/hooks/use-users'
 import { formatIsoDate } from '@/lib/format-display'
-import { formatLotNumber } from '@/lib/default-lot'
+import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
 import { ExpiryBadge } from '@/components/expiry-badge'
 import {
@@ -40,6 +41,18 @@ type Step = { label: string; at?: string; by?: string; done: boolean }
  * Hợp đồng chưa lưu người nhận (không có receivedBy) nên mốc nhận chỉ có thời điểm.
  */
 function buildSteps(t: StockTransferDetail, who: (id?: string) => string): Step[] {
+  // Chế độ BE: tên người thao tác từng bước có sẵn trên phiếu; thêm mốc huỷ kèm lý do.
+  if (isRealDomain('stock-transfer')) {
+    const be: Step[] = [
+      { label: 'Tạo phiếu', at: t.requestedAt, by: t.createdByName, done: true },
+      { label: 'Gửi hàng', at: t.approvedAt, by: t.shippedByName, done: !!t.approvedAt },
+      { label: 'Nhận hàng', at: t.receivedAt, by: t.receivedByName, done: !!t.receivedAt },
+    ]
+    if (t.cancelledAt) {
+      be.push({ label: 'Huỷ phiếu', at: t.cancelledAt, by: t.cancelledByName, done: true })
+    }
+    return be
+  }
   const steps: Step[] = [
     { label: 'Tạo phiếu', at: t.requestedAt, by: who(t.createdBy), done: true },
     { label: 'Duyệt và xuất kho', at: t.approvedAt, by: who(t.approvedBy), done: !!t.approvedAt },
@@ -50,10 +63,10 @@ function buildSteps(t: StockTransferDetail, who: (id?: string) => string): Step[
 
 export function TransferDetailDialog({ open, onOpenChange, transfer }: Props) {
   const { branchName } = useTransfersContext()
-  const { data: users } = useUsers()
+  const { data: users } = useUserLookup()
   const info = useTransferLineInfo()
 
-  // Tên thật lấy từ GET /users. Vai không phải owner/manager chỉ nhận chính mình,
+  // Tên thật lấy từ GET /user. Vai không phải owner/manager chỉ nhận chính mình,
   // nên id lạ vẫn rơi về nhãn chung thay vì để trống.
   const who = (id?: string) =>
     !id ? '' : (users?.find((u) => u.id === id)?.fullName ?? `Nhân viên ${id}`)
@@ -96,7 +109,10 @@ export function TransferDetailDialog({ open, onOpenChange, transfer }: Props) {
           ))}
         </ol>
         {transfer.status === 'cancelled' && (
-          <p className='text-muted-foreground text-sm'>Phiếu đã bị huỷ.</p>
+          <p className='text-muted-foreground text-sm'>
+            Phiếu đã bị huỷ.
+            {transfer.cancelReason ? ` Lý do: ${transfer.cancelReason}` : ''}
+          </p>
         )}
 
         <div className='max-h-[40vh] overflow-auto'>
@@ -119,7 +135,7 @@ export function TransferDetailDialog({ open, onOpenChange, transfer }: Props) {
                     <TableCell className='font-medium'>{meta.drugName}</TableCell>
                     <TableCell>{formatLotNumber(meta.lotNumber)}</TableCell>
                     <TableCell>
-                      {meta.expDate ? (
+                      {meta.expDate && !isNoExpiry(meta.expDate) ? (
                         <div className='space-y-1'>
                           <div>{formatIsoDate(meta.expDate)}</div>
                           <ExpiryBadge expDate={meta.expDate} />

@@ -6,11 +6,14 @@ import type { StockCountDetail } from '@/api/contract'
 import { useCancelStockCount, useStockCount } from '@/api/hooks/use-stock-counts'
 import { useSession } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
+import { can } from '@/lib/authz'
 import { canCount } from '@/lib/stock-count-permissions'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-dialog'
+import { isRealDomain } from '@/api/real-domains'
 import { StockCountStatusBadge } from './stock-count-status-badge'
 import { diffClass, formatDiff, lineDiff } from './stock-count-stats'
 import { downloadStockCountDetailsCsv } from './stock-counts-export'
@@ -69,21 +72,29 @@ export function StockCountRowDetail({ id }: { id: string }) {
   const navigate = useNavigate()
   const cancel = useCancelStockCount()
   const [confirm, setConfirm] = useState(false)
+  const be = isRealDomain('stock-count')
 
   if (isLoading || !c) return <Skeleton className='m-3 h-40' />
   const rows = byDrug(c)
-  const mayCancel = c.status === 'draft' && !!session && canCount(session, c)
+  const mayCancel = c.status === 'draft' && !!session && canCount(session, c) && (!be || can(session, 'stock-adjustment:cancel'))
 
   return (
     // Nền xám nhạt + vạch xanh bên trái: tách khối chi tiết khỏi các dòng phiếu xung quanh.
     <div className='bg-muted/40 space-y-4 border-s-[3px] border-sky-500 px-5 py-4'>
       <div className='grid gap-x-8 gap-y-2 md:grid-cols-3'>
         <Info label='Mã kiểm kho'>{c.code}</Info>
-        <Info label='Thời gian'>{formatCountDateTime(c.countDate)}</Info>
+        <Info label={be ? 'Ngày lập phiếu' : 'Thời gian'}>{formatCountDateTime(c.countDate)}</Info>
         <Info label='Trạng thái'><StockCountStatusBadge status={c.status} /></Info>
         <Info label='Người tạo'>{c.createdByName}</Info>
         <Info label='Ngày cân bằng'>{formatCountDateTime(c.completedAt)}</Info>
         <Info label='Người cân bằng'>{c.completedByName ?? '—'}</Info>
+        {c.reason && <Info label='Lý do'>{c.reason}</Info>}
+        {c.status === 'cancelled' && (
+          <>
+            <Info label='Người hủy'>{c.cancelledByName ?? '—'}</Info>
+            <Info label='Lý do hủy'>{c.cancelReason ?? '—'}</Info>
+          </>
+        )}
       </div>
 
       <div className='bg-background max-h-72 overflow-auto rounded-md border'>
@@ -143,25 +154,45 @@ export function StockCountRowDetail({ id }: { id: string }) {
         </Button>
       </div>
 
-      <ConfirmDialog
-        open={confirm}
-        onOpenChange={setConfirm}
-        destructive
-        title={`Hủy phiếu ${c.code}?`}
-        desc='Phiếu đã hủy không sửa và không cân bằng kho được nữa.'
-        confirmText='Hủy phiếu'
-        cancelBtnText='Không'
-        isLoading={cancel.isPending}
-        handleConfirm={async () => {
-          try {
-            await cancel.mutateAsync(c.id)
-            toast.success(`Đã hủy phiếu ${c.code}`)
-            setConfirm(false)
-          } catch (error) {
-            toast.error(getApiError(error)?.message ?? 'Hủy phiếu thất bại')
-          }
-        }}
-      />
+      {be ? (
+        // BE: chỉ huỷ được phiếu nháp, lý do bắt buộc (phiếu đã xác nhận không có nút huỷ).
+        <DocCancelReasonDialog
+          open={confirm}
+          onOpenChange={setConfirm}
+          title={`Hủy phiếu ${c.code}?`}
+          description='Phiếu đã hủy không hoàn thành được nữa. Nhập lý do hủy.'
+          isLoading={cancel.isPending}
+          onConfirm={async (reason) => {
+            try {
+              await cancel.mutateAsync({ id: c.id, reason })
+              toast.success(`Đã hủy phiếu ${c.code}`)
+            } catch (error) {
+              toast.error(getApiError(error)?.message ?? (error instanceof Error && error.message ? error.message : 'Hủy phiếu thất bại'))
+              throw error
+            }
+          }}
+        />
+      ) : (
+        <ConfirmDialog
+          open={confirm}
+          onOpenChange={setConfirm}
+          destructive
+          title={`Hủy phiếu ${c.code}?`}
+          desc='Phiếu đã hủy không sửa và không cân bằng kho được nữa.'
+          confirmText='Hủy phiếu'
+          cancelBtnText='Không'
+          isLoading={cancel.isPending}
+          handleConfirm={async () => {
+            try {
+              await cancel.mutateAsync(c.id)
+              toast.success(`Đã hủy phiếu ${c.code}`)
+              setConfirm(false)
+            } catch (error) {
+              toast.error(getApiError(error)?.message ?? 'Hủy phiếu thất bại')
+            }
+          }}
+        />
+      )}
     </div>
   )
 }

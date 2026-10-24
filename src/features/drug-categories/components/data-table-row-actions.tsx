@@ -17,8 +17,8 @@ type DataTableRowActionsProps = {
 
 export function DataTableRowActions({ category }: DataTableRowActionsProps) {
   const { setOpen, setCurrentRow } = useDrugCategoriesContext()
-  const canUpdate = useCan('drug_category:update')
-  const canDelete = useCan('drug_category:delete')
+  const canUpdate = useCan('category:update')
+  const canDelete = useCan('category:delete')
 
   // Không có hành động nào → không render cả nút menu.
   if (!canUpdate && !canDelete) return null

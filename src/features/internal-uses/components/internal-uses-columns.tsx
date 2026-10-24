@@ -19,11 +19,13 @@ const text = (key: 'createdByName' | 'issuerName' | 'receiverName', label: strin
   accessorKey: key,
   header: label,
   meta: { label },
-  cell: ({ row }) => row.original[key] ?? dash,
+  cell: ({ row }) => row.original[key] || dash,
 })
 
 /** Cột như KiotViet: ☐ ★ Mã · Loại xuất · Tổng giá trị · Thời gian · Chi nhánh · Ghi chú · Trạng thái. */
 export function buildInternalUsesColumns({ sort, onSort, onToggleFavourite }: Opts): ColumnDef<InternalUseSummary>[] {
+  const sortHeader = (title: string, field: InternalUseSort) =>
+    <DocSortHeader title={title} field={field} sort={sort} onSort={onSort} />
   return [
     {
       id: 'select',
@@ -64,7 +66,7 @@ export function buildInternalUsesColumns({ sort, onSort, onToggleFavourite }: Op
       accessorKey: 'code',
       enableHiding: false,
       meta: { label: 'Mã xuất dùng nội bộ' },
-      header: () => <DocSortHeader title='Mã xuất dùng nội bộ' field='code' sort={sort} onSort={onSort} />,
+      header: () => sortHeader('Mã xuất dùng nội bộ', 'code'),
       cell: ({ row }) => <span className='text-primary font-medium'>{row.original.code}</span>,
     },
     {
@@ -88,7 +90,7 @@ export function buildInternalUsesColumns({ sort, onSort, onToggleFavourite }: Op
     {
       accessorKey: 'usedAt',
       meta: { label: 'Thời gian' },
-      header: () => <DocSortHeader title='Thời gian' field='usedAt' sort={sort} onSort={onSort} />,
+      header: () => sortHeader('Thời gian', 'usedAt'),
       cell: ({ row }) => formatDocDateTime(row.original.usedAt),
     },
     text('createdByName', 'Người tạo'),

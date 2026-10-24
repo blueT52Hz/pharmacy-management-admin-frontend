@@ -9,6 +9,12 @@ import {
   type SupplierListItem,
 } from '@/api/contract'
 import { api } from '@/api/client'
+import { isRealDomain } from '@/api/real-domains'
+import { beFetchAllSupplierReceipts, beListSupplierReceipts } from './goods-receipts-be-api'
+import {
+  beCreateSupplier, beDeleteSupplier, beFetchAllSuppliers, beListSuppliers, beSetSupplierStatus,
+  beSuppliersForPicker, beUpdateSupplier,
+} from './suppliers-be-api'
 
 const KEY = ['suppliers']
 
@@ -37,21 +43,27 @@ export function useSuppliers(q?: string) {
   return useQuery<Supplier[]>({
     queryKey: [...KEY, q ?? ''],
     queryFn: async () =>
-      z.array(supplierSchema).parse((await api.get('/suppliers', { params: { q } })).data),
+      isRealDomain('supplier')
+        ? beSuppliersForPicker(q)
+        : z.array(supplierSchema).parse((await api.get('/suppliers', { params: { q } })).data),
   })
 }
 
-/** Danh sách trang NCC: Tổng mua, lọc, sắp xếp, phân trang ở server. */
+/** Danh sách trang NCC: Tổng mua, lọc, sắp xếp, phân trang, dòng tổng ở server (BE gom bằng SQL). */
 export function useSupplierList(params: SupplierListParams) {
   return useQuery({
     queryKey: [...KEY, 'list', params],
     placeholderData: (prev) => prev,
-    queryFn: async () => supplierListPageSchema.parse((await api.get('/suppliers/list', { params })).data),
+    queryFn: async () =>
+      isRealDomain('supplier')
+        ? beListSuppliers(params)
+        : supplierListPageSchema.parse((await api.get('/suppliers/list', { params })).data),
   })
 }
 
 /** Toàn bộ NCC khớp lọc — cho Xuất file. */
 export async function fetchAllSuppliers(params: SupplierListParams): Promise<SupplierListItem[]> {
+  if (isRealDomain('supplier')) return beFetchAllSuppliers(params)
   const { data } = await api.get('/suppliers/list', { params: { ...params, page: 1, pageSize: 100_000 } })
   return supplierListPageSchema.parse(data).items
 }
@@ -62,21 +74,35 @@ export function useSupplierReceipts(id: string, page: number) {
     queryKey: [...KEY, 'receipts', id, page],
     placeholderData: (prev) => prev,
     queryFn: async () =>
-      supplierReceiptPageSchema.parse(
-        (await api.get(`/suppliers/${id}/receipts`, { params: { page, pageSize: 10 } })).data
-      ),
+      isRealDomain('supplier')
+        ? beListSupplierReceipts(id, page)
+        : supplierReceiptPageSchema.parse(
+            (await api.get(`/suppliers/${id}/receipts`, { params: { page, pageSize: 10 } })).data
+          ),
   })
 }
 
 /** Toàn bộ lịch sử nhập của NCC — cho Xuất file ở tab Lịch sử. */
 export async function fetchSupplierReceiptsAll(id: string) {
+  if (isRealDomain('supplier')) return beFetchAllSupplierReceipts(id)
   const { data } = await api.get(`/suppliers/${id}/receipts`, { params: { page: 1, pageSize: 100_000 } })
   return supplierReceiptPageSchema.parse(data).items
 }
 
 function useInvalidate() {
   const qc = useQueryClient()
-  return () => qc.invalidateQueries({ queryKey: KEY })
+  return async () => {
+    // Chế độ BE: nạp lại NCC vào store mock trước (màn trả hàng NCC…) rồi mới làm mới truy vấn. Lỗi cầu nối
+    // chỉ cảnh báo — BE đã ghi xong, không được làm mutation reject (người dùng sẽ bấm lưu lại → trùng mã).
+    if (isRealDomain('supplier')) {
+      try {
+        await (await import('@/mocks/bridge/supplier-bridge')).refreshBridgedSuppliers()
+      } catch (error) {
+        console.warn('[supplier-bridge] không đồng bộ được NCC vào store mock', error)
+      }
+    }
+    await qc.invalidateQueries({ queryKey: KEY })
+  }
 }
 
 /** main.tsx có mutations.onError toàn cục bật toast; caller tự xử lý nên tắt. */
@@ -85,7 +111,10 @@ const handledByCaller = () => {}
 export function useCreateSupplier() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (input: CreateSupplierInput) => supplierSchema.parse((await api.post('/suppliers', input)).data),
+    mutationFn: async (input: CreateSupplierInput) =>
+      isRealDomain('supplier')
+        ? beCreateSupplier(input)
+        : supplierSchema.parse((await api.post('/suppliers', input)).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })
@@ -94,8 +123,11 @@ export function useCreateSupplier() {
 export function useUpdateSupplier() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: CreateSupplierInput }) =>
-      supplierSchema.parse((await api.put(`/suppliers/${id}`, input)).data),
+    // Chế độ BE trả thêm `unchanged: true` khi không có gì đổi (không gọi API) → form báo "Không có thay đổi".
+    mutationFn: async ({ id, input }: { id: string; input: CreateSupplierInput }): Promise<Supplier & { unchanged?: boolean }> =>
+      isRealDomain('supplier')
+        ? beUpdateSupplier(id, input)
+        : supplierSchema.parse((await api.put(`/suppliers/${id}`, input)).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })
@@ -105,7 +137,10 @@ export function useUpdateSupplier() {
 function useSetActive(action: 'activate' | 'deactivate') {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (id: string) => supplierSchema.parse((await api.post(`/suppliers/${id}/${action}`)).data),
+    mutationFn: async (id: string) =>
+      isRealDomain('supplier')
+        ? beSetSupplierStatus(id, action === 'activate')
+        : supplierSchema.parse((await api.post(`/suppliers/${id}/${action}`)).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })
@@ -113,12 +148,13 @@ function useSetActive(action: 'activate' | 'deactivate') {
 export const useDeactivateSupplier = () => useSetActive('deactivate')
 export const useActivateSupplier = () => useSetActive('activate')
 
-/** Xoá hẳn — server trả 409 SUPPLIER_IN_USE nếu đã có phiếu nhập. */
+/** Xoá — mock: 409 SUPPLIER_IN_USE; BE: xoá mềm, 1602 (INVALID_REFERENCE) nếu đã có chứng từ kho. */
 export function useDeleteSupplier() {
   const invalidate = useInvalidate()
   return useMutation({
     mutationFn: async (id: string) => {
-      await api.delete(`/suppliers/${id}`)
+      if (isRealDomain('supplier')) await beDeleteSupplier(id)
+      else await api.delete(`/suppliers/${id}`)
     },
     onSuccess: invalidate,
     onError: handledByCaller,

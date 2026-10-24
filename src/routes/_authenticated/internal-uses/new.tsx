@@ -5,7 +5,7 @@ import { InternalUseEditorPage } from '@/features/internal-uses/editor/internal-
 
 // Phiếu chỉ được tạo trên server khi bấm "Lưu tạm"/"Hoàn thành" lần đầu. ?copyFrom= = Sao chép phiếu.
 export const Route = createFileRoute('/_authenticated/internal-uses/new')({
-  beforeLoad: requirePermission('internal_use:create'),
+  beforeLoad: requirePermission('stock-adjustment:create'),
   validateSearch: z.object({ copyFrom: z.string().optional().catch(undefined) }),
   component: NewInternalUseRoute,
 })

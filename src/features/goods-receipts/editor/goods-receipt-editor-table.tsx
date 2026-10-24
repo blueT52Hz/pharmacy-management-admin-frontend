@@ -30,6 +30,8 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
   // Chế độ nhập giảm giá hiển thị theo dòng (lưu luôn là VND/đơn vị).
   const [discMode, setDiscMode] = useState<Record<string, 'vnd' | 'pct'>>({})
   const { items, header } = editor
+  // Chế độ BE: SL/đơn giá chỉ số nguyên (giảm giá + ghi chú dòng BE đã có từ đợt 4).
+  const be = editor.beMode
   const nameOf = (id: string) => editor.drugOf(id)?.name ?? id
   const takenFor = (it: ItemDraft, except?: string) => it.lots.filter((l) => l.key !== except).map((l) => l.lotNumber)
 
@@ -41,7 +43,9 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
             <TableHead className={cn(HEAD, 'w-10')} />
             <TableHead className={cn(HEAD, 'w-12')}>STT</TableHead>
             <TableHead className={cn(HEAD, 'w-28')}>Mã hàng</TableHead>
-            <TableHead className={HEAD}>Tên hàng</TableHead>
+            <TableHead className={HEAD}>
+              Tên hàng
+            </TableHead>
             <TableHead className={cn(HEAD, 'w-28')}>ĐVT</TableHead>
             <TableHead className={cn(HEAD, 'w-40 text-end')}>Số lượng</TableHead>
             <TableHead className={cn(HEAD, 'w-32 text-end')}>Đơn giá</TableHead>
@@ -70,7 +74,8 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
             const name = d?.name ?? it.drugId
             const mode = discMode[it.key] ?? 'vnd'
             const shownDisc = mode === 'pct' ? (it.unitCost > 0 ? Math.round((it.discount / it.unitCost) * 10000) / 100 : 0) : it.discount
-            const setQty = (v: string) => editor.updateItem(it.key, { qty: Number(v || 0) })
+            // BE: SL chỉ nguyên (gõ thập phân → làm tròn xuống).
+            const setQty = (v: string) => editor.updateItem(it.key, { qty: be ? Math.floor(Number(v || 0)) : Number(v || 0) })
             return (
               <Fragment key={it.key}>
                 <TableRow id={`gr-drug-${it.drugId}`} className={cn('transition-colors', highlightId === it.drugId && 'bg-primary/10')}>

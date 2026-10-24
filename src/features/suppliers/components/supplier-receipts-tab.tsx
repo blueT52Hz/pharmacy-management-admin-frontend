@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { money } from './suppliers-columns'
 
+
 /** Tab "Lịch sử nhập hàng": phiếu nhập của NCC ở mọi chi nhánh user xem được; bấm mã mở phiếu. */
 export function SupplierReceiptsTab({ supplierId, supplierCode }: { supplierId: string; supplierCode: string }) {
   const [page, setPage] = useState(1)

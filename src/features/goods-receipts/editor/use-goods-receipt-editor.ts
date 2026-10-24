@@ -4,6 +4,7 @@ import { useDrugs } from '@/api/hooks/use-drugs'
 import { usePurchaseExpenseTypes } from '@/api/hooks/use-purchase-expense-types'
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { useUnits } from '@/api/hooks/use-units'
+import { isRealDomain } from '@/api/real-domains'
 import { toLocalInput } from '@/lib/local-datetime-input'
 import { receiptAmounts, type ExpenseKind } from '@/lib/goods-receipt-amounts'
 import {
@@ -23,13 +24,20 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const { data: units = [] } = useUnits()
   const { data: expenseTypes = [] } = usePurchaseExpenseTypes()
   const { settings } = useStoreSettings()
+  // Chế độ BE: thêm VAT + ngày HĐ NCC, SL/đơn giá phải nguyên. Người nhập, hình thức trả, chi phí, %, giảm giá/ghi chú dòng: BE đã có (đợt 4).
+  const beMode = isRealDomain('goods-receipt')
   const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
 
   const drugs = useMemo(() => new Map((drugPage?.items ?? []).map((d) => [d.id, d])), [drugPage])
-  const server = useMemo(
-    () => ({ header: headerFromDoc(doc, meId, openedAt), items: doc ? itemsFromDoc(doc) : [] }),
-    [doc, meId, openedAt]
-  )
+  // items tách memo riêng: itemsFromDoc cấp key mới mỗi lần chạy → không được phụ thuộc danh mục chi phí.
+  const serverItems = useMemo(() => (doc ? itemsFromDoc(doc) : []), [doc])
+  const serverHeader = useMemo(() => {
+    const h = headerFromDoc(doc, meId, openedAt)
+    // Chế độ BE: chi phí đọc về có id tạm `be-exp-<code>` → map lại id loại chi phí mock theo `code` để dialog chọn đúng.
+    if (beMode) h.expenses = h.expenses.map((e) => ({ ...e, expenseTypeId: expenseTypes.find((t) => t.code === e.code)?.id ?? e.expenseTypeId }))
+    return h
+  }, [doc, meId, openedAt, beMode, expenseTypes])
+  const server = { header: serverHeader, items: serverItems }
   const [headerPatch, setHeaderPatch] = useState<Partial<HeaderDraft>>({})
   const [localItems, setLocalItems] = useState<ItemDraft[] | null>(null)
   const [expensesTouched, setExpensesTouched] = useState(false)
@@ -40,7 +48,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const tracksLots = (id: string) => drugs.get(id)?.trackLots ?? true
   const unitsOf = (id: string) =>
     (drugs.get(id)?.conversions ?? [])
-      .map((c) => ({ id: c.unitId, factor: c.factor, name: units.find((u) => u.id === c.unitId)?.name ?? c.unitId }))
+      .map((c) => ({ id: c.unitId, factor: c.factor, name: units.find((u) => u.id === c.unitId)?.name ?? doc?.lines.find((l) => l.drugId === id && l.unitId === c.unitId)?.unitName ?? '' }))
       .sort((a, b) => a.factor - b.factor)
   /** Giá nhập cuối (theo đv gốc) × hệ số ĐVT. */
   const defaultCost = (d: DrugListItem, unitId: string) =>
@@ -79,7 +87,8 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
       if (ex) return d.trackLots ? xs : xs.map((i) => (i.key === ex.key ? { ...i, qty: i.qty + qty } : i))
       const unitId = d.baseUnitId
       const unitCost = opts?.unitCost ?? defaultCost(d, unitId)
-      return [{ key: newKey(), drugId, unitId, qty, unitCost, discount: Math.min(opts?.discount ?? 0, unitCost), lots: [] }, ...xs]
+      const discount = Math.min(opts?.discount ?? 0, unitCost)
+      return [{ key: newKey(), drugId, unitId, qty, unitCost, discount, lots: [] }, ...xs]
     })
     return before ? 'bumped' : 'added'
   }
@@ -117,21 +126,28 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const findDrugByCode = (code: string) =>
     [...drugs.values()].find((d) => d.code.trim().toLowerCase() === code.trim().toLowerCase())
 
-  const expensesOn = settings.purchaseExpenseEnabled
+  // Chi phí nhập bật theo thiết lập (danh mục loại chi phí vẫn mock); VAT chỉ chế độ BE, cộng vào Cần trả.
+  // Chế độ BE: thiết lập mock mất sau F5 → phiếu BE đã có chi phí thì coi như đang bật, tránh lưu lại làm mất chi phí.
+  const expensesOn = settings.purchaseExpenseEnabled || (beMode && (doc?.expenses.length ?? 0) > 0)
   const amounts = receiptAmounts({
     lines: items.map((i) => ({ qty: itemQty(i), unitCost: i.unitCost, discount: i.discount })),
     discountType: header.discountType,
     discountValue: header.discountValue,
     expenses: expensesOn ? header.expenses : [],
+    vatAmount: beMode ? header.vatAmount : 0,
   })
-  const payNow = header.payNow ?? amounts.payable
+  // BE: paidAmount ≤ total (Cần trả) — kẹp để không gửi lên rồi bị 400.
+  const payNow = beMode ? Math.min(header.payNow ?? amounts.payable, amounts.payable) : header.payNow ?? amounts.payable
 
+  const nonInt = (n: number) => !Number.isInteger(n)
   const saveIssue =
     items.length === 0 ? 'Phiếu chưa có hàng nào'
       : !header.supplierId ? 'Chọn nhà cung cấp'
         : items.some((i) => !(itemQty(i) > 0) || i.lots.some((l) => !(l.qty > 0))) ? 'Số lượng phải lớn hơn 0'
           : header.discountType === 'pct' && header.discountValue > 100 ? 'Giảm giá phiếu không vượt quá 100%'
-            : null
+            : beMode && items.some((i) => nonInt(i.qty) || i.lots.some((l) => nonInt(l.qty))) ? 'Số lượng phải là số nguyên (BE không nhận số thập phân)'
+              : beMode && items.some((i) => nonInt(i.unitCost)) ? 'Đơn giá phải là số nguyên (BE không nhận số thập phân)'
+                : null
   const missingLot = items.find((i) => tracksLots(i.drugId) && i.lots.length === 0)
   const completeIssue = saveIssue
     ? { message: saveIssue, drugId: null as string | null }
@@ -156,8 +172,15 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     discountType: header.discountType,
     // Tổng tiền hàng có thể giảm sau khi đã nhập giảm giá VND → kẹp lại để server không báo DISCOUNT_EXCEEDS.
     discountValue: header.discountType === 'vnd' ? Math.min(header.discountValue, amounts.goodsAmount) : header.discountValue,
-    expenses: expensesOn ? header.expenses.map((e) => ({ expenseTypeId: e.expenseTypeId, valueType: e.valueType, value: e.value })) : [],
+    expenses: expensesOn
+      ? header.expenses.map((e) => ({
+          expenseTypeId: e.expenseTypeId, valueType: e.valueType, value: e.value,
+          // BE không có danh mục loại chi phí → gửi kèm bản chụp mã/tên/loại (mock bỏ qua).
+          ...(beMode ? { code: e.code, name: e.name, kind: e.kind } : {}),
+        }))
+      : [],
     itemNotes: Object.keys(header.itemNotes).length ? header.itemNotes : undefined,
+    ...(beMode ? { vatAmount: header.vatAmount, supplierInvoiceDate: header.supplierInvoiceDate || undefined } : {}),
     lines: linesFromItems(items, tracksLots),
   })
 
@@ -178,7 +201,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
 
   return {
     header, setHeader, items, drugOf, unitsOf, tracksLots, addDrug, appendItems, newDrugsInCategories, updateItem, changeUnit, removeItem, setLots,
-    findDrugByCode, availableExpenseTypes, setExpenses, amounts, payNow, expensesOn, staleExpenses,
+    findDrugByCode, availableExpenseTypes, setExpenses, amounts, payNow, expensesOn, staleExpenses, beMode,
     saveIssue, completeIssue, dirty, localDirty, toInput, resetLocal, loaded: !!drugPage, draftSnapshot, restoreDraft,
   }
 }

@@ -6,7 +6,7 @@ import { filterPurchaseReturns, readPurchaseReturnFilter } from '@/mocks/domain/
 import { toPurchaseReturnDetail, toPurchaseReturnSummary } from '@/mocks/domain/purchase-return-view'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { paginate } from '@/mocks/lib/paginate'
-import { SUPER_ADMIN_ROLE_ID } from '@/mocks/seed/roles'
+import { isUserActive } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 import { worksAt } from './disposals'
@@ -40,7 +40,7 @@ export const purchaseReturnHandlers = [
     })
   }),
 
-  // Ô Người trả / Người tạo: chỉ {id, fullName}, không đòi user:view.
+  // Ô Người trả / Người tạo: chỉ {id, fullName}, không đòi user:read.
   http.get('/api/purchase-returns/staff', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
@@ -48,12 +48,12 @@ export const purchaseReturnHandlers = [
     const branchId = new URL(request.url).searchParams.get('branchId')
     return HttpResponse.json(
       store.users
-        .filter((u) => u.isActive && !u.roleIds.includes(SUPER_ADMIN_ROLE_ID) && worksAt(u.id, branchId))
+        .filter((u) => isUserActive(u) && u.roleCode !== 'SUPER_ADMIN' && worksAt(u.id, branchId))
         .map((u) => ({ id: u.id, fullName: u.fullName }))
     )
   }),
 
-  // Giá vốn bình quân / đơn vị gốc của chi nhánh — "Giá nhập" mặc định khi trả nhanh (không đòi disposal:view).
+  // Giá vốn bình quân / đơn vị gốc của chi nhánh — "Giá nhập" mặc định khi trả nhanh (không đòi stock-adjustment:read).
   http.get('/api/purchase-returns/costs', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth

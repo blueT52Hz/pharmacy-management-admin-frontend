@@ -1,40 +1,80 @@
 import { z } from 'zod'
 import { idSchema } from './common'
 
-/**
- * branchIds rỗng chỉ có nghĩa "mọi chi nhánh" khi một trong các role của user
- * có `branch:access_all`. Ràng buộc đó cần tra role nên kiểm ở server, không ở đây.
- */
+export const userStatusSchema = z.enum(['ACTIVE', 'INACTIVE', 'LOCKED'])
+export type UserStatus = z.infer<typeof userStatusSchema>
+
+export const genderSchema = z.enum(['MALE', 'FEMALE', 'OTHER'])
+export type Gender = z.infer<typeof genderSchema>
+
+export const USER_STATUS_LABELS: Record<UserStatus, string> = {
+  ACTIVE: 'Hoạt động',
+  INACTIVE: 'Ngừng hoạt động',
+  LOCKED: 'Bị khoá',
+}
+
+/** User dạng FE (sau `toUser` ở be-user-adapter): 1 vai trò, tối đa 1 chi nhánh. */
 export const userSchema = z.object({
   id: idSchema,
-  username: z.string().min(1, 'Thiếu tên đăng nhập'),
+  username: z.string().nullable(),
   fullName: z.string().min(1, 'Thiếu họ tên'),
-  email: z.email('Email không đúng định dạng'),
-  roleIds: z.array(idSchema),
-  branchIds: z.array(idSchema),
-  isActive: z.boolean(),
+  phoneNumber: z.string(),
+  email: z.string().nullable(),
+  address: z.string().nullable(),
+  dateOfBirth: z.string().nullable(),
+  gender: genderSchema.nullable(),
+  status: userStatusSchema,
+  roleCode: z.string().min(1),
+  roleName: z.string(),
+  roleLevel: z.number().int(),
+  branchId: z.string().nullable(),
+  branchName: z.string().nullable(),
+  createdAt: z.string(),
 })
 export type User = z.infer<typeof userSchema>
 
-const userInputBase = z.object({
+const phoneSchema = z
+  .string()
+  .trim()
+  .regex(/^(0|\+?84)\d{9}$/, 'Số điện thoại không đúng định dạng')
+
+export const createUserSchema = z.object({
+  fullName: z.string().trim().min(1, 'Thiếu họ tên').max(150),
+  phoneNumber: phoneSchema,
+  email: z.email('Email không đúng định dạng').optional(),
+  address: z.string().trim().max(300).optional(),
+  dateOfBirth: z.string().optional(),
+  gender: genderSchema.optional(),
+  roleCode: z.string().min(1, 'Chọn vai trò'),
+  branchId: z.string().optional(),
   username: z
     .string()
     .trim()
     .min(3, 'Tên đăng nhập tối thiểu 3 ký tự')
+    .max(50, 'Tên đăng nhập tối đa 50 ký tự')
     .regex(/^[a-z0-9._]+$/, 'Chỉ dùng chữ thường không dấu, số, dấu chấm, gạch dưới'),
-  fullName: z.string().trim().min(1, 'Thiếu họ tên'),
-  email: z.email('Email không đúng định dạng'),
-  roleIds: z.array(idSchema).min(1, 'Chọn ít nhất 1 vai trò'),
-  branchIds: z.array(idSchema),
+  password: z.string().min(8, 'Mật khẩu tối thiểu 8 ký tự').max(72, 'Mật khẩu tối đa 72 ký tự'),
 })
-
-const passwordSchema = z.string().min(8, 'Mật khẩu tối thiểu 8 ký tự')
-
-export const createUserSchema = userInputBase.extend({ password: passwordSchema })
 export type CreateUserInput = z.infer<typeof createUserSchema>
 
-/** Sửa: bỏ trống password = giữ mật khẩu cũ. */
-export const updateUserSchema = userInputBase.extend({ password: passwordSchema.optional() })
+/** PATCH: field bỏ trống = giữ nguyên; `null` = xoá giá trị (email, địa chỉ…, chi nhánh). */
+export const updateUserSchema = z.object({
+  fullName: z.string().trim().min(1, 'Thiếu họ tên').max(150).optional(),
+  phoneNumber: phoneSchema.optional(),
+  email: z.email('Email không đúng định dạng').nullable().optional(),
+  address: z.string().trim().max(300).nullable().optional(),
+  dateOfBirth: z.string().nullable().optional(),
+  gender: genderSchema.nullable().optional(),
+  branchId: z.string().nullable().optional(),
+  status: userStatusSchema.optional(),
+})
 export type UpdateUserInput = z.infer<typeof updateUserSchema>
 
-export const userStatusSchema = z.object({ isActive: z.boolean() })
+export type UserListQuery = {
+  page: number
+  limit: number
+  search?: string
+  roleCode?: string
+  branchId?: string
+  status?: UserStatus
+}

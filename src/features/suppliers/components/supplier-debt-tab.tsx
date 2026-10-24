@@ -4,7 +4,8 @@ import { FileDown, SlidersHorizontal, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
 import { SUPPLIER_LEDGER_KIND_LABELS, type SupplierLedgerRow, type SupplierListItem } from '@/api/contract'
 import { fetchSupplierLedgerAll, useSupplierLedger } from '@/api/hooks/use-supplier-debt'
-import { useCan } from '@/hooks/use-can'
+import { isRealDomain } from '@/api/real-domains'
+import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -22,10 +23,11 @@ const signed = (n: number) => `${n > 0 ? '' : n < 0 ? '-' : ''}${money(Math.abs(
 
 /** Tab "Nợ cần trả nhà cung cấp" (KiotViet): sổ nợ theo giao dịch + Xuất file công nợ / Thanh toán / Điều chỉnh. */
 export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
-  const canWrite = useCan('supplier_debt:write')
-  // Điều chỉnh là chứng từ toàn chuỗi → cần xem mọi chi nhánh.
-  const chainWide = useCan('branch:access_all')
-  const canAdjust = chainWide && canWrite
+  const canWrite = useCan('supplier-debt:write')
+  const beDebt = isRealDomain('goods-receipt')
+  // Chế độ BE: thanh toán/điều chỉnh/hủy chỉ theo quyền `supplier-debt:write` (BE chặn phạm vi chi nhánh). Mock: điều chỉnh cần xem mọi chi nhánh.
+  const chainWide = useCanAccessAllBranches()
+  const canAdjust = canWrite && (beDebt || chainWide)
   const [page, setPage] = useState(1)
   const [kind, setKind] = useState<SupplierLedgerRow['kind'] | undefined>()
   const { data, isLoading } = useSupplierLedger(supplier.id, page, kind)
@@ -42,7 +44,9 @@ export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
     }
   }
 
-  /** Mã phiếu: PN mở phiếu nhập; THN mở phiếu trả (về danh sách, mở sẵn); TTPN/DCN mở dialog chi tiết. */
+  /**
+   * Mã phiếu: PN mở phiếu nhập; THN mở phiếu trả (về danh sách, mở sẵn); TTPN/DCN mở dialog chi tiết.
+   */
   const codeCell = (r: SupplierLedgerRow) =>
     r.kind === 'receipt' ? (
       <Link to='/goods-receipts/$id' params={{ id: r.id }} className='text-primary font-medium hover:underline'>{r.code}</Link>
@@ -114,7 +118,9 @@ export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
         <div className='flex flex-wrap gap-2'>
           <Button variant='outline' size='sm' onClick={exportFile}><FileDown className='size-4' /> Xuất file công nợ</Button>
           {canAdjust && (
-            <Button variant='outline' size='sm' onClick={() => setAdjusting(true)}><SlidersHorizontal className='size-4' /> Điều chỉnh</Button>
+            <Button variant='outline' size='sm' onClick={() => setAdjusting(true)}>
+              <SlidersHorizontal className='size-4' /> Điều chỉnh
+            </Button>
           )}
           {canWrite && (
             <Button size='sm' onClick={() => setPaying(true)}><Wallet className='size-4' /> Thanh toán</Button>

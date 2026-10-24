@@ -47,12 +47,14 @@ function FilterContent() {
         </div>
       </FilterSection>
       <FilterSection title='Người tạo' active={Boolean(search.createdBy?.length)}>
-        <MultiSelectFilter
-          placeholder='Chọn người tạo'
-          options={creators.map((u) => ({ value: u.id, label: u.fullName }))}
-          value={search.createdBy ?? []}
-          onChange={(ids) => patch({ createdBy: ids?.length ? ids : undefined })}
-        />
+        {(
+          <MultiSelectFilter
+            placeholder='Chọn người tạo'
+            options={creators.map((u) => ({ value: u.id, label: u.fullName }))}
+            value={search.createdBy ?? []}
+            onChange={(ids) => patch({ createdBy: ids?.length ? ids : undefined })}
+          />
+        )}
       </FilterSection>
     </div>
   )

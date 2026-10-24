@@ -25,7 +25,7 @@ export function DisposalsExportMenu({ params, selected }: { params: DisposalsPar
         return
       }
       if (kind === 'summary') downloadDisposalsCsv(rows)
-      else downloadDisposalDetailsCsv(await fetchDisposalDetails(rows.map((r) => r.id)))
+      else downloadDisposalDetailsCsv(await fetchDisposalDetails(rows))
     } catch {
       toast.error('Xuất file thất bại, vui lòng thử lại')
     } finally {

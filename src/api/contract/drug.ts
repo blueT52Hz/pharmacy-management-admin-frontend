@@ -64,6 +64,11 @@ const drugFields = {
   minStock: z.number().int('Định mức phải là số nguyên').nonnegative('Định mức không được âm'),
   maxStock: z.number().int('Định mức phải là số nguyên').nonnegative('Định mức không được âm'),
   ...drugExtraFields,
+  // Trường BE có (đợt 3): hãng sản xuất dạng khoá ngoại + công dụng/liều dùng/bảo quản. Mock cũ không có.
+  manufacturerId: idSchema.nullish(),
+  indications: z.string().optional(),
+  dosageNote: z.string().optional(),
+  storageNote: z.string().optional(),
 }
 
 export const drugSchema = z.object({

@@ -21,7 +21,18 @@ export function useTransferLineInfo() {
   return useMemo(() => {
     const drugs = new Map((drugPage?.items ?? []).map((d) => [d.id, d.name]))
     const lotById = new Map((lots ?? []).map((l) => [l.id, l]))
-    return (line: Pick<StockTransferLine, 'drugId' | 'lotId'>): TransferLineInfo => {
+    return (
+      line: Pick<StockTransferLine, 'drugId' | 'lotId'> &
+        Partial<Pick<StockTransferLine, 'drugName' | 'lotNumber' | 'expDate'>>
+    ): TransferLineInfo => {
+      // Dòng phiếu BE đã kèm tên thuốc/lô/HSD → dùng thẳng, không tra store mock.
+      if (line.drugName) {
+        return {
+          drugName: line.drugName,
+          lotNumber: line.lotNumber ?? '',
+          expDate: line.expDate ?? '',
+        }
+      }
       const lot = lotById.get(line.lotId)
       return {
         drugName: drugs.get(line.drugId) ?? '—',
