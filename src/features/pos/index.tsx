@@ -33,7 +33,7 @@ export function Pos() {
           <h2 className='text-2xl font-bold tracking-tight'>Bán hàng</h2>
           <p className='text-muted-foreground'>
             {isRealDomain('sales-order')
-              ? 'Tra hàng theo tồn bán được của chi nhánh (Enter trong ô tìm = quét mã vạch) — lô xuất do hệ thống chọn khi lập đơn'
+              ? 'Tra hàng theo tồn bán được của chi nhánh (Enter trong ô tìm = quét mã vạch) — lô xuất dự kiến (FEFO) hiện dưới từng dòng trong giỏ'
               : 'Hệ thống tự chọn lô theo hạn dùng gần nhất (FEFO) — lô sẽ xuất hiện dưới từng dòng trong giỏ'}
           </p>
         </div>

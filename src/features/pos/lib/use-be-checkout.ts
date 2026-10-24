@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import type { PaymentMethod, SalesOrderDetail } from '@/api/contract'
+import type { InteractionOverrideInput, PaymentMethod, SalesOrderDetail } from '@/api/contract'
 import {
   useCancelDraftSalesOrder,
   useCompleteSalesOrder,
@@ -28,7 +28,10 @@ export type BeCheckoutFailure = { message: string; code?: string }
 type Pending = {
   id: string
   code: string
-  snap: { branchId: string; lines: CartLine[]; customerId?: string; note?: string; rxCode?: string; rxDoctor?: string }
+  snap: {
+    branchId: string; lines: CartLine[]; customerId?: string; note?: string; rxCode?: string; rxDoctor?: string
+    discount: number; override?: InteractionOverrideInput
+  }
 }
 
 const REPLACE_REASON = 'Thu ngân sửa giỏ — lập đơn mới'
@@ -40,9 +43,12 @@ const REPLACE_REASON = 'Thu ngân sửa giỏ — lập đơn mới'
  * - Thu lỗi → giữ PENDING, cho thử lại hoặc huỷ; 1701 → đơn đã hết hạn/bị huỷ, bỏ pending.
  */
 export function useBeCheckout({
+  interactionOverride,
   onSuccess,
   onExpired,
 }: {
+  /** Ghi đè cảnh báo tương tác major — BE lưu vào đơn (`interactionOverride`). */
+  interactionOverride?: InteractionOverrideInput
   onSuccess: (order: SalesOrderDetail) => void
   /** 1701 + đơn đã hết hạn/bị huỷ: caller đóng hộp (pending đã bỏ). */
   onExpired?: (code: string) => void
@@ -64,7 +70,9 @@ export function useBeCheckout({
     p.snap.customerId === cart.customerId &&
     p.snap.note === cart.note &&
     p.snap.rxCode === f.prescription?.code &&
-    p.snap.rxDoctor === f.prescription?.prescriberName
+    p.snap.rxDoctor === f.prescription?.prescriberName &&
+    p.snap.discount === cart.discount &&
+    p.snap.override === interactionOverride
 
   /** Thu tiền đơn PENDING. Trả true khi xong (đã xoá giỏ, báo POS). */
   const pay = async (p: Pending, f: BeCheckoutFields, method: PaymentMethod): Promise<boolean> => {
@@ -72,7 +80,7 @@ export function useBeCheckout({
       const done = await completeOrder.mutateAsync({
         id: p.id,
         paymentMethod: method,
-        transactionCode: method === 'transfer' ? f.transactionCode.trim() || undefined : undefined,
+        transactionCode: method !== 'cash' ? f.transactionCode.trim() || undefined : undefined,
         customerId: cart.customerId,
       })
       toast.success(wasAlreadyPaid(done) ? `Đơn ${done.code} đã được thu` : `Đã bán xong hoá đơn ${done.code}`)
@@ -128,7 +136,8 @@ export function useBeCheckout({
             customerPhone: customer?.phone?.trim() || undefined,
             customerName: customer?.name,
             paymentMethod: cart.paymentMethod,
-            discount: 0,
+            discount: cart.discount,
+            interactionOverride,
             note: cart.note,
             prescription: f.prescription && {
               code: f.prescription.code.trim(),
@@ -146,11 +155,13 @@ export function useBeCheckout({
               note: cart.note,
               rxCode: f.prescription?.code,
               rxDoctor: f.prescription?.prescriberName,
+              discount: cart.discount,
+              override: interactionOverride,
             },
           }
           setPending(current)
-          // R8: giá BE đổi so với tạm tính → dừng; lần bấm sau khớp pending nên đi thẳng bước thu.
-          const expected = computeCartSubtotal(cart.lines, drugById)
+          // R8: giá BE đổi so với tạm tính (trừ giảm giá) → dừng; lần bấm sau khớp pending nên đi thẳng bước thu.
+          const expected = computeCartSubtotal(cart.lines, drugById) - cart.discount
           if (Math.round(created.total) !== Math.round(expected)) {
             setFailure({
               message: `Giá BE đã đổi: tổng ${formatMoney(created.total)} (tạm tính ${formatMoney(expected)}) — bấm Xác nhận lần nữa để thu`,

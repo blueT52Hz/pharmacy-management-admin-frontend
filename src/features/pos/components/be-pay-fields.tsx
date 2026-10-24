@@ -15,7 +15,7 @@ type Props = {
   disabled?: boolean
 }
 
-/** Ô thanh toán dùng chung chế độ BE (POS checkout + hoá đơn bán): hình thức + mã giao dịch. Thẻ BE chưa hỗ trợ. */
+/** Ô thanh toán dùng chung chế độ BE (POS checkout + hoá đơn bán): hình thức + mã giao dịch (chuyển khoản / thẻ). */
 export function BePayFields({
   method, onMethodChange, transactionCode, onTransactionCodeChange, hideMethod, disabled,
 }: Props) {
@@ -30,28 +30,18 @@ export function BePayFields({
             onValueChange={(v) => onMethodChange(v as PaymentMethod)}
             className='gap-1.5'
           >
-            {METHODS.map((m) => {
-              const unsupported = m === 'card'
-              return (
-                <div
-                  key={m}
-                  className='flex items-center gap-2'
-                  title={unsupported ? 'BE chưa hỗ trợ thẻ' : undefined}
-                >
-                  <RadioGroupItem value={m} id={`be-pay-${m}`} disabled={unsupported} />
-                  <Label
-                    htmlFor={`be-pay-${m}`}
-                    className={unsupported ? 'font-normal text-muted-foreground' : 'font-normal'}
-                  >
-                    {PAYMENT_METHOD_LABELS[m]}
-                  </Label>
-                </div>
-              )
-            })}
+            {METHODS.map((m) => (
+              <div key={m} className='flex items-center gap-2'>
+                <RadioGroupItem value={m} id={`be-pay-${m}`} />
+                <Label htmlFor={`be-pay-${m}`} className='font-normal'>
+                  {PAYMENT_METHOD_LABELS[m]}
+                </Label>
+              </div>
+            ))}
           </RadioGroup>
         </div>
       )}
-      {method === 'transfer' && (
+      {method !== 'cash' && (
         <div className='space-y-1.5'>
           <Label htmlFor='be-pay-code'>Mã giao dịch</Label>
           <Input

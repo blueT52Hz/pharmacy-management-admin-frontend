@@ -32,7 +32,7 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   onCompleted: (order: SalesOrderDetail) => void
-  /** Ghi đè cảnh báo major đã được xác thực mật khẩu — gắn vào hoá đơn (chỉ mock; BE không nhận). */
+  /** Ghi đè cảnh báo major đã được xác thực mật khẩu — gắn vào hoá đơn (mock + BE `interactionOverride`). */
   interactionOverride?: InteractionOverrideInput
 }
 
@@ -63,7 +63,7 @@ export function CheckoutDialog({ open, onOpenChange, onCompleted, interactionOve
   }
   const mock = useMockCheckout({ interactionOverride, onSuccess: done })
   // Đơn hết hạn/bị huỷ (1701): đóng hộp, pending đã null nên không bật hộp nhắc.
-  const be = useBeCheckout({ onSuccess: done, onExpired: () => onOpenChange(false) })
+  const be = useBeCheckout({ interactionOverride, onSuccess: done, onExpired: () => onOpenChange(false) })
 
   const busy = beMode ? be.busy : mock.busy
   const subtotal = computeCartSubtotal(cart.lines, drugById, beMode ? undefined : book)
@@ -76,7 +76,8 @@ export function CheckoutDialog({ open, onOpenChange, onCompleted, interactionOve
     prescription: needRx ? { code: rxCode, prescriberName: rxDoctor } : undefined,
   }
   const confirmationsOk = beMode
-    ? !needRx || (!!rxCode.trim() && !!rxDoctor.trim())
+    ? (!needRx || (!!rxCode.trim() && !!rxDoctor.trim())) &&
+      (!hasControlled || (!!compliance.customer && compliance.customerHasPhone))
     : (rxOnly.length === 0 || rxConfirmed) &&
       (!hasControlled || (controlledConfirmed && !!compliance.customer && compliance.customerHasPhone))
 
@@ -110,10 +111,10 @@ export function CheckoutDialog({ open, onOpenChange, onCompleted, interactionOve
             <Row label='Số mặt hàng' value={String(cart.lines.length)} />
             <Row label='Khách hàng' value={compliance.customer?.name ?? 'Khách lẻ'} />
             <Row label='Thanh toán' value={PAYMENT_METHOD_LABELS[cart.paymentMethod]} />
-            {!beMode && <Row label='Giảm giá' value={formatMoney(cart.discount)} />}
+            <Row label='Giảm giá' value={formatMoney(cart.discount)} />
             <div className='flex justify-between border-t pt-2 text-base font-bold'>
               <dt>Tổng tiền</dt>
-              <dd>{formatMoney(Math.max(0, subtotal - (beMode ? 0 : cart.discount)))}</dd>
+              <dd>{formatMoney(Math.max(0, subtotal - cart.discount))}</dd>
             </div>
           </dl>
 

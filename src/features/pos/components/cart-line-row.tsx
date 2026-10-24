@@ -4,10 +4,8 @@ import type { AllocationPreview, DrugWithUnits, Unit } from '@/api/contract'
 import { formatMoney } from '@/lib/format-display'
 import { resolveBookPrice, type PriceBookRef } from '@/lib/pricing'
 import { formatQuantity } from '@/lib/unit-conversion'
-import { isRealDomain } from '@/api/real-domains'
 import { cn } from '@/lib/utils'
 import { useCartStore, type CartLine } from '@/stores/cart-store'
-import { BeMissing } from '@/components/be-missing'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -138,13 +136,7 @@ export function CartLineRow({
       {!blocked && priced?.outOfBook && (
         <p className='text-muted-foreground text-xs'>Không có trong bảng giá — bán theo giá chung</p>
       )}
-      {isRealDomain('sales-order') ? (
-        <p className='text-xs'>
-          <BeMissing>Lô xuất theo hạn dùng (FEFO)</BeMissing>
-        </p>
-      ) : (
-        showHint && <AllocationHint preview={preview} formatQty={formatQty} />
-      )}
+      {showHint && <AllocationHint preview={preview} formatQty={formatQty} />}
     </div>
   )
 }

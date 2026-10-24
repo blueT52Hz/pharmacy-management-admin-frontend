@@ -31,11 +31,11 @@ export function useCartAllocation(branchId: string | null, enabled: boolean) {
     null
   )
 
-  // Chế độ BE (Ruling 1): BE chưa có preview FEFO → không gọi; dòng giỏ hiện BeMissing.
+  // BE: `POST /order/preview-allocation` (chỉ đọc). Lỗi xem trước KHÔNG chặn Hoàn tất ở BE — BE tự chọn lô lúc lập đơn.
   const beMode = isRealDomain('sales-order')
 
   useEffect(() => {
-    if (beMode || !enabled || !branchId || debouncedLines.length === 0) return
+    if (!enabled || !branchId || debouncedLines.length === 0) return
     mutate(
       { branchId, lines: debouncedLines },
       {
@@ -52,13 +52,13 @@ export function useCartAllocation(branchId: string | null, enabled: boolean) {
         },
       }
     )
-  }, [beMode, debouncedLines, branchId, enabled, mutate])
+  }, [debouncedLines, branchId, enabled, mutate])
 
   const fresh = result && result.forLines === lines && result.branchId === branchId
   const failed = failure && failure.forLines === lines ? failure.message : null
 
-  // BE: không có preview nhưng cũng không chờ → isReady true để không chặn nút Hoàn tất.
-  if (beMode) return { previews: null, isReady: true, error: null }
+  // BE: preview chỉ để hiển thị; lỗi gọi preview (mạng…) không chặn — BE kiểm tồn khi lập đơn.
+  if (beMode && failed) return { previews: null, isReady: true, error: null }
 
   return {
     previews: fresh ? result.data : null,

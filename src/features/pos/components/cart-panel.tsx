@@ -40,7 +40,7 @@ export function CartPanel({ onCompleted }: Props) {
   const { drugById, units } = useDrugCatalog()
   const book = useSelectedPriceBook()
   const compliance = useCartCompliance()
-  const allocation = useCartAllocation(branchId, canSell && !beMode)
+  const allocation = useCartAllocation(branchId, canSell)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [overrideOpen, setOverrideOpen] = useState(false)
   const gate = useInteractionGate(lines.map((l) => l.drugId))
@@ -64,20 +64,21 @@ export function CartPanel({ onCompleted }: Props) {
   // Mỗi lý do chặn là một câu để người bán biết VÌ SAO nút Hoàn tất mờ.
   const blockers: string[] = []
   if (lines.length === 0) blockers.push('Giỏ hàng trống')
-  else if (beMode) {
-    // BE giữ hàng/chọn lô FEFO lúc lập đơn → không có preview tồn; chỉ chặn R12/R14/quyền thu.
-    blockers.push(...beCartBlockers({ lines, customer: compliance.customer, canPay }))
-  } else if (allocation.error) blockers.push(allocation.error)
-  else if (!allocation.isReady) blockers.push('Đang kiểm tra tồn kho...')
-  else if (allocation.previews?.some((p) => p.shortfall > 0)) {
-    blockers.push('Có thuốc không đủ tồn — giảm số lượng hoặc xoá dòng đó')
+  else {
+    // BE: thêm R12/R14/quyền thu; xem trước FEFO là `POST /order/preview-allocation` (BE vẫn kiểm lại khi lập đơn).
+    if (beMode) blockers.push(...beCartBlockers({ lines, customer: compliance.customer, canPay }))
+    if (allocation.error) blockers.push(allocation.error)
+    else if (!allocation.isReady) blockers.push('Đang kiểm tra tồn kho...')
+    else if (allocation.previews?.some((p) => p.shortfall > 0)) {
+      blockers.push('Có thuốc không đủ tồn — giảm số lượng hoặc xoá dòng đó')
+    }
   }
   if (discount > subtotal) blockers.push('Giảm giá lớn hơn tạm tính')
   if (book && lines.some((l) => lineBlockedByBook(drugById.get(l.drugId), l, book))) {
     blockers.push(`Có hàng không có trong bảng giá "${book.name}" — xoá dòng đó hoặc đổi bảng giá`)
   }
-  // BE không có cờ thuốc kiểm soát → bỏ blocker khách + SĐT (R13).
-  if (!beMode && compliance.controlledDrugs.length > 0) {
+  // Thuốc kiểm soát (BE vòng 2 có cờ `isControlled`; BE cũng chặn đơn không SĐT khách).
+  if (compliance.controlledDrugs.length > 0) {
     if (!compliance.customer) {
       blockers.push('Thuốc kiểm soát: bắt buộc chọn khách hàng')
     } else if (!compliance.customerHasPhone) {
@@ -140,7 +141,6 @@ export function CartPanel({ onCompleted }: Props) {
         onOpenOverride={() => setOverrideOpen(true)}
         manualConfirmed={gate.manualConfirmed}
         onManualConfirmedChange={gate.setManualConfirmed}
-        beMode={beMode}
       />
 
       <Separator />

@@ -1,6 +1,5 @@
 import { ShieldAlert, TriangleAlert } from 'lucide-react'
 import type { InteractionOverrideInput } from '@/api/contract'
-import { BeMissing } from '@/components/be-missing'
 import { Alert,AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -17,8 +16,6 @@ type Props = {
   onOpenOverride?: () => void
   manualConfirmed: boolean
   onManualConfirmedChange: (v: boolean) => void
-  /** Chế độ BE: ghi đè không gửi BE (R13) → hiện ghi chú. */
-  beMode?: boolean
 }
 
 /** Hiện kết quả kiểm tra tương tác của giỏ. Quyết định chặn thanh toán nằm ở CartPanel. */
@@ -29,7 +26,6 @@ export function InteractionPanel({
   onOpenOverride,
   manualConfirmed,
   onManualConfirmedChange,
-  beMode,
 }: Props) {
   if (check.status === 'empty') return null
 
@@ -85,12 +81,7 @@ export function InteractionPanel({
           : 'Không thể thanh toán khi còn cảnh báo nghiêm trọng.'}
       </AlertTitle>
       <AlertDescription className='space-y-2'>
-        {override && beMode ? (
-          // R13: ghi đè chạy local, không gửi BE.
-          <p>
-            Lý do chỉ áp dụng tại máy này — <BeMissing>không lưu vào hoá đơn BE</BeMissing>.
-          </p>
-        ) : override ? (
+        {override ? (
           <p>Lý do đã được ghi nhận và sẽ lưu vào hoá đơn cùng nhật ký hệ thống.</p>
         ) : canSell && onOpenOverride ? (
           <p>Chỉ dược sĩ/quản lý ghi đè được, kèm lý do và nhập lại mật khẩu.</p>
