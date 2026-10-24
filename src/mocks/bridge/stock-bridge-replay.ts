@@ -5,6 +5,7 @@ import { applyPurchaseCost } from '@/mocks/domain/drug-cost'
 import { getOrCreateDefaultLot } from '@/mocks/domain/default-lot'
 import { findOrCreateLot, onHandByDrug, onHandByLot, recordMovement } from '@/mocks/domain/stock'
 import { store } from '@/mocks/store'
+import { linkDrugSupplier } from './stock-bridge'
 import { bridgeMfgDate, isBridgeNoLot, toDateOnly } from './stock-bridge-lot'
 
 /**
@@ -27,12 +28,32 @@ export function applyBeReceiptToStore(raw: BeReceiptDetail, mode: 'confirm' | 'c
     }
     const lot = resolveLot(drugId, item.batchNumber, item.manufacturingDate, item.expiryDate)
     if (!lot) continue
-    if (mode === 'confirm') confirmLine(raw, branchId, drugId, lot, item, values[index], actorId)
-    else cancelLine(raw, branchId, drugId, lot, item.baseQuantity, actorId)
+    if (mode === 'confirm') {
+      confirmLine(raw, branchId, drugId, lot, item, values[index], actorId)
+      linkDrugSupplier(drugId, raw.supplier.id)
+    } else cancelLine(raw, branchId, drugId, lot, item.baseQuantity, actorId)
   }
 }
 
-function resolveLot(drugId: string, batchNumber: string, mfg: string | null | undefined, expiry: string): Lot | null {
+/** Tồn đầu BE (`POST /stock/opening`, hàng không theo lô) → lô mặc định trong store mock, giá vốn như phiếu nhập. */
+export function applyBeOpeningStockToStore(
+  branchId: string, drugId: string, qtyInBase: number, unitCost: number, actorId: string
+): void {
+  const lot = getOrCreateDefaultLot(drugId)
+  const qtyBefore = onHandByDrug(branchId, drugId)
+  const res = recordMovement({
+    branchId, drugId, lotId: lot.id, type: 'opening', qtyDelta: qtyInBase,
+    refType: 'opening', refId: drugId, createdBy: actorId,
+  })
+  if ('error' in res) {
+    console.warn(`[stock-bridge] tồn đầu ${drugId}: ${res.error}`)
+    return
+  }
+  applyPurchaseCost({ branchId, drugId, qtyBefore, qtyIn: qtyInBase, unitCostBase: unitCost })
+}
+
+/** Lô mock theo (thuốc, số lô BE): `KHONG-LO` → lô mặc định; chưa có thì tạo (lệch hạn → warn, null). */
+export function resolveLot(drugId: string, batchNumber: string, mfg: string | null | undefined, expiry: string): Lot | null {
   if (isBridgeNoLot(batchNumber)) return getOrCreateDefaultLot(drugId)
   const exp = toDateOnly(expiry)
   const lot = findOrCreateLot({ drugId, lotNumber: batchNumber, mfgDate: bridgeMfgDate(mfg, exp), expDate: exp })

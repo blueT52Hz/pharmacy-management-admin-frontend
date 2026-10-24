@@ -21,17 +21,32 @@ const beStockBatchSchema = z.object({
   createdAt: z.string(),
   branch: z.object({ id: z.string() }),
   product: z.object({ id: z.string() }),
+  // Lô sinh từ điều chuyển/kiểm kho có thể không có NCC.
+  supplier: z.object({ id: z.string() }).nullish(),
 })
+
+/** Ghi nhận "hàng này từng nhập từ NCC này" (bỏ trùng) — dùng cho lọc Nhà cung cấp ở /products. */
+export function linkDrugSupplier(drugId: string, supplierId: string): void {
+  if (store.drugSupplierLinks.some((l) => l.drugId === drugId && l.supplierId === supplierId)) return
+  store.drugSupplierLinks.push({ drugId, supplierId })
+}
 
 /**
  * Thay `store.lots/stockLevels/stockMovements/drugCosts` bằng tồn BE rồi seed lại bảng giá từ giá vốn.
  * Chỉ lô AVAILABLE có tồn khả dụng > 0 (BLOCKED/RECALLED để đợt 5); lô của thuốc không có trong store bị bỏ.
- * Lỗi → ném lên, caller giữ tồn minh hoạ + bật cờ toast.
+ * Nạp cả lô đã hết (`inStockOnly: false`) chỉ để lấy liên kết hàng–NCC: hàng nhập rồi bán hết vẫn tính là
+ * "từng nhập từ NCC". Lỗi → ném lên, caller giữ tồn minh hoạ + bật cờ toast.
  */
 export async function loadBeStockIntoStore(isAbandoned: () => boolean = () => false): Promise<void> {
-  const rows = await fetchAllBePages('/stock/batches', beStockBatchSchema, { inStockOnly: true })
+  const rows = await fetchAllBePages('/stock/batches', beStockBatchSchema, { inStockOnly: false })
   if (isAbandoned()) return // quá hạn: bỏ kết quả muộn (giữ tồn minh hoạ + thao tác mock), không ghi đè store
   const drugIds = new Set(store.drugs.map((d) => d.id))
+  const links = new Map<string, { drugId: string; supplierId: string }>() // khoá `${drugId}|${supplierId}`
+  for (const row of rows) {
+    if (!row.supplier || !drugIds.has(row.product.id)) continue
+    links.set(`${row.product.id}|${row.supplier.id}`, { drugId: row.product.id, supplierId: row.supplier.id })
+  }
+  store.drugSupplierLinks = [...links.values()]
   const lots = new Map<string, Lot>() // khoá `${drugId}|${lotNumber}` — lô thuộc thuốc, dùng chung các chi nhánh
   const levels = new Map<string, StockLevel>() // khoá `${branchId}|${lotId}`
   const movements: StockMovement[] = []

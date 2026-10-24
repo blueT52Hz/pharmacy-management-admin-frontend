@@ -93,6 +93,11 @@ export interface MockStore {
   stockMovements: StockMovement[]
   goodsReceipts: GoodsReceipt[]
   goodsReceiptLines: GoodsReceiptLine[]
+  /**
+   * Hàng từng nhập từ NCC nào, lấy từ lô BE (cầu nối kho) khi phiếu nhập chạy BE thật — lúc đó
+   * `goodsReceipts` mock rỗng. Lọc "Nhà cung cấp" ở /products gộp nguồn này với phiếu mock.
+   */
+  drugSupplierLinks: { drugId: string; supplierId: string }[]
   /** Danh mục Loại chi phí nhập hàng (CHK…), dùng chung toàn nhà thuốc. */
   purchaseExpenseTypes: PurchaseExpenseType[]
   salesOrders: SalesOrder[]
@@ -145,7 +150,7 @@ export const store: MockStore = {
   suppliers: [], supplierGroups: [], supplierPayments: [], supplierDebtAdjustments: [], customers: [],
   customerGroups: [], customerAddresses: [],
   lots: [], stockLevels: [], stockMovements: [],
-  goodsReceipts: [], goodsReceiptLines: [], purchaseExpenseTypes: [],
+  goodsReceipts: [], goodsReceiptLines: [], drugSupplierLinks: [], purchaseExpenseTypes: [],
   salesOrders: [], salesOrderLines: [], salesOrderAllocations: [],
   stockTransfers: [], stockTransferLines: [],
   stockCounts: [], stockCountLines: [],
@@ -190,6 +195,7 @@ export function resetStore(): void {
   store.stockMovements = stockMovements
   store.goodsReceipts = []
   store.goodsReceiptLines = []
+  store.drugSupplierLinks = []
   // Không seed loại chi phí: shop tự tạo trong Thiết lập → Mua hàng (như KiotViet).
   store.purchaseExpenseTypes = []
   // Không seed hoá đơn: demo bắt đầu từ sổ sạch.

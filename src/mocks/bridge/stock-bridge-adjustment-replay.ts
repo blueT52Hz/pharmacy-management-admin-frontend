@@ -19,6 +19,11 @@ const MOVEMENT_BY_TYPE: Record<string, StockMovementType> = {
  * Chỉ áp delta của phiếu; lỗi từng dòng chỉ `console.warn` — BE đã ghi xong, không làm hỏng mutation.
  * Không đổi giá vốn. No-op khi cầu nối kho không bật (`goods-receipt` không thật).
  */
+/** Huỷ phiếu ĐÃ XÁC NHẬN ở BE (đảo bút toán) → đảo delta trong store mock. */
+export function applyBeAdjustmentCancelToStore(raw: BeAdjustmentDetail, actorId: string): void {
+  applyBeAdjustmentToStore({ ...raw, items: raw.items.map((it) => ({ ...it, quantity: -it.quantity })) }, actorId)
+}
+
 export function applyBeAdjustmentToStore(raw: BeAdjustmentDetail, actorId: string): void {
   if (!isRealDomain('goods-receipt')) return
   const branchId = raw.branchId ?? raw.branch.id

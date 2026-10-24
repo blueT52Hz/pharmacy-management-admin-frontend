@@ -6,6 +6,7 @@ import { copyBeOrderToStore, resolveBeOrderLot } from './sales-order-bridge-copy
 
 const HOLD_REF = 'be-order-hold'
 const RELEASE_REF = 'be-order-release'
+const VOID_REF = 'be-order-void'
 
 /** Đơn này đã có movement `refType` chưa — chống áp trùng (mutation retry / replay 2 lần). */
 const hasMovement = (refType: string, refId: string) =>
@@ -16,11 +17,12 @@ const hasMovement = (refType: string, refId: string) =>
  * - `create`: BE giữ hàng → trừ mock theo `batches` của đơn (refType `be-order-hold`).
  * - `pay`: tồn không đổi (BE trừ onHand và nhả giữ cùng lúc) → chỉ ghi bản sao hoá đơn.
  * - `cancel`: nhả giữ → hoàn lại (refType `be-order-release`); đúng cả khi đơn tạo trước F5 (lúc nạp available đã trừ phần giữ).
+ * - `void`: huỷ hoá đơn đã thu → hàng về đúng lô (refType `be-order-void`), bản sao hoá đơn chuyển 'voided'.
  * Lỗi từng dòng chỉ `console.warn` — BE đã ghi xong. No-op khi cầu nối kho không bật (`goods-receipt` không thật).
  */
 export function applyBeOrderToStore(
   raw: BeOrderDetail,
-  step: 'create' | 'pay' | 'cancel',
+  step: 'create' | 'pay' | 'cancel' | 'void',
   actorId: string,
   opts?: { customerId?: string }
 ): void {
@@ -29,7 +31,11 @@ export function applyBeOrderToStore(
     copyBeOrderToStore(raw, opts)
     return
   }
-  const refType = step === 'create' ? HOLD_REF : RELEASE_REF
+  if (step === 'void') {
+    const copy = store.salesOrders.find((o) => o.id === raw.id)
+    if (copy) copy.status = 'voided'
+  }
+  const refType = step === 'create' ? HOLD_REF : step === 'void' ? VOID_REF : RELEASE_REF
   if (hasMovement(refType, raw.id)) return
   const branchId = raw.branchId ?? raw.branch?.id
   if (!branchId) {
@@ -56,7 +62,7 @@ export function applyBeOrderToStore(
       }
       if (qtyDelta === 0) continue
       const res = recordMovement({
-        branchId, drugId: item.productId, lotId: lot.id, type: 'sale', qtyDelta,
+        branchId, drugId: item.productId, lotId: lot.id, type: step === 'void' ? 'return' : 'sale', qtyDelta,
         refType, refId: raw.id, createdBy: actorId,
       })
       if ('error' in res) console.warn(`[stock-bridge] ${res.error}`)

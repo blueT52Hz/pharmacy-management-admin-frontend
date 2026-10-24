@@ -63,12 +63,14 @@ function takeOut(raw: BeTransferDetail, branchId: string, drugId: string, lot: L
   if ('error' in res) console.warn(`[stock-bridge] ${res.error}`)
 }
 
-/** Nhận hàng (kho nhận) hoặc hoàn do huỷ sau gửi (kho gửi): cộng tồn. */
+/** Nhận hàng (kho nhận, theo số thực nhận) hoặc hoàn do huỷ sau gửi (kho gửi, đủ SL gửi): cộng tồn. */
 function put(
   raw: BeTransferDetail, branchId: string, drugId: string, lot: Lot, item: Item, isCancel: boolean, actorId: string
 ): void {
+  const qty = isCancel ? item.quantity : (item.receivedQuantity ?? item.quantity)
+  if (qty <= 0) return
   const res = recordMovement({
-    branchId, drugId, lotId: lot.id, type: 'transfer_in', qtyDelta: item.quantity,
+    branchId, drugId, lotId: lot.id, type: 'transfer_in', qtyDelta: qty,
     refType: isCancel ? 'be-stock-transfer-cancel' : 'be-stock-transfer', refId: raw.id, createdBy: actorId,
   })
   if ('error' in res) console.warn(`[stock-bridge] ${res.error}`)

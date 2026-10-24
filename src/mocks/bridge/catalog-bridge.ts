@@ -3,7 +3,7 @@ import { z } from 'zod'
 import {
   branchSchema, drugCategorySchema, manufacturerSchema, unitSchema, type Session,
 } from '@/api/contract'
-import { toBridgedDrug, type BridgeContext } from '@/api/adapters/be-product-adapter'
+import { toBridgedDrug } from '@/api/adapters/be-product-adapter'
 import { fetchAllBePages } from '@/api/hooks/be-fetch-all-pages'
 import { fetchAllBeProductsWithUnits, fetchBeProduct } from '@/api/hooks/use-products-be'
 import { isRealDomain, type MockDomain } from '@/api/real-domains'
@@ -11,6 +11,7 @@ import { resetStore, store } from '@/mocks/store'
 import { addDerivedForDrug, rebuildDerivedForCatalog } from './catalog-bridge-derived'
 import { remapSeedBranchIds, seedBranchMap } from './remap-seed-branch-ids'
 import { loadBeStockIntoStore } from './stock-bridge'
+import { loadBeRecentSalesIntoStore } from './stock-bridge-recent-sales'
 import { loadBridgedSuppliers } from './supplier-bridge'
 
 /**
@@ -30,11 +31,6 @@ let loadedFor: string | null = null
 /** Mọi bản ghi của list BE (lặp trang, không cắt ở 100 như đợt 3). */
 const listAll = <T extends z.ZodTypeAny>(path: string, schema: T): Promise<z.infer<T>[]> =>
   fetchAllBePages(path, schema)
-
-const ctxOf = (): BridgeContext => ({
-  routeIds: store.routes.map((r) => r.id),
-  categoryNameById: new Map(store.drugCategories.map((c) => [c.id, c.name])),
-})
 
 /**
  * Ba bước, mỗi bước tải xong mới ghi store:
@@ -66,8 +62,7 @@ async function loadCatalog(isAbandoned: () => boolean): Promise<void> {
   store.drugCategories = categories.map(({ productCount: _count, ...c }) => c)
   store.manufacturers = manufacturers
 
-  const ctx = ctxOf()
-  const bridged = products.map((p) => toBridgedDrug(p, ctx))
+  const bridged = products.map((p) => toBridgedDrug(p))
   store.drugs = bridged.map((b) => b.drug)
   store.drugUnitConversions = bridged.flatMap((b) => b.conversions)
   rebuildDerivedForCatalog()
@@ -90,6 +85,15 @@ async function loadCatalog(isAbandoned: () => boolean): Promise<void> {
       if (isAbandoned()) return
       console.warn('[catalog-bridge] không nạp được tồn kho BE, dùng tồn minh hoạ', error)
       failureNotice = true
+      return
+    }
+    // 5. Bán 30 ngày (đợt 7 thật) cho cột "Dự kiến hết hàng" — lỗi chỉ cảnh báo, cột hiện trống.
+    if (isRealDomain('sales-order') && !isAbandoned()) {
+      try {
+        await loadBeRecentSalesIntoStore(isAbandoned)
+      } catch (error) {
+        console.warn('[catalog-bridge] không nạp được lượng bán gần đây từ sổ kho BE', error)
+      }
     }
   }
 }
@@ -148,12 +152,15 @@ export function showCatalogBridgeFailure(): void {
   toast.warning('Không nạp được danh mục BE cho các màn mock')
 }
 
-/** Sau khi tạo/sửa thuốc ở /products: nạp lại đúng thuốc đó, giữ các trường chỉ mock có (DQG, yêu thích). */
+/**
+ * Sau khi tạo/sửa thuốc ở /products: nạp lại đúng thuốc đó. Mã DQG: màn Ghép mã (còn mock) chỉ ghi store, nên
+ * BE chưa có mã thì giữ mã đã ghép trong phiên.
+ */
 export async function upsertBridgedProduct(id: string): Promise<void> {
-  const { drug, conversions } = toBridgedDrug(await fetchBeProduct(id), ctxOf())
+  const { drug, conversions } = toBridgedDrug(await fetchBeProduct(id))
   const prev = store.drugs.find((d) => d.id === id)
   if (prev) {
-    Object.assign(prev, drug, { nationalDrugId: prev.nationalDrugId, isFavourite: prev.isFavourite })
+    Object.assign(prev, drug, { nationalDrugId: drug.nationalDrugId ?? prev.nationalDrugId })
     // Thuốc ngừng lúc nạp không được sinh tồn; kích hoạt lại trong phiên thì sinh bù (bỏ qua khi goods-receipt thật, R15).
     if (drug.status === 'active' && !store.stockLevels.some((l) => l.drugId === id)) {
       addDerivedForDrug(drug, conversions)
