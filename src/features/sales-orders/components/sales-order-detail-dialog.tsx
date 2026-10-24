@@ -51,6 +51,7 @@ export function SalesOrderDetailDialog({
   const { data: customers } = useCustomers()
 
   const be = isRealDomain('sales-order')
+  const bookMissing = be && !isRealDomain('price-book')
   const customer = customers?.find((c) => c.id === order.customerId)
   // BE: khách chụp trên đơn (khách BE ≠ khách mock).
   const customerLabel = be ? (order.customerName ?? 'Khách lẻ') : (customer?.name ?? 'Khách lẻ')
@@ -78,7 +79,7 @@ export function SalesOrderDetailDialog({
               ? 'Chưa thu'
               : PAYMENT_METHOD_LABELS[order.paymentMethod]}{' '}
             · Bảng giá:{' '}
-            {be ? (
+            {bookMissing ? (
               <BeMissing>Bảng giá chung</BeMissing>
             ) : (
               (order.priceBookName ?? 'Bảng giá chung')

@@ -4,7 +4,8 @@ import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-tabl
 import { toast } from 'sonner'
 import type { PriceRow } from '@/api/contract'
 import { usePriceBooks, usePriceRows, useSetBookItem, useSetGeneralPrice } from '@/api/hooks/use-price-books'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
+import { isRealDomain } from '@/api/real-domains'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { getApiError } from '@/lib/get-api-error'
 import { cn } from '@/lib/utils'
@@ -27,6 +28,8 @@ export function PriceBookTable({ onCreateBook }: { onCreateBook: () => void }) {
   const navigate = route.useNavigate()
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const canEdit = useCan('price-book:update')
+  const chainWide = useCanAccessAllBranches()
+  const canEditGeneral = !isRealDomain('price-book') || chainWide
   const { data: allBooks = [] } = usePriceBooks()
   const selected = selectedBookIds(search)
   const showGeneral = selected.includes(GENERAL_BOOK_ID)
@@ -34,7 +37,7 @@ export function PriceBookTable({ onCreateBook }: { onCreateBook: () => void }) {
   const books = useMemo(() => allBooks.filter((b) => selected.includes(b.id)), [allBooks, selected.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
   // Cột chỉ dựng lại khi id/tên bảng đổi — itemCount đổi sau mỗi lần thêm/bỏ hàng không được làm
   // remount ô giá (mất focus + số đang gõ khi người dùng Tab sang ô kế tiếp).
-  const columnKey = `${showGeneral}|` + books.map((b) => `${b.id}\u0000${b.name}`).join('\u0001')
+  const columnKey = `${showGeneral}|` + books.map((b) => `${b.id}\u0000${b.name}\u0000${b.editable}`).join('\u0001')
   const columnBooks = useMemo(() => books, [columnKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('price-book-columns', NO_HIDDEN)
   const setGeneral = useSetGeneralPrice()
@@ -64,11 +67,11 @@ export function PriceBookTable({ onCreateBook }: { onCreateBook: () => void }) {
       toast.error(getApiError(e)?.message ?? 'Lưu giá thất bại')
       throw e
     }
-    return buildPriceColumns(columnBooks, showGeneral, canEdit, {
+    return buildPriceColumns(columnBooks, showGeneral, canEdit, canEditGeneral, {
       general: (row, price) => saveGeneral({ drugId: row.drugId, unitId: row.unitId, price }).catch(fail),
       book: (bookId, row, price) => saveItem({ bookId, drugId: row.drugId, unitId: row.unitId, price }).catch(fail),
     })
-  }, [columnBooks, showGeneral, canEdit, saveGeneral, saveItem])
+  }, [columnBooks, showGeneral, canEdit, canEditGeneral, saveGeneral, saveItem])
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({

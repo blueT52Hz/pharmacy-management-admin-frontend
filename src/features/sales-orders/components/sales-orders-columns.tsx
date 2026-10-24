@@ -53,6 +53,7 @@ function buildColumns(
   customerName: (id?: string) => string
 ): ColumnDef<SalesOrderDetail>[] {
   const be = isRealDomain('sales-order')
+  const bookMissing = be && !isRealDomain('price-book')
   return [
     {
       accessorKey: 'code',
@@ -117,7 +118,7 @@ function buildColumns(
       meta: { label: 'Bảng giá' },
       enableSorting: false,
       cell: ({ row }) =>
-        be ? (
+        bookMissing ? (
           <BeMissing>Bảng giá chung</BeMissing>
         ) : (
           (row.original.priceBookName ?? <span className='text-muted-foreground'>Bảng giá chung</span>)

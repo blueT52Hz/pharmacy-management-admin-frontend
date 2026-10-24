@@ -12,19 +12,21 @@ export type PriceCommit = {
   book: (bookId: string, row: PriceRow, price: number | null) => Promise<void>
 }
 
-type CellOpts = { placeholder?: number; allowEmpty: boolean; onCommit: (p: number | null) => Promise<void> }
+type CellOpts = { placeholder?: number; allowEmpty: boolean; editable: boolean; onCommit: (p: number | null) => Promise<void> }
 
 /** Cột cố định + cột Bảng giá chung (nếu đang chọn) + 1 cột cho mỗi bảng riêng đang chọn. */
 export function buildPriceColumns(
   books: PriceBook[],
   showGeneral: boolean,
   canEdit: boolean,
+  /** Giá chung chỉ user toàn chuỗi sửa được khi chạy BE (D5); mock: bằng canEdit. */
+  canEditGeneral: boolean,
   commit: PriceCommit
 ): ColumnDef<PriceRow>[] {
   const priceCell = (row: PriceRow, value: number | null, opts: CellOpts) => {
     // Giá vốn 0 (chưa nhập lần nào) thì không cảnh báo — chưa có mốc so sánh.
     const belowCost = value !== null && row.avgCost > 0 && value < row.avgCost
-    if (!canEdit) {
+    if (!opts.editable) {
       return (
         <span
           title={belowCost ? 'Thấp hơn giá vốn' : undefined}
@@ -70,6 +72,7 @@ export function buildPriceColumns(
             cell: ({ row }) =>
               priceCell(row.original, row.original.generalPrice, {
                 allowEmpty: false,
+                editable: canEdit && canEditGeneral,
                 onCommit: (p) => commit.general(row.original, p as number),
               }),
           } satisfies ColumnDef<PriceRow>,
@@ -82,6 +85,8 @@ export function buildPriceColumns(
           priceCell(row.original, row.original.prices[b.id] ?? null, {
             placeholder: row.original.generalPrice,
             allowEmpty: true,
+            // BE: bảng ngoài phạm vi người dùng (editable=false) chỉ xem.
+            editable: canEdit && b.editable !== false,
             onCommit: (p) => commit.book(b.id, row.original, p),
           }),
       })

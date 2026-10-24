@@ -28,8 +28,8 @@ export function PriceBookSelector({ books, value, onChange, canEdit, onCreate, o
   const [draft, setDraft] = useState<string[]>(value)
   const [q, setQ] = useState('')
   const options = [
-    { value: GENERAL_BOOK_ID, label: 'Bảng giá chung', inactive: false },
-    ...books.map((b) => ({ value: b.id, label: b.name, inactive: b.status !== 'active' })),
+    { value: GENERAL_BOOK_ID, label: 'Bảng giá chung', inactive: false, editable: false },
+    ...books.map((b) => ({ value: b.id, label: b.name, inactive: b.status !== 'active', editable: b.editable !== false })),
   ]
   const shown = options.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase()))
   const allChecked = options.every((o) => draft.includes(o.value))
@@ -81,7 +81,7 @@ export function PriceBookSelector({ books, value, onChange, canEdit, onCreate, o
                 {o.label}
               </span>
             </label>
-            {canEdit && o.value !== GENERAL_BOOK_ID && (
+            {canEdit && o.editable && (
               <Button
                 variant='ghost'
                 size='icon'

@@ -45,6 +45,8 @@ export const priceBookSchema = priceBookFields.extend({
   id: idSchema,
   createdAt: z.string(),
   itemCount: z.number().int().nonnegative(),
+  /** BE: người gọi có được sửa bảng này không (D2). Mock không trả → coi là sửa được. */
+  editable: z.boolean().optional(),
 })
 export type PriceBook = z.infer<typeof priceBookSchema>
 

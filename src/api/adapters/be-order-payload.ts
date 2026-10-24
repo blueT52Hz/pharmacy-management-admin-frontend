@@ -2,7 +2,7 @@ import type { CreateSalesOrderInput, PaymentMethod } from '@/api/contract'
 
 /**
  * Payload đơn bán gửi BE. Chỉ trường DTO (`forbidNonWhitelisted` → 400): `discount` → `discountAmount`,
- * `interactionOverride` gửi nguyên; KHÔNG gửi `priceBookId, paymentMethod, customerId, lines, drugId, unitId, qty`.
+ * `interactionOverride` gửi nguyên; gửi `priceBookId` (nếu có); KHÔNG gửi `paymentMethod, customerId, lines, drugId, unitId, qty`.
  * Lỗi nhập liệu ném `Error` tiếng Việt để caller hiện nguyên câu.
  */
 const MAX_LINES = 100
@@ -22,6 +22,7 @@ export interface BeOrderPayloadContext {
 
 export interface BeOrderCreateBody {
   branchId: string
+  priceBookId?: string
   items: { productUnitId: string; quantity: number }[]
   customerPhone?: string
   customerName?: string
@@ -52,6 +53,7 @@ export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloa
     body.customerPhone = phone
     if (input.customerName?.trim()) body.customerName = input.customerName.trim()
   }
+  if (input.priceBookId) body.priceBookId = input.priceBookId
   if (input.note?.trim()) body.note = input.note.trim()
   if (input.prescription) {
     body.prescription = { code: input.prescription.code.trim(), prescriberName: input.prescription.prescriberName.trim() }
