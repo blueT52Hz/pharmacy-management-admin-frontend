@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import type { InternalUseDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
-import { BeMissing, BeMissingNote } from '@/components/be-missing'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -44,14 +43,6 @@ function Total({ label, value, strong }: { label: string; value: string; strong?
   )
 }
 
-/** Ô khoá cho trường BE chưa có: nhãn đỏ gạch ngang + ghi chú "BE chưa hỗ trợ". */
-const Locked = ({ children }: { children: ReactNode }) => (
-  <div className='space-y-1'>
-    <span className='flex h-8 items-center rounded-md border border-dashed px-2 text-sm'><BeMissing>{children}</BeMissing></span>
-    <BeMissingNote />
-  </div>
-)
-
 /** Panel phải (KiotViet): thông tin phiếu, tổng kết, ghi chú, thao tác ở đáy. */
 export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions }: Props) {
   const h = editor.header
@@ -67,25 +58,20 @@ export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions 
 
       <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4'>
         <div className='space-y-2.5'>
-          {/* Chế độ BE: người xuất / người nhận / thời gian xuất không có (BE lấy thời điểm lập phiếu) → khoá, không gửi. */}
           <Field label='Người xuất'>
-            {real ? <Locked>Người xuất</Locked> : readOnly ? <Value>{doc?.issuerName ?? '—'}</Value> : (
+            {readOnly ? <Value>{doc?.issuerName || '—'}</Value> : (
               <StaffSelect branchId={branchId} ariaLabel='Người xuất' placeholder='Chọn người xuất'
                 value={h.issuerId} onChange={(issuerId) => editor.setHeader({ issuerId })} />
             )}
           </Field>
           <Field label='Người nhận'>
-            {real ? <Locked>Người nhận</Locked> : readOnly ? <Value>{doc?.receiverName ?? '—'}</Value> : (
+            {readOnly ? <Value>{doc?.receiverName || '—'}</Value> : (
               <StaffSelect branchId={branchId} allowClear ariaLabel='Người nhận' placeholder='Chọn người nhận'
                 value={h.receiverId} onChange={(receiverId) => editor.setHeader({ receiverId })} />
             )}
           </Field>
           <Field label='Thời gian'>
-            {real ? (
-              <span title='BE lấy thời điểm lập phiếu'>
-                <Value>{doc ? formatDocDateTime(doc.usedAt) : 'Tự ghi khi lưu'}</Value>
-              </span>
-            ) : readOnly ? <Value>{formatDocDateTime(doc?.usedAt)}</Value> : (
+            {readOnly ? <Value>{formatDocDateTime(doc?.usedAt)}</Value> : (
               <Input type='datetime-local' aria-label='Thời gian xuất' className='h-8 w-full min-w-0 px-2 text-sm'
                 value={h.usedAt} onChange={(e) => e.target.value && editor.setHeader({ usedAt: e.target.value })} />
             )}
@@ -95,13 +81,13 @@ export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions 
         <div className='space-y-2.5 border-t pt-4'>
           <Field label='Mã phiếu'>
             {/* Tự gõ được như KiotViet; để trống = hệ thống tự sinh mã XNB…. */}
-            {readOnly || real ? <Value>{doc?.code ?? (real ? 'Tự sinh khi lưu' : '')}</Value> : (
+            {readOnly ? <Value>{doc?.code ?? ''}</Value> : (
               <Input className='h-8' aria-label='Mã xuất dùng nội bộ' value={h.code} placeholder='Mã phiếu tự động'
                 onChange={(e) => editor.setHeader({ code: e.target.value })} />
             )}
           </Field>
           <Field label='Loại xuất'>
-            {real ? <InternalUseTypeSelect value='' onChange={() => {}} disabled /> : readOnly ? <Value>{doc?.typeName ?? '—'}</Value> : (
+            {readOnly ? <Value>{doc?.typeName ?? '—'}</Value> : (
               <InternalUseTypeSelect value={h.typeId} onChange={(typeId) => editor.setHeader({ typeId })} />
             )}
           </Field>

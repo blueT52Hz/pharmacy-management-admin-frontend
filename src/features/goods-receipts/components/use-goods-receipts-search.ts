@@ -1,5 +1,4 @@
 import { getRouteApi } from '@tanstack/react-router'
-import { isRealDomain } from '@/api/real-domains'
 import type { GoodsReceiptsParams } from '@/api/hooks/use-goods-receipts'
 import { datePresetRange } from '@/lib/date-presets'
 import { isCustomDateRange } from '@/components/stock-doc/doc-date-filter-section'
@@ -7,8 +6,8 @@ import { DEFAULT_GR_STATUSES, type GoodsReceiptsSearch } from '../goods-receipts
 
 const route = getRouteApi('/_authenticated/goods-receipts/')
 
-// Chế độ BE lọc được đúng một trạng thái (R9) → mặc định không lọc (thấy cả phiếu huỷ) thay vì 2 trạng thái.
-export const statusesOf = (s: GoodsReceiptsSearch) => s.statuses ?? (isRealDomain('goods-receipt') ? [] : DEFAULT_GR_STATUSES)
+// Mặc định Phiếu tạm + Đã nhập hàng (BE vòng 2 lọc được nhiều trạng thái như mock).
+export const statusesOf = (s: GoodsReceiptsSearch) => s.statuses ?? DEFAULT_GR_STATUSES
 const t = (v?: string) => v?.trim() || undefined
 
 /** Tham số gọi /goods-receipts (trừ phân trang) — dùng chung cho bảng và Xuất file. */

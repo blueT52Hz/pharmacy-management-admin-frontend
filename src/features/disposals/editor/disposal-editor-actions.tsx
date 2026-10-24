@@ -110,7 +110,7 @@ export function DisposalEditorActions({ doc, editor, branchId, canCreate, canCom
       ? 'Có lô vượt tồn — giảm SL ở ô tô đỏ'
       : real && !editor.header.reason.trim()
         ? 'Nhập lý do xuất huỷ'
-        : !real && !editor.header.issuerId
+        : !editor.header.issuerId
           ? 'Chọn người xuất hủy'
           : undefined
   const completeBlock = block

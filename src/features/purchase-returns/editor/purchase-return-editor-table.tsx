@@ -1,11 +1,9 @@
 import { Fragment, type ReactNode } from 'react'
 import { PackageSearch, Trash2 } from 'lucide-react'
-import { isRealDomain } from '@/api/real-domains'
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { formatIsoDate } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { BeMissing } from '@/components/be-missing'
 import { BatchStatusBadge } from '@/components/stock-ledger/batch-status-badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DocQtyInput } from '@/components/stock-doc/doc-qty-input'
@@ -45,9 +43,6 @@ function Qty({ lot, readOnly, label, onChange }: { lot: ReturnLot; readOnly: boo
 
 /** Bảng: STT · Mã hàng · Tên hàng · ĐVT · Số lượng · Giá nhập · Giá trả lại · Thành tiền (KiotViet); lô là dòng con. */
 export function PurchaseReturnEditorTable(p: Props) {
-  // BE không có giá trả lại / thành tiền (chỉ SL); "Giá nhập" là giá vốn tạm tính.
-  const real = isRealDomain('purchase-return')
-  const missing = (n: number) => (real ? <BeMissing>{money(n)}</BeMissing> : money(n))
   return (
     <div className='min-h-0 flex-1 overflow-hidden rounded-md border'>
       <Table className='min-w-3xl' containerClassName='h-full overflow-auto'>
@@ -107,12 +102,12 @@ export function PurchaseReturnEditorTable(p: Props) {
                   </TableCell>
                   <TableCell className='text-end tabular-nums'>{money(g.unitCost)}</TableCell>
                   <TableCell className='py-1 text-end'>
-                    {p.readOnly || real ? <span className='tabular-nums'>{missing(g.returnPrice)}</span> : (
+                    {p.readOnly ? <span className='tabular-nums'>{money(g.returnPrice)}</span> : (
                       <MoneyInput className='ms-auto h-8 w-28 text-end' aria-label={`Giá trả lại ${g.drugName}`} value={g.returnPrice}
                         onChange={(v) => p.onPrice(g.drugId, v ?? 0)} />
                     )}
                   </TableCell>
-                  <TableCell className='text-end font-medium tabular-nums'>{missing(g.value)}</TableCell>
+                  <TableCell className='text-end font-medium tabular-nums'>{money(g.value)}</TableCell>
                 </TableRow>
                 {!g.noLot && g.lots.map((l) => (
                   <TableRow key={l.key} className='hover:bg-muted/30 border-0'>
@@ -127,7 +122,7 @@ export function PurchaseReturnEditorTable(p: Props) {
                       <Qty lot={l} readOnly={p.readOnly} label={`SL trả lô ${formatLotNumber(l.lotNumber)}`} onChange={(v) => p.onQty(l.key, v)} />
                     </TableCell>
                     <TableCell /><TableCell />
-                    <TableCell className='text-muted-foreground text-end tabular-nums'>{missing(l.qty * g.returnPrice)}</TableCell>
+                    <TableCell className='text-muted-foreground text-end tabular-nums'>{money(l.qty * g.returnPrice)}</TableCell>
                   </TableRow>
                 ))}
               </Fragment>

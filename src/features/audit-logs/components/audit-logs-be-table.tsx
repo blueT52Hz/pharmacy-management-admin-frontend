@@ -32,7 +32,8 @@ const normalizeAction = (v: unknown) => {
 const URL_COLUMN_FILTERS = [
   { columnId: 'entityType', searchKey: 'entityType', type: 'string' as const },
   { columnId: 'action', searchKey: 'action', type: 'string' as const, deserialize: normalizeAction },
-  { columnId: 'branchId', searchKey: 'branchId', type: 'string' as const },
+  { columnId: 'branchIds', searchKey: 'branchIds', type: 'array' as const },
+  { columnId: 'q', searchKey: 'q', type: 'string' as const },
   { columnId: 'fromDate', searchKey: 'fromDate', type: 'string' as const },
   { columnId: 'toDate', searchKey: 'toDate', type: 'string' as const },
 ]
@@ -59,8 +60,10 @@ export function AuditLogsBeTable() {
   // Khoảng ngày đảo (từ > đến) → bỏ qua cả hai thay vì gửi lên cho BE từ chối.
   const rangeOk = !(fromDate && toDate && fromDate > toDate)
 
+  const branchIds = columnFilters.find((f) => f.id === 'branchIds')?.value as string[] | undefined
   const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } = useAuditLogFeed({
-    branchId: value('branchId'),
+    branchIds: branchIds?.length ? branchIds : undefined,
+    q: value('q'),
     entityType: value('entityType'),
     action: value('action'),
     fromDate: rangeOk ? fromDate : undefined,

@@ -6,7 +6,6 @@ import { isRealDomain } from '@/api/real-domains'
 import { useCan, useSession } from '@/hooks/use-can'
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { formatIsoDate } from '@/lib/format-display'
-import { BeMissing } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
@@ -42,9 +41,9 @@ export function InternalUseRowDetail({ id }: { id: string }) {
         <Info label='Thời gian'>{formatDocDateTime(d.usedAt)}</Info>
         <Info label='Trạng thái'><InternalUseStatusBadge status={d.status} /></Info>
         {/* Chế độ BE: loại xuất / người xuất / người nhận chưa có → minh hoạ đỏ gạch ngang. */}
-        <Info label='Loại xuất'>{real ? <BeMissing>Dùng nội bộ</BeMissing> : (d.typeName ?? '—')}</Info>
-        <Info label='Người xuất'>{real ? <BeMissing>{d.createdByName || 'Nguyễn Văn An'}</BeMissing> : d.issuerName}</Info>
-        <Info label='Người nhận'>{real ? <BeMissing>Trần Thị Bình</BeMissing> : (d.receiverName ?? '—')}</Info>
+        <Info label='Loại xuất'>{d.typeName ?? '—'}</Info>
+        <Info label='Người xuất'>{d.issuerName || '—'}</Info>
+        <Info label='Người nhận'>{d.receiverName ?? '—'}</Info>
         <Info label='Người tạo'>{d.createdByName}</Info>
         <Info label='Chi nhánh'>{d.branchName}</Info>
         {real && d.reason && <Info label='Lý do'>{d.reason}</Info>}

@@ -4,7 +4,6 @@ import { can, canAccessBranch } from '@/lib/authz'
 import { canSubmit } from '@/lib/transfer-permissions'
 import { useSession } from '@/hooks/use-can'
 import { ReceiveTransferDialog } from './receive-transfer-dialog'
-import { ReceiveTransferFullDialog } from './receive-transfer-full-dialog'
 import { TransferDetailDialog } from './transfer-detail-dialog'
 import { TransferFormSheet } from './transfer-form-sheet'
 import {
@@ -27,8 +26,8 @@ const transitions: [TransfersDialogType, TransitionDialog][] = [
   ['submit', SubmitTransferDialog],
   ['approve', ApproveTransferDialog],
   ['reject', RejectTransferDialog],
-  // BE chỉ nhận đủ → dialog chỉ đọc; mock giữ dialog nhận thiếu.
-  ['receive', isRealDomain('stock-transfer') ? ReceiveTransferFullDialog : ReceiveTransferDialog],
+  // Cả BE lẫn mock nhận theo số thực nhận từng dòng (nhận thiếu bắt buộc lý do).
+  ['receive', ReceiveTransferDialog],
   ['cancel', CancelTransferDialog],
 ]
 

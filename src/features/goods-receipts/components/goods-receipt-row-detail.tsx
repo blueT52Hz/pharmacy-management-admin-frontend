@@ -43,7 +43,7 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
   const canReturn = useCan('stock-adjustment:create')
   const real = isRealDomain('goods-receipt')
   // Chỉ hỏi "còn trả được" khi phiếu đã nhập và có quyền; ẩn nút nếu đã trả hết / hết tồn. Chế độ BE: trả hàng nhập để đợt 6.
-  const { data: returnable } = useReturnableReceipt(!real && d?.status === 'confirmed' && canReturn ? id : undefined)
+  const { data: returnable } = useReturnableReceipt(d?.status === 'confirmed' && canReturn ? id : undefined)
   const navigate = useNavigate()
   const [asking, setAsking] = useState(false)
   const [paying, setPaying] = useState(false)
@@ -112,12 +112,7 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
             <Wallet className='size-4' /> Cập nhật thanh toán
           </Button>
         )}
-        {real && d.status === 'confirmed' && canReturn && (
-          <Button variant='outline' size='sm' disabled title='BE chưa có — làm ở đợt 6'>
-            <Undo2 className='size-4' /> Trả hàng nhập
-          </Button>
-        )}
-        {!real && d.status === 'confirmed' && canReturn && returnable?.lines.some((l) => l.maxReturnable > 0) && (
+        {d.status === 'confirmed' && canReturn && returnable?.lines.some((l) => l.maxReturnable > 0) && (
           <Button variant='outline' size='sm' onClick={() => navigate({ to: '/purchase-returns/new', search: { receiptId: d.id } })}>
             <Undo2 className='size-4' /> Trả hàng nhập
           </Button>

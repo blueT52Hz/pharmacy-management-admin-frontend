@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { isRealDomain } from '@/api/real-domains'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,8 +15,6 @@ export function PurchaseReturnsAdvancedSearch() {
   const [open, setOpen] = useState(false)
   const [more, setMore] = useState(false)
   const [f, setF] = useState<Fields>(EMPTY)
-  // BE chỉ tìm theo mã phiếu: các ô còn lại khoá.
-  const real = isRealDomain('purchase-return')
   const active = Boolean(search.productQ || search.supplierQ || search.receiptQ || search.noteQ)
 
   const onOpenChange = (o: boolean) => {
@@ -30,14 +27,13 @@ export function PurchaseReturnsAdvancedSearch() {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const v = (s: string) => s.trim() || undefined
-    if (real) patch({ code: v(f.code) })
-    else patch({ code: v(f.code), productQ: v(f.productQ), supplierQ: v(f.supplierQ), receiptQ: v(f.receiptQ), noteQ: v(f.noteQ) })
+    patch({ code: v(f.code), productQ: v(f.productQ), supplierQ: v(f.supplierQ), receiptQ: v(f.receiptQ), noteQ: v(f.noteQ) })
     setOpen(false)
   }
   const field = (key: keyof Fields, label: string, placeholder: string) => (
     <div className='grid gap-1.5'>
       <Label htmlFor={`pr-adv-${key}`} className='text-xs'>{label}</Label>
-      <Input id={`pr-adv-${key}`} className='h-8' disabled={real && key !== 'code'} placeholder={real && key !== 'code' ? 'BE chưa hỗ trợ' : placeholder} value={f[key]}
+      <Input id={`pr-adv-${key}`} className='h-8' placeholder={placeholder} value={f[key]}
         onChange={(e) => setF((x) => ({ ...x, [key]: e.target.value }))} />
     </div>
   )

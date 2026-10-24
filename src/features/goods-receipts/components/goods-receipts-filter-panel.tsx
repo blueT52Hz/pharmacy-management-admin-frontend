@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { GOODS_RECEIPT_STATUS_LABELS, goodsReceiptStatusSchema } from '@/api/contract'
+import { beExpenseId } from '@/api/adapters/be-goods-receipt-line-adapter'
 import { isRealDomain } from '@/api/real-domains'
 import { useGoodsReceiptStaff } from '@/api/hooks/use-goods-receipts'
 import { usePurchaseExpenseTypes } from '@/api/hooks/use-purchase-expense-types'
@@ -20,8 +21,6 @@ import { statusesOf, useGoodsReceiptsSearch } from './use-goods-receipts-search'
 const ALL_STATUSES = goodsReceiptStatusSchema.options
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 const ids = (v?: string[]) => (v?.length ? v : undefined)
-/** BE lọc theo MỘT người (`createdBy`/`receiverId`) → giữ lựa chọn mới nhất; mock lọc nhiều. */
-const pick = (v: string[], single: boolean) => ids(single ? v.slice(-1) : v)
 
 /** Ô "Số hóa đơn đầu vào": gõ xong mới ghi URL. */
 function InvoiceNoInput() {
@@ -44,14 +43,14 @@ function FilterContent() {
   const { data: staff = [] } = useGoodsReceiptStaff(branchId)
   const { data: expenseTypes = [] } = usePurchaseExpenseTypes()
   const expensesOn = useStoreSettings().settings.purchaseExpenseEnabled
+  // BE: chi phí khoá theo mã trong bản chụp → giá trị lọc `be-exp-<mã>` (như id chi phí của phiếu BE).
   const real = isRealDomain('goods-receipt')
   const statuses = statusesOf(search)
   const people = staff.map((u) => ({ value: u.id, label: u.fullName }))
-  const expenseOptions = expenseTypes.filter((t) => t.kind === 'supplier').map((t) => ({ value: t.id, label: t.name }))
+  const expenseOptions = expenseTypes.filter((t) => t.kind === 'supplier')
+    .map((t) => ({ value: real ? beExpenseId(t.code) : t.id, label: t.name }))
 
   const toggleStatus = (s: (typeof ALL_STATUSES)[number], on: boolean) => {
-    // R9: BE lọc một trạng thái → tick = chọn riêng trạng thái đó; bỏ tick = không lọc.
-    if (real) return patch({ statuses: on ? [s] : [] })
     const next = on ? [...statuses, s] : statuses.filter((x) => x !== s)
     // Đúng mặc định → xoá khỏi URL. Bỏ hết = không lọc trạng thái (server hiểu rỗng là tất cả).
     patch({ statuses: sameSet(next, DEFAULT_GR_STATUSES) ? undefined : next })
@@ -63,7 +62,7 @@ function FilterContent() {
         <span className='text-sm font-semibold'>Bộ lọc</span>
         {activeCount > 0 && <Button variant='link' size='sm' className='h-auto p-0' onClick={reset}>Bỏ lọc ({activeCount})</Button>}
       </div>
-      <FilterSection title={real ? 'Trạng thái (chọn một)' : 'Trạng thái'} active={Boolean(search.statuses)}>
+      <FilterSection title='Trạng thái' active={Boolean(search.statuses)}>
         <div className='space-y-2'>
           {ALL_STATUSES.map((s) => (
             <Label key={s} className='flex items-center gap-2 font-normal'>
@@ -73,17 +72,17 @@ function FilterContent() {
           ))}
         </div>
       </FilterSection>
-      <DocDateFilterSection title={real ? 'Ngày lập phiếu' : 'Thời gian'} value={search} onChange={patch} />
-      <FilterSection title={real ? 'Người tạo (chọn một)' : 'Người tạo'} active={Boolean(search.createdBy?.length)}>
-        <MultiSelectFilter placeholder='Chọn người tạo' options={people} value={search.createdBy ?? []} onChange={(v) => patch({ createdBy: pick(v, real) })} />
+      <DocDateFilterSection title='Thời gian' value={search} onChange={patch} />
+      <FilterSection title='Người tạo' active={Boolean(search.createdBy?.length)}>
+        <MultiSelectFilter placeholder='Chọn người tạo' options={people} value={search.createdBy ?? []} onChange={(v) => patch({ createdBy: ids(v) })} />
       </FilterSection>
       <FilterSection title='Số hóa đơn đầu vào' active={Boolean(search.invoiceNo)}>
         <InvoiceNoInput />
       </FilterSection>
-      <FilterSection title={real ? 'Người nhập (chọn một)' : 'Người nhập'} active={Boolean(search.receiverIds?.length)}>
-        <MultiSelectFilter placeholder='Chọn người nhập' options={people} value={search.receiverIds ?? []} onChange={(v) => patch({ receiverIds: pick(v, real) })} />
+      <FilterSection title='Người nhập' active={Boolean(search.receiverIds?.length)}>
+        <MultiSelectFilter placeholder='Chọn người nhập' options={people} value={search.receiverIds ?? []} onChange={(v) => patch({ receiverIds: ids(v) })} />
       </FilterSection>
-      {expensesOn && !real && (
+      {expensesOn && (
         <FilterSection title='Chi phí nhập trả NCC' active={Boolean(search.expenseTypeIds?.length)}>
           <MultiSelectFilter placeholder='Chọn loại chi phí' options={expenseOptions} value={search.expenseTypeIds ?? []}
             onChange={(v) => patch({ expenseTypeIds: ids(v) })} />

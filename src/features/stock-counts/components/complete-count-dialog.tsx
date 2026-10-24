@@ -1,9 +1,7 @@
 import { toast } from 'sonner'
 import type { StockCountDetail } from '@/api/contract'
 import { useCompleteStockCount, useCountWarnings } from '@/api/hooks/use-stock-counts'
-import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
-import { BeMissingNote } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -31,7 +29,6 @@ export function CompleteCountDialog({ open, onOpenChange, count, onStale }: Prop
   const { data: warnings, isLoading } = useCountWarnings(count.id, open)
   const complete = useCompleteStockCount()
   const summary = summarizeCount(count.lines)
-  const be = isRealDomain('stock-count')
 
   const handleConfirm = async () => {
     try {
@@ -61,17 +58,8 @@ export function CompleteCountDialog({ open, onOpenChange, count, onStale }: Prop
 
         <div className='space-y-4'>
           <CountDiffSummary summary={summary} />
-          {be ? (
-            // BE chốt chênh lệch lúc lập phiếu, không có cảnh báo lô mới / lô đổi tồn.
-            <div className='text-muted-foreground text-sm'>
-              Cảnh báo lô mới / lô đổi tồn: <BeMissingNote className='inline' />
-            </div>
-          ) : (
-            <>
-              {isLoading && <p className='text-muted-foreground text-sm'>Đang kiểm tra phát sinh...</p>}
-              {warnings && <CountWarningsBlocks warnings={warnings} />}
-            </>
-          )}
+          {isLoading && <p className='text-muted-foreground text-sm'>Đang kiểm tra phát sinh...</p>}
+          {warnings && <CountWarningsBlocks warnings={warnings} />}
         </div>
 
         <DialogFooter>

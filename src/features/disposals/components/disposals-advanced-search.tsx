@@ -1,7 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { isRealDomain } from '@/api/real-domains'
-import { BeMissingNote } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -18,8 +16,6 @@ export function DisposalsAdvancedSearch() {
   const { search, patch } = useDisposalsSearch()
   const [open, setOpen] = useState(false)
   const [f, setF] = useState<Fields>({ code: '', productQ: '', lotQ: '' })
-  // Chế độ BE chỉ tìm theo mã phiếu; hàng/lô khoá (R16).
-  const real = isRealDomain('disposal')
   const active = Boolean(search.productQ || search.lotQ)
 
   const onOpenChange = (o: boolean) => {
@@ -29,20 +25,16 @@ export function DisposalsAdvancedSearch() {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const v = (s: string) => s.trim() || undefined
-    patch(real ? { code: v(f.code) } : { code: v(f.code), productQ: v(f.productQ), lotQ: v(f.lotQ) })
+    patch({ code: v(f.code), productQ: v(f.productQ), lotQ: v(f.lotQ) })
     setOpen(false)
   }
-  const field = (key: keyof Fields, label: string, placeholder: string) => {
-    const locked = real && key !== 'code'
-    return (
-      <div className='grid gap-1.5'>
-        <Label htmlFor={`dp-adv-${key}`} className='text-xs'>{label}</Label>
-        <Input id={`dp-adv-${key}`} className='h-8' placeholder={placeholder} disabled={locked} value={locked ? '' : f[key]}
-          onChange={(e) => setF((x) => ({ ...x, [key]: e.target.value }))} />
-        {locked && <BeMissingNote />}
-      </div>
-    )
-  }
+  const field = (key: keyof Fields, label: string, placeholder: string) => (
+    <div className='grid gap-1.5'>
+      <Label htmlFor={`dp-adv-${key}`} className='text-xs'>{label}</Label>
+      <Input id={`dp-adv-${key}`} className='h-8' placeholder={placeholder} value={f[key]}
+        onChange={(e) => setF((x) => ({ ...x, [key]: e.target.value }))} />
+    </div>
+  )
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>

@@ -8,14 +8,13 @@ import { useCan } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { BeMissing } from '@/components/be-missing'
 import { DocSearchSelect } from '@/components/stock-doc/doc-search-select'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { DiscountPopover } from '@/features/goods-receipts/editor/goods-receipt-discount-popover'
 import { MoneyLink, PanelRow, PanelValue, PayMethodSelect, ReceiptDateField, money } from '@/features/goods-receipts/editor/goods-receipt-panel-rows'
 import { MoneyInput } from '@/features/suppliers/components/amount-input'
 import { SupplierFormDialog } from '@/features/suppliers/components/supplier-form-dialog'
-import { PurchaseReturnBeAmountRows, PurchaseReturnReasonField } from './purchase-return-be-panel-rows'
+import { PurchaseReturnReasonField } from './purchase-return-be-panel-rows'
 import { PurchaseReturnRefundDialog } from './purchase-return-refund-dialog'
 import type { PurchaseReturnEditor } from './use-purchase-return-editor'
 
@@ -30,7 +29,7 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
   actions: ReactNode
 }) {
   const h = editor.header
-  // BE: người trả / ngày / mã / tiền khoá; NCC + lý do + ghi chú là phần BE có.
+  // BE thêm ô lý do trả hàng (bắt buộc); tiền tính như mock, BE tự tính lại + kiểm trần khi lưu.
   const real = editor.beMode
   const a = editor.amounts
   const canSeeDebt = useCan('supplier-debt:read')
@@ -51,14 +50,13 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
         <div className='flex items-center gap-2'>
           <User className='text-muted-foreground size-4 shrink-0' />
           <div className='min-w-0 flex-1'>
-            {real ? <PanelValue><BeMissing>—</BeMissing></PanelValue> : readOnly ? <PanelValue>{doc?.returnerName ?? '—'}</PanelValue> : (
+            {readOnly ? <PanelValue>{doc?.returnerName || '—'}</PanelValue> : (
               <DocSearchSelect ariaLabel='Người trả' placeholder='Chọn người trả' emptyText='Không tìm thấy nhân viên'
                 options={staff.map((u) => ({ value: u.id, label: u.fullName }))} value={h.returnerId}
                 onChange={(returnerId) => editor.setHeader({ returnerId })} />
             )}
           </div>
-          {real ? <span className='text-sm'>{doc ? formatDocDateTime(doc.returnedAt) : 'Lúc lập phiếu'}</span>
-            : readOnly ? <span className='text-sm'>{formatDocDateTime(doc?.returnedAt)}</span>
+          {readOnly ? <span className='text-sm'>{formatDocDateTime(doc?.returnedAt)}</span>
             : <ReceiptDateField ariaLabel='Thời gian trả' value={h.returnedAt} onChange={(returnedAt) => editor.setHeader({ returnedAt })} />}
         </div>
 
@@ -86,13 +84,12 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
             </PanelRow>
           )}
           <PanelRow label='Mã trả hàng nhập'>
-            {readOnly || real ? <PanelValue>{doc?.code ?? 'Tự động'}</PanelValue> : (
+            {readOnly ? <PanelValue>{doc?.code ?? 'Tự động'}</PanelValue> : (
               <Input className='bg-background h-9 w-full text-end' aria-label='Mã trả hàng nhập' placeholder='Mã phiếu tự động'
                 value={h.code} onChange={(e) => editor.setHeader({ code: e.target.value })} />
             )}
           </PanelRow>
           <PanelRow label='Trạng thái'><PanelValue>{PURCHASE_RETURN_STATUS_LABELS[doc?.status ?? 'draft']}</PanelValue></PanelRow>
-          {real ? <PurchaseReturnBeAmountRows editor={editor} /> : <>
           <PanelRow label={`Tổng tiền hàng (${editor.groups.length})`}>{money(a.goodsAmount)}</PanelRow>
           <PanelRow label='Giảm giá'>
             <DiscountPopover valueType={h.discountType} value={h.discountValue} base={a.goodsAmount} ariaLabel='Giảm giá phiếu trả'
@@ -126,7 +123,6 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
               </PanelRow>
             </>
           ))}
-          </>}
         </div>
 
         {real && <PurchaseReturnReasonField doc={doc} editor={editor} readOnly={readOnly} />}

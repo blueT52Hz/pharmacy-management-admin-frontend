@@ -37,11 +37,12 @@ export function TransferRowActions({ transfer, direction }: Props) {
   const actions: Action[] = []
   const outgoing = direction === 'outgoing'
 
-  // Chế độ BE: không có nháp/sửa/từ chối; Duyệt = Gửi hàng (ship), huỷ cần transfer:cancel.
+  // Chế độ BE: không có nháp/từ chối; phiếu chờ gửi sửa được (PUT), Duyệt = Gửi hàng (ship), huỷ cần transfer:cancel.
   const be = isRealDomain('stock-transfer')
 
   if (outgoing) {
     if (be) {
+      if (transfer.status === 'pending' && canDraft(session, transfer)) actions.push({ type: 'update', label: 'Sửa' })
       if (transfer.status === 'pending' && canApproveLike(session, transfer)) {
         actions.push({ type: 'approve', label: 'Gửi hàng' })
       }

@@ -1,7 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { isRealDomain } from '@/api/real-domains'
-import { BeMissingNote } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -17,9 +15,6 @@ export function GoodsReceiptsAdvancedSearch() {
   const [open, setOpen] = useState(false)
   const [more, setMore] = useState(false)
   const [f, setF] = useState<Fields>(EMPTY)
-  const real = isRealDomain('goods-receipt')
-  // Chế độ BE chỉ tìm theo mã phiếu / số HĐ (`search`); các ô còn lại khoá.
-  const BE_FIELDS: Array<keyof Fields> = ['code']
   const active = Boolean(search.productQ || search.supplierQ || search.lotQ || search.noteQ || search.itemNoteQ)
 
   const onOpenChange = (o: boolean) => {
@@ -32,22 +27,16 @@ export function GoodsReceiptsAdvancedSearch() {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const v = (s: string) => s.trim() || undefined
-    patch(real
-      ? { code: v(f.code) }
-      : { code: v(f.code), productQ: v(f.productQ), supplierQ: v(f.supplierQ), lotQ: v(f.lotQ), noteQ: v(f.noteQ), itemNoteQ: v(f.itemNoteQ) })
+    patch({ code: v(f.code), productQ: v(f.productQ), supplierQ: v(f.supplierQ), lotQ: v(f.lotQ), noteQ: v(f.noteQ), itemNoteQ: v(f.itemNoteQ) })
     setOpen(false)
   }
-  const field = (key: keyof Fields, label: string, placeholder: string) => {
-    const locked = real && !BE_FIELDS.includes(key)
-    return (
-      <div className='grid gap-1.5'>
-        <Label htmlFor={`gr-adv-${key}`} className='text-xs'>{label}</Label>
-        <Input id={`gr-adv-${key}`} className='h-8' placeholder={placeholder} disabled={locked} value={locked ? '' : f[key]}
-          onChange={(e) => setF((x) => ({ ...x, [key]: e.target.value }))} />
-        {locked && <BeMissingNote />}
-      </div>
-    )
-  }
+  const field = (key: keyof Fields, label: string, placeholder: string) => (
+    <div className='grid gap-1.5'>
+      <Label htmlFor={`gr-adv-${key}`} className='text-xs'>{label}</Label>
+      <Input id={`gr-adv-${key}`} className='h-8' placeholder={placeholder} value={f[key]}
+        onChange={(e) => setF((x) => ({ ...x, [key]: e.target.value }))} />
+    </div>
+  )
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>

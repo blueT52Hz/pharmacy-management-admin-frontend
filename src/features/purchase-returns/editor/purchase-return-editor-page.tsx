@@ -37,12 +37,8 @@ export function PurchaseReturnEditorPage({ id, receiptId, copyFrom }: { id?: str
     const day = toLocalInput(doc.returnedAt).slice(0, 10)
     navigate({ to: '/purchase-returns', search: { expand: doc.id, code: doc.code, from: day, to: day, statuses: [doc.status] }, replace: true })
   }, [doc, navigate])
-  // BE chưa hỗ trợ trả theo phiếu nhập → bỏ ?receiptId, vẫn trả nhanh (R15).
-  const real = isRealDomain('purchase-return')
-  useEffect(() => {
-    if (real && receiptId && !id) toast.info('BE chưa hỗ trợ trả theo phiếu nhập — chuyển sang trả nhanh')
-  }, [real, receiptId, id])
-  const effReceipt = real ? undefined : (doc?.goodsReceiptId ?? receiptId ?? source?.goodsReceiptId)
+  // Cả BE lẫn mock trả được theo phiếu nhập (BE: `GET /stock-adjustment/returnable/:receiptId`).
+  const effReceipt = doc?.goodsReceiptId ?? receiptId ?? source?.goodsReceiptId
   const waiting = (!!id && (isLoading || (!!doc && doc.status !== 'draft'))) || (!!copyFrom && !id && sourceLoading)
   return (
     <>
@@ -77,8 +73,8 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
   }, [pinnedBranch, selectedBranch])
   const branchId = doc?.branchId ?? pinnedBranch
   const canWrite = !!session && !!branchId && canWritePurchaseReturn(session, { branchId })
-  // BE không có PUT: phiếu nháp đã lưu chỉ đọc (chỉ Hoàn thành / Hủy), sửa = huỷ + lập lại.
-  const readOnly = !canWrite || (isRealDomain('purchase-return') && !!doc)
+  // BE: phiếu nháp sửa được (PUT); phiếu đã trả/huỷ chỉ đọc.
+  const readOnly = !canWrite || (isRealDomain('purchase-return') && !!doc && doc.status !== 'draft')
   const editor = usePurchaseReturnEditor({ doc, branchId, meId: me?.id ?? '', readOnly, receiptId })
   const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
     editor.dirty && !readOnly,
@@ -144,7 +140,7 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
           </Button>
           <h2 className='me-2 text-xl font-bold tracking-tight'>Trả hàng nhập</h2>
           {!readOnly && !receiptId && <DocDrugSearch branchId={branchId} onPick={pick} />}
-          {canWrite && readOnly && <span className='text-muted-foreground text-sm'>Phiếu nháp chỉ xem — muốn sửa hãy hủy và lập lại.</span>}
+          {canWrite && readOnly && <span className='text-muted-foreground text-sm'>Phiếu đã trả / đã hủy chỉ xem.</span>}
           {nothingLeft && <span className='text-destructive text-sm'>Phiếu nhập {receiptCode} đã trả hết hàng hoặc hết tồn.</span>}
         </div>
         <PurchaseReturnEditorTable

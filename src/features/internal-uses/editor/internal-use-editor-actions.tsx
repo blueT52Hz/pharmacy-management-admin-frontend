@@ -102,7 +102,7 @@ export function InternalUseEditorActions({ doc, editor, branchId, canCreate, can
       : editor.reasonInvalid
         ? 'Nhập lý do xuất (tối đa 1000 ký tự)'
         : undefined
-  const completeBlock = block ?? (!real && !editor.header.typeId ? 'Chọn loại xuất trước khi hoàn thành' : undefined)
+  const completeBlock = block ?? (!editor.header.typeId ? 'Chọn loại xuất trước khi hoàn thành' : undefined)
 
   if (!draft) {
     // Chỉ xem: còn mỗi nút Hủy (phiếu Hoàn thành, DQG chưa ghi nhận, có quyền).

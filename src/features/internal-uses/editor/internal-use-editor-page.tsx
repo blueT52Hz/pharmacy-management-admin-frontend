@@ -4,7 +4,6 @@ import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import type { InternalUseDetail } from '@/api/contract'
 import { useInternalUse } from '@/api/hooks/use-internal-uses'
-import { isRealDomain } from '@/api/real-domains'
 import { useSession } from '@/hooks/use-can'
 import { canCompleteInternalUse, canCreateInternalUse } from '@/lib/internal-use-permissions'
 import { useAuthStore } from '@/stores/auth-store'
@@ -67,7 +66,7 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
   const mayCreate = !!session && !!branchId && canCreateInternalUse(session, { branchId })
   const mayComplete = !!session && !!branchId && canCompleteInternalUse(session, { branchId })
   // BE không có PUT: phiếu nháp đã lưu chỉ đọc (R6) — chỉ còn Hoàn thành / Hủy.
-  const readOnly = (doc ? doc.status !== 'draft' || isRealDomain('internal-use') : false) || !mayCreate
+  const readOnly = (doc ? doc.status !== 'draft' : false) || !mayCreate
   const editor = useInternalUseEditor(doc, branchId, me?.id ?? '', readOnly)
   const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
     editor.dirty && !readOnly,

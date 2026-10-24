@@ -7,7 +7,6 @@ import { useCan, useSession } from '@/hooks/use-can'
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { isExpired } from '@/lib/expiry'
 import { formatIsoDate } from '@/lib/format-display'
-import { BeMissing } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
@@ -42,7 +41,7 @@ export function DisposalRowDetail({ id }: { id: string }) {
         <Info label='Mã phiếu'>{d.code}</Info>
         <Info label='Thời gian'>{formatDocDateTime(d.disposedAt)}</Info>
         <Info label='Trạng thái'><DisposalStatusBadge status={d.status} /></Info>
-        <Info label='Người xuất hủy'>{real ? <BeMissing>Nguyễn Văn An</BeMissing> : d.issuerName}</Info>
+        <Info label='Người xuất hủy'>{d.issuerName || '—'}</Info>
         <Info label='Người tạo'>{d.createdByName}</Info>
         <Info label='Chi nhánh'>{d.branchName}</Info>
         {real && d.reason && <Info label='Lý do'>{d.reason}</Info>}

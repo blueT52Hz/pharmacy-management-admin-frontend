@@ -5,6 +5,7 @@ import { useBranches } from '@/api/hooks/use-branches'
 import { useDrugs } from '@/api/hooks/use-drugs'
 import {
   useCreateStockTransfer,
+  useTransferDestinations,
   useUpdateStockTransfer,
 } from '@/api/hooks/use-stock-transfers'
 import { isRealDomain } from '@/api/real-domains'
@@ -52,6 +53,8 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
   const be = isRealDomain('stock-transfer')
 
   const { data: branches = [] } = useBranches()
+  // Chế độ BE: `GET /branch` bị ép theo phạm vi (PM chỉ thấy chi nhánh mình) → nơi nhận lấy từ `/transfer/destinations`.
+  const { data: destinations } = useTransferDestinations(be)
   const { data: drugPage } = useDrugs({ page: 1, pageSize: 200 })
   const createTransfer = useCreateStockTransfer()
   const updateTransfer = useUpdateStockTransfer()
@@ -68,7 +71,7 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
   )
   const fromName = branches.find((b) => b.id === fromBranchId)?.name ?? ''
   // Loại chi nhánh gửi: không chuyển về chính mình.
-  const receivers = branches.filter((b) => b.id !== fromBranchId)
+  const receivers = (be ? (destinations ?? []) : branches).filter((b) => b.id !== fromBranchId)
 
   const reset = () => {
     setToBranchId(currentRow?.toBranchId ?? '')
@@ -149,11 +152,6 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
                   ))}
                 </SelectContent>
               </Select>
-              {be && receivers.length === 0 && (
-                <p className='text-muted-foreground text-xs'>
-                  BE chưa có danh sách chi nhánh nhận cho vai trò chi nhánh
-                </p>
-              )}
             </div>
             <div className='space-y-2 sm:col-span-2'>
               <Label>Ghi chú</Label>

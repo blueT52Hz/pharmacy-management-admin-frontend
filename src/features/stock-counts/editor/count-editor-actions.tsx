@@ -115,8 +115,8 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
       : reasonMissing
         ? 'Nhập lý do kiểm kho'
         : undefined
-  // BE: nháp đã lưu không sửa được → không có nút lưu, chỉ Hoàn thành.
-  const showSave = !(be && count)
+  // BE (vòng 2): nháp đã lưu sửa được qua PUT → luôn có nút lưu.
+  const showSave = true
 
   const completeBtn = canComplete ? (
     <span title={blockReason} className='grid'>
@@ -145,16 +145,11 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
             onClick={() => void save()}
           >
             {saving ? <Loader2 className='size-4 animate-spin' /> : <Save className='size-4' />}
-            {be ? 'Lập phiếu' : 'Lưu tạm'}
+            {be && !count ? 'Lập phiếu' : 'Lưu tạm'}
           </Button>
         )}
         {completeBtn}
       </div>
-      {be && !count && (
-        <p className='text-muted-foreground text-xs'>
-          Phiếu lập xong không sửa được — sai thì hủy (có lý do) rồi lập lại.
-        </p>
-      )}
       {blocked && (canComplete || be) && (
         // Lý do Hoàn thành bị khoá: hộp vàng có biểu tượng, không để chữ xám dễ bị bỏ qua.
         <p className='flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-400'>

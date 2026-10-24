@@ -67,7 +67,7 @@ export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
         <SelectTrigger aria-label='Lọc loại giao dịch' className='h-8 w-48'><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>Tất cả giao dịch</SelectItem>
-          {(Object.keys(SUPPLIER_LEDGER_KIND_LABELS) as SupplierLedgerRow['kind'][]).filter((k) => !(beDebt && k === 'return')).map((k) => (
+          {(Object.keys(SUPPLIER_LEDGER_KIND_LABELS) as SupplierLedgerRow['kind'][]).map((k) => (
             <SelectItem key={k} value={k}>{SUPPLIER_LEDGER_KIND_LABELS[k]}</SelectItem>
           ))}
         </SelectContent>

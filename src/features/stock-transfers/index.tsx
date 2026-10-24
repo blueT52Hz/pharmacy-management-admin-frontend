@@ -35,7 +35,7 @@ export function StockTransfers() {
             <h2 className='text-2xl font-bold tracking-tight'>Điều chuyển</h2>
             <p className='text-muted-foreground'>
               {isRealDomain('stock-transfer')
-                ? 'Chuyển hàng giữa các chi nhánh. Bên gửi bấm Gửi hàng, bên nhận xác nhận nhận đủ.'
+                ? 'Chuyển hàng giữa các chi nhánh. Bên gửi bấm Gửi hàng, bên nhận xác nhận số thực nhận.'
                 : 'Chuyển hàng giữa các chi nhánh. Bên gửi duyệt, bên nhận xác nhận số thực nhận.'}
             </p>
           </div>

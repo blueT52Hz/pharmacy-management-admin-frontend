@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { History, UserRound } from 'lucide-react'
 import type { StockCountDetail } from '@/api/contract'
-import { isRealDomain } from '@/api/real-domains'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -36,7 +35,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 /** Panel phải của trang kiểm kho (KiotViet): người tạo, thời gian, mã, trạng thái, ghi chú, kiểm gần đây. */
 export function CountEditorSidePanel({ count, editor, readOnly, showActions, creatorName, totalCounted, countedOf, onPickRecent, actions }: Props) {
-  const be = isRealDomain('stock-count')
+  const locked = readOnly
   return (
     <aside className='bg-card flex min-h-0 w-full flex-col gap-3 rounded-md border p-3 lg:w-[22rem]'>
       {/* Người tạo một hàng riêng — không bị ô ngày giờ chen làm cắt tên. */}
@@ -51,12 +50,7 @@ export function CountEditorSidePanel({ count, editor, readOnly, showActions, cre
       </div>
 
       <Field label='Thời gian'>
-        {be ? (
-          // BE lấy thời điểm lập phiếu (createdAt), không nhận ngày do người dùng nhập.
-          <span className='text-sm' title='BE lấy thời điểm lập phiếu'>
-            {count ? formatCountDateTime(count.countDate) : 'Khi lập phiếu'}
-          </span>
-        ) : readOnly ? (
+        {locked ? (
           <span className='text-sm'>{formatCountDateTime(count?.countDate)}</span>
         ) : (
           <Input
@@ -74,10 +68,9 @@ export function CountEditorSidePanel({ count, editor, readOnly, showActions, cre
         <Input
           className='h-8'
           aria-label='Mã kiểm kho'
-          disabled={readOnly || be}
-          title={be ? 'BE tự sinh mã khi lưu' : undefined}
-          value={be ? (count?.code ?? '') : editor.code}
-          placeholder={be ? 'Tự sinh khi lưu' : 'Mã phiếu tự động'}
+          disabled={locked}
+          value={locked && count ? count.code : editor.code}
+          placeholder='Mã phiếu tự động'
           onChange={(e) => editor.setCode(e.target.value)}
         />
       </Field>

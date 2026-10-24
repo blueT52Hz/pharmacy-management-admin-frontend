@@ -4,7 +4,6 @@ import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import type { StockCountDetail } from '@/api/contract'
 import { useStockCount } from '@/api/hooks/use-stock-counts'
-import { isRealDomain } from '@/api/real-domains'
 import { useSession } from '@/hooks/use-can'
 import { canCompleteCount, canCount } from '@/lib/stock-count-permissions'
 import { useAuthStore } from '@/stores/auth-store'
@@ -82,7 +81,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
   const mayComplete = !!session && !!branchId && canCompleteCount(session, { branchId })
   const readOnly = (count ? count.status !== 'draft' : false) || !mayCount
   // R6: BE không có PUT → nháp đã lưu chỉ đọc (khoá trường, vẫn có nút Hoàn thành/Hủy).
-  const fieldsLocked = readOnly || (isRealDomain('stock-count') && !!count)
+  const fieldsLocked = readOnly
   const draft = useDocDraft({
     key: me && branchId && mayCount ? `${me.id}:stock-count:${count?.id ?? 'new'}:${branchId}` : null,
     disabled: !!count && count.status !== 'draft',

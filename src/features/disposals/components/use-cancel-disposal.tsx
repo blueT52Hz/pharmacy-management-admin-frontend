@@ -20,11 +20,11 @@ export const CONFIRMED_NO_CANCEL_HINT = 'Phiếu đã xác nhận không huỷ �
 /**
  * Có hiện nút Hủy không — cùng luật với handler: phiếu tạm cần quyền tạo;
  * phiếu Hoàn thành cần quyền hoàn thành VÀ DQG chưa ghi nhận.
- * Chế độ BE: chỉ huỷ được phiếu nháp (quyền `stock-adjustment:cancel`); đã xác nhận → BE trả 1701.
+ * Chế độ BE: quyền `stock-adjustment:cancel`; phiếu đã xác nhận huỷ được (BE đảo bút toán, hoàn tồn về lô).
  */
 export function canCancelDisposal(s: Session | null, d: DisposalSummary): boolean {
   if (!s || d.status === 'cancelled') return false
-  if (isRealDomain('disposal')) return d.status === 'draft' && can(s, 'stock-adjustment:cancel') && canAccessBranch(s, d.branchId)
+  if (isRealDomain('disposal')) return can(s, 'stock-adjustment:cancel') && canAccessBranch(s, d.branchId)
   if (d.status === 'draft') return canCreateDisposal(s, d)
   return canCompleteDisposal(s, d) && (!d.dqgStatus || DISPOSAL_CANCELLABLE_DQG.includes(d.dqgStatus))
 }
@@ -41,7 +41,9 @@ export function useCancelDisposalDialog(onDone?: () => void) {
         open={doc !== null}
         onOpenChange={(o) => !o && setDoc(null)}
         title={`Hủy phiếu ${doc?.code ?? ''}?`}
-        description='Phiếu đã hủy không sửa và không hoàn thành được nữa.'
+        description={doc?.status === 'completed'
+          ? 'Tồn kho được hoàn lại đúng các lô đã hủy.'
+          : 'Phiếu đã hủy không sửa và không hoàn thành được nữa.'}
         isLoading={cancel.isPending}
         onConfirm={async (reason) => {
           if (!doc) return

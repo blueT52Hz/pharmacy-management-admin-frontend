@@ -15,7 +15,8 @@ import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-
  */
 export function canCancelPurchaseReturn(s: Session | null, d: PurchaseReturnSummary): boolean {
   if (!s || d.status === 'cancelled' || !canWritePurchaseReturn(s, d)) return false
-  if (isRealDomain('purchase-return')) return d.status === 'draft' && can(s, 'stock-adjustment:cancel')
+  // BE: phiếu đã trả huỷ được (BE đảo bút toán, hoàn tồn về lô).
+  if (isRealDomain('purchase-return')) return can(s, 'stock-adjustment:cancel')
   return d.status === 'draft' || !d.dqgStatus || DISPOSAL_CANCELLABLE_DQG.includes(d.dqgStatus)
 }
 

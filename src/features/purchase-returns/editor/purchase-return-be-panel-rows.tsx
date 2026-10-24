@@ -1,30 +1,8 @@
 import type { PurchaseReturnDetail } from '@/api/contract'
 import { Textarea } from '@/components/ui/textarea'
-import { BeMissing, BeMissingNote } from '@/components/be-missing'
-import { PanelRow, money } from '@/features/goods-receipts/editor/goods-receipt-panel-rows'
 import type { PurchaseReturnEditor } from './use-purchase-return-editor'
 
-/**
- * Phần panel phải chỉ có ở chế độ BE (R15): BE `/stock-adjustment` chỉ lưu NCC + lô + SL + lý do + ghi chú, nên
- * tiền hàng / giảm giá / chi phí hoàn lại / tiền NCC trả / hình thức đều khoá (số đỏ gạch ngang + ghi chú).
- */
-export function PurchaseReturnBeAmountRows({ editor }: { editor: PurchaseReturnEditor }) {
-  const totalQty = editor.lines.reduce((s, l) => s + l.qty, 0)
-  return (
-    <>
-      <PanelRow label={`Tổng số lượng trả (${editor.groups.length} mặt hàng)`}>{money(totalQty)}</PanelRow>
-      <PanelRow label='Tổng tiền hàng'><BeMissing>{money(0)}</BeMissing></PanelRow>
-      <PanelRow label='Giảm giá'><BeMissing>{money(0)}</BeMissing></PanelRow>
-      <PanelRow label='Nhà cung cấp cần trả' bold><BeMissing>{money(0)}</BeMissing></PanelRow>
-      <BeMissingNote className='pt-1' />
-      <p className='text-muted-foreground pt-1 text-xs'>
-        Hoàn thành chỉ trừ tồn kho theo lô. Công nợ nhà cung cấp không tự giảm.
-      </p>
-    </>
-  )
-}
-
-/** Lý do trả hàng (BE bắt buộc, tối đa 1000 ký tự). Phiếu nháp đã lưu chỉ đọc. */
+/** Lý do trả hàng — chỉ chế độ BE (bắt buộc, tối đa 1000 ký tự). Phiếu đã trả / đã huỷ chỉ đọc. */
 export function PurchaseReturnReasonField({ doc, editor, readOnly }: {
   doc: PurchaseReturnDetail | undefined
   editor: PurchaseReturnEditor

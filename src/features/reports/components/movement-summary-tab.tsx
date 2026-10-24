@@ -33,11 +33,20 @@ const DETAIL_COLS: { key: keyof MovementSummaryRow; label: string; signed?: bool
 const fmt = (n: number) => n.toLocaleString('vi-VN')
 const fmtSigned = (n: number) => (n > 0 ? `+${fmt(n)}` : fmt(n))
 
+/** Cột giá trị tiền (giá vốn trên từng bút toán), bật bằng công tắc "Giá trị". */
+const VALUE_COLS: { key: keyof MovementSummaryRow; label: string }[] = [
+  { key: 'openingValue', label: 'GT tồn đầu' },
+  { key: 'inValue', label: 'GT nhập' },
+  { key: 'outValue', label: 'GT xuất' },
+  { key: 'closingValue', label: 'GT tồn cuối' },
+]
+
 const NUMERIC_KEYS = [
   'opening',
   'inQty',
   'outQty',
   'closing',
+  ...VALUE_COLS.map((c) => c.key),
   ...DETAIL_COLS.map((c) => c.key),
 ] as const
 
@@ -50,6 +59,7 @@ export function MovementSummaryTab({
 }) {
   const [search, setSearch] = useState('')
   const [detail, setDetail] = useState(false)
+  const [showValue, setShowValue] = useState(false)
 
   const days = daysBetweenInclusive(range.from, range.to)
   const tooLong = days > MOVEMENT_SUMMARY_MAX_DAYS
@@ -94,7 +104,12 @@ export function MovementSummaryTab({
     )
   }
 
-  const colCount = 6 + (detail ? DETAIL_COLS.length : 0)
+  const colCount = 7 + (showValue ? VALUE_COLS.length : 0) + (detail ? DETAIL_COLS.length : 0)
+  const valueCells = (src: Record<string, number> | MovementSummaryRow) =>
+    showValue &&
+    VALUE_COLS.map((c) => (
+      <TableCell key={c.key} className='text-end tabular-nums'>{fmt(Math.round(src[c.key] as number))}</TableCell>
+    ))
   return (
     <div className='space-y-4'>
       <div className='flex flex-wrap items-center gap-4'>
@@ -108,6 +123,10 @@ export function MovementSummaryTab({
           <Switch id='movement-detail' checked={detail} onCheckedChange={setDetail} />
           <Label htmlFor='movement-detail'>Chi tiết theo loại</Label>
         </div>
+        <div className='flex items-center gap-2'>
+          <Switch id='movement-value' checked={showValue} onCheckedChange={setShowValue} />
+          <Label htmlFor='movement-value'>Giá trị</Label>
+        </div>
       </div>
 
       <ReportQueryGate isLoading={isLoading} error={error}>
@@ -118,10 +137,12 @@ export function MovementSummaryTab({
                 <TableRow>
                   <TableHead>Mã</TableHead>
                   <TableHead>Tên thuốc</TableHead>
+                  <TableHead>ĐVT</TableHead>
                   <TableHead className='text-end'>Tồn đầu</TableHead>
                   <TableHead className='text-end'>Nhập</TableHead>
                   <TableHead className='text-end'>Xuất</TableHead>
                   <TableHead className='text-end'>Tồn cuối</TableHead>
+                  {showValue && VALUE_COLS.map((c) => <TableHead key={c.key} className='text-end'>{c.label}</TableHead>)}
                   {detail &&
                     DETAIL_COLS.map((c) => (
                       <TableHead key={c.key} className='text-end'>
@@ -143,10 +164,12 @@ export function MovementSummaryTab({
                       <TableRow key={r.drugId}>
                         <TableCell>{r.drugCode}</TableCell>
                         <TableCell>{r.drugName}</TableCell>
+                        <TableCell className='text-muted-foreground'>{r.baseUnitName}</TableCell>
                         <TableCell className='text-end tabular-nums'>{fmt(r.opening)}</TableCell>
                         <TableCell className='text-end tabular-nums'>{fmt(r.inQty)}</TableCell>
                         <TableCell className='text-end tabular-nums'>{fmt(r.outQty)}</TableCell>
                         <TableCell className='text-end tabular-nums'>{fmt(r.closing)}</TableCell>
+                        {valueCells(r)}
                         {detail &&
                           DETAIL_COLS.map((c) => {
                             const v = r[c.key] as number
@@ -160,11 +183,12 @@ export function MovementSummaryTab({
                     ))}
                     {/* Dòng tổng theo các dòng đang hiện (sau khi tìm). */}
                     <TableRow className='bg-muted/50 font-medium'>
-                      <TableCell colSpan={2}>Tổng ({rows.length} thuốc)</TableCell>
+                      <TableCell colSpan={3}>Tổng ({rows.length} thuốc)</TableCell>
                       <TableCell className='text-end tabular-nums'>{fmt(totals.opening)}</TableCell>
                       <TableCell className='text-end tabular-nums'>{fmt(totals.inQty)}</TableCell>
                       <TableCell className='text-end tabular-nums'>{fmt(totals.outQty)}</TableCell>
                       <TableCell className='text-end tabular-nums'>{fmt(totals.closing)}</TableCell>
+                      {valueCells(totals)}
                       {detail &&
                         DETAIL_COLS.map((c) => (
                           <TableCell key={c.key} className='text-end tabular-nums'>
@@ -179,7 +203,7 @@ export function MovementSummaryTab({
           </CardContent>
         </Card>
         <p className='text-muted-foreground text-xs'>
-          Số lượng theo đơn vị gốc. Toàn chuỗi: chuyển kho nội bộ bù trừ nhau. Chưa có cột giá trị tiền (BE chưa hỗ trợ).
+          Số lượng theo đơn vị gốc. Toàn chuỗi: chuyển kho nội bộ bù trừ nhau. Giá trị = số lượng × giá vốn lô lúc phát sinh.
         </p>
       </ReportQueryGate>
     </div>

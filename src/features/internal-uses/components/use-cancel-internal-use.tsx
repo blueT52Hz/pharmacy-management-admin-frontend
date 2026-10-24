@@ -12,11 +12,11 @@ import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-
 /**
  * Có hiện nút Hủy không — cùng luật với handler: phiếu tạm cần quyền tạo;
  * phiếu Hoàn thành cần quyền hoàn thành VÀ DQG chưa ghi nhận.
- * Chế độ BE: chỉ huỷ được phiếu nháp (quyền `stock-adjustment:cancel`); đã xác nhận → BE trả 1701.
+ * Chế độ BE: quyền `stock-adjustment:cancel`; phiếu đã xác nhận huỷ được (BE đảo bút toán, hoàn tồn về lô).
  */
 export function canCancelInternalUse(s: Session | null, d: InternalUseSummary): boolean {
   if (!s || d.status === 'cancelled') return false
-  if (isRealDomain('internal-use')) return d.status === 'draft' && can(s, 'stock-adjustment:cancel') && canAccessBranch(s, d.branchId)
+  if (isRealDomain('internal-use')) return can(s, 'stock-adjustment:cancel') && canAccessBranch(s, d.branchId)
   if (d.status === 'draft') return canCreateInternalUse(s, d)
   return canCompleteInternalUse(s, d) && (!d.dqgStatus || INTERNAL_USE_CANCELLABLE_DQG.includes(d.dqgStatus))
 }
@@ -32,7 +32,9 @@ export function useCancelInternalUseDialog(onDone?: () => void) {
         open={doc !== null}
         onOpenChange={(o) => !o && setDoc(null)}
         title={`Hủy phiếu ${doc?.code ?? ''}?`}
-        description='Phiếu nháp đã hủy không xác nhận được nữa. Phiếu đã xác nhận không hủy được — lập phiếu bù.'
+        description={doc?.status === 'completed'
+          ? 'Tồn kho được hoàn lại đúng các lô đã xuất.'
+          : 'Phiếu nháp đã hủy không xác nhận được nữa.'}
         isLoading={cancel.isPending}
         onConfirm={async (reason) => {
           if (!doc) return
