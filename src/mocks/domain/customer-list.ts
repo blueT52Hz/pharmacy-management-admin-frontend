@@ -6,6 +6,7 @@ import {
   type SalesOrder,
 } from '@/api/contract'
 import { DATE_PRESETS, datePresetRange, type DatePreset } from '@/lib/date-presets'
+import { customerDebtMap } from '@/mocks/domain/customer-debt'
 import { dayMonthInRange } from '@/mocks/lib/day-month-range'
 import { localDay } from '@/mocks/lib/local-day'
 import { matchesText } from '@/mocks/lib/paginate'
@@ -107,6 +108,7 @@ export function listCustomers(f: CustomerListFilter): {
 } {
   const sales = new Map<string, number>()
   const lastTx = new Map<string, string>()
+  const debts = customerDebtMap()
   for (const o of countedOrders(f)) {
     const id = o.customerId as string
     if (inRange(localDay(o.soldAt), f.sales)) sales.set(id, (sales.get(id) ?? 0) + o.total)
@@ -142,8 +144,8 @@ export function listCustomers(f: CustomerListFilter): {
         totalSales,
         // Chưa có trả hàng bán — sau này trừ trả hàng tại đây.
         totalSalesNet: totalSales,
-        // Khối 1 chưa có công nợ KH.
-        currentDebt: 0,
+        // Không có quyền xem nợ → 0 (đúng như contract mô tả).
+        currentDebt: f.debtVisible ? (debts.get(c.id) ?? 0) : 0,
         lastTransactionAt: lastTx.get(c.id) ?? null,
       }
     })

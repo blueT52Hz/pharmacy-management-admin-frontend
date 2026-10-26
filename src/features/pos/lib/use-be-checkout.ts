@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import type { InteractionOverrideInput, PaymentMethod, SalesOrderDetail } from '@/api/contract'
+import type { InteractionOverrideInput, PaymentMethod, SalePrescription, SalesOrderDetail } from '@/api/contract'
 import {
   useCancelDraftSalesOrder,
   useCompleteSalesOrder,
@@ -18,10 +18,14 @@ import { computeCartSubtotal } from './cart-subtotal'
 import { useCartCompliance } from './use-cart-compliance'
 import { useSelectedPriceBook } from './use-selected-price-book'
 
-/** Trường nhập riêng của checkout BE. `prescription` chỉ có khi giỏ có thuốc kê đơn. */
+/**
+ * Trường nhập riêng của checkout BE. `prescription` = ô "Bán thuốc theo đơn" (BE nhận mã đơn + bác sĩ).
+ * `discount`: số tiền giảm thực tế (đã quy đổi nếu giảm theo %).
+ */
 export type BeCheckoutFields = {
   transactionCode: string
-  prescription?: { code: string; prescriberName: string }
+  prescription?: SalePrescription
+  discount: number
 }
 
 export type BeCheckoutFailure = { message: string; code?: string }
@@ -74,8 +78,8 @@ export function useBeCheckout({
     p.snap.customerId === cart.customerId &&
     p.snap.note === cart.note &&
     p.snap.rxCode === f.prescription?.code &&
-    p.snap.rxDoctor === f.prescription?.prescriberName &&
-    p.snap.discount === cart.discount &&
+    p.snap.rxDoctor === f.prescription?.doctorName &&
+    p.snap.discount === f.discount &&
     p.snap.override === interactionOverride &&
     p.snap.priceBookId === cart.priceBookId
 
@@ -115,8 +119,9 @@ export function useBeCheckout({
     }
   }
 
-  const confirm = async (f: BeCheckoutFields) => {
-    if (!branchId) return
+  /** Tạo đơn PENDING (hoặc dùng lại) rồi thu tiền. Trả true khi bán xong. */
+  const confirm = async (f: BeCheckoutFields): Promise<boolean> => {
+    if (!branchId) return false
     setFailure(null)
     setBusy(true)
     try {
@@ -128,7 +133,7 @@ export function useBeCheckout({
         } catch (error) {
           if (getApiError(error)?.code !== 'INVALID_DOCUMENT_STATE') {
             setFailure({ message: getApiError(error)?.message ?? 'Không huỷ được đơn cũ giữ hàng' })
-            return
+            return false
           }
         }
         setPending(null)
@@ -141,14 +146,12 @@ export function useBeCheckout({
             customerPhone: customer?.phone?.trim() || undefined,
             customerName: customer?.name,
             paymentMethod: cart.paymentMethod,
-            discount: cart.discount,
+            discount: f.discount,
             interactionOverride,
             note: cart.note,
             priceBookId: cart.priceBookId,
-            prescription: f.prescription && {
-              code: f.prescription.code.trim(),
-              prescriberName: f.prescription.prescriberName.trim(),
-            },
+            // Adapter đổi doctorName → prescriberName, thiếu mã đơn thì báo lỗi tiếng Việt.
+            prescription: f.prescription,
             lines: cart.lines,
           })
           current = {
@@ -160,21 +163,21 @@ export function useBeCheckout({
               customerId: cart.customerId,
               note: cart.note,
               rxCode: f.prescription?.code,
-              rxDoctor: f.prescription?.prescriberName,
-              discount: cart.discount,
+              rxDoctor: f.prescription?.doctorName,
+              discount: f.discount,
               override: interactionOverride,
               priceBookId: cart.priceBookId,
             },
           }
           setPending(current)
           // R8: giá BE đổi so với tạm tính (trừ giảm giá) → dừng; lần bấm sau khớp pending nên đi thẳng bước thu.
-          const expected = computeCartSubtotal(cart.lines, drugById, book) - cart.discount
+          const expected = computeCartSubtotal(cart.lines, drugById, book) - f.discount
           if (Math.round(created.total) !== Math.round(expected)) {
             setFailure({
-              message: `Giá BE đã đổi: tổng ${formatMoney(created.total)} (tạm tính ${formatMoney(expected)}) — bấm Xác nhận lần nữa để thu`,
+              message: `Giá BE đã đổi: tổng ${formatMoney(created.total)} (tạm tính ${formatMoney(expected)}) — bấm THANH TOÁN lần nữa để thu`,
               code: 'PRICE_CHANGED',
             })
-            return
+            return false
           }
         } catch (error) {
           // 1802: bảng giá vừa hết hiệu lực/bị tắt/xoá → về Bảng giá chung, giỏ tính lại giá, người bán xem rồi bấm lại.
@@ -188,22 +191,22 @@ export function useBeCheckout({
             message: getApiError(error)?.message ?? (error instanceof Error ? error.message : 'Không tạo được đơn'),
             code: getApiError(error)?.code,
           })
-          return
+          return false
         }
       }
-      await pay(current, f, cart.paymentMethod)
+      return await pay(current, f, cart.paymentMethod)
     } finally {
       setBusy(false)
     }
   }
 
   /** Thử thu lại đơn PENDING hiện có (sửa mã GD khi 1601). Không có pending / giỏ đã đổi → như confirm (R7 huỷ cũ, tạo mới). */
-  const retryPay = async (f: BeCheckoutFields) => {
+  const retryPay = async (f: BeCheckoutFields): Promise<boolean> => {
     if (!pending || !matches(pending, f)) return confirm(f)
     setFailure(null)
     setBusy(true)
     try {
-      await pay(pending, f, cart.paymentMethod)
+      return await pay(pending, f, cart.paymentMethod)
     } finally {
       setBusy(false)
     }

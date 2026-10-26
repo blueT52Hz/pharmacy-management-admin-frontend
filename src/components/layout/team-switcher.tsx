@@ -104,7 +104,7 @@ export function TeamSwitcher() {
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className='w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg'
+            className='w-(--radix-dropdown-menu-trigger-width) min-w-72 rounded-lg'
             align='start'
             side={isMobile ? 'bottom' : 'right'}
             sideOffset={4}
@@ -116,14 +116,16 @@ export function TeamSwitcher() {
               <DropdownMenuItem
                 key={branch.id}
                 onClick={() => selectBranch(branch.id)}
-                className='gap-2 p-2'
+                className='gap-3 px-2 py-2.5 text-base'
                 data-testid='branch-option'
               >
-                <div className='flex size-6 items-center justify-center rounded-sm border'>
-                  <Store className='size-4 shrink-0' />
+                <div className='flex size-8 shrink-0 items-center justify-center rounded-md border'>
+                  <Store className='size-5 shrink-0' />
                 </div>
                 {branch.name}
-                <DropdownMenuShortcut>{branch.code}</DropdownMenuShortcut>
+                <DropdownMenuShortcut className='text-sm'>
+                  {branch.code}
+                </DropdownMenuShortcut>
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>

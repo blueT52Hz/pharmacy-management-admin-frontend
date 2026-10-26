@@ -1,0 +1,68 @@
+import { useEffect } from 'react'
+import { Link } from '@tanstack/react-router'
+import { Check, LayoutDashboard, Menu, Store } from 'lucide-react'
+import { useBranches } from '@/api/hooks/use-branches'
+import { useAuthStore } from '@/stores/auth-store'
+import { resolveSelectedBranch, useBranchStore } from '@/stores/branch-store'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+
+/**
+ * Góc phải thanh xanh: tên người bán + menu ☰ (chi nhánh, về trang quản lý).
+ * Màn bán chạy toàn trang, không có sidebar → tự chọn chi nhánh giống TeamSwitcher.
+ */
+export function PosBranchMenu() {
+  const user = useAuthStore((s) => s.auth.user)
+  const { data: branches = [] } = useBranches()
+  const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
+  const selectBranch = useBranchStore((s) => s.selectBranch)
+
+  useEffect(() => {
+    const next = resolveSelectedBranch(selectedBranchId, branches.map((b) => b.id))
+    if (next && next !== selectedBranchId) selectBranch(next)
+  }, [branches, selectedBranchId, selectBranch])
+
+  const active = branches.find((b) => b.id === selectedBranchId)
+
+  return (
+    <div className='flex items-center gap-3 text-sm'>
+      <span className='hidden items-center gap-1.5 lg:flex'>
+        <Store className='size-4' /> {active?.name}
+      </span>
+      <span className='hidden font-medium md:inline'>{user?.fullName ?? user?.username}</span>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant='ghost' size='icon' className='hover:bg-primary-foreground/15 hover:text-primary-foreground' aria-label='Menu'>
+            <Menu className='size-5' />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align='end' className='w-64'>
+          {branches.length > 1 && (
+            <>
+              <DropdownMenuLabel className='text-muted-foreground text-xs'>Chi nhánh</DropdownMenuLabel>
+              {branches.map((b) => (
+                <DropdownMenuItem key={b.id} onClick={() => selectBranch(b.id)}>
+                  <Check className={b.id === selectedBranchId ? 'opacity-100' : 'opacity-0'} />
+                  {b.name}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+            </>
+          )}
+          <DropdownMenuItem asChild>
+            <Link to='/'>
+              <LayoutDashboard /> Quản lý
+            </Link>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}

@@ -1,142 +1,130 @@
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import type { AllocationPreview, DrugWithUnits, Unit } from '@/api/contract'
-import { formatMoney } from '@/lib/format-display'
-import { resolveBookPrice, type PriceBookRef } from '@/lib/pricing'
+import type { PriceBookRef } from '@/lib/pricing'
 import { formatQuantity } from '@/lib/unit-conversion'
 import { cn } from '@/lib/utils'
 import { useCartStore, type CartLine } from '@/stores/cart-store'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { linePrice } from '../lib/cart-subtotal'
+import { posMoney } from '../lib/pos-format'
 import { AllocationHint } from './allocation-hint'
+import { PosDrugDetailDialog } from './pos-drug-detail-dialog'
+import { PosLineActions, PosQtyStepper } from './pos-line-parts'
+import { PosLinePricePopover } from './pos-line-price-popover'
+
 
 type Props = {
+  /** Vị trí dòng trong giỏ (store). */
   index: number
+  /** STT hiển thị; undefined = dòng con (nút ＋) của mặt hàng phía trên. */
+  stt?: number
   line: CartLine
   drug?: DrugWithUnits
   units: Unit[]
-  /** Kết quả FEFO cho đúng dòng này; undefined khi chưa tính xong. */
   preview?: AllocationPreview
-  /** Ẩn hint khi không có preview vì lỗi (lỗi hiện chung ở cart-panel). */
   showHint: boolean
   disabled?: boolean
-  /** Bảng giá đang chọn; undefined = Bảng giá chung. */
   book?: PriceBookRef & { name: string }
+  /** 'normal' (Bán thường): 2 hàng/dòng; 'quick' (Bán nhanh): 1 hàng/dòng. */
+  layout: 'normal' | 'quick'
+  active: boolean
+  onActivate: () => void
 }
 
-export function CartLineRow({
-  index,
-  line,
-  drug,
-  units,
-  preview,
-  showHint,
-  disabled,
-  book,
-}: Props) {
+/** Một dòng hoá đơn kiểu KiotViet: STT · xoá · mã · tên · SL · đơn giá · thành tiền · ＋ · ⋮ */
+export function CartLineRow({ index, stt, line, drug, units, preview, showHint, disabled, book, layout, active, onActivate }: Props) {
   const updateLine = useCartStore((s) => s.updateLine)
   const removeLine = useCartStore((s) => s.removeLine)
+  const addLine = useCartStore((s) => s.addLine)
+  const [noteOpen, setNoteOpen] = useState(false)
+  const [detailOpen, setDetailOpen] = useState(false)
 
-  // Giữ chuỗi người dùng đang gõ ("2." hay rỗng) tách khỏi số đã chốt trong giỏ:
-  // chỉ ghi vào giỏ khi > 0 để preview không bao giờ nhận số lượng vô nghĩa.
-  const [text, setText] = useState(String(line.qty))
-  const [prevQty, setPrevQty] = useState(line.qty)
-  if (line.qty !== prevQty) {
-    setPrevQty(line.qty)
-    if (Number(text) !== line.qty) setText(String(line.qty))
-  }
-
-  const conversions = drug?.conversions ?? []
-  const sellable = conversions.filter((c) => c.allowLooseSale)
-  const priced = resolveBookPrice(conversions, line.drugId, line.unitId, book)
-  const unitPrice = priced?.price ?? 0
-  // Bảng 'block' + hàng không có trong bảng → dòng đỏ, nút Hoàn tất bị khoá (cart-panel).
-  const blocked = !!priced && priced.price === null
+  const sub = stt === undefined
+  const sellable = (drug?.conversions ?? []).filter((c) => c.allowLooseSale)
+  const p = linePrice(drug, line, book)
   const formatQty = (base: number) =>
-    drug ? formatQuantity(base, conversions, units, drug.baseUnitId) : String(base)
+    drug ? formatQuantity(base, drug.conversions, units, drug.baseUnitId) : String(base)
+
+  const trash = (
+    <button type='button' aria-label='Xóa hàng hóa' disabled={disabled} onClick={() => removeLine(index)}
+      className='text-muted-foreground hover:text-destructive shrink-0 disabled:opacity-40'>
+      <Trash2 className='size-[18px]' />
+    </button>
+  )
+  const name = !sub && (
+    <div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5'>
+      <span className='truncate'>{drug?.name ?? '(thuốc đã xoá)'}</span>
+      {drug?.isPrescriptionOnly && <Badge variant='secondary'>Kê đơn</Badge>}
+      {drug?.isControlled && <Badge variant='destructive'>Kiểm soát</Badge>}
+    </div>
+  )
+  const unit = sellable.length > 1 ? (
+    <Select value={line.unitId} disabled={disabled}
+      // Đổi đơn vị thì giá sửa tay không còn đúng → về giá bảng.
+      onValueChange={(unitId) => updateLine(index, { unitId, salePrice: undefined })}>
+      <SelectTrigger size='sm' className='h-7 w-24 shrink-0' aria-label='Đơn vị'><SelectValue /></SelectTrigger>
+      <SelectContent>
+        {sellable.map((c) => (
+          <SelectItem key={c.unitId} value={c.unitId}>{units.find((u) => u.id === c.unitId)?.name ?? '?'}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  ) : (
+    <span className='text-muted-foreground w-24 shrink-0 text-sm'>{units.find((u) => u.id === line.unitId)?.name}</span>
+  )
+  const qty = (
+    <PosQtyStepper qty={line.qty} showSteppers={active} disabled={disabled} onChange={(n) => updateLine(index, { qty: n })} />
+  )
+  const price = (
+    <PosLinePricePopover listPrice={p.listPrice} price={p.price} disabled={disabled || p.blocked}
+      onChange={(salePrice) => updateLine(index, { salePrice })} />
+  )
+  const amount = <span className='w-28 shrink-0 text-end font-semibold tabular-nums'>{posMoney(line.qty * p.price)}</span>
+  const actions = (
+    <PosLineActions disabled={disabled}
+      onAddSubLine={() => addLine({ drugId: line.drugId, unitId: line.unitId, qty: 1 }, { separate: true })}
+      onNote={() => setNoteOpen(true)} onDetail={() => setDetailOpen(true)} />
+  )
 
   return (
-    <div className={cn('space-y-1.5 rounded-md border p-3', blocked && 'border-destructive bg-destructive/5')}>
-      <div className='flex items-start justify-between gap-2'>
-        <div className='min-w-0'>
-          <div className='flex flex-wrap items-center gap-1.5'>
-            <span className='font-medium'>{drug?.name ?? '(thuốc đã xoá)'}</span>
-            {drug?.isPrescriptionOnly && <Badge variant='secondary'>Kê đơn</Badge>}
-            {drug?.isControlled && <Badge variant='destructive'>Kiểm soát</Badge>}
-          </div>
-          <div className='text-muted-foreground text-xs'>
-            {drug ? `${drug.genericName} ${drug.strength}` : ''}
-          </div>
+    <div onClick={onActivate} className={cn('space-y-1.5 px-4 py-2.5', sub && 'border-t border-dashed')}>
+      {layout === 'quick' || sub ? (
+        <div className='flex items-center gap-4'>
+          <span className='w-5 shrink-0 text-sm'>{stt}</span>
+          {trash}
+          <span className='w-[140px] shrink-0 text-sm'>{!sub && drug?.code}</span>
+          {name || <div className='flex-1' />}
+          {unit}{qty}{price}{amount}{actions}
         </div>
-        <Button
-          type='button'
-          variant='ghost'
-          size='icon'
-          className='size-8 shrink-0'
-          disabled={disabled}
-          onClick={() => removeLine(index)}
-          aria-label='Xoá dòng'
-        >
-          <Trash2 className='size-4' />
-        </Button>
+      ) : (
+        <>
+          <div className='flex items-center gap-4'>
+            <span className='w-5 shrink-0 text-sm'>{stt}</span>
+            {trash}
+            <span className='w-[140px] shrink-0 text-sm'>{drug?.code}</span>
+            {name}{unit}{actions}
+          </div>
+          <div className='flex items-center gap-4 ps-[4.75rem]'>
+            {qty}<div className='flex-1' />{price}{amount}<div className='w-16 shrink-0' />
+          </div>
+        </>
+      )}
+
+      <div className='space-y-1 ps-[4.75rem]'>
+        {(noteOpen || line.note) && (
+          <input autoFocus={noteOpen} placeholder='Ghi chú...' value={line.note ?? ''} disabled={disabled}
+            onChange={(e) => updateLine(index, { note: e.target.value || undefined })}
+            onBlur={() => setNoteOpen(false)}
+            className='text-muted-foreground focus:border-primary w-full border-b bg-transparent text-xs italic outline-none' />
+        )}
+        {p.blocked && <p className='text-destructive text-xs font-medium'>Không có trong bảng giá "{book?.name}"</p>}
+        {!p.blocked && p.outOfBook && <p className='text-muted-foreground text-xs'>Không có trong bảng giá — bán theo giá chung</p>}
+        {showHint && <AllocationHint preview={preview} formatQty={formatQty} />}
       </div>
 
-      <div className='flex flex-wrap items-center gap-2'>
-        <Input
-          type='number'
-          inputMode='decimal'
-          min={0}
-          step='any'
-          className='h-8 w-20'
-          value={text}
-          disabled={disabled}
-          aria-label='Số lượng'
-          onChange={(e) => {
-            setText(e.target.value)
-            const n = Number(e.target.value)
-            if (Number.isFinite(n) && n > 0) updateLine(index, { qty: n })
-          }}
-          onBlur={() => setText(String(line.qty))}
-        />
-        <Select
-          value={line.unitId}
-          disabled={disabled}
-          onValueChange={(unitId) => updateLine(index, { unitId })}
-        >
-          <SelectTrigger className='h-8 w-28' aria-label='Đơn vị'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {sellable.map((c) => (
-              <SelectItem key={c.unitId} value={c.unitId}>
-                {units.find((u) => u.id === c.unitId)?.name ?? '?'}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <span className='text-muted-foreground text-sm'>
-          × {formatMoney(unitPrice)}
-        </span>
-        <span className='ms-auto font-semibold'>
-          {formatMoney(line.qty * unitPrice)}
-        </span>
-      </div>
-
-      {blocked && (
-        <p className='text-destructive text-xs font-medium'>Không có trong bảng giá "{book?.name}"</p>
-      )}
-      {!blocked && priced?.outOfBook && (
-        <p className='text-muted-foreground text-xs'>Không có trong bảng giá — bán theo giá chung</p>
-      )}
-      {showHint && <AllocationHint preview={preview} formatQty={formatQty} />}
+      <PosDrugDetailDialog drug={drug} units={units} open={detailOpen} onOpenChange={setDetailOpen} />
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Outlet } from '@tanstack/react-router'
+import { Outlet, useRouterState } from '@tanstack/react-router'
 import { isRealDomain } from '@/api/real-domains'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
@@ -20,6 +20,11 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
     if (!isRealDomain('product')) return
     void import('@/mocks/bridge/catalog-bridge').then((m) => m.showCatalogBridgeFailure())
   }, [])
+  // Màn bán hàng chạy toàn trang như KiotViet: không sidebar, không header quản trị.
+  const fullscreen = useRouterState({
+    select: (s) => s.location.pathname.startsWith('/pos'),
+  })
+  if (fullscreen) return <>{children ?? <Outlet />}</>
   return (
     <SearchProvider>
       <LayoutProvider>

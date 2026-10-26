@@ -23,6 +23,7 @@ import {
 } from '@/mocks/domain/sales-order'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { matchesText } from '@/mocks/lib/paginate'
+import { isUserActive } from '@/mocks/lib/user-view'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 
@@ -224,7 +225,14 @@ export const salesOrderHandlers = [
       if (computed.qtyInBase <= 0) {
         return apiError(400, 'INVALID_LINE', `Dòng ${i + 1}: số lượng quy đổi phải lớn hơn 0`)
       }
-      lines.push({ ...line, ...computed, orderId: id })
+      lines.push({
+        drugId: line.drugId,
+        unitId: line.unitId,
+        qty: line.qty,
+        note: line.note?.trim() || undefined,
+        ...computed,
+        orderId: id,
+      })
     }
 
     if (hasControlled && !input.customerId) {
@@ -238,6 +246,21 @@ export const salesOrderHandlers = [
     const subtotal = lines.reduce((sum, l) => sum + l.lineAmount, 0)
     if (input.discount > subtotal) {
       return apiError(400, 'DISCOUNT_TOO_LARGE', 'Giảm giá không được lớn hơn tạm tính')
+    }
+    const total = subtotal - input.discount
+    if (input.sellerId && !store.users.some((u) => u.id === input.sellerId && isUserActive(u))) {
+      return apiError(400, 'SELLER_NOT_FOUND', 'Người bán không tồn tại hoặc đã ngừng hoạt động')
+    }
+    // Nhiều phương thức: tổng các khoản là tiền khách đưa; phương thức chính = khoản lớn nhất.
+    const payments = input.payments?.length ? input.payments : undefined
+    const paidInput = payments ? payments.reduce((t, p) => t + p.amount, 0) : input.paidAmount
+    const paymentMethod = payments
+      ? [...payments].sort((a, b) => b.amount - a.amount)[0].method
+      : input.paymentMethod
+    // Khách đưa dư: phần dư là tiền thừa trả lại, không ghi vào hoá đơn.
+    const paidAmount = paidInput === undefined ? total : Math.min(paidInput, total)
+    if (paidAmount < total && !input.customerId) {
+      return apiError(400, 'DEBT_NEEDS_CUSTOMER', 'Khách lẻ phải thanh toán đủ — chọn khách hàng để ghi nợ')
     }
 
     // Ghi đè cảnh báo major: kiểm lý do, server TỰ điền người ghi đè và thời điểm
@@ -263,8 +286,13 @@ export const salesOrderHandlers = [
       status: 'draft',
       subtotal,
       discount: input.discount,
-      total: subtotal - input.discount,
-      paymentMethod: input.paymentMethod,
+      total,
+      paymentMethod,
+      paidAmount,
+      payments,
+      sellerId: input.sellerId,
+      channel: input.channel,
+      prescription: input.prescription,
       note: input.note,
       createdBy: auth.user.id,
       interactionOverride: override

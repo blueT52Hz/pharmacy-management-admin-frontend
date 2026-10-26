@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { can, canAccessBranch } from '@/lib/authz'
 import { customerByBranchOn, findVisibleCustomer } from '@/mocks/domain/customer-branch-scope'
+import { customerDebtLedger } from '@/mocks/domain/customer-debt'
 import { customerOrders, listCustomers, readCustomerFilter } from '@/mocks/domain/customer-list'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { matchesText, paginate } from '@/mocks/lib/paginate'
@@ -74,7 +75,7 @@ export const customerHandlers = [
     )
   }),
 
-  // Khối 1 chưa có công nợ KH — trả sổ rỗng; khối 2 thay bằng sổ nợ thật.
+  // Sổ nợ: hoá đơn POS khách trả thiếu (chưa có phiếu thu nợ / điều chỉnh).
   http.get('/api/customers/:id/debt-ledger', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
@@ -82,12 +83,13 @@ export const customerHandlers = [
       return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem công nợ khách hàng')
     if (!findVisibleCustomer(auth.session, params.id)) return NOT_FOUND()
     const url = new URL(request.url)
-    return HttpResponse.json({
-      items: [],
-      total: 0,
-      page: intOr(url.searchParams.get('page'), 1),
-      pageSize: intOr(url.searchParams.get('pageSize'), 10),
-    })
+    return HttpResponse.json(
+      paginate(
+        customerDebtLedger(String(params.id)),
+        intOr(url.searchParams.get('page'), 1),
+        intOr(url.searchParams.get('pageSize'), 10)
+      )
+    )
   }),
 
   ...customerWriteHandlers,

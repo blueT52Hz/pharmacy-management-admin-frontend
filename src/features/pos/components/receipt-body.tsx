@@ -47,6 +47,20 @@ export function ReceiptBody({
         <div>Ngày: {formatDateTime(order.soldAt)}</div>
         {(order.staffName ?? sellerName) && <div>Người bán: {order.staffName ?? sellerName}</div>}
         <div>Khách: {order.customerName ?? customerName ?? 'Khách lẻ'}</div>
+        {order.prescription ? (
+          <div>
+            Đơn thuốc{order.prescription.code ? ` ${order.prescription.code}` : ''} · BS {order.prescription.doctorName}
+            {order.prescription.facility ? ` · ${order.prescription.facility}` : ''}
+          </div>
+        ) : (
+          // Đơn BE chỉ chụp mã đơn + tên bác sĩ.
+          (order.prescriptionCode || order.prescriberName) && (
+            <div>
+              Đơn thuốc{order.prescriptionCode ? ` ${order.prescriptionCode}` : ''}
+              {order.prescriberName ? ` · BS ${order.prescriberName}` : ''}
+            </div>
+          )
+        )}
         {order.status === 'voided' && (
           <div className='font-bold'>*** HOÁ ĐƠN ĐÃ HUỶ ***</div>
         )}
@@ -59,9 +73,13 @@ export function ReceiptBody({
             <div className='flex justify-between'>
               <span>
                 {l.qty} {(l.unitName ?? unitName(l.unitId)).toLowerCase()} x {formatMoney(l.unitPrice)}
+                {l.listPrice !== undefined && l.listPrice > l.unitPrice && (
+                  <> (giảm {formatMoney(l.listPrice - l.unitPrice)})</>
+                )}
               </span>
               <span>{formatMoney(l.lineAmount)}</span>
             </div>
+            {l.note && <div className='italic'>{l.note}</div>}
           </div>
         ))}
       </div>
@@ -79,7 +97,24 @@ export function ReceiptBody({
           <span>TỔNG CỘNG</span>
           <span>{formatMoney(order.total)}</span>
         </div>
-        <div>Thanh toán: {PAYMENT_METHOD_LABELS[order.paymentMethod]}</div>
+        <div>
+          Thanh toán:{' '}
+          {order.payments
+            ? order.payments.map((p) => `${PAYMENT_METHOD_LABELS[p.method]} ${formatMoney(p.amount)}`).join(' + ')
+            : PAYMENT_METHOD_LABELS[order.paymentMethod]}
+        </div>
+        {order.paidAmount !== undefined && order.paidAmount < order.total && (
+          <>
+            <div className='flex justify-between'>
+              <span>Khách đã trả</span>
+              <span>{formatMoney(order.paidAmount)}</span>
+            </div>
+            <div className='flex justify-between font-bold'>
+              <span>Còn nợ</span>
+              <span>{formatMoney(order.total - order.paidAmount)}</span>
+            </div>
+          </>
+        )}
       </div>
 
       <div className='mt-3 text-center'>Cảm ơn quý khách!</div>

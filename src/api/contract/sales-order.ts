@@ -14,14 +14,44 @@ export const SALES_ORDER_STATUS_LABELS: Record<SalesOrderStatus, string> = {
   voided: 'Đã huỷ',
 }
 
-export const paymentMethodSchema = z.enum(['cash', 'transfer', 'card'])
+export const paymentMethodSchema = z.enum(['cash', 'transfer', 'card', 'wallet'])
 export type PaymentMethod = z.infer<typeof paymentMethodSchema>
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: 'Tiền mặt',
   transfer: 'Chuyển khoản',
   card: 'Thẻ',
+  wallet: 'Ví',
 }
+
+/** Kênh bán (ô hình người đi bộ ở khung thanh toán KiotViet). */
+export const salesChannelSchema = z.enum(['direct', 'facebook', 'zalo', 'other'])
+export type SalesChannel = z.infer<typeof salesChannelSchema>
+
+export const SALES_CHANNEL_LABELS: Record<SalesChannel, string> = {
+  direct: 'Bán trực tiếp',
+  facebook: 'Facebook',
+  zalo: 'Zalo',
+  other: 'Khác',
+}
+
+/** Một khoản thanh toán khi khách trả bằng nhiều phương thức. */
+export const salePaymentSchema = z.object({
+  method: paymentMethodSchema,
+  amount: z.number().positive('Số tiền phải lớn hơn 0'),
+})
+export type SalePayment = z.infer<typeof salePaymentSchema>
+
+/** Thông tin đơn thuốc khi tích "Bán thuốc theo đơn" ở màn bán hàng (KiotViet nhà thuốc). */
+export const salePrescriptionSchema = z.object({
+  /** Mã đơn thuốc (mã đơn quốc gia nếu có). */
+  code: z.string().optional(),
+  prescribedAt: z.string().optional(),
+  doctorName: z.string().trim().min(1, 'Nhập tên bác sĩ kê đơn'),
+  facility: z.string().optional(),
+  diagnosis: z.string().optional(),
+})
+export type SalePrescription = z.infer<typeof salePrescriptionSchema>
 
 /** Một dòng bán đã rút từ lô nào, bao nhiêu. FEFO sinh ra bản ghi này. */
 export const salesOrderAllocationSchema = z.object({
@@ -47,6 +77,10 @@ export const salesOrderLineSchema = z.object({
   /** Tên thuốc/đơn vị chụp lúc bán — chỉ BE có. */
   drugName: z.string().optional(),
   unitName: z.string().optional(),
+  /** Đơn giá theo bảng giá khi người bán sửa giá/giảm giá dòng (unitPrice là giá bán thực). */
+  listPrice: z.number().nonnegative().optional(),
+  /** Ghi chú dòng (menu ⋮ → Ghi chú). */
+  note: z.string().optional(),
 })
 export type SalesOrderLine= z.infer<typeof salesOrderLineSchema>
 
@@ -61,6 +95,18 @@ export const salesOrderSchema = z.object({
   discount: z.number().nonnegative(),
   total: z.number().nonnegative(),
   paymentMethod: paymentMethodSchema,
+  /**
+   * Khách đã trả (≤ total). Thiếu = trả đủ (hoá đơn cũ). total − paidAmount
+   * là phần ghi vào công nợ khách hàng (chỉ khi có khách, không ghi nợ khách lẻ).
+   */
+  paidAmount: z.number().nonnegative().optional(),
+  /** Có khi bán theo đơn thuốc. */
+  prescription: salePrescriptionSchema.optional(),
+  /** Người bán chọn ở khung thanh toán; thiếu = người lập (createdBy). */
+  sellerId: idSchema.optional(),
+  channel: salesChannelSchema.optional(),
+  /** Có khi trả bằng nhiều phương thức; paymentMethod là khoản lớn nhất. */
+  payments: z.array(salePaymentSchema).optional(),
   note: z.string().optional(),
   createdBy: idSchema,
   /** Có khi dược sĩ ghi đè cảnh báo major lúc bán. */
@@ -95,6 +141,9 @@ export const salesOrderLineInputSchema = z.object({
   drugId: idSchema,
   unitId: idSchema,
   qty: z.number().positive('Số lượng phải lớn hơn 0'),
+  /** Giá bán người bán sửa/giảm trên dòng; thiếu = giá theo bảng giá. */
+  salePrice: z.number().nonnegative('Giá bán không được âm').optional(),
+  note: z.string().optional(),
 })
 export type SalesOrderLineInput = z.infer<typeof salesOrderLineInputSchema>
 
@@ -104,10 +153,15 @@ export const createSalesOrderSchema = z.object({
   /** Chỉ chế độ BE: SĐT/tên khách gửi BE (khách BE ≠ khách mock); mock bỏ qua. */
   customerPhone: z.string().optional(),
   customerName: z.string().optional(),
-  /** Chỉ chế độ BE: đơn thuốc cho thuốc kê đơn. */
-  prescription: z.object({ code: z.string().max(50), prescriberName: z.string().max(150) }).optional(),
   paymentMethod: paymentMethodSchema,
   discount: z.number().nonnegative('Giảm giá không được âm').default(0),
+  /** Tiền khách đưa; thiếu = trả đủ. Đưa dư thì server chỉ ghi bằng tổng tiền (phần dư là tiền thừa). */
+  paidAmount: z.number().nonnegative('Tiền khách trả không được âm').optional(),
+  /** BE chỉ nhận mã đơn (bắt buộc) + tên bác sĩ (`doctorName` → `prescriberName`); mock lưu đủ. */
+  prescription: salePrescriptionSchema.optional(),
+  sellerId: idSchema.optional(),
+  channel: salesChannelSchema.optional(),
+  payments: z.array(salePaymentSchema).optional(),
   note: z.string().optional(),
   priceBookId: idSchema.optional(),
   /** Không có byUserId/at — server tự điền từ người đăng nhập. */

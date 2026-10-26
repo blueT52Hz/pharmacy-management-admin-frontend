@@ -56,7 +56,9 @@ export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloa
   if (input.priceBookId) body.priceBookId = input.priceBookId
   if (input.note?.trim()) body.note = input.note.trim()
   if (input.prescription) {
-    body.prescription = { code: input.prescription.code.trim(), prescriberName: input.prescription.prescriberName.trim() }
+    const code = input.prescription.code?.trim()
+    if (!code) throw new Error('Bán thuốc theo đơn: nhập mã đơn thuốc')
+    body.prescription = { code, prescriberName: input.prescription.doctorName.trim() }
   }
   const discount = Math.round(input.discount ?? 0)
   if (discount > 0) body.discountAmount = discount
