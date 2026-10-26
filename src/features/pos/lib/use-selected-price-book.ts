@@ -14,8 +14,8 @@ export function useSelectedPriceBook(): ApplicablePriceBook | undefined {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const priceBookId = useCartStore((s) => s.priceBookId)
   const setPriceBookId = useCartStore((s) => s.setPriceBookId)
-  // Chế độ BE: BE chưa có bảng giá → luôn Bảng giá chung (không gọi bảng giá mock).
-  const beMode = isRealDomain('sales-order')
+  // Chế độ BE mà domain price-book vẫn mock → luôn Bảng giá chung (không gọi bảng giá mock).
+  const beMode = isRealDomain('sales-order') && !isRealDomain('price-book')
   const { data: books, isSuccess } = useApplicablePriceBooks(beMode ? null : branchId)
   const book = beMode ? undefined : books?.find((b) => b.id === priceBookId)
   useEffect(() => {

@@ -69,7 +69,7 @@ export function PriceBookToolbar({ table, params, books, total, onCreateBook }: 
             <Plus className='size-4' /> Bảng giá
           </Button>
         )}
-        {canEdit && target && (
+        {canEdit && target && target.editable !== false && (
           <Button variant='outline' size='sm' onClick={() => setConfirmOpen(true)}>
             <Calculator className='size-4' /> Thêm theo công thức
           </Button>

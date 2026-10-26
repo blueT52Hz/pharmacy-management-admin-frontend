@@ -5,6 +5,7 @@ import {
   type PriceBookInput, type PriceCompareBase, type PriceCompareOp, type PriceStockFilter,
 } from '@/api/contract'
 import { api } from '@/api/client'
+import { isRealDomain } from '@/api/real-domains'
 
 export type PriceRowsParams = {
   /** Mã hàng đã chọn ở ô "Theo mã, tên hàng" (khớp đúng mã). */
@@ -20,6 +21,8 @@ export type PriceRowsParams = {
   bookIds: string[]
 }
 
+/** BE thật: /price-book; mock MSW: /price-books. */
+const BASE = isRealDomain('price-book') ? '/price-book' : '/price-books'
 const BOOKS_KEY = ['price-books']
 const ROWS_KEY = ['price-book-rows']
 const rowPageSchema = paginatedSchema(priceRowSchema)
@@ -37,7 +40,7 @@ const toQuery = (p: PriceRowsParams) => ({
 export function usePriceBooks() {
   return useQuery({
     queryKey: BOOKS_KEY,
-    queryFn: async () => z.array(priceBookSchema).parse((await api.get('/price-books')).data),
+    queryFn: async () => z.array(priceBookSchema).parse((await api.get(`${BASE}`)).data),
   })
 }
 
@@ -45,13 +48,13 @@ export function usePriceRows(p: PriceRowsParams & { page: number; pageSize: numb
   return useQuery({
     queryKey: [...ROWS_KEY, p],
     placeholderData: keepPreviousData,
-    queryFn: async () => rowPageSchema.parse((await api.get('/price-books/rows', { params: toQuery(p) })).data),
+    queryFn: async () => rowPageSchema.parse((await api.get(`${BASE}/rows`, { params: toQuery(p) })).data),
   })
 }
 
 /** Toàn bộ dòng đang lọc (bỏ phân trang) — cho "Xuất file". */
 export async function fetchAllPriceRows(p: PriceRowsParams) {
-  const { data } = await api.get('/price-books/rows', { params: { ...toQuery(p), page: 1, pageSize: 100_000 } })
+  const { data } = await api.get(`${BASE}/rows`, { params: { ...toQuery(p), page: 1, pageSize: 100_000 } })
   return rowPageSchema.parse(data).items
 }
 
@@ -60,7 +63,7 @@ export function usePriceBookSellers() {
   return useQuery({
     queryKey: [...BOOKS_KEY, 'sellers'],
     queryFn: async () =>
-      z.array(z.object({ id: z.string(), fullName: z.string() })).parse((await api.get('/price-books/sellers')).data),
+      z.array(z.object({ id: z.string(), fullName: z.string() })).parse((await api.get(`${BASE}/sellers`)).data),
   })
 }
 
@@ -70,7 +73,7 @@ export function useApplicablePriceBooks(branchId: string | null) {
     queryKey: [...BOOKS_KEY, 'applicable', branchId],
     enabled: !!branchId,
     queryFn: async () =>
-      z.array(applicablePriceBookSchema).parse((await api.get('/price-books/applicable', { params: { branchId } })).data),
+      z.array(applicablePriceBookSchema).parse((await api.get(`${BASE}/applicable`, { params: { branchId } })).data),
   })
 }
 
@@ -83,7 +86,7 @@ function useInvalidatePrices() {
 export function useCreatePriceBook() {
   const invalidate = useInvalidatePrices()
   return useMutation({
-    mutationFn: async (input: PriceBookInput) => priceBookSchema.parse((await api.post('/price-books', input)).data),
+    mutationFn: async (input: PriceBookInput) => priceBookSchema.parse((await api.post(`${BASE}`, input)).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })
@@ -93,7 +96,7 @@ export function useUpdatePriceBook() {
   const invalidate = useInvalidatePrices()
   return useMutation({
     mutationFn: async ({ id, input, branchId }: { id: string; input: PriceBookInput; branchId?: string }) =>
-      priceBookSchema.parse((await api.put(`/price-books/${id}`, input, { params: { branchId } })).data),
+      priceBookSchema.parse((await api.put(`${BASE}/${id}`, input, { params: { branchId } })).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })
@@ -103,7 +106,7 @@ export function useDeletePriceBook() {
   const invalidate = useInvalidatePrices()
   return useMutation({
     mutationFn: async (id: string) => {
-      await api.delete(`/price-books/${id}`)
+      await api.delete(`${BASE}/${id}`)
     },
     onSuccess: invalidate,
     onError: handledByCaller,
@@ -115,7 +118,7 @@ export function useSetGeneralPrice() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (input: { drugId: string; unitId: string; price: number }) => {
-      await api.put('/price-books/general-price', input)
+      await api.put(`${BASE}/general-price`, input)
     },
     onSuccess: () =>
       Promise.all([
@@ -131,7 +134,7 @@ export function useSetBookItem() {
   const invalidate = useInvalidatePrices()
   return useMutation({
     mutationFn: async ({ bookId, ...input }: { bookId: string; drugId: string; unitId: string; price: number | null }) => {
-      await api.put(`/price-books/${bookId}/items`, input)
+      await api.put(`${BASE}/${bookId}/items`, input)
     },
     onSuccess: invalidate,
     onError: handledByCaller,
@@ -142,7 +145,7 @@ export function useApplyPriceBookFormula() {
   const invalidate = useInvalidatePrices()
   return useMutation({
     mutationFn: async ({ bookId, params }: { bookId: string; params: PriceRowsParams }) =>
-      z.object({ count: z.number() }).parse((await api.post(`/price-books/${bookId}/apply-formula`, toQuery(params))).data),
+      z.object({ count: z.number() }).parse((await api.post(`${BASE}/${bookId}/apply-formula`, toQuery(params))).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })

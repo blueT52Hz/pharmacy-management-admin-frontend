@@ -66,7 +66,7 @@ export function CheckoutDialog({ open, onOpenChange, onCompleted, interactionOve
   const be = useBeCheckout({ interactionOverride, onSuccess: done, onExpired: () => onOpenChange(false) })
 
   const busy = beMode ? be.busy : mock.busy
-  const subtotal = computeCartSubtotal(cart.lines, drugById, beMode ? undefined : book)
+  const subtotal = computeCartSubtotal(cart.lines, drugById, book)
   const needRx = compliance.rxDrugs.length > 0
   const rxOnly = compliance.rxDrugs.filter((d) => !d.isControlled)
   const hasControlled = compliance.controlledDrugs.length > 0

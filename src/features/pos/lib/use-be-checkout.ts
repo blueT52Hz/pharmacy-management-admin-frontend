@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { InteractionOverrideInput, PaymentMethod, SalesOrderDetail } from '@/api/contract'
 import {
@@ -15,6 +16,7 @@ import { useCartStore, type CartLine } from '@/stores/cart-store'
 import { usePatientContextStore } from '@/stores/patient-context-store'
 import { computeCartSubtotal } from './cart-subtotal'
 import { useCartCompliance } from './use-cart-compliance'
+import { useSelectedPriceBook } from './use-selected-price-book'
 
 /** Trường nhập riêng của checkout BE. `prescription` chỉ có khi giỏ có thuốc kê đơn. */
 export type BeCheckoutFields = {
@@ -30,7 +32,7 @@ type Pending = {
   code: string
   snap: {
     branchId: string; lines: CartLine[]; customerId?: string; note?: string; rxCode?: string; rxDoctor?: string
-    discount: number; override?: InteractionOverrideInput
+    discount: number; override?: InteractionOverrideInput; priceBookId?: string
   }
 }
 
@@ -57,6 +59,8 @@ export function useBeCheckout({
   const cart = useCartStore()
   const { drugById } = useDrugCatalog()
   const { customer } = useCartCompliance()
+  const book = useSelectedPriceBook()
+  const queryClient = useQueryClient()
   const createOrder = useCreateSalesOrder()
   const completeOrder = useCompleteSalesOrder()
   const cancelOrder = useCancelDraftSalesOrder()
@@ -72,7 +76,8 @@ export function useBeCheckout({
     p.snap.rxCode === f.prescription?.code &&
     p.snap.rxDoctor === f.prescription?.prescriberName &&
     p.snap.discount === cart.discount &&
-    p.snap.override === interactionOverride
+    p.snap.override === interactionOverride &&
+    p.snap.priceBookId === cart.priceBookId
 
   /** Thu tiền đơn PENDING. Trả true khi xong (đã xoá giỏ, báo POS). */
   const pay = async (p: Pending, f: BeCheckoutFields, method: PaymentMethod): Promise<boolean> => {
@@ -139,6 +144,7 @@ export function useBeCheckout({
             discount: cart.discount,
             interactionOverride,
             note: cart.note,
+            priceBookId: cart.priceBookId,
             prescription: f.prescription && {
               code: f.prescription.code.trim(),
               prescriberName: f.prescription.prescriberName.trim(),
@@ -157,11 +163,12 @@ export function useBeCheckout({
               rxDoctor: f.prescription?.prescriberName,
               discount: cart.discount,
               override: interactionOverride,
+              priceBookId: cart.priceBookId,
             },
           }
           setPending(current)
           // R8: giá BE đổi so với tạm tính (trừ giảm giá) → dừng; lần bấm sau khớp pending nên đi thẳng bước thu.
-          const expected = computeCartSubtotal(cart.lines, drugById) - cart.discount
+          const expected = computeCartSubtotal(cart.lines, drugById, book) - cart.discount
           if (Math.round(created.total) !== Math.round(expected)) {
             setFailure({
               message: `Giá BE đã đổi: tổng ${formatMoney(created.total)} (tạm tính ${formatMoney(expected)}) — bấm Xác nhận lần nữa để thu`,
@@ -170,6 +177,12 @@ export function useBeCheckout({
             return
           }
         } catch (error) {
+          // 1802: bảng giá vừa hết hiệu lực/bị tắt/xoá → về Bảng giá chung, giỏ tính lại giá, người bán xem rồi bấm lại.
+          if (getApiError(error)?.code === 'PRICE_BOOK_UNAVAILABLE') {
+            cart.setPriceBookId(undefined)
+            queryClient.invalidateQueries({ queryKey: ['price-books', 'applicable'] })
+            toast.warning('Bảng giá không còn áp dụng — đã chuyển về Bảng giá chung, kiểm tra lại giỏ rồi hoàn tất')
+          }
           // 1700/1801/1602/1706 (nguyên câu BE) hoặc lỗi nhập liệu cục bộ (Error thường).
           setFailure({
             message: getApiError(error)?.message ?? (error instanceof Error ? error.message : 'Không tạo được đơn'),

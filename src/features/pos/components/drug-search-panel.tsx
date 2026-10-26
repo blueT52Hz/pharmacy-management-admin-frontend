@@ -44,6 +44,7 @@ export function DrugSearchPanel() {
   const { data: posProducts, isLoading: posLoading } = usePosProducts({
     branchId,
     search: q,
+    priceBookId: book?.id,
     enabled: beSearch,
   })
   // Join theo product.id; thiếu trong danh mục mock → bỏ + warn (SP ngoài 200 thuốc đầu).
@@ -60,6 +61,7 @@ export function DrugSearchPanel() {
     branchId,
     drugById,
     onScanned: () => setText(''),
+    book,
   })
   const nluActive = mode === 'nlu' && nluFilters !== null
   const { data: drugPage, isLoading } = useDrugs(
@@ -144,6 +146,7 @@ export function DrugSearchPanel() {
                 key={product.id}
                 product={product}
                 drug={drug}
+                book={book}
                 canSell={canSell}
                 onAdd={addLine}
                 onAdded={() => inputRef.current?.focus()}

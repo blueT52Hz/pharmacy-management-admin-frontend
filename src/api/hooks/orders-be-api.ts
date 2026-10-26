@@ -129,6 +129,7 @@ export async function bePreviewAllocation(input: PreviewAllocationRequest): Prom
   const rows = [...merged.values()]
   const res = bePreviewSchema.parse((await api.post('/order/preview-allocation', {
     branchId: input.branchId,
+    priceBookId: input.priceBookId,
     items: rows.map(({ productUnitId, quantity }) => ({ productUnitId, quantity })),
   })).data)
   return res.map((r, i) => ({
@@ -147,6 +148,7 @@ export interface BePosProductsParams {
   branchId: string
   search?: string
   barcode?: string
+  priceBookId?: string
   limit?: number
 }
 
@@ -155,7 +157,7 @@ export async function bePosProducts(p: BePosProductsParams): Promise<{ items: Be
   const res = bePageSchema(bePosProductSchema).parse(
     (
       await api.get('/order/pos-products', {
-        params: { branchId: p.branchId, search: p.search?.trim() || undefined, barcode: p.barcode?.trim() || undefined, limit: p.limit ?? 20 },
+        params: { branchId: p.branchId, search: p.search?.trim() || undefined, barcode: p.barcode?.trim() || undefined, priceBookId: p.priceBookId, limit: p.limit ?? 20 },
       })
     ).data
   )

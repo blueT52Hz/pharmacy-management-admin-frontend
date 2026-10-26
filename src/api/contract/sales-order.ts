@@ -138,5 +138,7 @@ export type AllocationPreview = z.infer<typeof allocationPreviewSchema>
 export const previewAllocationRequestSchema = z.object({
   branchId: idSchema,
   lines: z.array(salesOrderLineInputSchema).min(1),
+  /** Chỉ chế độ BE: tính giá theo bảng (preview trả bookPrice/outOfBook); mock bỏ qua. */
+  priceBookId: idSchema.optional(),
 })
 export type PreviewAllocationRequest = z.infer<typeof previewAllocationRequestSchema>

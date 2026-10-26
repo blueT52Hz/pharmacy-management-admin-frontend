@@ -32,6 +32,9 @@ export const beOrderSummarySchema = z.object({
   branch: z.object({ id: z.string(), code: z.string().nullish(), name: z.string() }),
   customer: z.object({ id: z.string(), fullName: z.string(), phoneNumber: z.string().nullish() }).nullish(),
   staff: z.object({ id: z.string(), fullName: z.string() }),
+  /** Bảng giá áp lúc bán (null = giá chung); tên chụp lại. */
+  priceBookId: z.string().nullish(),
+  priceBookName: z.string().nullish(),
   _count: z.object({ items: z.number() }).optional(),
 })
 export type BeOrderSummary = z.infer<typeof beOrderSummarySchema>
@@ -120,6 +123,8 @@ export function toFeSalesOrderDetail(
     customerName: raw.customer?.fullName,
     customerPhone: raw.customer?.phoneNumber ?? undefined,
     staffName: raw.staff.fullName,
+    priceBookId: raw.priceBookId ?? undefined,
+    priceBookName: raw.priceBookName ?? undefined,
     cancelReason: raw.cancelReason ?? undefined,
     cancelledAt: raw.cancelledAt ?? undefined,
     prescriptionCode: raw.prescriptionCode ?? undefined,
