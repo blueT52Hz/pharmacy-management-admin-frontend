@@ -27,6 +27,9 @@ function BeManufacturerSelect({ form }: { form: DrugForm }) {
           <FormItem>
             <FormLabel>Hãng sản xuất</FormLabel>
             <Select
+              // Giá trị đặt bằng code (điền theo thuốc trong danh mục, hãng vừa tạo) cùng lúc thêm mục mới: Radix
+              // không vẽ lại nhãn → remount theo giá trị.
+              key={current ?? NONE}
               value={current ?? NONE}
               onValueChange={(v) => {
                 const picked = v === NONE ? undefined : options.find((m) => m.id === v)

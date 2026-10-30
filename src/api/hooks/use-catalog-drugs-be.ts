@@ -18,6 +18,8 @@ export const beCatalogDrugSchema = z.object({
   manufacturerName: z.string().nullish(),
   countryOfOrigin: z.string().nullish(),
   packagingSpec: z.string().nullish(),
+  /** Tên đường dùng (vd "Uống") — form ghép sang danh mục đường dùng theo tên. */
+  route: z.string().nullish(),
   isPrescription: z.boolean(),
   indications: z.string().nullish(),
   dosage: z.string().nullish(),

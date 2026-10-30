@@ -24,9 +24,10 @@ import {
 } from './drug-form-errors'
 import { DrugFormDescriptionTab } from './drug-form-description-tab'
 import { DrugFormInfoTab } from './drug-form-info-tab'
-import { applyCatalogDrug, applyNationalDrug } from './drug-form-national-fields'
+import { applyNationalDrug } from './drug-form-national-fields'
 import { createDefaults, toFormValues, withBaseUnitRow } from './drug-form-values'
 import { UNDERLINE_TAB, UNDERLINE_TAB_LIST } from './underline-tabs-classes'
+import { useApplyCatalogDrug } from './use-apply-catalog-drug'
 import { useDrugFormPersist } from './use-drug-form-persist'
 
 /**
@@ -76,6 +77,7 @@ export function DrugsMutateDrawer({
       ? toFormValues(currentRow)
       : (prefill ?? createDefaults(createType ?? 'drug')),
   })
+  const applyCatalogDrug = useApplyCatalogDrug(form)
 
   const type = form.watch('type')
   const baseUnitId = form.watch('baseUnitId')
@@ -100,7 +102,7 @@ export function DrugsMutateDrawer({
     if (isProductFromBe()) {
       void fetchCatalogDrugByCode(prefillNational.nationalDrugId)
         .then((drug) => {
-          if (drug) applyCatalogDrug(form, drug)
+          if (drug) void applyCatalogDrug(drug)
           else toast.error('Không tìm thấy thuốc trong danh mục CSDL Dược')
         })
         .catch(() => toast.error('Không tải được thuốc từ danh mục CSDL Dược'))
@@ -109,7 +111,7 @@ export function DrugsMutateDrawer({
     applyNationalDrug(form, prefillNational, units)
     const unitId = form.getValues('baseUnitId')
     if (unitId) form.setValue('conversions', withBaseUnitRow(form.getValues('conversions'), unitId))
-  }, [open, prefillNational, units, form])
+  }, [open, prefillNational, units, form, applyCatalogDrug])
 
   const onSubmit = async (data: UpdateDrugInput) => {
     // Cùng hàm với handler — editor đã hiện lỗi, ở đây chỉ chặn không cho gửi.

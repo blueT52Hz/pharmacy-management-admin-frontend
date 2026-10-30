@@ -7,7 +7,6 @@ import {
 } from '@/api/contract'
 import { Badge } from '@/components/ui/badge'
 import { isProductFromBe } from '@/api/contract/be-missing-fields'
-import type { BeCatalogDrug } from '@/api/hooks/use-catalog-drugs-be'
 import { Button } from '@/components/ui/button'
 import { DqgNationalDrugPicker } from '@/features/dqg-mapping/components/dqg-national-drug-picker'
 import {
@@ -21,6 +20,7 @@ import { DrugFormCatalogDrugPicker } from './drug-form-catalog-drug-picker'
 import { DrugFormManufacturerField } from './drug-form-manufacturer-field'
 import { DrugFormRouteField } from './drug-form-route-field'
 import { DrugFormSectionCard } from './drug-form-section-card'
+import { useApplyCatalogDrug } from './use-apply-catalog-drug'
 
 // Mọi dạng bào chế FE đều có ở BE (viên sủi, thuốc xịt thêm ở migration 20261024020000).
 const dosageFormItems = Object.entries(DOSAGE_FORM_LABELS).map(([value, label]) => ({ value, label }))
@@ -40,34 +40,6 @@ export function applyNationalDrug(form: DrugForm, n: DqgNationalDrug, units: Uni
   const unitName = n.unitName?.toLowerCase()
   const unit = unitName ? units.find((u) => u.name.toLowerCase() === unitName) : undefined
   if (unit && !form.getValues('baseUnitId')) form.setValue('baseUnitId', unit.id, opts)
-}
-
-/**
- * Chế độ BE: điền form theo thuốc chọn từ danh mục CSDL Dược. Hoạt chất, hàm lượng, SĐK, nước SX, cờ kê đơn là của
- * thuốc (chỉ hiển thị, BE không nhận từ form). Tên, quy cách, chỉ định/liều/bảo quản chỉ điền khi đang trống — ADMIN
- * sửa được cho hợp quy cách; để trống thì BE cũng tự lấy theo thuốc.
- */
-// eslint-disable-next-line react-refresh/only-export-components
-export function applyCatalogDrug(form: DrugForm, drug: BeCatalogDrug) {
-  const opts = { shouldValidate: form.formState.isSubmitted, shouldDirty: true }
-  const fillIfEmpty = (
-    name: 'name' | 'packaging' | 'indications' | 'dosageNote' | 'storageNote',
-    value?: string | null
-  ) => {
-    if (value && !form.getValues(name)?.trim()) form.setValue(name, value, opts)
-  }
-  form.setValue('catalogDrugId', drug.id, opts)
-  form.setValue('nationalDrugId', drug.code, opts)
-  form.setValue('registrationNumber', drug.registrationNumber ?? '', opts)
-  form.setValue('genericName', drug.ingredients ?? '', opts)
-  form.setValue('strength', drug.strength ?? '', opts)
-  form.setValue('countryOfOrigin', drug.countryOfOrigin ?? '', opts)
-  form.setValue('isPrescriptionOnly', drug.isPrescription, opts)
-  fillIfEmpty('name', drug.name)
-  fillIfEmpty('packaging', drug.packagingSpec)
-  fillIfEmpty('indications', drug.indications)
-  fillIfEmpty('dosageNote', drug.dosage)
-  fillIfEmpty('storageNote', drug.storage)
 }
 
 /** Chế độ BE: trạng thái liên kết danh mục CSDL Dược (bắt buộc với hàng thuốc). */
@@ -133,6 +105,7 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
   onBaseUnitChange: (unitId: string) => void
 }) {
   const beMode = isProductFromBe()
+  const applyCatalogDrug = useApplyCatalogDrug(form)
   // Chế độ BE: thông tin dược luôn là của thuốc trong danh mục — không gõ tay.
   const locked = beMode || Boolean(form.watch('nationalDrugId'))
   const pickedName = locked ? form.watch('name') : undefined
@@ -150,7 +123,7 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
             <DrugFormCatalogDrugPicker
               selectedLabel={catalogPick ?? linkedCode}
               onPick={(drug) => {
-                applyCatalogDrug(form, drug)
+                void applyCatalogDrug(drug)
                 setCatalogPick(`${drug.name} · ${drug.code}`)
               }}
             />
