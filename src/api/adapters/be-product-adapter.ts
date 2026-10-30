@@ -9,6 +9,20 @@ import { toFeDosageForm } from './dosage-form-map'
  */
 const ref = z.object({ id: z.string(), code: z.string().nullish(), name: z.string() })
 
+/**
+ * Thuốc liên kết trong danh mục CSDL Dược — nguồn duy nhất của hoạt chất, hàm lượng, số đăng ký, nước SX, mã DQG
+ * (BE không lưu trùng trên sản phẩm). Danh sách `GET /product` chỉ trả vài trường, chi tiết trả đủ.
+ */
+const beLinkedDrugSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  ingredients: z.string().nullish(),
+  strength: z.string().nullish(),
+  registrationNumber: z.string().nullish(),
+  countryOfOrigin: z.string().nullish(),
+})
+
 export const beProductUnitSchema = z.object({
   id: z.string(),
   conversionRate: z.number().int(),
@@ -30,8 +44,7 @@ export const beProductDetailSchema = z.object({
   categoryId: z.string(),
   manufacturerId: z.string().nullish(),
   baseUnitId: z.string(),
-  activeIngredient: z.string().nullish(),
-  strength: z.string().nullish(),
+  drug: beLinkedDrugSchema.nullish(),
   dosageForm: z.string().nullish(),
   packagingSpec: z.string().nullish(),
   requiresPrescription: z.boolean(),
@@ -43,8 +56,6 @@ export const beProductDetailSchema = z.object({
   type: z.enum(['DRUG', 'GOODS']),
   trackBatches: z.boolean(),
   isControlled: z.boolean().default(false),
-  registrationNumber: z.string().nullish(),
-  countryOfOrigin: z.string().nullish(),
   maxStockLevel: z.number().int().nullish(),
   shortName: z.string().nullish(),
   // Prisma Decimal ra JSON dạng chuỗi ("1.5").
@@ -53,7 +64,6 @@ export const beProductDetailSchema = z.object({
   description: z.string().nullish(),
   orderNote: z.string().nullish(),
   isFavourite: z.boolean().default(false),
-  nationalDrugCode: z.string().nullish(),
   routeId: z.string().nullish(),
   createdAt: z.string(),
   category: ref.nullish(),
@@ -78,8 +88,8 @@ export function toBridgedDrug(raw: unknown): { drug: Drug; conversions: DrugUnit
     locationIds: p.locations.map((l) => l.location.id),
     isControlled: p.isControlled,
     routeId: p.routeId ?? undefined,
-    registrationNumber: p.registrationNumber ?? '',
-    countryOfOrigin: p.countryOfOrigin ?? '',
+    registrationNumber: p.drug?.registrationNumber ?? '',
+    countryOfOrigin: p.drug?.countryOfOrigin ?? '',
     maxStock: p.maxStockLevel ?? MAX_STOCK_DEFAULT,
     shortName: p.shortName ?? '',
     weight: p.weight ?? undefined,
@@ -87,9 +97,10 @@ export function toBridgedDrug(raw: unknown): { drug: Drug; conversions: DrugUnit
     description: p.description ?? '',
     orderNote: p.orderNote ?? '',
     isFavourite: p.isFavourite,
-    nationalDrugId: p.nationalDrugCode ?? undefined,
-    genericName: p.activeIngredient ?? '',
-    strength: p.strength ?? '',
+    catalogDrugId: p.drug?.id,
+    nationalDrugId: p.drug?.code,
+    genericName: p.drug?.ingredients ?? '',
+    strength: p.drug?.strength ?? '',
     dosageForm: toFeDosageForm(p.dosageForm),
     packaging: p.packagingSpec ?? '',
     manufacturer: p.manufacturer?.name ?? '',

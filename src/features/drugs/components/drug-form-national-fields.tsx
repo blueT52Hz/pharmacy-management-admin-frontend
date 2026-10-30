@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import {
   DOSAGE_FORM_LABELS,
@@ -6,7 +7,7 @@ import {
 } from '@/api/contract'
 import { Badge } from '@/components/ui/badge'
 import { isProductFromBe } from '@/api/contract/be-missing-fields'
-import { BeMissingNote } from '@/components/be-missing'
+import type { BeCatalogDrug } from '@/api/hooks/use-catalog-drugs-be'
 import { Button } from '@/components/ui/button'
 import { DqgNationalDrugPicker } from '@/features/dqg-mapping/components/dqg-national-drug-picker'
 import {
@@ -16,6 +17,7 @@ import {
   cardGrid,
   type DrugForm,
 } from './drug-form-inputs'
+import { DrugFormCatalogDrugPicker } from './drug-form-catalog-drug-picker'
 import { DrugFormManufacturerField } from './drug-form-manufacturer-field'
 import { DrugFormRouteField } from './drug-form-route-field'
 import { DrugFormSectionCard } from './drug-form-section-card'
@@ -40,17 +42,57 @@ export function applyNationalDrug(form: DrugForm, n: DqgNationalDrug, units: Uni
   if (unit && !form.getValues('baseUnitId')) form.setValue('baseUnitId', unit.id, opts)
 }
 
+/**
+ * Chế độ BE: điền form theo thuốc chọn từ danh mục CSDL Dược. Hoạt chất, hàm lượng, SĐK, nước SX, cờ kê đơn là của
+ * thuốc (chỉ hiển thị, BE không nhận từ form). Tên, quy cách, chỉ định/liều/bảo quản chỉ điền khi đang trống — ADMIN
+ * sửa được cho hợp quy cách; để trống thì BE cũng tự lấy theo thuốc.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function applyCatalogDrug(form: DrugForm, drug: BeCatalogDrug) {
+  const opts = { shouldValidate: form.formState.isSubmitted, shouldDirty: true }
+  const fillIfEmpty = (
+    name: 'name' | 'packaging' | 'indications' | 'dosageNote' | 'storageNote',
+    value?: string | null
+  ) => {
+    if (value && !form.getValues(name)?.trim()) form.setValue(name, value, opts)
+  }
+  form.setValue('catalogDrugId', drug.id, opts)
+  form.setValue('nationalDrugId', drug.code, opts)
+  form.setValue('registrationNumber', drug.registrationNumber ?? '', opts)
+  form.setValue('genericName', drug.ingredients ?? '', opts)
+  form.setValue('strength', drug.strength ?? '', opts)
+  form.setValue('countryOfOrigin', drug.countryOfOrigin ?? '', opts)
+  form.setValue('isPrescriptionOnly', drug.isPrescription, opts)
+  fillIfEmpty('name', drug.name)
+  fillIfEmpty('packaging', drug.packagingSpec)
+  fillIfEmpty('indications', drug.indications)
+  fillIfEmpty('dosageNote', drug.dosage)
+  fillIfEmpty('storageNote', drug.storage)
+}
+
+/** Chế độ BE: trạng thái liên kết danh mục CSDL Dược (bắt buộc với hàng thuốc). */
+function CatalogLinkStatus({ form }: { form: DrugForm }) {
+  const code = form.watch('nationalDrugId')
+  if (!form.watch('catalogDrugId')) {
+    return (
+      <p className='flex items-center gap-1.5 text-xs text-amber-600'>
+        <AlertTriangle className='size-3.5' />
+        Chưa chọn thuốc trong danh mục CSDL Dược — hoạt chất, hàm lượng, số đăng ký, kê đơn lấy theo thuốc đã chọn.
+      </p>
+    )
+  }
+  return (
+    <div className='flex items-center gap-2 text-xs'>
+      <Badge className='bg-emerald-600'>Đã liên kết danh mục</Badge>
+      <span className='font-mono'>{code}</span>
+    </div>
+  )
+}
+
 /** Dòng trạng thái liên thông DQG ở đầu thẻ Thông tin thuốc. */
 function NationalLinkStatus({ form, isUpdate }: { form: DrugForm; isUpdate: boolean }) {
   const nationalId = form.watch('nationalDrugId')
-  // BE chưa có mã DQG: không tra/ghép trên form thuốc.
-  if (isProductFromBe()) {
-    return (
-      <div className='text-muted-foreground flex items-center gap-2 text-xs'>
-        Liên thông CSDL Dược quốc gia <BeMissingNote />
-      </div>
-    )
-  }
+  if (isProductFromBe()) return <CatalogLinkStatus form={form} />
   if (!nationalId) {
     return (
       <p className='flex items-center gap-1.5 text-xs text-amber-600'>
@@ -91,12 +133,30 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
   onBaseUnitChange: (unitId: string) => void
 }) {
   const beMode = isProductFromBe()
-  const locked = Boolean(form.watch('nationalDrugId'))
+  // Chế độ BE: thông tin dược luôn là của thuốc trong danh mục — không gõ tay.
+  const locked = beMode || Boolean(form.watch('nationalDrugId'))
   const pickedName = locked ? form.watch('name') : undefined
   const pickerError = form.formState.errors.nationalDrugId?.message
+  const catalogError = form.formState.errors.catalogDrugId?.message
+  // Tên thuốc vừa chọn (tên sản phẩm có thể khác tên thuốc); sửa hàng đã liên kết thì hiện mã.
+  const [catalogPick, setCatalogPick] = useState<string>()
+  const linkedCode = form.watch('catalogDrugId') ? form.watch('nationalDrugId') : undefined
+  const lockedPlaceholder = beMode ? 'Theo thuốc trong danh mục' : 'Bắt buộc'
   return (
     <DrugFormSectionCard title='Thông tin thuốc'>
       <div className='space-y-3'>
+        {beMode && (!isUpdate || !linkedCode) && (
+          <div className='space-y-1'>
+            <DrugFormCatalogDrugPicker
+              selectedLabel={catalogPick ?? linkedCode}
+              onPick={(drug) => {
+                applyCatalogDrug(form, drug)
+                setCatalogPick(`${drug.name} · ${drug.code}`)
+              }}
+            />
+            {catalogError && <p className='text-destructive text-sm'>{catalogError}</p>}
+          </div>
+        )}
         {!isUpdate && !beMode && (
           <div className='space-y-1'>
             <DqgNationalDrugPicker
@@ -113,9 +173,9 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
         )}
         <NationalLinkStatus form={form} isUpdate={isUpdate} />
         <div className={cardGrid}>
-          <TextField form={form} name='registrationNumber' label='Số đăng ký' required locked={locked} placeholder='Bắt buộc' />
-          <TextField form={form} name='genericName' label='Hoạt chất' required={!beMode} locked={locked} placeholder='Bắt buộc' />
-          <TextField form={form} name='strength' label='Hàm lượng' required={!beMode} locked={locked} placeholder='Bắt buộc' />
+          <TextField form={form} name='registrationNumber' label='Số đăng ký' required={!beMode} locked={locked} placeholder={lockedPlaceholder} />
+          <TextField form={form} name='genericName' label='Hoạt chất' required={!beMode} locked={locked} placeholder={lockedPlaceholder} />
+          <TextField form={form} name='strength' label='Hàm lượng' required={!beMode} locked={locked} placeholder={lockedPlaceholder} />
           <TextField form={form} name='packaging' label='Quy cách đóng gói' required={!beMode} placeholder='Bắt buộc' />
           <RequiredSelectField
             form={form}
@@ -128,10 +188,17 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
           />
           <DrugFormRouteField form={form} />
           <DrugFormManufacturerField form={form} locked={locked} />
-          <TextField form={form} name='countryOfOrigin' label='Nước sản xuất' placeholder='Nhập nước sản xuất' />
+          <TextField
+            form={form}
+            name='countryOfOrigin'
+            label='Nước sản xuất'
+            locked={beMode}
+            placeholder={beMode ? lockedPlaceholder : 'Nhập nước sản xuất'}
+          />
         </div>
         <div className='flex flex-wrap gap-x-8 gap-y-2'>
-          <SwitchField form={form} name='isPrescriptionOnly' label='Thuốc kê đơn' />
+          {/* Chế độ BE: cờ kê đơn theo danh mục — BE từ chối giá trị khác. */}
+          <SwitchField form={form} name='isPrescriptionOnly' label='Thuốc kê đơn' locked={beMode} />
           <SwitchField form={form} name='isControlled' label='Thuốc kiểm soát đặc biệt' />
         </div>
       </div>
@@ -139,13 +206,15 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
   )
 }
 
-/** Hàng thường: thẻ "Thông tin khác" (hãng, nước SX, quy cách — đều tuỳ chọn). */
+/** Hàng thường: thẻ "Thông tin khác" (hãng, nước SX, quy cách — đều tuỳ chọn). BE không có nước SX cho hàng thường. */
 export function GoodsFormOriginFields({ form }: { form: DrugForm }) {
   return (
     <DrugFormSectionCard title='Thông tin khác'>
       <div className={cardGrid}>
         <DrugFormManufacturerField form={form} />
-        <TextField form={form} name='countryOfOrigin' label='Nước sản xuất' placeholder='Nhập nước sản xuất' />
+        {!isProductFromBe() && (
+          <TextField form={form} name='countryOfOrigin' label='Nước sản xuất' placeholder='Nhập nước sản xuất' />
+        )}
         <TextField form={form} name='packaging' label='Quy cách' placeholder='VD: Hộp 50 cái' />
       </div>
     </DrugFormSectionCard>

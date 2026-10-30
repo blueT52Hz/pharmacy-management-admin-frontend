@@ -91,6 +91,9 @@ export function mapBeProductError(
   // Trùng mã vạch: BE báo "Mã vạch X đã được dùng ở sản phẩm/đơn vị bán khác" — có thể là mã vạch của hàng
   // hoặc của một dòng đơn vị, không biết ô nào → để caller toast nguyên câu BE (có kèm mã vạch bị trùng).
   if (/barcode|mã vạch/i.test(apiError.message)) return false
+  // Trùng quy cách: "Thuốc này đã có sản phẩm X cùng quy cách đơn vị" — cùng mã 1601 nhưng không phải lỗi ô mã hàng;
+  // toast nguyên câu BE (có mã sản phẩm đã có) để người dùng đổi bộ đơn vị.
+  if (/quy cách/i.test(apiError.message)) return false
   form.setError('code', { type: 'server', message: 'Mã hàng đã được dùng (kể cả hàng đã xoá)' })
   return true
 }
