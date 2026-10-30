@@ -29,7 +29,14 @@ export const beCatalogDrugSchema = z.object({
 })
 export type BeCatalogDrug = z.infer<typeof beCatalogDrugSchema>
 
-const pageSchema = bePageSchema(beCatalogDrugSchema)
+export const beCatalogDrugPageSchema = bePageSchema(beCatalogDrugSchema)
+const pageSchema = beCatalogDrugPageSchema
+
+/** Đúng một thuốc theo mã DQG: BE tìm "chứa" nên lọc lại đúng mã. */
+export async function fetchCatalogDrugByCode(code: string): Promise<BeCatalogDrug | undefined> {
+  const page = pageSchema.parse((await api.get('/drug', { params: { search: code, limit: 20 } })).data)
+  return page.hits.find((drug) => drug.code === code)
+}
 
 /** Gõ tối thiểu 2 ký tự, chờ ngừng gõ 300 ms rồi mới gọi — mỗi lần một trang 20 thuốc. */
 export function useCatalogDrugSearch(search: string) {

@@ -1,22 +1,73 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { nationalDrugRowSchema, paginatedSchema, type NationalSearchField } from '@/api/contract'
+import {
+  nationalDrugRowSchema,
+  paginatedSchema,
+  type NationalDrugRow,
+  type NationalSearchField,
+} from '@/api/contract'
 import { api } from '@/api/client'
+import { isRealDomain } from '@/api/real-domains'
+import { beCatalogDrugPageSchema, type BeCatalogDrug } from './use-catalog-drugs-be'
 
 const pageSchema = paginatedSchema(nationalDrugRowSchema)
 
 export type NationalDrugsQuery = { q: string; searchField: NationalSearchField }
+
+/** BE nhận tối đa 100 dòng/trang. */
+const BE_MAX_LIMIT = 100
+
+/**
+ * Thuốc trong danh mục CSDL Dược của BE → dòng màn tra cứu. Thuốc đã có sản phẩm thì gắn sản phẩm đầu tiên
+ * (`linkedDrugId`) để cột cuối hiện "Đã có"; muốn thêm quy cách khác thì tạo từ form sản phẩm.
+ */
+export function toNationalDrugRow(drug: BeCatalogDrug): NationalDrugRow {
+  return {
+    nationalDrugId: drug.code,
+    name: drug.name,
+    registrationNumber: drug.registrationNumber ?? '',
+    activeIngredient: drug.ingredients ?? '',
+    strength: drug.strength ?? '',
+    manufacturerName: drug.manufacturerName ?? undefined,
+    packaging: drug.packagingSpec ?? undefined,
+    countryOfOrigin: drug.countryOfOrigin ?? undefined,
+    linkedDrugId: drug.products[0]?.id,
+  }
+}
+
+/**
+ * Chế độ BE (`national-drug` thật): đọc `GET /drug`. BE tìm một ô trên mã, tên, thành phần, số đăng ký nên
+ * `searchField` của màn hình không dùng tới.
+ */
+async function fetchBePage(p: NationalDrugsQuery & { page: number; pageSize: number }) {
+  const { data } = await api.get('/drug', {
+    params: { search: p.q || undefined, page: p.page, limit: Math.min(p.pageSize, BE_MAX_LIMIT) },
+  })
+  const page = beCatalogDrugPageSchema.parse(data)
+  return { items: page.hits.map(toNationalDrugRow), total: page.total, page: page.page, pageSize: page.limit }
+}
 
 /** Tra cứu danh mục Dược quốc gia (phân trang, chỉ đọc). */
 export function useNationalDrugRows(p: NationalDrugsQuery & { page: number; pageSize: number }) {
   return useQuery({
     queryKey: ['national-drugs', p],
     placeholderData: keepPreviousData,
-    queryFn: async () => pageSchema.parse((await api.get('/national-drugs', { params: p })).data),
+    queryFn: async () =>
+      isRealDomain('national-drug')
+        ? fetchBePage(p)
+        : pageSchema.parse((await api.get('/national-drugs', { params: p })).data),
   })
 }
 
 /** Tải TOÀN BỘ kết quả lọc (bỏ phân trang) — dùng cho "Xuất file". */
 export async function fetchAllNationalDrugRows(p: NationalDrugsQuery) {
+  if (isRealDomain('national-drug')) {
+    const rows: NationalDrugRow[] = []
+    for (let page = 1; ; page++) {
+      const res = await fetchBePage({ ...p, page, pageSize: BE_MAX_LIMIT })
+      rows.push(...res.items)
+      if (rows.length >= res.total || res.items.length === 0) return rows
+    }
+  }
   const { data } = await api.get('/national-drugs', { params: { ...p, page: 1, pageSize: 100_000 } })
   return pageSchema.parse(data).items
 }

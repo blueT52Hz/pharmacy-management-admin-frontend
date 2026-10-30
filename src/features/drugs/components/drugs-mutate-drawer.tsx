@@ -7,6 +7,7 @@ import {
   type DrugListItem, type DrugType, type UpdateDrugInput,
 } from '@/api/contract'
 import { isProductFromBe } from '@/api/contract/be-missing-fields'
+import { fetchCatalogDrugByCode } from '@/api/hooks/use-catalog-drugs-be'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useUnits } from '@/api/hooks/use-units'
 import { validateConversions } from '@/lib/unit-conversion'
@@ -23,7 +24,7 @@ import {
 } from './drug-form-errors'
 import { DrugFormDescriptionTab } from './drug-form-description-tab'
 import { DrugFormInfoTab } from './drug-form-info-tab'
-import { applyNationalDrug } from './drug-form-national-fields'
+import { applyCatalogDrug, applyNationalDrug } from './drug-form-national-fields'
 import { createDefaults, toFormValues, withBaseUnitRow } from './drug-form-values'
 import { UNDERLINE_TAB, UNDERLINE_TAB_LIST } from './underline-tabs-classes'
 import { useDrugFormPersist } from './use-drug-form-persist'
@@ -95,6 +96,16 @@ export function DrugsMutateDrawer({
     if (!open || !prefillNational || units.length === 0) return
     if (appliedNationalId.current === prefillNational.nationalDrugId) return
     appliedNationalId.current = prefillNational.nationalDrugId
+    // Chế độ BE: điền theo thuốc trong danh mục CSDL Dược (có `catalogDrugId` để gửi `drugId`).
+    if (isProductFromBe()) {
+      void fetchCatalogDrugByCode(prefillNational.nationalDrugId)
+        .then((drug) => {
+          if (drug) applyCatalogDrug(form, drug)
+          else toast.error('Không tìm thấy thuốc trong danh mục CSDL Dược')
+        })
+        .catch(() => toast.error('Không tải được thuốc từ danh mục CSDL Dược'))
+      return
+    }
     applyNationalDrug(form, prefillNational, units)
     const unitId = form.getValues('baseUnitId')
     if (unitId) form.setValue('conversions', withBaseUnitRow(form.getValues('conversions'), unitId))
