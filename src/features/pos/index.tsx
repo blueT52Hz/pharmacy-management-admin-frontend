@@ -46,6 +46,7 @@ export function Pos() {
       setPrinted(order)
       setPrintOpen(true)
     },
+    onInsufficientStock: sale.allocation.refresh,
   })
 
   // Giỏ về trống bằng cách xoá từng dòng cũng là hết ca bán: bỏ bối cảnh bệnh nhân.

@@ -32,7 +32,16 @@ export interface BeOrderCreateBody {
   interactionOverride?: { reason: string; warningIds: string[]; warningSummaries: string[] }
 }
 
-export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloadContext): BeOrderCreateBody {
+/** Body `PUT /order/:id/items` — DTO chỉ nhận dòng, đơn thuốc, giảm giá, ghi đè tương tác. */
+export type BeOrderReplaceBody = Pick<BeOrderCreateBody, 'items' | 'prescription' | 'discountAmount' | 'interactionOverride'>
+
+export type BeOrderLinesInput = Pick<CreateSalesOrderInput, 'lines' | 'prescription' | 'discount' | 'interactionOverride'>
+
+/**
+ * Phần chung của lập đơn và thay dòng đơn PENDING: dòng (gộp trùng đơn vị), đơn thuốc, giảm giá, ghi đè tương tác.
+ * Thay dòng chỉ gửi đúng phần này — khách, ghi chú, bảng giá, chi nhánh BE không nhận khi sửa (400).
+ */
+export function toBeOrderReplace(input: BeOrderLinesInput, ctx: BeOrderPayloadContext): BeOrderReplaceBody {
   if (input.lines.length > MAX_LINES) throw new Error(`BE chỉ nhận tối đa ${MAX_LINES} dòng hàng/đơn`)
   // Trùng đơn vị → BE 1002: gộp số lượng ở FE.
   const qtyByUnit = new Map<string, number>()
@@ -42,19 +51,9 @@ export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloa
     if (!productUnitId) throw new Error('Không tìm thấy đơn vị tính của thuốc trên BE — tải lại danh mục rồi thử lại')
     qtyByUnit.set(productUnitId, (qtyByUnit.get(productUnitId) ?? 0) + l.qty)
   }
-  const body: BeOrderCreateBody = {
-    branchId: input.branchId,
+  const body: BeOrderReplaceBody = {
     items: [...qtyByUnit].map(([productUnitId, quantity]) => ({ productUnitId, quantity })),
   }
-  // Khách không SĐT → BE là khách lẻ (không gửi tên).
-  if (input.customerPhone?.trim()) {
-    const phone = normalizeVnPhone(input.customerPhone)
-    if (!phone) throw new Error('SĐT khách không hợp lệ — sửa hồ sơ khách hoặc bỏ chọn')
-    body.customerPhone = phone
-    if (input.customerName?.trim()) body.customerName = input.customerName.trim()
-  }
-  if (input.priceBookId) body.priceBookId = input.priceBookId
-  if (input.note?.trim()) body.note = input.note.trim()
   if (input.prescription) {
     const code = input.prescription.code?.trim()
     if (!code) throw new Error('Bán thuốc theo đơn: nhập mã đơn thuốc')
@@ -66,6 +65,20 @@ export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloa
     const o = input.interactionOverride
     body.interactionOverride = { reason: o.reason.trim(), warningIds: o.warningIds, warningSummaries: o.warningSummaries }
   }
+  return body
+}
+
+export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloadContext): BeOrderCreateBody {
+  const body: BeOrderCreateBody = { branchId: input.branchId, ...toBeOrderReplace(input, ctx) }
+  // Khách không SĐT → BE là khách lẻ (không gửi tên).
+  if (input.customerPhone?.trim()) {
+    const phone = normalizeVnPhone(input.customerPhone)
+    if (!phone) throw new Error('SĐT khách không hợp lệ — sửa hồ sơ khách hoặc bỏ chọn')
+    body.customerPhone = phone
+    if (input.customerName?.trim()) body.customerName = input.customerName.trim()
+  }
+  if (input.priceBookId) body.priceBookId = input.priceBookId
+  if (input.note?.trim()) body.note = input.note.trim()
   return body
 }
 

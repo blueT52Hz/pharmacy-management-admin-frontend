@@ -10,7 +10,7 @@ import {
   toFeSalesOrderDetail,
   type BeOrderDetail,
 } from '@/api/adapters/be-order-adapter'
-import { toBeOrderCreate, toBePayBody } from '@/api/adapters/be-order-payload'
+import { toBeOrderCreate, toBeOrderReplace, toBePayBody, type BeOrderLinesInput } from '@/api/adapters/be-order-payload'
 import { bePosProductSchema, type BePosProduct } from '@/api/adapters/be-pos-product-adapter'
 import { api } from '@/api/client'
 import { mapConcurrent } from './be-map-concurrent'
@@ -80,6 +80,15 @@ export async function beListOrders(p: BeListOrdersParams) {
 export async function beCreatePosOrder(input: CreateSalesOrderInput): Promise<BeOrderDetail> {
   const ctx = await buildProductUnitResolver(input.lines)
   return beOrderDetailSchema.parse((await api.post('/order/pos', toBeOrderCreate(input, ctx))).data)
+}
+
+/**
+ * Thay toàn bộ dòng đơn PENDING (`PUT /order/:id/items`): BE nhả phần đang giữ rồi chọn lô FEFO lại, giữ nguyên mã đơn,
+ * khách, ghi chú, bảng giá. Thiếu hàng → 1700 và đơn giữ nguyên dòng cũ. Trả detail BE thô.
+ */
+export async function beReplaceOrderItems(id: string, input: BeOrderLinesInput): Promise<BeOrderDetail> {
+  const ctx = await buildProductUnitResolver(input.lines)
+  return beOrderDetailSchema.parse((await api.put(`/order/${id}/items`, toBeOrderReplace(input, ctx))).data)
 }
 
 export async function bePayOrder(

@@ -27,6 +27,8 @@ type Options = {
   /** Ghi đè cảnh báo major đã được xác thực mật khẩu — gắn vào hoá đơn. */
   interactionOverride?: InteractionOverrideInput
   onCompleted: (order: SalesOrderDetail) => void
+  /** BE báo thiếu hàng (1700) khi lập/thay dòng đơn — chạy lại xem trước lô cho giỏ. */
+  onInsufficientStock?: () => void
 }
 
 /** Trường BE lấy từ hoá đơn đang mở (mã giao dịch, đơn thuốc) + số tiền giảm đã quy đổi. */
@@ -41,13 +43,13 @@ const beFields = (discount: number): BeCheckoutFields => {
  * Chế độ BE (`sales-order` thật): tạo đơn PENDING giữ hàng → thu tiền (useBeCheckout);
  * thu lỗi thì còn `pending` để thử thu lại hoặc huỷ đơn.
  */
-export function useCheckout({ interactionOverride, onCompleted }: Options) {
+export function useCheckout({ interactionOverride, onCompleted, onInsufficientStock }: Options) {
   const beMode = isRealDomain('sales-order')
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const queryClient = useQueryClient()
   const createOrder = useCreateSalesOrder()
   const completeOrder = useCompleteSalesOrder()
-  const be = useBeCheckout({ interactionOverride, onSuccess: onCompleted })
+  const be = useBeCheckout({ interactionOverride, onSuccess: onCompleted, onInsufficientStock })
   const [failure, setFailure] = useState<CheckoutFailure | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [busy, setBusy] = useState(false)
