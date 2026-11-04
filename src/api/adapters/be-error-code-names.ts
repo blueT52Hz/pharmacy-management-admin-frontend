@@ -52,6 +52,7 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1607: 'DRUG_SOURCE_UNAVAILABLE',
   1608: 'DRUG_SYNC_IN_PROGRESS',
   1609: 'DRUG_SYNC_SUSPICIOUS',
+  1610: 'ASSISTANT_UNAVAILABLE',
 
   // Kho (tên enum BE): 1709 từ đợt 3 (sản phẩm đã phát sinh kho), 1700–1712 đủ bộ từ đợt 4 (NCC, phiếu nhập; 1713–1714 công nợ NCC)
   1700: 'INSUFFICIENT_STOCK',

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Sparkles } from 'lucide-react'
+import { Bot, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import type { SalesOrderDetail } from '@/api/contract'
 import { usePatientContextStore } from '@/stores/patient-context-store'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { AssistantSheet } from '@/features/drug-assistant'
 import { CartPanel } from './components/cart-panel'
 import { CheckoutDialog } from './components/checkout-dialog'
 import { DrugSearchPanel } from './components/drug-search-panel'
@@ -37,6 +38,7 @@ export function Pos() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [overrideOpen, setOverrideOpen] = useState(false)
   const [nluOpen, setNluOpen] = useState(false)
+  const [assistantOpen, setAssistantOpen] = useState(false)
 
   const checkout = useCheckout({
     interactionOverride: sale.gate.override,
@@ -98,7 +100,17 @@ export function Pos() {
           </Button>
         </div>
         <PosInvoiceTabs />
-        <div className='ms-auto self-center'>
+        <div className='ms-auto flex items-center gap-1 self-center'>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='hover:bg-primary-foreground/15 hover:text-primary-foreground shrink-0'
+            title='Trợ lý hỏi đáp thuốc'
+            aria-label='Trợ lý hỏi đáp thuốc'
+            onClick={() => setAssistantOpen(true)}
+          >
+            <Bot className='size-5' />
+          </Button>
           <PosBranchMenu />
         </div>
       </header>
@@ -150,6 +162,7 @@ export function Pos() {
           <DrugSearchPanel />
         </DialogContent>
       </Dialog>
+      <AssistantSheet open={assistantOpen} onOpenChange={setAssistantOpen} />
       <ReceiptPrint order={printed} open={printOpen} onOpenChange={setPrintOpen} />
     </div>
   )
