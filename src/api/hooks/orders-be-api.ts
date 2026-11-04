@@ -103,9 +103,29 @@ export async function beCancelOrder(id: string, reason: string): Promise<BeOrder
   return beOrderDetailSchema.parse((await api.post(`/order/${id}/cancel`, { reason: reason.trim().slice(0, 500) })).data)
 }
 
-/** Huỷ hoá đơn ĐÃ THU: hoàn tiền + hàng về đúng lô đã bán. Lý do bắt buộc ≤500. */
-export async function beVoidOrder(id: string, reason: string): Promise<BeOrderDetail> {
-  return beOrderDetailSchema.parse((await api.post(`/order/${id}/void`, { reason: reason.trim().slice(0, 500) })).data)
+export type BeRefundMethod = 'cash' | 'transfer' | 'card'
+const BE_REFUND_METHOD = { cash: 'CASH', transfer: 'BANK_TRANSFER', card: 'CARD' } as const
+
+export interface BeVoidInput {
+  reason: string
+  /** Số tiền đã hoàn cho khách: bắt buộc khi đơn > 0đ, 0 < x ≤ tổng đơn, số nguyên. Đơn 0đ: bỏ trống. */
+  refundAmount?: number
+  /** Bắt buộc khi có `refundAmount`. */
+  refundMethod?: BeRefundMethod
+}
+
+/**
+ * Huỷ hoá đơn ĐÃ THU: hàng về đúng lô đã bán + ghi lượt hoàn tiền (`payments[].kind = REFUND`).
+ * Lỗi bảo mật #1 (2026-11-05): body `{ reason, refundAmount, refundMethod }` — lý do bắt buộc ≤500.
+ */
+export async function beVoidOrder(id: string, input: BeVoidInput): Promise<BeOrderDetail> {
+  const body = {
+    reason: input.reason.trim().slice(0, 500),
+    ...(input.refundAmount !== undefined && input.refundMethod
+      ? { refundAmount: Math.round(input.refundAmount), refundMethod: BE_REFUND_METHOD[input.refundMethod] }
+      : {}),
+  }
+  return beOrderDetailSchema.parse((await api.post(`/order/${id}/void`, body)).data)
 }
 
 const bePreviewSchema = z.array(z.object({

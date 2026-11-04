@@ -200,7 +200,7 @@ export function useBeCheckout({
     try {
       const updated = await replaceItems.mutateAsync({
         id: p.id,
-        input: { lines: cart.lines, discount: f.discount, interactionOverride, prescription: f.prescription },
+        input: { lines: cart.lines, interactionOverride, prescription: f.prescription },
       })
       const next: Pending = { id: p.id, code: p.code, snap: snapOf(f, branch) }
       setPending(next)

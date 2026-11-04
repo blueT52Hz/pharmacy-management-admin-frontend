@@ -1,5 +1,11 @@
 import { toast } from 'sonner'
+import {
+  NON_PRESCRIPTION_CATEGORY_CODE,
+  PRESCRIPTION_CATEGORY_CODE,
+  type DrugCategory,
+} from '@/api/contract'
 import type { BeCatalogDrug } from '@/api/hooks/use-catalog-drugs-be'
+import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useCreateManufacturer, useManufacturers } from '@/api/hooks/use-manufacturers'
 import { useCreateRoute, useRoutes } from '@/api/hooks/use-routes'
 import type { DrugForm } from './drug-form-inputs'
@@ -34,6 +40,23 @@ function applyCatalogDrugFields(form: DrugForm, drug: BeCatalogDrug) {
   fillIfEmpty('storageNote', drug.storage)
 }
 
+const SYSTEM_RX_CODES = [PRESCRIPTION_CATEGORY_CODE, NON_PRESCRIPTION_CATEGORY_CODE]
+
+/**
+ * Nhóm hàng theo cờ kê đơn: "Thuốc kê đơn" / "Thuốc không kê đơn" (hai nhóm hệ thống sinh, tra theo mã). Chỉ điền khi
+ * nhóm đó đang hoạt động, và chỉ khi ô nhóm còn trống hoặc đang là một trong hai nhóm này — người dùng đã chọn nhóm
+ * khác thì giữ nguyên. Đổi sang thuốc khác cờ kê đơn thì nhóm đổi theo.
+ */
+function applyRxCategory(form: DrugForm, drug: BeCatalogDrug, categories: DrugCategory[]) {
+  const code = drug.isPrescription ? PRESCRIPTION_CATEGORY_CODE : NON_PRESCRIPTION_CATEGORY_CODE
+  const target = categories.find((c) => c.code === code && c.status === 'ACTIVE')
+  if (!target) return
+  const currentId = form.getValues('categoryId')
+  const current = currentId ? categories.find((c) => c.id === currentId) : undefined
+  if (currentId && !(current?.code && SYSTEM_RX_CODES.includes(current.code))) return
+  form.setValue('categoryId', target.id, { shouldValidate: form.formState.isSubmitted, shouldDirty: true })
+}
+
 /**
  * Điền form theo thuốc trong danh mục, kèm đường dùng và hãng sản xuất. Danh mục chỉ có TÊN hai mục này, còn sản phẩm
  * lưu khoá tới danh mục đường dùng / hãng của mình → ghép theo tên; chưa có thì tạo mới (như nút "+ tạo" của hai ô).
@@ -42,6 +65,7 @@ function applyCatalogDrugFields(form: DrugForm, drug: BeCatalogDrug) {
 export function useApplyCatalogDrug(form: DrugForm) {
   const { data: routes = [] } = useRoutes()
   const { data: manufacturers = [] } = useManufacturers()
+  const { data: categories = [] } = useDrugCategories()
   const createRoute = useCreateRoute()
   const createManufacturer = useCreateManufacturer()
 
@@ -58,6 +82,7 @@ export function useApplyCatalogDrug(form: DrugForm) {
 
   return async (drug: BeCatalogDrug) => {
     applyCatalogDrugFields(form, drug)
+    applyRxCategory(form, drug, categories)
     const opts = { shouldValidate: form.formState.isSubmitted, shouldDirty: true }
     const routeName = drug.route?.trim()
     const manufacturerName = drug.manufacturerName?.trim()

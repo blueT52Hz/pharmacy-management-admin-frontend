@@ -24,6 +24,10 @@ export const userFormSchema = z
     dateOfBirth: z.string(),
     gender: z.union([genderSchema, z.literal('')]),
     roleCode: z.string().min(1, 'Chọn vai trò'),
+    /** Vai trò lúc mở form sửa ('' khi tạo) — đổi khác thì bắt buộc `roleReason`. */
+    originalRoleCode: z.string(),
+    /** Lý do đổi vai trò: BE bắt buộc 1–500 ký tự (audit v2.1), ghi vào nhật ký. */
+    roleReason: z.string().trim().max(500, 'Lý do tối đa 500 ký tự'),
     branchId: z.string(),
     username: z.string().trim(),
     password: z.string(),
@@ -34,6 +38,9 @@ export const userFormSchema = z
       ctx.addIssue({ code: 'custom', path: [path], message })
     if (v.roleCode && branchScopeOfRole(v.roleCode) === 'BRANCH' && !v.branchId) {
       issue('branchId', 'Vai trò này bắt buộc chọn chi nhánh')
+    }
+    if (!v.isCreate && v.roleCode !== v.originalRoleCode && !v.roleReason) {
+      issue('roleReason', 'Nhập lý do đổi vai trò')
     }
     if (!v.isCreate) return
     if (v.username.length < 3 || v.username.length > 50) {

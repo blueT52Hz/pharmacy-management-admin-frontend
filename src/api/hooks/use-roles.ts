@@ -40,8 +40,9 @@ export function useCreateRole() {
 export function useUpdateRolePermissions() {
   const invalidate = useRbacInvalidate()
   return useMutation({
-    mutationFn: async ({ code, permissionCodes }: { code: string; permissionCodes: PermissionCode[] }) =>
-      (await api.put(`/permission/roles/${code}/permissions`, { permissionCodes })).data,
+    // `reason` bắt buộc 1–500 ký tự (audit v2.1): một lý do chung cho cả lần lưu.
+    mutationFn: async ({ code, permissionCodes, reason }: { code: string; permissionCodes: PermissionCode[]; reason: string }) =>
+      (await api.put(`/permission/roles/${code}/permissions`, { permissionCodes, reason: reason.trim() })).data,
     onSuccess: invalidate,
     onError: handledByCaller,
   })
@@ -50,8 +51,9 @@ export function useUpdateRolePermissions() {
 export function useDeleteRole() {
   const invalidate = useRbacInvalidate()
   return useMutation({
-    mutationFn: async (code: string) => {
-      await api.delete(`/permission/roles/${code}`)
+    // `reason` tuỳ chọn (≤500), gửi qua `?reason=`.
+    mutationFn: async ({ code, reason }: { code: string; reason?: string }) => {
+      await api.delete(`/permission/roles/${code}`, { params: reason?.trim() ? { reason: reason.trim() } : undefined })
     },
     onSuccess: invalidate,
     onError: handledByCaller,

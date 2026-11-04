@@ -15,6 +15,14 @@ import type { GoodsReceiptEditor } from './use-goods-receipt-editor'
 
 const HEAD = 'text-muted-foreground h-10 text-xs font-semibold'
 const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
+/**
+ * SL gợi ý cho lô mới = SL đã gõ ở dòng trừ phần đã chia vào các lô. Thêm lô thì SL dòng thành tổng SL lô và bị khoá,
+ * nên lô đầu phải mang sẵn SL đã gõ (trước đây mặc định 1 → gõ 100 rồi thêm lô thì SL tụt về 1).
+ */
+const remainingLotQty = (it: ItemDraft) => {
+  const left = it.qty - it.lots.reduce((sum, l) => sum + l.qty, 0)
+  return left > 0 ? left : 1
+}
 
 type LotModal = { item: ItemDraft; mode: 'add' | 'pick' | 'edit'; lot?: LotDraft } | null
 
@@ -70,7 +78,8 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
             const d = editor.drugOf(it.drugId)
             const qty = itemQty(it)
             const lotsMode = editor.tracksLots(it.drugId)
-            const locked = it.lots.length > 0
+            // Hàng theo lô: SL luôn = tổng SL các lô, nhập ở từng lô — khoá ô SL ngay cả khi chưa có lô để khỏi gõ nhầm.
+            const locked = lotsMode || it.lots.length > 0
             const name = d?.name ?? it.drugId
             const mode = discMode[it.key] ?? 'vnd'
             const shownDisc = mode === 'pct' ? (it.unitCost > 0 ? Math.round((it.discount / it.unitCost) * 10000) / 100 : 0) : it.discount
@@ -109,7 +118,7 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
                   </TableCell>
                   <TableCell className='py-1 text-end'>
                     {readOnly || locked ? (
-                      <span className='font-medium tabular-nums' title={locked ? 'SL = tổng SL các lô' : undefined}>
+                      <span className='font-medium tabular-nums' title={locked ? (it.lots.length ? 'SL = tổng SL các lô' : 'Nhập lô bên dưới — SL = tổng SL các lô') : undefined}>
                         {money(qty)}{locked && !readOnly && ' 🔒'}
                       </span>
                     ) : (
@@ -176,6 +185,7 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
       </Table>
       {modal && modal.mode !== 'pick' && (
         <LotFormDialog open onOpenChange={(v) => !v && setModal(null)} initial={modal.lot} drugName={nameOf(modal.item.drugId)}
+          defaultQty={remainingLotQty(modal.item)}
           takenNumbers={takenFor(modal.item, modal.lot?.key)}
           onSubmit={(lot) => editor.setLots(modal.item.key, modal.lot
             ? modal.item.lots.map((x) => (x.key === lot.key ? lot : x))

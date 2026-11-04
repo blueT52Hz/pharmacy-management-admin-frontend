@@ -25,10 +25,12 @@ export const PERMISSION_MODULES = [
   { key: 'branch-product', label: 'Ngưỡng tồn theo chi nhánh' },
   { key: 'stock-batch', label: 'Lô hàng' },
   { key: 'stock-adjustment', label: 'Kiểm kê, xuất hủy, xuất dùng, trả NCC' },
+  { key: 'internal-use-type', label: 'Loại xuất dùng nội bộ' },
   { key: 'transfer', label: 'Điều chuyển' },
   { key: 'order', label: 'Bán hàng & hoá đơn' },
   { key: 'report', label: 'Báo cáo' },
   { key: 'audit-log', label: 'Nhật ký thao tác' },
+  { key: 'security-event', label: 'Sự kiện bảo mật' },
   { key: 'dqg', label: 'Liên thông Dược Quốc gia' },
 ] as const
 export type PermissionModule = (typeof PERMISSION_MODULES)[number]['key']
@@ -75,6 +77,7 @@ export const PERMISSIONS = [
   { code: 'branch-product:read', label: 'Xem ngưỡng tồn theo chi nhánh' },
   { code: 'branch-product:update', label: 'Đặt ngưỡng tồn theo chi nhánh' },
   { code: 'audit-log:read', label: 'Xem nhật ký thao tác' },
+  { code: 'security-event:read', label: 'Xem sự kiện bảo mật' },
   { code: 'transfer:read', label: 'Xem phiếu điều chuyển' },
   { code: 'transfer:create', label: 'Lập phiếu điều chuyển (chi nhánh gửi)' },
   { code: 'transfer:ship', label: 'Xuất hàng điều chuyển (chi nhánh gửi)' },
@@ -84,6 +87,7 @@ export const PERMISSIONS = [
   { code: 'stock-adjustment:create', label: 'Lập phiếu điều chỉnh nháp' },
   { code: 'stock-adjustment:confirm', label: 'Xác nhận phiếu điều chỉnh (ghi sổ kho)' },
   { code: 'stock-adjustment:cancel', label: 'Huỷ phiếu điều chỉnh nháp' },
+  { code: 'internal-use-type:manage', label: 'Quản lý loại xuất dùng nội bộ' },
   { code: 'stock-batch:block', label: 'Khoá, mở khoá, thu hồi lô' },
   { code: 'order:read', label: 'Xem đơn hàng' },
   { code: 'order:create', label: 'Lập và sửa đơn tại quầy' },

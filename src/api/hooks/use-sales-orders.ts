@@ -17,7 +17,7 @@ import { getApiError } from '@/lib/get-api-error'
 import { useAuthStore } from '@/stores/auth-store'
 import {
   beCancelOrder, beCreatePosOrder, beListOrders, beOrderDetail, beOrderDetailRaw, bePayOrder, bePreviewAllocation,
-  beReplaceOrderItems, beVoidOrder, toFeOrder,
+  beReplaceOrderItems, beVoidOrder, toFeOrder, type BeVoidInput,
 } from './orders-be-api'
 import type { BeOrderLinesInput } from '@/api/adapters/be-order-payload'
 import { toFeSalesOrderDetail } from '@/api/adapters/be-order-adapter'
@@ -236,15 +236,18 @@ export function useCancelDraftSalesOrder() {
   })
 }
 
-/** Mock: truyền id. BE: `{id, reason}` bắt buộc lý do — hoàn tiền + hàng về đúng lô đã bán, replay hoàn tồn mock. */
+/**
+ * Mock: truyền id. BE: `{id, reason, refundAmount?, refundMethod?}` — lý do bắt buộc; đơn > 0đ phải khai số tiền
+ * đã hoàn + hình thức hoàn. Hàng về đúng lô đã bán, replay hoàn tồn mock.
+ */
 export function useVoidSalesOrder() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (arg: string | { id: string; reason?: string }) => {
-      const { id, reason } = typeof arg === 'string' ? { id: arg, reason: undefined } : arg
+    mutationFn: async (arg: string | ({ id: string } & Partial<BeVoidInput>)) => {
+      const { id, ...input } = typeof arg === 'string' ? { id: arg } : arg
       if (!isBe()) return salesOrderDetailSchema.parse((await api.post(`/sales-orders/${id}/void`)).data)
-      if (!reason?.trim()) throw new Error('Cần nhập lý do huỷ hoá đơn')
-      const raw = await beVoidOrder(id, reason)
+      if (!input.reason?.trim()) throw new Error('Cần nhập lý do huỷ hoá đơn')
+      const raw = await beVoidOrder(id, { ...input, reason: input.reason })
       await replayToMockStore(raw, 'void')
       return mapAfterWrite(raw)
     },

@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { INTERNAL_USE_STATUS_LABELS, internalUseStatusSchema } from '@/api/contract'
-import { useInternalUseTypes } from '@/api/hooks/use-internal-use-types'
+import { useCanManageInternalUseTypes, useInternalUseTypes } from '@/api/hooks/use-internal-use-types'
 import { useInternalUseStaff } from '@/api/hooks/use-internal-uses'
-import { useCan } from '@/hooks/use-can'
 import { useBranchStore } from '@/stores/branch-store'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -25,7 +24,7 @@ function FilterContent() {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const { data: staff = [] } = useInternalUseStaff(branchId)
   const { data: types = [] } = useInternalUseTypes()
-  const canManage = useCan('stock-adjustment:create')
+  const canManage = useCanManageInternalUseTypes()
   const [manage, setManage] = useState(false)
   const statuses = statusesOf(search)
   const people = staff.map((u) => ({ value: u.id, label: u.fullName }))

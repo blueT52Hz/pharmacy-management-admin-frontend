@@ -26,6 +26,7 @@ import { Route as AuthenticatedSuppliersIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedStockTransfersIndexRouteImport } from './routes/_authenticated/stock-transfers/index'
 import { Route as AuthenticatedStockCountsIndexRouteImport } from './routes/_authenticated/stock-counts/index'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
+import { Route as AuthenticatedSecurityEventsIndexRouteImport } from './routes/_authenticated/security-events/index'
 import { Route as AuthenticatedSalesOrdersIndexRouteImport } from './routes/_authenticated/sales-orders/index'
 import { Route as AuthenticatedRolesIndexRouteImport } from './routes/_authenticated/roles/index'
 import { Route as AuthenticatedReportsIndexRouteImport } from './routes/_authenticated/reports/index'
@@ -155,6 +156,12 @@ const AuthenticatedSettingsIndexRoute =
     id: '/',
     path: '/',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedSecurityEventsIndexRoute =
+  AuthenticatedSecurityEventsIndexRouteImport.update({
+    id: '/security-events/',
+    path: '/security-events/',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedSalesOrdersIndexRoute =
   AuthenticatedSalesOrdersIndexRouteImport.update({
@@ -445,6 +452,7 @@ export interface FileRoutesByFullPath {
   '/reports/': typeof AuthenticatedReportsIndexRoute
   '/roles/': typeof AuthenticatedRolesIndexRoute
   '/sales-orders/': typeof AuthenticatedSalesOrdersIndexRoute
+  '/security-events/': typeof AuthenticatedSecurityEventsIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
   '/stock-counts/': typeof AuthenticatedStockCountsIndexRoute
   '/stock-transfers/': typeof AuthenticatedStockTransfersIndexRoute
@@ -502,6 +510,7 @@ export interface FileRoutesByTo {
   '/reports': typeof AuthenticatedReportsIndexRoute
   '/roles': typeof AuthenticatedRolesIndexRoute
   '/sales-orders': typeof AuthenticatedSalesOrdersIndexRoute
+  '/security-events': typeof AuthenticatedSecurityEventsIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
   '/stock-counts': typeof AuthenticatedStockCountsIndexRoute
   '/stock-transfers': typeof AuthenticatedStockTransfersIndexRoute
@@ -562,6 +571,7 @@ export interface FileRoutesById {
   '/_authenticated/reports/': typeof AuthenticatedReportsIndexRoute
   '/_authenticated/roles/': typeof AuthenticatedRolesIndexRoute
   '/_authenticated/sales-orders/': typeof AuthenticatedSalesOrdersIndexRoute
+  '/_authenticated/security-events/': typeof AuthenticatedSecurityEventsIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
   '/_authenticated/stock-counts/': typeof AuthenticatedStockCountsIndexRoute
   '/_authenticated/stock-transfers/': typeof AuthenticatedStockTransfersIndexRoute
@@ -622,6 +632,7 @@ export interface FileRouteTypes {
     | '/reports/'
     | '/roles/'
     | '/sales-orders/'
+    | '/security-events/'
     | '/settings/'
     | '/stock-counts/'
     | '/stock-transfers/'
@@ -679,6 +690,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/roles'
     | '/sales-orders'
+    | '/security-events'
     | '/settings'
     | '/stock-counts'
     | '/stock-transfers'
@@ -738,6 +750,7 @@ export interface FileRouteTypes {
     | '/_authenticated/reports/'
     | '/_authenticated/roles/'
     | '/_authenticated/sales-orders/'
+    | '/_authenticated/security-events/'
     | '/_authenticated/settings/'
     | '/_authenticated/stock-counts/'
     | '/_authenticated/stock-transfers/'
@@ -878,6 +891,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/'
       preLoaderRoute: typeof AuthenticatedSettingsIndexRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/security-events/': {
+      id: '/_authenticated/security-events/'
+      path: '/security-events'
+      fullPath: '/security-events/'
+      preLoaderRoute: typeof AuthenticatedSecurityEventsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/sales-orders/': {
       id: '/_authenticated/sales-orders/'
@@ -1227,6 +1247,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReportsIndexRoute: typeof AuthenticatedReportsIndexRoute
   AuthenticatedRolesIndexRoute: typeof AuthenticatedRolesIndexRoute
   AuthenticatedSalesOrdersIndexRoute: typeof AuthenticatedSalesOrdersIndexRoute
+  AuthenticatedSecurityEventsIndexRoute: typeof AuthenticatedSecurityEventsIndexRoute
   AuthenticatedStockCountsIndexRoute: typeof AuthenticatedStockCountsIndexRoute
   AuthenticatedStockTransfersIndexRoute: typeof AuthenticatedStockTransfersIndexRoute
   AuthenticatedSuppliersIndexRoute: typeof AuthenticatedSuppliersIndexRoute
@@ -1272,6 +1293,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReportsIndexRoute: AuthenticatedReportsIndexRoute,
   AuthenticatedRolesIndexRoute: AuthenticatedRolesIndexRoute,
   AuthenticatedSalesOrdersIndexRoute: AuthenticatedSalesOrdersIndexRoute,
+  AuthenticatedSecurityEventsIndexRoute: AuthenticatedSecurityEventsIndexRoute,
   AuthenticatedStockCountsIndexRoute: AuthenticatedStockCountsIndexRoute,
   AuthenticatedStockTransfersIndexRoute: AuthenticatedStockTransfersIndexRoute,
   AuthenticatedSuppliersIndexRoute: AuthenticatedSuppliersIndexRoute,

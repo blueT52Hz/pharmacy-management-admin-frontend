@@ -3,7 +3,7 @@ import { CalendarDays, ChevronRight } from 'lucide-react'
 import { DATE_PRESET_GROUPS, DATE_PRESET_LABELS, datePresetRange, type DatePreset } from '@/lib/date-presets'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { DateInput } from '@/components/date-input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { FilterSection } from '@/features/drugs/components/products-filter-sections'
 
@@ -138,9 +138,9 @@ export function DocDateFilterSection({ title = 'Ngày tạo', value, onChange, a
           <PopoverContent side='right' align='start' sideOffset={12} className='w-72 space-y-3'>
             <div className='grid grid-cols-[3rem_1fr] items-center gap-2 text-sm'>
               <span className='text-muted-foreground'>Từ</span>
-              <Input type='date' aria-label='Từ ngày' className='h-8' value={from} onChange={(e) => setFrom(e.target.value)} />
+              <DateInput aria-label='Từ ngày' className='h-8' value={from} onChange={(v) => setFrom(v)} />
               <span className='text-muted-foreground'>Đến</span>
-              <Input type='date' aria-label='Đến ngày' className='h-8' value={to} onChange={(e) => setTo(e.target.value)} />
+              <DateInput aria-label='Đến ngày' className='h-8' value={to} onChange={(v) => setTo(v)} />
             </div>
             {invalid && <p className='text-destructive text-xs'>Ngày bắt đầu đang sau ngày kết thúc</p>}
             <div className='flex justify-end gap-2'>

@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 import type { UserFormValues } from './user-form-schema'
 
 type Props = {
@@ -41,6 +42,8 @@ export function UserRoleBranchFields({
   currentRoleCode,
 }: Props) {
   const scope = roleCode ? branchScopeOfRole(roleCode) : null
+  // Sửa người dùng và chọn vai trò khác → BE bắt buộc lý do (ghi nhật ký).
+  const roleChanged = !!currentRoleCode && roleCode !== currentRoleCode
   return (
     <>
       <FormField
@@ -94,6 +97,21 @@ export function UserRoleBranchFields({
                   ))}
                 </SelectContent>
               </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
+      {roleChanged && (
+        <FormField
+          control={control}
+          name='roleReason'
+          render={({ field }) => (
+            <FormItem className='sm:col-span-2'>
+              <FormLabel>Lý do đổi vai trò *</FormLabel>
+              <FormControl>
+                <Textarea rows={2} maxLength={500} placeholder='Ghi vào nhật ký thao tác' {...field} />
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}

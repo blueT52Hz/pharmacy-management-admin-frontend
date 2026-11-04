@@ -17,6 +17,13 @@ export const drugCategorySchema = z.object({
 })
 export type DrugCategory = z.infer<typeof drugCategorySchema>
 
+/**
+ * Mã hai nhóm mặc định do hệ thống sinh (seed BE `catalog.seed.ts`) — form sản phẩm tự chọn theo cờ kê đơn của thuốc
+ * trong danh mục CSDL Dược.
+ */
+export const PRESCRIPTION_CATEGORY_CODE = 'THUOC_KE_DON'
+export const NON_PRESCRIPTION_CATEGORY_CODE = 'THUOC_KHONG_KE_DON'
+
 /** Giữ tên cũ cho các nơi đang dùng; `productCount` giờ là tuỳ chọn. */
 export const drugCategoryWithCountSchema = drugCategorySchema
 export type DrugCategoryWithCount = DrugCategory

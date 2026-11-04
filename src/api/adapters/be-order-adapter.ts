@@ -64,6 +64,8 @@ export type BeOrderItem = z.infer<typeof beItemSchema>
 
 const bePaymentSchema = z.object({
   id: z.string(),
+  /** PAYMENT = thu, REFUND = hoàn khi huỷ hoá đơn đã thu. Dòng cũ trước migration mặc định PAYMENT. */
+  kind: z.enum(['PAYMENT', 'REFUND']).default('PAYMENT'),
   method: z.enum(['CASH', 'BANK_TRANSFER', 'CARD', 'COD']),
   amount: money,
   status: z.string().nullish(),
@@ -103,8 +105,10 @@ export function toFeSalesOrderDetail(
   raw: BeOrderDetail,
   unitIdOf?: (productUnitId: string) => string | undefined
 ): SalesOrderDetail {
-  const pay = raw.payments[0]
-  const paymentMethod: PaymentMethod = pay?.method === 'BANK_TRANSFER' ? 'transfer' : pay?.method === 'CARD' ? 'card' : 'cash'
+  // Hình thức thu = lượt THU đầu tiên (lượt hoàn khi huỷ không phải cách khách trả).
+  const pay = raw.payments.find((p) => p.kind === 'PAYMENT')
+  const feMethod = (m: string | undefined): PaymentMethod => (m === 'BANK_TRANSFER' ? 'transfer' : m === 'CARD' ? 'card' : 'cash')
+  const paymentMethod = feMethod(pay?.method)
   return {
     id: raw.id,
     code: raw.code,
@@ -130,6 +134,14 @@ export function toFeSalesOrderDetail(
     prescriptionCode: raw.prescriptionCode ?? undefined,
     prescriberName: raw.prescriberName ?? undefined,
     transactionCode: pay?.transactionCode ?? undefined,
+    paymentHistory: raw.payments.map((p) => ({
+      id: p.id,
+      kind: p.kind === 'REFUND' ? ('refund' as const) : ('payment' as const),
+      method: feMethod(p.method),
+      amount: p.amount,
+      at: p.paidAt ?? undefined,
+      transactionCode: p.transactionCode ?? undefined,
+    })),
     lineCount: raw._count?.items ?? raw.items.length,
     lines: raw.items.map((it) => ({
       id: it.id,

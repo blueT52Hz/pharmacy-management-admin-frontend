@@ -16,13 +16,26 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   override: 'Ghi đè cảnh báo',
 }
 
-/** Phần chỉ có khi đọc từ BE: before/after thô (jsonb), lý do, IP, tên chi nhánh (null = toàn hệ thống). */
+/**
+ * Phần chỉ có khi đọc từ BE: before/after thô (jsonb), lý do, IP, tên chi nhánh (null = nhiều chi nhánh / toàn
+ * hệ thống). Audit v2.1 (2026-11-05) thêm: mã sự kiện, mức nghiêm trọng, số tiền, danh sách chi nhánh, loại người
+ * thao tác + mã vai trò lúc thao tác, metadata, mã truy vết (`requestId` = `traceId`, UUID).
+ */
 export const auditLogBeExtraSchema = z.object({
   before: z.unknown(),
   after: z.unknown(),
   reason: z.string().nullable(),
   ipAddress: z.string().nullable(),
   branchName: z.string().nullable(),
+  event: z.string().nullable().default(null),
+  severity: z.union([z.literal(0), z.literal(1), z.literal(2)]).nullable().default(null),
+  /** Số tiền liên quan (chuỗi số từ BE) — vd giá trị hao hụt của phiếu điều chỉnh (trước ở `after.lossValue`). */
+  amount: z.string().nullable().default(null),
+  branchIds: z.array(z.string()).default([]),
+  actorType: z.string().nullable().default(null),
+  actorRoleCode: z.string().nullable().default(null),
+  metadata: z.unknown().default(null),
+  requestId: z.string().nullable().default(null),
 })
 export type AuditLogBeExtra = z.infer<typeof auditLogBeExtraSchema>
 

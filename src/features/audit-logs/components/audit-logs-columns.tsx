@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import { type ColumnDef } from '@tanstack/react-table'
 import { AUDIT_ACTION_LABELS, type AuditLog } from '@/api/contract'
+import { AUDIT_SEVERITY_BADGE_CLASS, AUDIT_SEVERITY_LABELS } from '@/api/adapters/be-audit-events'
 import { useBranches } from '@/api/hooks/use-branches'
 import { cn } from '@/lib/utils'
 import { BeMissing } from '@/components/be-missing'
@@ -35,6 +36,9 @@ function BranchCellWithHook({ log }: { log: AuditLog }) {
 
 function BranchLabel({ log, names }: { log: AuditLog; names: ReadonlyMap<string, string> }) {
   const { branchId } = log
+  // Audit v2.1: `branch` null khi dòng thuộc nhiều chi nhánh (vd điều chuyển) hoặc toàn chuỗi.
+  const many = log.be?.branchIds.length ?? 0
+  if (!branchId && many > 1) return <span className='text-muted-foreground'>Nhiều chi nhánh ({many})</span>
   if (!branchId) return <span className='text-muted-foreground'>Toàn hệ thống</span>
   // Chế độ BE: tên chi nhánh đi kèm bản ghi (PM không tải được chi nhánh khác).
   return <span>{log.be?.branchName ?? names.get(branchId) ?? branchId}</span>
@@ -52,14 +56,22 @@ export const auditLogsColumns: ColumnDef<AuditLog>[] = [
   {
     accessorKey: 'action',
     header: 'Hành động',
-    cell: ({ row }) => (
-      <Badge
-        variant='outline'
-        className={cn(AUDIT_ACTION_BADGE_CLASS[row.original.action])}
-      >
-        {AUDIT_ACTION_LABELS[row.original.action]}
-      </Badge>
-    ),
+    cell: ({ row }) => {
+      // Audit v2.1: mức ≥ 1 (đáng chú ý / cần soát) hiện thêm huy hiệu để quản lý lướt bảng là thấy.
+      const severity = row.original.be?.severity
+      return (
+        <div className='flex flex-col items-start gap-1'>
+          <Badge variant='outline' className={cn(AUDIT_ACTION_BADGE_CLASS[row.original.action])}>
+            {AUDIT_ACTION_LABELS[row.original.action]}
+          </Badge>
+          {severity != null && severity > 0 && (
+            <Badge variant='outline' className={cn('text-[11px]', AUDIT_SEVERITY_BADGE_CLASS[severity])}>
+              {AUDIT_SEVERITY_LABELS[severity]}
+            </Badge>
+          )}
+        </div>
+      )
+    },
   },
   {
     accessorKey: 'entityLabel',

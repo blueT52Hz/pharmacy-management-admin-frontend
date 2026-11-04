@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Pill, ShoppingCart, Package, Truck, ReceiptText, Users,
   Stethoscope, IdCard, Wallet, BarChart3, Landmark, PlugZap, Link2, RefreshCw,
-  ScrollText, Settings, Store,
+  ScrollText, Settings, ShieldAlert, Store,
 } from 'lucide-react'
 import { type NavSubItem, type SidebarData } from '../types'
 
@@ -118,6 +118,7 @@ export const sidebarData: SidebarData = {
         // Mọi vai trò có `branch:read` đều thấy; vai trò phạm vi chi nhánh chỉ xem được chi nhánh của mình.
         { title: 'Chi nhánh', url: '/branches', icon: Store, permission: 'branch:read' },
         { title: 'Nhật ký', url: '/audit-logs', icon: ScrollText, permission: 'audit-log:read' },
+        { title: 'Sự kiện bảo mật', url: '/security-events', icon: ShieldAlert, permission: 'security-event:read' },
         // PHẢI là nhóm có sub-items: search-provider.test.tsx có test
         // click option 'Cài đặt Tài khoản' để kiểm tra nav lồng nhau.
         {

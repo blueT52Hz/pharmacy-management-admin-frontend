@@ -88,8 +88,9 @@ export function useUpdateBranch() {
 export function useDeleteBranch() {
   const invalidate = useBranchInvalidate()
   return useMutation({
-    mutationFn: async (id: string) => {
-      await api.delete(`/branch/${id}`)
+    // `reason` tuỳ chọn (≤500), gửi qua `?reason=` (audit v2.1).
+    mutationFn: async ({ id, reason }: { id: string; reason?: string }) => {
+      await api.delete(`/branch/${id}`, { params: reason?.trim() ? { reason: reason.trim() } : undefined })
     },
     onSuccess: invalidate,
     onError: handledByCaller,

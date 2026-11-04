@@ -5,21 +5,24 @@ import { containsVi } from '@/lib/text'
 import { formatIsoDate } from '@/lib/format-display'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DateInput } from '@/components/date-input'
 import { Input } from '@/components/ui/input'
 import { DocQtyInput } from '@/components/stock-doc/doc-qty-input'
 import { lotIssue, newKey, type LotDraft } from './goods-receipt-draft'
 
 /** "Nhập lô, hạn sử dụng": thêm hoặc sửa một lô (Lô, NSX, HSD, Số lượng). */
-export function LotFormDialog({ open, onOpenChange, initial, drugName, takenNumbers, onSubmit }: {
+export function LotFormDialog({ open, onOpenChange, initial, defaultQty = 1, drugName, takenNumbers, onSubmit }: {
   open: boolean
   drugName: string
   onOpenChange: (v: boolean) => void
   initial?: LotDraft
+  /** SL gợi ý cho lô mới (phần SL dòng chưa chia vào lô) — không dùng khi sửa lô. */
+  defaultQty?: number
   /** Số lô đã có trên dòng (trừ chính lô đang sửa) — chặn trùng. */
   takenNumbers: string[]
   onSubmit: (lot: LotDraft) => void
 }) {
-  const [lot, setLot] = useState<LotDraft>(initial ?? { key: newKey(), lotNumber: '', mfgDate: '', expDate: '', qty: 1 })
+  const [lot, setLot] = useState<LotDraft>(initial ?? { key: newKey(), lotNumber: '', mfgDate: '', expDate: '', qty: defaultQty })
   const [err, setErr] = useState<string | null>(null)
   const set = (p: Partial<LotDraft>) => {
     setErr(null)
@@ -43,9 +46,9 @@ export function LotFormDialog({ open, onOpenChange, initial, drugName, takenNumb
           <span className='text-muted-foreground'>Lô</span>
           <Input autoFocus value={lot.lotNumber} maxLength={50} onChange={(e) => set({ lotNumber: e.target.value })} />
           <span className='text-muted-foreground'>Ngày SX</span>
-          <Input type='date' value={lot.mfgDate} onChange={(e) => set({ mfgDate: e.target.value })} />
+          <DateInput value={lot.mfgDate} onChange={(v) => set({ mfgDate: v })} />
           <span className='text-muted-foreground'>Hạn sử dụng</span>
-          <Input type='date' value={lot.expDate} onChange={(e) => set({ expDate: e.target.value })} />
+          <DateInput value={lot.expDate} onChange={(v) => set({ expDate: v })} />
           <span className='text-muted-foreground'>Số lượng</span>
           <DocQtyInput inputKey={lot.key} ariaLabel='Số lượng lô' emptyHint={false} value={String(lot.qty)}
             onChange={(v) => set({ qty: Number(v || 0) })} />
