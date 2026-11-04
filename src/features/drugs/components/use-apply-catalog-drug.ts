@@ -1,0 +1,83 @@
+import { toast } from 'sonner'
+import type { BeCatalogDrug } from '@/api/hooks/use-catalog-drugs-be'
+import { useCreateManufacturer, useManufacturers } from '@/api/hooks/use-manufacturers'
+import { useCreateRoute, useRoutes } from '@/api/hooks/use-routes'
+import type { DrugForm } from './drug-form-inputs'
+
+/** So tên danh mục: không phân biệt hoa thường, bỏ khoảng trắng thừa. */
+const normalize = (name: string) => name.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
+
+/**
+ * Chế độ BE: điền form theo thuốc chọn từ danh mục CSDL Dược. Hoạt chất, hàm lượng, SĐK, nước SX, cờ kê đơn là của
+ * thuốc (chỉ hiển thị, BE không nhận từ form). Tên, quy cách, chỉ định/liều/bảo quản chỉ điền khi đang trống — ADMIN
+ * sửa được cho hợp quy cách; để trống thì BE cũng tự lấy theo thuốc. Dạng bào chế danh mục không có → để người dùng chọn.
+ */
+function applyCatalogDrugFields(form: DrugForm, drug: BeCatalogDrug) {
+  const opts = { shouldValidate: form.formState.isSubmitted, shouldDirty: true }
+  const fillIfEmpty = (
+    name: 'name' | 'packaging' | 'indications' | 'dosageNote' | 'storageNote',
+    value?: string | null
+  ) => {
+    if (value && !form.getValues(name)?.trim()) form.setValue(name, value, opts)
+  }
+  form.setValue('catalogDrugId', drug.id, opts)
+  form.setValue('nationalDrugId', drug.code, opts)
+  form.setValue('registrationNumber', drug.registrationNumber ?? '', opts)
+  form.setValue('genericName', drug.ingredients ?? '', opts)
+  form.setValue('strength', drug.strength ?? '', opts)
+  form.setValue('countryOfOrigin', drug.countryOfOrigin ?? '', opts)
+  form.setValue('isPrescriptionOnly', drug.isPrescription, opts)
+  fillIfEmpty('name', drug.name)
+  fillIfEmpty('packaging', drug.packagingSpec)
+  fillIfEmpty('indications', drug.indications)
+  fillIfEmpty('dosageNote', drug.dosage)
+  fillIfEmpty('storageNote', drug.storage)
+}
+
+/**
+ * Điền form theo thuốc trong danh mục, kèm đường dùng và hãng sản xuất. Danh mục chỉ có TÊN hai mục này, còn sản phẩm
+ * lưu khoá tới danh mục đường dùng / hãng của mình → ghép theo tên; chưa có thì tạo mới (như nút "+ tạo" của hai ô).
+ * Tạo không được (thiếu quyền, mạng…) thì báo và để trống cho người dùng chọn tay — không chặn phần còn lại.
+ */
+export function useApplyCatalogDrug(form: DrugForm) {
+  const { data: routes = [] } = useRoutes()
+  const { data: manufacturers = [] } = useManufacturers()
+  const createRoute = useCreateRoute()
+  const createManufacturer = useCreateManufacturer()
+
+  const resolveRouteId = async (name: string) => {
+    const found = routes.find((route) => normalize(route.name) === normalize(name))
+    return found?.id ?? (await createRoute.mutateAsync({ name: name.trim() })).id
+  }
+
+  const resolveManufacturer = async (name: string, country?: string | null) => {
+    const found = manufacturers.find((m) => normalize(m.name) === normalize(name))
+    if (found) return found
+    return createManufacturer.mutateAsync({ name: name.trim(), country: country?.trim() || undefined })
+  }
+
+  return async (drug: BeCatalogDrug) => {
+    applyCatalogDrugFields(form, drug)
+    const opts = { shouldValidate: form.formState.isSubmitted, shouldDirty: true }
+    const routeName = drug.route?.trim()
+    const manufacturerName = drug.manufacturerName?.trim()
+
+    if (routeName) {
+      try {
+        form.setValue('routeId', await resolveRouteId(routeName), opts)
+      } catch {
+        toast.warning(`Không thêm được đường dùng "${routeName}" — chọn tay`)
+      }
+    }
+    if (manufacturerName) {
+      try {
+        const manufacturer = await resolveManufacturer(manufacturerName, drug.countryOfOrigin)
+        form.setValue('manufacturerId', manufacturer.id, opts)
+        // Tên chuỗi giữ cho các chỗ hiển thị còn đọc `manufacturer` (như ô chọn hãng làm).
+        form.setValue('manufacturer', manufacturer.name, opts)
+      } catch {
+        toast.warning(`Không thêm được hãng "${manufacturerName}" — chọn tay`)
+      }
+    }
+  }
+}

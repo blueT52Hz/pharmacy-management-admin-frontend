@@ -144,11 +144,12 @@ export function RequiredSelectField({
   )
 }
 
-/** Switch có dòng lỗi bên dưới (refine gắn lỗi vào isPrescriptionOnly). */
-export function SwitchField({ form, name, label }: {
+/** Switch có dòng lỗi bên dưới (refine gắn lỗi vào isPrescriptionOnly). `locked`: chỉ xem (giá trị lấy từ nguồn khác). */
+export function SwitchField({ form, name, label, locked }: {
   form: DrugForm
   name: 'isPrescriptionOnly' | 'isControlled'
   label: string
+  locked?: boolean
 }) {
   const beMissing = isBeMissingName(name)
   return (
@@ -159,7 +160,7 @@ export function SwitchField({ form, name, label }: {
         <FormItem>
           <div className='flex items-center gap-2'>
             <FormControl>
-              <Switch checked={field.value} onCheckedChange={field.onChange} disabled={beMissing} />
+              <Switch checked={field.value} onCheckedChange={field.onChange} disabled={beMissing || locked} />
             </FormControl>
             <FormLabel className='font-normal'>{label}</FormLabel>
           </div>

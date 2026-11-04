@@ -17,8 +17,9 @@ import { getApiError } from '@/lib/get-api-error'
 import { useAuthStore } from '@/stores/auth-store'
 import {
   beCancelOrder, beCreatePosOrder, beListOrders, beOrderDetail, beOrderDetailRaw, bePayOrder, bePreviewAllocation,
-  beVoidOrder, toFeOrder,
+  beReplaceOrderItems, beVoidOrder, toFeOrder,
 } from './orders-be-api'
+import type { BeOrderLinesInput } from '@/api/adapters/be-order-payload'
 import { toFeSalesOrderDetail } from '@/api/adapters/be-order-adapter'
 
 const KEY = ['sales-orders']
@@ -99,7 +100,11 @@ function useInvalidate() {
  * invalidate (R5/R6). Cầu nối import lười để mock không vào bundle đường BE chính. Lỗi chỉ cảnh báo: BE đã ghi
  * xong, không được làm mutation reject.
  */
-async function replayToMockStore(raw: BeOrderDetail, step: 'create' | 'pay' | 'cancel' | 'void', opts?: { customerId?: string }) {
+async function replayToMockStore(
+  raw: BeOrderDetail,
+  step: 'create' | 'replace' | 'pay' | 'cancel' | 'void',
+  opts?: { customerId?: string }
+) {
   try {
     const mod = await import('@/mocks/bridge/stock-bridge-order-replay')
     mod.applyBeOrderToStore(raw, step, useAuthStore.getState().auth.user?.id ?? 'be-unknown', opts)
@@ -146,6 +151,29 @@ export function useCreateSalesOrder() {
     },
     // Mock: nháp chưa đụng tồn, chỉ cần làm mới danh sách. BE: tồn mock đã đổi → làm mới đủ.
     onSuccess: () => (isBe() ? invalidate() : qc.invalidateQueries({ queryKey: ['sales-orders'] })),
+    onError: handledByCaller,
+  })
+}
+
+/**
+ * Chỉ BE: thay dòng đơn PENDING (`PUT /order/:id/items`) — giữ mã đơn, BE chọn lô lại; replay giữ hàng mới vào
+ * store mock. 1701 (đơn đã bị huỷ/thu) → đọc lại để hoàn tồn mock rồi ném tiếp cho caller lập đơn mới.
+ */
+export function useReplaceSalesOrderItems() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: async ({ id, input }: { id: string; input: BeOrderLinesInput }) => {
+      let raw: BeOrderDetail
+      try {
+        raw = await beReplaceOrderItems(id, input)
+      } catch (error) {
+        if (getApiError(error)?.code === 'INVALID_DOCUMENT_STATE') await recoverAfterInvalidState(id)
+        throw error
+      }
+      await replayToMockStore(raw, 'replace')
+      return mapAfterWrite(raw)
+    },
+    onSettled: invalidate,
     onError: handledByCaller,
   })
 }

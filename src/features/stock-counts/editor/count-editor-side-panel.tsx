@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { History, UserRound } from 'lucide-react'
 import type { StockCountDetail } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -36,6 +37,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 /** Panel phải của trang kiểm kho (KiotViet): người tạo, thời gian, mã, trạng thái, ghi chú, kiểm gần đây. */
 export function CountEditorSidePanel({ count, editor, readOnly, showActions, creatorName, totalCounted, countedOf, onPickRecent, actions }: Props) {
   const locked = readOnly
+  // Lý do kiểm kho chỉ BE có (bắt buộc khi lưu).
+  const be = isRealDomain('stock-count')
   return (
     <aside className='bg-card flex min-h-0 w-full flex-col gap-3 rounded-md border p-3 lg:w-[22rem]'>
       {/* Người tạo một hàng riêng — không bị ô ngày giờ chen làm cắt tên. */}

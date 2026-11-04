@@ -14,6 +14,8 @@ export type MockDomain =
   | 'branch-product' | 'report-stock'
 // `product` thật ⇒ `branch`, `unit`, `drug-category`, `manufacturer` cũng phải thật (cầu nối danh mục — đợt 3)
 // Đợt 4: `supplier` thật ⇒ `product` (+ phụ thuộc của nó); `goods-receipt` thật ⇒ `supplier` thật;
+// `national-drug` thật: màn "Danh sách thuốc" và nút "Thêm vào hàng hóa" đọc danh mục CSDL Dược của BE (`GET /drug`),
+// cần cả `product` thật (form tạo hàng gửi `drugId`).
 // `branch-product` thật ⇒ `product` thật. Phase 4-missing-fields: nhóm NCC, Tổng mua/Nợ, phiếu chi, điều chỉnh nợ, người nhập/chi phí/giảm giá dòng/sửa meta phiếu nhập đều do BE (`supplier` + `goods-receipt`; danh mục loại chi phí vẫn mock).
 
 // Đợt 5: `stock` thật ⇒ `goods-receipt` thật (cầu nối kho nạp store mock từ lô BE, POS/màn mock cần store đó).
