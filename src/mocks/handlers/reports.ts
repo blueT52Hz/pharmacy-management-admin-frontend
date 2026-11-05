@@ -18,6 +18,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 /** Chặn khoảng quá dài để mock không phải dựng hàng nghìn ngày. */
 const MAX_RANGE_DAYS = 366
 
+/** Doanh thu — tắt khi domain `report` thật (Đợt 3 BE: `GET /reports/sales`). */
 export const reportHandlers = [
   http.get('/api/reports/sales', ({ request }) => {
     const auth = requireAuth(request)
@@ -38,7 +39,13 @@ export const reportHandlers = [
     if (scope instanceof Response) return scope
     return HttpResponse.json(buildSalesReport({ from, to }, scope))
   }),
+]
 
+/**
+ * Tab Tồn kho — LUÔN mock (BE chưa có `/reports/inventory`), kể cả khi domain `report` thật. Tách khỏi
+ * `reportHandlers` để bật doanh thu BE không làm tab này mất dữ liệu.
+ */
+export const inventoryReportHandlers = [
   http.get('/api/reports/inventory', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth

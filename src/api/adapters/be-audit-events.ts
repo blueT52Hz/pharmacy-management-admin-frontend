@@ -73,6 +73,9 @@ export const AUDIT_EVENT_LABELS: Record<string, string> = {
   'PRICE_BOOK.ITEMS_SET': 'Sửa giá trong bảng giá',
   'PRICE_BOOK.FORMULA_APPLIED': 'Áp công thức bảng giá',
   'DRUG.SYNCED': 'Đồng bộ danh mục thuốc CSDL Dược',
+  // Báo cáo (Đợt 3 BE)
+  'REPORT.RECONCILE_MISMATCH': 'Đối soát doanh thu phát hiện lệch',
+  'REPORT.RECONCILE_TRIGGERED': 'Chạy đối soát doanh thu thủ công',
   // Danh mục
   'CATEGORY.CREATED': 'Tạo nhóm hàng',
   'CATEGORY.UPDATED': 'Sửa nhóm hàng',
@@ -115,7 +118,7 @@ const EVENT_SUBJECT_LABELS: Record<string, string> = {
   TRANSFER: 'phiếu điều chuyển', PRODUCT: 'hàng hoá', PRICE_BOOK: 'bảng giá', DRUG: 'danh mục thuốc',
   CATEGORY: 'nhóm hàng', MANUFACTURER: 'hãng sản xuất', UNIT: 'đơn vị tính', INTERNAL_USE_TYPE: 'loại xuất nội bộ',
   LOCATION: 'vị trí kệ', ROUTE: 'đường dùng', SHELF_LOCATION: 'vị trí kệ', ADMINISTRATION_ROUTE: 'đường dùng',
-  BRANCH: 'chi nhánh', USER: 'người dùng', ROLE: 'vai trò',
+  BRANCH: 'chi nhánh', USER: 'người dùng', ROLE: 'vai trò', REPORT: 'báo cáo',
 }
 const EVENT_VERB_LABELS: Record<string, string> = {
   CREATED: 'Tạo', UPDATED: 'Sửa', DELETED: 'Xoá', STATUS_CHANGED: 'Đổi trạng thái', CONFIRMED: 'Hoàn thành',
@@ -143,6 +146,7 @@ const EVENT_GROUPS: { label: string; prefixes: string[] }[] = [
   { label: 'Nhập hàng & NCC', prefixes: ['GOODS_RECEIPT', 'SUPPLIER_PAYMENT', 'SUPPLIER_DEBT', 'SUPPLIER', 'SUPPLIER_GROUP'] },
   { label: 'Kho', prefixes: ['BRANCH_PRODUCT', 'BATCH', 'STOCK', 'STOCK_ADJUSTMENT', 'DISPOSAL', 'PURCHASE_RETURN', 'TRANSFER'] },
   { label: 'Hàng hoá & giá', prefixes: ['PRODUCT', 'PRICE_BOOK', 'DRUG'] },
+  { label: 'Báo cáo', prefixes: ['REPORT'] },
   { label: 'Danh mục', prefixes: ['CATEGORY', 'MANUFACTURER', 'UNIT', 'INTERNAL_USE_TYPE', 'LOCATION', 'ROUTE'] },
   { label: 'Hệ thống & phân quyền', prefixes: ['BRANCH', 'USER', 'ROLE'] },
 ]

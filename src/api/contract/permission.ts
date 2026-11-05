@@ -102,6 +102,7 @@ export const PERMISSIONS = [
   { code: 'supplier-debt:write', label: 'Thanh toán, điều chỉnh công nợ nhà cung cấp' },
   { code: 'price-book:update', label: 'Sửa giá bán, tạo / sửa / xoá bảng giá' },
   { code: 'report:read', label: 'Xem báo cáo' },
+  { code: 'report:reconcile', label: 'Xem nhật ký và chạy đối soát doanh thu' },
   { code: 'dqg:read', label: 'Xem ghép mã và nhật ký liên thông Dược Quốc gia' },
   { code: 'dqg:write', label: 'Ghép mã, gửi liên thông Dược Quốc gia' },
   { code: 'dqg:connect', label: 'Kết nối / huỷ kết nối tài khoản CSDL Dược' },

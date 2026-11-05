@@ -91,6 +91,7 @@ export const sidebarData: SidebarData = {
             soon('Khách hàng', 'customer-analysis', 'Phân tích'),
             soon('Hiệu quả', 'finance-analysis', 'Phân tích'),
             { title: 'Doanh thu & tồn kho', url: '/reports', group: 'Báo cáo', permission: 'report:read' },
+            { title: 'Đối soát doanh thu', url: '/reconcile-runs', group: 'Báo cáo', permission: 'report:reconcile' },
             soon('Cuối ngày', 'end-of-day-report', 'Báo cáo'),
             soon('Nhà cung cấp', 'supplier-report', 'Báo cáo'),
             soon('Nhân viên', 'user-report', 'Báo cáo'),

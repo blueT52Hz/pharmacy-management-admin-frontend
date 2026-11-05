@@ -50,7 +50,8 @@ export function Analytics() {
             </CardDescription>
           </CardHeader>
           <CardContent className='ps-2'>
-            {sales.orderCount === 0 ? (
+            {/* Như tab Doanh thu: đơn huỷ hoàn một phần vẫn có doanh thu dù 0 hoá đơn hoàn tất. */}
+            {sales.orderCount === 0 && sales.totalRevenue === 0 ? (
               <p className='text-muted-foreground py-16 text-center text-sm'>
                 Chưa có hoá đơn nào trong 30 ngày qua
               </p>

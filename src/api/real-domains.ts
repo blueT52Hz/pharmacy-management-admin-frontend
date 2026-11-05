@@ -29,8 +29,11 @@ const ADJUSTMENT_DOMAINS: MockDomain[] = ['stock-count', 'disposal', 'purchase-r
 // kho; thiếu thì tồn POS NLU/ô gợi ý là minh hoạ, không khớp BE. Handler mock `sales-orders` tắt theo domain này (R1).
 
 // Đợt 8: `report-stock` (Cận hạn, Sắp hết hàng, Xuất nhập tồn) đọc stock_batches/movements BE — chỉ đúng khi
-// nhập/bán/chuyển/điều chỉnh ghi BE (đợt 4–7). `report` (Doanh thu, Tồn kho) vẫn mock độc lập. `audit-log` thật chỉ
-// thấy thao tác của domain đã thật. Chế độ trộn: `report-stock` thật + `report` mock → tab Cận hạn BE, 2 tab kia mock.
+// nhập/bán/chuyển/điều chỉnh ghi BE (đợt 4–7). `audit-log` thật chỉ thấy thao tác của domain đã thật.
+
+// Đợt 3 BE (2026-11-05): `report` thật = tab Doanh thu + biểu đồ Dashboard đọc `GET /reports/sales` (doanh thu thực giữ
+// lại, trễ ≤ 60 giây). Tab Tồn kho (`/reports/inventory`) LUÔN mock — handler tách riêng ở mocks/handlers/index.ts.
+// `report` thật cần `sales-order` thật: doanh thu BE chỉ tính đơn bán ghi ở BE.
 
 const realDomains = new Set(
   String(import.meta.env.VITE_REAL_DOMAINS ?? '')
@@ -45,6 +48,11 @@ if (realDomains.has('stock') && !realDomains.has('goods-receipt')) {
 
 if (realDomains.has('price-book') && !(realDomains.has('product') && realDomains.has('stock') && realDomains.has('sales-order'))) {
   console.warn('[real-domains] `price-book` thật cần `product`, `stock`, `sales-order` thật: giá vốn/tồn đọc từ BE, đơn POS áp bảng ở BE')
+}
+
+if (realDomains.has('report') && !realDomains.has('sales-order')) {
+  // eslint-disable-next-line no-console
+  console.warn('[real-domains] `report` thật nhưng thiếu `sales-order`: doanh thu BE không tính đơn bán ở store mock')
 }
 
 if (realDomains.has('sales-order') && !realDomains.has('stock')) {
