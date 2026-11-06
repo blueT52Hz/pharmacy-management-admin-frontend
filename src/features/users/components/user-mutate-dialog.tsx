@@ -54,6 +54,8 @@ export function UserMutateDialog({ open, onOpenChange, currentRow }: Props) {
       dateOfBirth: currentRow?.dateOfBirth?.slice(0, 10) ?? '',
       gender: currentRow?.gender ?? '',
       roleCode: currentRow?.roleCode ?? '',
+      originalRoleCode: currentRow?.roleCode ?? '',
+      roleReason: '',
       branchId: currentRow?.branchId ?? '',
       username: '',
       password: '',

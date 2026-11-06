@@ -1,0 +1,133 @@
+import { useState } from 'react'
+import { vi } from 'date-fns/locale'
+import { CalendarIcon } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Calendar } from '@/components/ui/calendar'
+import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+
+/** 'YYYY-MM-DD' → 'dd/mm/yyyy'; rỗng/sai → ''. */
+export function isoToDisplay(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : ''
+}
+
+/** 'dd/mm/yyyy' (đủ 8 chữ số, ngày có thật) → 'YYYY-MM-DD'; chưa đủ/không hợp lệ → ''. */
+export function displayToIso(text: string): string {
+  const digits = text.replace(/\D/g, '')
+  if (digits.length !== 8) return ''
+  const d = Number(digits.slice(0, 2))
+  const m = Number(digits.slice(2, 4))
+  const y = Number(digits.slice(4))
+  const date = new Date(y, m - 1, d)
+  if (y < 1900 || date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return ''
+  return `${digits.slice(4)}-${digits.slice(2, 4)}-${digits.slice(0, 2)}`
+}
+
+/** Gõ chữ số → tự chèn "/" thành dd/mm/yyyy. */
+function mask(text: string): string {
+  const digits = text.replace(/\D/g, '').slice(0, 8)
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/')
+}
+
+const isoToDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+const dateToIso = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+/**
+ * Ô ngày hiển thị dd/mm/yyyy (ô `type='date'` gốc theo ngôn ngữ trình duyệt → máy tiếng Anh hiện mm/dd/yyyy).
+ * Giá trị vào/ra vẫn 'YYYY-MM-DD' như ô gốc — thay `<Input type='date' onChange={(e) => f(e.target.value)} />`
+ * bằng `<DateInput onChange={f} />`. Gõ tay (tự chèn "/") hoặc bấm biểu tượng lịch để chọn. Đang gõ dở hoặc ngày
+ * không có thật → onChange(''); `min`/`max` ('YYYY-MM-DD') chặn ngày trên lịch và ngày gõ tay ngoài khoảng.
+ */
+export function DateInput({
+  value, onChange, onBlur, min, max, disabled, className, placeholder = 'dd/mm/yyyy', ...aria
+}: {
+  value: string
+  onChange: (iso: string) => void
+  onBlur?: () => void
+  min?: string
+  max?: string
+  disabled?: boolean
+  className?: string
+  placeholder?: string
+  id?: string
+  'aria-label'?: string
+  'aria-invalid'?: boolean
+}) {
+  const [text, setText] = useState(isoToDisplay(value))
+  const [open, setOpen] = useState(false)
+  // Giá trị đổi từ ngoài (reset form, preset ngày…) → ô hiện đúng; không đè lúc đang gõ dở (cùng ra '').
+  // Chỉnh state ngay lúc render thay vì effect (react.dev: "Adjusting some state when a prop changes").
+  const [prevValue, setPrevValue] = useState(value)
+  if (value !== prevValue) {
+    setPrevValue(value)
+    if (toIso(text) !== value) setText(isoToDisplay(value))
+  }
+
+  function toIso(t: string) {
+    const iso = displayToIso(t)
+    return iso && (min && iso < min ? '' : max && iso > max ? '' : iso)
+  }
+
+  const emit = (t: string) => {
+    setText(t)
+    const iso = toIso(t)
+    if (iso !== value) onChange(iso)
+  }
+
+  return (
+    <div className={cn('relative', className)}>
+      <Input
+        {...aria}
+        inputMode='numeric'
+        autoComplete='off'
+        placeholder={placeholder}
+        disabled={disabled}
+        className={cn('pe-8 tabular-nums', className)}
+        value={text}
+        onChange={(e) => emit(mask(e.target.value))}
+        onBlur={onBlur}
+      />
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon'
+            disabled={disabled}
+            aria-label='Mở lịch'
+            className='text-muted-foreground absolute inset-y-0 end-0 h-full w-8 rounded-s-none'
+          >
+            <CalendarIcon className='size-4' />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className='w-auto p-0' align='end'>
+          <Calendar
+            mode='single'
+            locale={vi}
+            captionLayout='dropdown'
+            startMonth={new Date(1900, 0)}
+            endMonth={new Date(new Date().getFullYear() + 20, 11)}
+            formatters={{ formatMonthDropdown: (date) => `Th${date.getMonth() + 1}` }}
+            selected={value ? isoToDate(value) : undefined}
+            defaultMonth={value ? isoToDate(value) : undefined}
+            disabled={[
+              ...(min ? [{ before: isoToDate(min) }] : []),
+              ...(max ? [{ after: isoToDate(max) }] : []),
+            ]}
+            onSelect={(date) => {
+              if (!date) return
+              emit(isoToDisplay(dateToIso(date)))
+              setOpen(false)
+            }}
+          />
+        </PopoverContent>
+      </Popover>
+    </div>
+  )
+}

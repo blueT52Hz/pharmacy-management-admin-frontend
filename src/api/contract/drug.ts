@@ -69,6 +69,11 @@ const drugFields = {
   indications: z.string().optional(),
   dosageNote: z.string().optional(),
   storageNote: z.string().optional(),
+  /**
+   * Id thuốc trong danh mục CSDL Dược của BE (`GET /drug`). Chế độ BE: hàng thuốc bắt buộc có — hoạt chất, hàm
+   * lượng, số đăng ký, nước SX, cờ kê đơn lấy theo thuốc này. Mock không dùng.
+   */
+  catalogDrugId: idSchema.optional(),
 }
 
 export const drugSchema = z.object({

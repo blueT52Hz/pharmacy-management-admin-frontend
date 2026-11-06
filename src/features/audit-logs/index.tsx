@@ -38,9 +38,9 @@ export function AuditLogs() {
               <Info className='mt-0.5 size-4 shrink-0' />
               {realMode ? (
                 <p>
-                  Nhật ký BE ghi: nhà cung cấp, phiếu nhập, lô hàng, điều chuyển, điều chỉnh kho, ngưỡng tồn chi
-                  nhánh, hoá đơn. Chưa ghi: thuốc, danh mục, khách hàng, vai trò, người dùng. Quản lý chi nhánh
-                  không thấy thao tác trên dữ liệu dùng chung (nhà cung cấp).
+                  Nhật ký ghi mọi thao tác thay đổi dữ liệu: bán hàng, nhập hàng, kho, hàng hoá, bảng giá, danh mục,
+                  chi nhánh, người dùng, vai trò. Quản lý chi nhánh chỉ thấy dòng thuộc chi nhánh mình (không thấy
+                  thao tác toàn chuỗi). Tìm theo từ khoá cần chọn khoảng ngày tối đa 90 ngày.
                 </p>
               ) : (
                 <p>

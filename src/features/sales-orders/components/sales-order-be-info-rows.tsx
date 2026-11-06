@@ -1,4 +1,5 @@
-import type { SalesOrderDetail } from '@/api/contract'
+import { PAYMENT_METHOD_LABELS, type SalesOrderDetail } from '@/api/contract'
+import { formatMoney } from '@/lib/format-display'
 import { formatDateTime } from './sales-orders-columns'
 
 const PENDING_NOTE = 'Đơn đang giữ hàng — tự huỷ sau 30 phút không thao tác'
@@ -29,6 +30,31 @@ export function SalesOrderBeInfoRows({ order }: { order: SalesOrderDetail }) {
           Lý do huỷ: {order.cancelReason ?? '—'}
           {order.cancelledAt ? ` · ${formatDateTime(order.cancelledAt)}` : ''}
         </p>
+      )}
+      {!!order.paymentHistory?.length && (
+        <div className='space-y-1'>
+          <p className='text-muted-foreground'>Lịch sử thu / hoàn tiền</p>
+          <ul className='space-y-1'>
+            {order.paymentHistory.map((p) => {
+              const refund = p.kind === 'refund'
+              return (
+                <li key={p.id} className='flex justify-between gap-4'>
+                  <span>
+                    <span className={refund ? 'text-destructive font-medium' : 'font-medium text-emerald-600'}>
+                      {refund ? 'Hoàn tiền' : 'Thu tiền'}
+                    </span>{' '}
+                    · {PAYMENT_METHOD_LABELS[p.method]}
+                    {p.at ? ` · ${formatDateTime(p.at)}` : ''}
+                  </span>
+                  <span className={refund ? 'text-destructive tabular-nums' : 'tabular-nums'}>
+                    {refund ? '−' : '+'}
+                    {formatMoney(p.amount)}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       )}
       {rows.length > 0 && (
         <dl className='space-y-1'>

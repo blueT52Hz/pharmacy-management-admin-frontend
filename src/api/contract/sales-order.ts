@@ -42,6 +42,20 @@ export const salePaymentSchema = z.object({
 })
 export type SalePayment = z.infer<typeof salePaymentSchema>
 
+/**
+ * Một lượt tiền của hoá đơn BE (`payments[]`): `payment` = thu của khách, `refund` = hoàn cho khách khi huỷ hoá đơn
+ * đã thu (lỗi bảo mật #1, 2026-11-05). Chỉ chế độ BE có; mock bỏ qua.
+ */
+export const paymentEntrySchema = z.object({
+  id: z.string(),
+  kind: z.enum(['payment', 'refund']),
+  method: paymentMethodSchema,
+  amount: z.number().nonnegative(),
+  at: z.string().optional(),
+  transactionCode: z.string().optional(),
+})
+export type PaymentEntry = z.infer<typeof paymentEntrySchema>
+
 /** Thông tin đơn thuốc khi tích "Bán thuốc theo đơn" ở màn bán hàng (KiotViet nhà thuốc). */
 export const salePrescriptionSchema = z.object({
   /** Mã đơn thuốc (mã đơn quốc gia nếu có). */
@@ -123,6 +137,8 @@ export const salesOrderSchema = z.object({
   prescriptionCode: z.string().optional(),
   prescriberName: z.string().optional(),
   transactionCode: z.string().optional(),
+  /** BE: các lượt thu/hoàn theo thời gian (xem `paymentEntrySchema`). */
+  paymentHistory: z.array(paymentEntrySchema).optional(),
   lineCount: z.number().int().optional(),
 })
 export type SalesOrder= z.infer<typeof salesOrderSchema>

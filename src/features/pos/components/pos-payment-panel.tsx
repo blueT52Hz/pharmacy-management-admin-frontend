@@ -68,9 +68,12 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
         <Row label={<>Tổng tiền hàng <span className='ms-12'>{sale.totalQty}</span></>}>
           <span className='text-base tabular-nums'>{posMoney(sale.subtotal)}</span>
         </Row>
-        <Row label='Giảm giá'>
-          <PosOrderDiscountPopover discount={sale.discount} discountPct={sale.discountPct} disabled={disabled} />
-        </Row>
+        {/* BE bỏ giảm giá tự do ở bán tại quầy (lỗi bảo mật #6): gửi discountAmount → 400. */}
+        {!sale.beMode && (
+          <Row label='Giảm giá'>
+            <PosOrderDiscountPopover discount={sale.discount} discountPct={sale.discountPct} disabled={disabled} />
+          </Row>
+        )}
         <Row label={<b>Khách cần trả</b>}>
           <span className='text-primary text-lg font-bold tabular-nums'>{posMoney(sale.total)}</span>
         </Row>

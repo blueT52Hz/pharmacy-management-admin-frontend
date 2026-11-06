@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { PERMISSION_CODES, type PermissionCode, type Role } from '@/api/contract'
+import { PERMISSION_CODES, PERMISSIONS, type PermissionCode, type Role } from '@/api/contract'
 import { useRolePermissions, useUpdateRolePermissions } from '@/api/hooks/use-roles'
-import { useCan } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
+import { ConfirmDialog } from '@/components/confirm-dialog'
+import { ReasonField } from '@/components/reason-field'
 import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -11,26 +12,39 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { PermissionGroupPicker } from './permission-group-picker'
 import { useDisabledPermissionCodes } from './use-disabled-permission-codes'
+import { useRoleEditBlock } from './use-role-edit-block'
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; currentRow: Role }
 
 /** Phần chọn quyền, mount sau khi đã có dữ liệu để khởi tạo state một lần. */
-function PermissionsEditor({ role, initial, onDone }: {
+function PermissionsEditor({ role, initial, readOnly, onDone }: {
   role: Role
   initial: PermissionCode[]
+  readOnly: boolean
   onDone: () => void
 }) {
   const [picked, setPicked] = useState<PermissionCode[]>(initial)
   const update = useUpdateRolePermissions()
   const disabledCodes = useDisabledPermissionCodes()
-  const canUpdate = useCan('permission:update')
-  // SUPER_ADMIN chỉ xem.
-  const readOnly = role.code === 'SUPER_ADMIN' || !canUpdate
+  // BE (audit v2.1): lưu ma trận quyền bắt buộc lý do → bấm Lưu mở bước xác nhận liệt kê quyền thêm/bớt + ô lý do.
+  const [confirming, setConfirming] = useState(false)
+  const [reason, setReason] = useState('')
+  const added = picked.filter((c) => !initial.includes(c))
+  const removed = initial.filter((c) => !picked.includes(c))
+
+  const askConfirm = () => {
+    if (!added.length && !removed.length) {
+      toast.info('Chưa thay đổi quyền nào')
+      return
+    }
+    setConfirming(true)
+  }
 
   const save = async () => {
     try {
-      await update.mutateAsync({ code: role.code, permissionCodes: picked })
+      await update.mutateAsync({ code: role.code, permissionCodes: picked, reason })
       toast.success('Đã lưu quyền của vai trò')
+      setConfirming(false)
       onDone()
     } catch (error) {
       toast.error(getApiError(error)?.message ?? 'Đã có lỗi xảy ra!')
@@ -58,27 +72,65 @@ function PermissionsEditor({ role, initial, onDone }: {
           Đóng
         </Button>
         {!readOnly && (
-          <Button onClick={save} disabled={update.isPending}>
+          <Button onClick={askConfirm} disabled={update.isPending}>
             Lưu
           </Button>
         )}
       </DialogFooter>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={(v) => !update.isPending && setConfirming(v)}
+        isLoading={update.isPending}
+        disabled={!reason.trim()}
+        className='sm:max-w-lg'
+        title={`Lưu quyền của vai trò ${role.name}?`}
+        desc='Kiểm tra lại các quyền thay đổi. Người dùng giữ vai trò này nhận quyền mới sau khi đăng nhập lại / làm mới quyền.'
+        confirmText='Lưu'
+        handleConfirm={save}
+      >
+        <div className='max-h-60 space-y-3 overflow-y-auto text-sm'>
+          <PermissionDiffList title='Thêm' tone='text-emerald-600' codes={added} />
+          <PermissionDiffList title='Bỏ' tone='text-destructive' codes={removed} />
+        </div>
+        <ReasonField required value={reason} onChange={setReason} disabled={update.isPending} />
+      </ConfirmDialog>
     </>
+  )
+}
+
+const LABEL = new Map<PermissionCode, string>(PERMISSIONS.map((p) => [p.code, p.label]))
+
+function PermissionDiffList({ title, tone, codes }: { title: string; tone: string; codes: PermissionCode[] }) {
+  if (!codes.length) return null
+  return (
+    <div>
+      <p className={`font-medium ${tone}`}>
+        {title} {codes.length} quyền
+      </p>
+      <ul className='mt-1 list-disc space-y-0.5 ps-5'>
+        {codes.map((c) => (
+          <li key={c}>
+            {LABEL.get(c) ?? c} <code className='text-muted-foreground text-xs'>{c}</code>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
 export function RolePermissionsDialog({ open, onOpenChange, currentRow }: Props) {
   const { data, isLoading, isError } = useRolePermissions(open ? currentRow.code : null)
-  const viewOnly = currentRow.code === 'SUPER_ADMIN'
+  // Không sửa được (SUPER_ADMIN, thiếu `permission:update`, level không thấp hơn mình) → chỉ xem, ghi rõ lý do.
+  const editBlock = useRoleEditBlock(currentRow)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='sm:max-w-3xl'>
         <DialogHeader className='text-start'>
-          <DialogTitle>{viewOnly ? 'Xem vai trò' : 'Sửa quyền vai trò'}</DialogTitle>
+          <DialogTitle>{editBlock ? 'Xem quyền vai trò' : 'Sửa quyền vai trò'}</DialogTitle>
           <DialogDescription>
-            {viewOnly
-              ? 'SUPER_ADMIN luôn có toàn quyền và không thể chỉnh sửa.'
+            {editBlock
+              ? `Chỉ xem: ${editBlock}.`
               : 'Chỉ sửa được danh sách quyền; tên, mô tả và level không đổi được.'}
           </DialogDescription>
         </DialogHeader>
@@ -107,6 +159,7 @@ export function RolePermissionsDialog({ open, onOpenChange, currentRow }: Props)
             key={currentRow.code}
             role={currentRow}
             initial={data.permissionCodes}
+            readOnly={!!editBlock}
             onDone={() => onOpenChange(false)}
           />
         )}

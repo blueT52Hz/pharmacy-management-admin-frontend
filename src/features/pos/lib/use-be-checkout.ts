@@ -6,6 +6,7 @@ import {
   useCancelDraftSalesOrder,
   useCompleteSalesOrder,
   useCreateSalesOrder,
+  useReplaceSalesOrderItems,
   wasAlreadyPaid,
 } from '@/api/hooks/use-sales-orders'
 import { useDrugCatalog } from '@/hooks/use-drug-catalog'
@@ -44,7 +45,9 @@ const REPLACE_REASON = 'Thu ngân sửa giỏ — lập đơn mới'
 
 /**
  * Checkout BE: tạo đơn PENDING (giữ hàng) → thu tiền (design Phần B bước 1–6).
- * - R7: giỏ đổi sau khi có đơn PENDING → huỷ đơn cũ rồi tạo mới.
+ * - R7: giỏ đổi sau khi có đơn PENDING → chỉ đổi dòng/đơn thuốc/giảm giá/ghi đè thì thay dòng đơn cũ
+ *   (`PUT /order/:id/items`, giữ mã đơn); đổi chi nhánh/khách/ghi chú/bảng giá (BE không sửa được) → huỷ cũ, tạo mới.
+ * - 1700 (thiếu hàng) khi lập/thay dòng → `onInsufficientStock` để giỏ xem trước lô lại, tô đỏ dòng thiếu.
  * - R8: tổng BE ≠ tạm tính → dừng, người bán bấm lại mới thu.
  * - Thu lỗi → giữ PENDING, cho thử lại hoặc huỷ; 1701 → đơn đã hết hạn/bị huỷ, bỏ pending.
  */
@@ -52,12 +55,15 @@ export function useBeCheckout({
   interactionOverride,
   onSuccess,
   onExpired,
+  onInsufficientStock,
 }: {
   /** Ghi đè cảnh báo tương tác major — BE lưu vào đơn (`interactionOverride`). */
   interactionOverride?: InteractionOverrideInput
   onSuccess: (order: SalesOrderDetail) => void
   /** 1701 + đơn đã hết hạn/bị huỷ: caller đóng hộp (pending đã bỏ). */
   onExpired?: (code: string) => void
+  /** 1700 khi lập/thay dòng đơn: tồn BE đã đổi so với xem trước — caller chạy lại xem trước lô. */
+  onInsufficientStock?: () => void
 }) {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const cart = useCartStore()
@@ -68,6 +74,7 @@ export function useBeCheckout({
   const createOrder = useCreateSalesOrder()
   const completeOrder = useCompleteSalesOrder()
   const cancelOrder = useCancelDraftSalesOrder()
+  const replaceItems = useReplaceSalesOrderItems()
   const [pending, setPending] = useState<Pending | null>(null)
   const [failure, setFailure] = useState<BeCheckoutFailure | null>(null)
   const [busy, setBusy] = useState(false)
@@ -119,88 +126,143 @@ export function useBeCheckout({
     }
   }
 
-  /** Tạo đơn PENDING (hoặc dùng lại) rồi thu tiền. Trả true khi bán xong. */
+  /** Giỏ hiện tại — lưu cùng đơn PENDING để biết lần bấm sau còn khớp không. */
+  const snapOf = (f: BeCheckoutFields, branch: string): Pending['snap'] => ({
+    branchId: branch,
+    lines: cart.lines,
+    customerId: cart.customerId,
+    note: cart.note,
+    rxCode: f.prescription?.code,
+    rxDoctor: f.prescription?.doctorName,
+    discount: f.discount,
+    override: interactionOverride,
+    priceBookId: cart.priceBookId,
+  })
+
+  /** BE chỉ thay được dòng, đơn thuốc, giảm giá, ghi đè; chi nhánh/khách/ghi chú/bảng giá đổi thì phải lập đơn mới. */
+  const replaceable = (p: Pending) =>
+    p.snap.branchId === branchId &&
+    p.snap.customerId === cart.customerId &&
+    p.snap.note === cart.note &&
+    p.snap.priceBookId === cart.priceBookId
+
+  /** R8: giá BE đổi so với tạm tính (trừ giảm giá) → dừng; lần bấm sau khớp pending nên đi thẳng bước thu. */
+  const stopIfPriceChanged = (total: number, f: BeCheckoutFields) => {
+    const expected = computeCartSubtotal(cart.lines, drugById, book) - f.discount
+    if (Math.round(total) === Math.round(expected)) return false
+    setFailure({
+      message: `Giá BE đã đổi: tổng ${formatMoney(total)} (tạm tính ${formatMoney(expected)}) — bấm THANH TOÁN lần nữa để thu`,
+      code: 'PRICE_CHANGED',
+    })
+    return true
+  }
+
+  /** Lỗi lập/thay dòng đơn: 1700/1801/1602/1706/1802 (nguyên câu BE) hoặc lỗi nhập liệu cục bộ (Error thường). */
+  const reportOrderError = (error: unknown, fallback: string) => {
+    const code = getApiError(error)?.code
+    // 1802: bảng giá vừa hết hiệu lực/bị tắt/xoá → về Bảng giá chung, giỏ tính lại giá, người bán xem rồi bấm lại.
+    if (code === 'PRICE_BOOK_UNAVAILABLE') {
+      cart.setPriceBookId(undefined)
+      queryClient.invalidateQueries({ queryKey: ['price-books', 'applicable'] })
+      toast.warning('Bảng giá không còn áp dụng — đã chuyển về Bảng giá chung, kiểm tra lại giỏ rồi hoàn tất')
+    }
+    // 1700: xem trước đang hiển thị là số cũ → chạy lại để tô đỏ dòng thiếu và khoá nút Thanh toán.
+    if (code === 'INSUFFICIENT_STOCK') onInsufficientStock?.()
+    setFailure({
+      message: getApiError(error)?.message ?? (error instanceof Error ? error.message : fallback),
+      code,
+    })
+  }
+
+  /** Huỷ đơn PENDING cũ trước khi lập mới (1701 = đã hết hạn thì bỏ qua). Trả false khi huỷ lỗi. */
+  const dropPending = async (p: Pending) => {
+    try {
+      await cancelOrder.mutateAsync({ id: p.id, reason: REPLACE_REASON })
+    } catch (error) {
+      if (getApiError(error)?.code !== 'INVALID_DOCUMENT_STATE') {
+        setFailure({ message: getApiError(error)?.message ?? 'Không huỷ được đơn cũ giữ hàng' })
+        return false
+      }
+    }
+    setPending(null)
+    return true
+  }
+
+  /**
+   * Thay dòng đơn PENDING theo giỏ hiện tại. Trả đơn đã cập nhật; `'expired'` khi đơn đã bị huỷ/thu (1701 → lập mới);
+   * null khi lỗi khác (BE giữ nguyên dòng cũ, pending giữ nguyên để bấm lại) hoặc giá BE lệch tạm tính.
+   */
+  const replacePending = async (
+    p: Pending,
+    f: BeCheckoutFields,
+    branch: string
+  ): Promise<Pending | 'expired' | null> => {
+    try {
+      const updated = await replaceItems.mutateAsync({
+        id: p.id,
+        input: { lines: cart.lines, interactionOverride, prescription: f.prescription },
+      })
+      const next: Pending = { id: p.id, code: p.code, snap: snapOf(f, branch) }
+      setPending(next)
+      return stopIfPriceChanged(updated.total, f) ? null : next
+    } catch (error) {
+      if (getApiError(error)?.code === 'INVALID_DOCUMENT_STATE') {
+        setPending(null)
+        return 'expired'
+      }
+      reportOrderError(error, 'Không cập nhật được đơn')
+      return null
+    }
+  }
+
+  /** Tạo đơn PENDING mới. Trả null khi lỗi hoặc giá BE lệch tạm tính (đơn vẫn được nhớ). */
+  const createPending = async (f: BeCheckoutFields, branch: string): Promise<Pending | null> => {
+    try {
+      const created = await createOrder.mutateAsync({
+        branchId: branch,
+        // Khách mock ≠ khách BE: gửi SĐT thô (adapter chuẩn hoá) + tên; khách không SĐT = khách lẻ.
+        customerPhone: customer?.phone?.trim() || undefined,
+        customerName: customer?.name,
+        paymentMethod: cart.paymentMethod,
+        discount: f.discount,
+        interactionOverride,
+        note: cart.note,
+        priceBookId: cart.priceBookId,
+        // Adapter đổi doctorName → prescriberName, thiếu mã đơn thì báo lỗi tiếng Việt.
+        prescription: f.prescription,
+        lines: cart.lines,
+      })
+      const next: Pending = { id: created.id, code: created.code, snap: snapOf(f, branch) }
+      setPending(next)
+      return stopIfPriceChanged(created.total, f) ? null : next
+    } catch (error) {
+      reportOrderError(error, 'Không tạo được đơn')
+      return null
+    }
+  }
+
+  /** Tạo đơn PENDING (dùng lại / thay dòng đơn cũ) rồi thu tiền. Trả true khi bán xong. */
   const confirm = async (f: BeCheckoutFields): Promise<boolean> => {
     if (!branchId) return false
     setFailure(null)
     setBusy(true)
     try {
-      let current = pending && matches(pending, f) ? pending : null
-      if (pending && !current) {
-        // R7: giỏ đã đổi → huỷ đơn cũ (1701 = đã hết hạn thì bỏ qua) trước khi tạo mới.
-        try {
-          await cancelOrder.mutateAsync({ id: pending.id, reason: REPLACE_REASON })
-        } catch (error) {
-          if (getApiError(error)?.code !== 'INVALID_DOCUMENT_STATE') {
-            setFailure({ message: getApiError(error)?.message ?? 'Không huỷ được đơn cũ giữ hàng' })
-            return false
-          }
-        }
-        setPending(null)
-      }
-      if (!current) {
-        try {
-          const created = await createOrder.mutateAsync({
-            branchId,
-            // Khách mock ≠ khách BE: gửi SĐT thô (adapter chuẩn hoá) + tên; khách không SĐT = khách lẻ.
-            customerPhone: customer?.phone?.trim() || undefined,
-            customerName: customer?.name,
-            paymentMethod: cart.paymentMethod,
-            discount: f.discount,
-            interactionOverride,
-            note: cart.note,
-            priceBookId: cart.priceBookId,
-            // Adapter đổi doctorName → prescriberName, thiếu mã đơn thì báo lỗi tiếng Việt.
-            prescription: f.prescription,
-            lines: cart.lines,
-          })
-          current = {
-            id: created.id,
-            code: created.code,
-            snap: {
-              branchId,
-              lines: cart.lines,
-              customerId: cart.customerId,
-              note: cart.note,
-              rxCode: f.prescription?.code,
-              rxDoctor: f.prescription?.doctorName,
-              discount: f.discount,
-              override: interactionOverride,
-              priceBookId: cart.priceBookId,
-            },
-          }
-          setPending(current)
-          // R8: giá BE đổi so với tạm tính (trừ giảm giá) → dừng; lần bấm sau khớp pending nên đi thẳng bước thu.
-          const expected = computeCartSubtotal(cart.lines, drugById, book) - f.discount
-          if (Math.round(created.total) !== Math.round(expected)) {
-            setFailure({
-              message: `Giá BE đã đổi: tổng ${formatMoney(created.total)} (tạm tính ${formatMoney(expected)}) — bấm THANH TOÁN lần nữa để thu`,
-              code: 'PRICE_CHANGED',
-            })
-            return false
-          }
-        } catch (error) {
-          // 1802: bảng giá vừa hết hiệu lực/bị tắt/xoá → về Bảng giá chung, giỏ tính lại giá, người bán xem rồi bấm lại.
-          if (getApiError(error)?.code === 'PRICE_BOOK_UNAVAILABLE') {
-            cart.setPriceBookId(undefined)
-            queryClient.invalidateQueries({ queryKey: ['price-books', 'applicable'] })
-            toast.warning('Bảng giá không còn áp dụng — đã chuyển về Bảng giá chung, kiểm tra lại giỏ rồi hoàn tất')
-          }
-          // 1700/1801/1602/1706 (nguyên câu BE) hoặc lỗi nhập liệu cục bộ (Error thường).
-          setFailure({
-            message: getApiError(error)?.message ?? (error instanceof Error ? error.message : 'Không tạo được đơn'),
-            code: getApiError(error)?.code,
-          })
-          return false
-        }
-      }
+      let current: Pending | null = null
+      if (pending && matches(pending, f)) current = pending
+      else if (pending && replaceable(pending)) {
+        const replaced = await replacePending(pending, f, branchId)
+        if (replaced === null) return false
+        if (replaced !== 'expired') current = replaced
+      } else if (pending && !(await dropPending(pending))) return false
+      current ??= await createPending(f, branchId)
+      if (!current) return false
       return await pay(current, f, cart.paymentMethod)
     } finally {
       setBusy(false)
     }
   }
 
-  /** Thử thu lại đơn PENDING hiện có (sửa mã GD khi 1601). Không có pending / giỏ đã đổi → như confirm (R7 huỷ cũ, tạo mới). */
+  /** Thử thu lại đơn PENDING hiện có (sửa mã GD khi 1601). Không có pending / giỏ đã đổi → như confirm (R7). */
   const retryPay = async (f: BeCheckoutFields): Promise<boolean> => {
     if (!pending || !matches(pending, f)) return confirm(f)
     setFailure(null)

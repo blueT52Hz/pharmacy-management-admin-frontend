@@ -15,7 +15,18 @@ export const BE_AUDIT_ENTITY_LABELS: Record<string, string> = {
   stock_adjustments: 'Phiếu điều chỉnh kho',
   branch_products: 'Ngưỡng tồn chi nhánh',
   orders: 'Hoá đơn',
-  users: 'Khách (tạo tại quầy)',
+  // Audit v2.1: `users` gồm cả tài khoản nhân viên (USER.*) lẫn khách tạo tại quầy (CUSTOMER.CREATED).
+  users: 'Người dùng / khách',
+  categories: 'Nhóm hàng',
+  manufacturers: 'Hãng sản xuất',
+  units: 'Đơn vị tính',
+  shelf_locations: 'Vị trí kệ',
+  administration_routes: 'Đường dùng',
+  internal_use_types: 'Loại xuất nội bộ',
+  branches: 'Chi nhánh',
+  roles: 'Vai trò',
+  price_books: 'Bảng giá',
+  drugs: 'Danh mục thuốc CSDL Dược',
 }
 
 /** `PENDING` đổi nghĩa theo loại: phiếu điều chuyển "Chờ gửi", hoá đơn "Chờ thanh toán". */
@@ -67,6 +78,19 @@ const FIELD_LABELS: Record<string, string> = {
   delta: 'Chênh lệch nợ',
   allocations: 'Phân bổ',
   description: 'Mô tả',
+  // Audit v2.1: `metadata.changedFields` (chỉ tên trường, BE không lưu giá trị nhạy cảm).
+  idNumber: 'Số CMND/CCCD',
+  address: 'Địa chỉ',
+  dateOfBirth: 'Ngày sinh',
+  gender: 'Giới tính',
+  email: 'Email',
+  phoneNumber: 'SĐT',
+  fullName: 'Họ tên',
+  roleCode: 'Vai trò',
+  permissionCodes: 'Danh sách quyền',
+  branchId: 'Chi nhánh',
+  refundAmount: 'Số tiền hoàn',
+  refundMethod: 'Hình thức hoàn',
 }
 
 /** Enum BE `AdjustmentType` (cùng nghĩa DEFAULT_ADJUSTMENT_REASON). */
@@ -76,10 +100,11 @@ const ADJUSTMENT_TYPE_LABELS: Record<string, string> = {
 
 /** Nhãn giá trị enum theo khoá; giá trị lạ giữ nguyên. */
 const VALUE_LABELS: Record<string, Record<string, string>> = {
-  method: { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản' },
+  method: { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản', CARD: 'Thẻ' },
+  refundMethod: { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản', CARD: 'Thẻ' },
   paymentMethod: { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản' },
   source: { MANUAL: 'Lập tay', RECEIPT: 'Tự sinh từ phiếu nhập' },
-  paymentStatus: { UNPAID: 'Chưa thanh toán', PARTIAL: 'Thanh toán một phần', PAID: 'Đã thanh toán' },
+  paymentStatus: { UNPAID: 'Chưa thanh toán', PARTIAL: 'Thanh toán một phần', PAID: 'Đã thanh toán', REFUNDED: 'Đã hoàn tiền' },
   type: ADJUSTMENT_TYPE_LABELS,
 }
 
@@ -90,7 +115,7 @@ export function beEnumValueLabel(key: string, v: unknown): string | null {
 
 const MONEY_FIELDS = new Set([
   'totalAmount', 'paidAmount', 'amount', 'lossValue', 'discountAmount', 'supplierExpenseAmount', 'otherExpenseAmount',
-  'debtBefore', 'debtAfter', 'delta',
+  'debtBefore', 'debtAfter', 'delta', 'refundAmount',
 ])
 /** Khoá tham chiếu (uuid): tóm tắt chỉ báo "đã chọn" thay vì in id. */
 const REF_FIELDS = new Set(['receiverId', 'supplierId'])
@@ -190,6 +215,28 @@ export interface DescribeBeAuditInput {
   entityId: string
   before: unknown
   after: unknown
+  /** Audit v2.1: số tiền liên quan (chuỗi) — điều chỉnh kho đã chuyển `after.lossValue` sang đây. */
+  amount?: string | null
+  /** Audit v2.1: `{ changedFields: string[] }` khi BE chỉ ghi tên trường đổi (không có giá trị). */
+  metadata?: unknown
+}
+
+/** `metadata.changedFields` → nhãn trường tiếng Việt; không có → []. */
+export function beChangedFields(metadata: unknown): string[] {
+  const fields = asRec(metadata)?.changedFields
+  return Array.isArray(fields) ? fields.filter((f): f is string => typeof f === 'string').map(beFieldLabel) : []
+}
+
+/** Đuôi tóm tắt từ trường mới v2.1: số tiền + tên trường đã đổi (chỉ tên, không giá trị). */
+function v21Suffix(i: DescribeBeAuditInput, after: Rec | null): string {
+  const parts: string[] = []
+  // Dòng mới: tiền ở `amount`; dòng cũ còn `after.lossValue` thì summarize* đã in → tránh lặp.
+  if (i.amount != null && after?.lossValue == null && after?.amount == null && after?.totalAmount == null) {
+    parts.push(`Số tiền: ${formatValue('amount', i.amount)}`)
+  }
+  const changed = beChangedFields(i.metadata)
+  if (changed.length) parts.push(`Đổi: ${changed.join(', ')}`)
+  return parts.length ? ` · ${parts.join(' · ')}` : ''
 }
 
 export function describeBeAudit(i: DescribeBeAuditInput): { entityLabel: string; summary: string } {
@@ -200,13 +247,14 @@ export function describeBeAudit(i: DescribeBeAuditInput): { entityLabel: string;
   // Không có mã/tên → rỗng để cột hiện BeMissing id rút gọn (R10).
   const entityLabel = codeOrName ? `${typeLabel} ${codeOrName}` : ''
   try {
+    const tail = v21Suffix(i, after)
     switch (i.action.toUpperCase()) {
-      case 'CREATE': return { entityLabel, summary: summarizeCreate(after) }
-      case 'DELETE': return { entityLabel, summary: codeOrName ? `Xoá ${codeOrName}` : 'Xoá' }
+      case 'CREATE': return { entityLabel, summary: summarizeCreate(after) + tail }
+      case 'DELETE': return { entityLabel, summary: (codeOrName ? `Xoá ${codeOrName}` : 'Xoá') + tail }
       case 'STATUS_CHANGE':
-        return { entityLabel, summary: summarizeStatusChange(i.entityType, before, after) }
-      case 'UPDATE': return { entityLabel, summary: summarizeUpdate(typeLabel, before, after) }
-      default: return { entityLabel, summary: `Cập nhật ${typeLabel}` }
+        return { entityLabel, summary: summarizeStatusChange(i.entityType, before, after) + tail }
+      case 'UPDATE': return { entityLabel, summary: summarizeUpdate(typeLabel, before, after) + tail }
+      default: return { entityLabel, summary: `Cập nhật ${typeLabel}${tail}` }
     }
   } catch {
     return { entityLabel, summary: `Cập nhật ${typeLabel}` }

@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { toast } from 'sonner'
 import type { Role } from '@/api/contract'
 import { useDeleteRole } from '@/api/hooks/use-roles'
 import { getApiError } from '@/lib/get-api-error'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { ReasonField } from '@/components/reason-field'
 
 type Props = {
   open: boolean
@@ -13,12 +15,17 @@ type Props = {
 export function RoleDeleteDialog({ open, onOpenChange, currentRow }: Props) {
   const deleteRole = useDeleteRole()
   const inUse = currentRow.userCount > 0
+  const [reason, setReason] = useState('')
+  const close = (v: boolean) => {
+    if (!v) setReason('')
+    onOpenChange(v)
+  }
 
   const handleConfirm = async () => {
     try {
-      await deleteRole.mutateAsync(currentRow.code)
+      await deleteRole.mutateAsync({ code: currentRow.code, reason })
       toast.success(`Đã xoá vai trò ${currentRow.name}`)
-      onOpenChange(false)
+      close(false)
     } catch (error) {
       const apiError = getApiError(error)
       toast.error(
@@ -34,7 +41,7 @@ export function RoleDeleteDialog({ open, onOpenChange, currentRow }: Props) {
     <ConfirmDialog
       destructive
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={close}
       handleConfirm={handleConfirm}
       isLoading={deleteRole.isPending}
       className='max-w-md'
@@ -45,6 +52,8 @@ export function RoleDeleteDialog({ open, onOpenChange, currentRow }: Props) {
           : 'Vai trò sẽ bị gỡ khỏi danh sách và không thể dùng được nữa.'
       }
       confirmText='Xoá'
-    />
+    >
+      <ReasonField value={reason} onChange={setReason} disabled={deleteRole.isPending} />
+    </ConfirmDialog>
   )
 }

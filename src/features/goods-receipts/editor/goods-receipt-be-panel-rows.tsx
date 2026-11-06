@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui/input'
+import { DateInput } from '@/components/date-input'
 import { MoneyInput } from '@/features/suppliers/components/amount-input'
 import { PanelRow, PanelValue, money } from './goods-receipt-panel-rows'
 import type { GoodsReceiptEditor } from './use-goods-receipt-editor'
@@ -23,8 +23,8 @@ export function BeInvoiceDateRow({ editor, readOnly }: { editor: GoodsReceiptEdi
   return (
     <PanelRow label='Ngày hóa đơn NCC'>
       {readOnly ? <PanelValue>{v ? v.split('-').reverse().join('/') : '—'}</PanelValue> : (
-        <Input type='date' className='bg-background h-9 w-full text-end' aria-label='Ngày hóa đơn NCC' value={v}
-          onChange={(e) => editor.setHeader({ supplierInvoiceDate: e.target.value })} />
+        <DateInput className='bg-background h-9 w-full text-end' aria-label='Ngày hóa đơn NCC' value={v}
+          onChange={(date) => editor.setHeader({ supplierInvoiceDate: date })} />
       )}
     </PanelRow>
   )

@@ -3,6 +3,7 @@ import type { Branch, CreateCustomerInput, CustomerGroup } from '@/api/contract'
 import { todayIso } from '@/lib/format-display'
 import { VN_PROVINCES } from '@/lib/vn-provinces'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import { DateInput } from '@/components/date-input'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -137,8 +138,8 @@ export function BirthdayField({ form, required }: { form: Form; required?: boole
         <FormItem>
           <FieldLabel text='Sinh nhật' required={required} />
           <FormControl>
-            <Input type='date' max={todayIso()} value={field.value ?? ''} onBlur={field.onBlur}
-              onChange={(e) => field.onChange(e.target.value || null)} />
+            <DateInput max={todayIso()} value={field.value ?? ''} onBlur={field.onBlur}
+              onChange={(v) => field.onChange(v || null)} />
           </FormControl>
           <FormMessage />
         </FormItem>

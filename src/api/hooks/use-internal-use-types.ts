@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { internalUseTypeSchema, type InternalUseType, type InternalUseTypeInput } from '@/api/contract'
 import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
+import { useCan } from '@/hooks/use-can'
 
 const KEY = ['internal-use-types']
 /** main.tsx có mutations.onError toàn cục bật toast; caller tự xử lý nên tắt. */
@@ -58,4 +59,14 @@ export function useDeleteInternalUseType() {
     onSuccess: refresh,
     onError: handledByCaller,
   })
+}
+
+/**
+ * Được thêm/sửa/xoá loại xuất dùng nội bộ không. BE (lỗi bảo mật #9, 2026-11-05): danh mục toàn chuỗi, chỉ ai có
+ * `internal-use-type:manage` (mặc định ADMIN) — PM, nhân viên chỉ chọn khi lập phiếu. Mock giữ quyền cũ.
+ */
+export function useCanManageInternalUseTypes(): boolean {
+  const beManage = useCan('internal-use-type:manage')
+  const mockManage = useCan('stock-adjustment:create')
+  return isRealDomain('internal-use') ? beManage : mockManage
 }

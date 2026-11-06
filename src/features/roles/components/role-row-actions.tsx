@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { Eye, Pencil, Trash2 } from 'lucide-react'
 import type { Role } from '@/api/contract'
 import { useCan, useSession } from '@/hooks/use-can'
 import { useRoles } from '@/api/hooks/use-roles'
@@ -6,6 +6,7 @@ import { myRoleLevel } from '@/lib/rbac-guards'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useRolesContext } from './roles-provider'
+import { useRoleEditBlock } from './use-role-edit-block'
 
 type ActionButtonProps = {
   label: string
@@ -53,23 +54,23 @@ export function RoleRowActions({ role }: { role: Role }) {
     setOpen(type)
   }
 
-  // SUPER_ADMIN chỉ xem; còn lại cần quyền ghi và level thấp hơn mình.
-  const viewOnly = role.code === 'SUPER_ADMIN'
+  // Xoá: cần quyền ghi và level thấp hơn mình.
   const reachReason = !canUpdate
     ? 'Bạn không có quyền sửa vai trò'
     : !withinReach
       ? 'Vai trò có level không thấp hơn bạn'
       : null
-  const editReason = viewOnly ? null : reachReason
+  // Sửa không được thì vẫn mở xem (chỉ đọc) — trước đây nút bị khoá hẳn, không xem được quyền của vai trò.
+  const editBlock = useRoleEditBlock(role)
 
   return (
     <div className='flex justify-end gap-1'>
       <ActionButton
-        label={viewOnly ? 'Xem' : 'Sửa quyền'}
-        reason={editReason}
+        label={editBlock ? `Xem quyền — ${editBlock}` : 'Sửa quyền'}
+        reason={null}
         onClick={() => open('update')}
       >
-        <Pencil className='size-4' />
+        {editBlock ? <Eye className='size-4' /> : <Pencil className='size-4' />}
       </ActionButton>
       {!role.isSystem && (
         <ActionButton label='Xoá' reason={reachReason} onClick={() => open('delete')} destructive>

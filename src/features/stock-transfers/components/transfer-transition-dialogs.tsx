@@ -59,18 +59,28 @@ export function SubmitTransferDialog({ open, onOpenChange, transfer }: Props) {
 /** Chế độ BE: "Gửi hàng" (ship) — cũng dùng làm câu hỏi "Gửi hàng luôn?" sau khi tạo phiếu. */
 function ShipTransferDialog({ open, onOpenChange, transfer }: Props) {
   const ship = useShipTransfer()
+  // BE (audit v2.1): phiếu chờ gửi tạo trước khi lý do chuyển thành bắt buộc thì không ship được tới khi sửa bổ sung.
+  const missingNote = !transfer.note?.trim()
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
       isLoading={ship.isPending}
+      disabled={missingNote}
       className='max-w-md'
       title={`Gửi hàng phiếu ${transfer.code}?`}
       desc={
-        <>
-          Gửi hàng sẽ <strong>trừ hàng khỏi kho chi nhánh gửi ngay bây giờ</strong>. Hàng ở
-          trạng thái đang chuyển cho tới khi chi nhánh nhận xác nhận.
-        </>
+        missingNote ? (
+          <span className='text-destructive'>
+            Phiếu chưa có <strong>lý do chuyển</strong> nên chưa gửi hàng được. Bấm <strong>Sửa</strong> phiếu để
+            bổ sung lý do rồi gửi lại.
+          </span>
+        ) : (
+          <>
+            Gửi hàng sẽ <strong>trừ hàng khỏi kho chi nhánh gửi ngay bây giờ</strong>. Hàng ở
+            trạng thái đang chuyển cho tới khi chi nhánh nhận xác nhận.
+          </>
+        )
       }
       confirmText='Gửi hàng'
       cancelBtnText='Để sau'

@@ -72,7 +72,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
    * Như KiotViet: chọn lại hàng không lô = +qty; hàng lô đã có → 'exists' để nháy dòng. Hàng mới lên ĐẦU lưới.
    * `opts` (Excel, Sao chép) chỉ áp cho dòng mới. Ghi bằng updater để gọi nhiều lần liên tiếp không thêm trùng.
    */
-  const addDrug = (drugId: string, qty = 1, opts?: { unitCost?: number; discount?: number }): 'added' | 'bumped' | 'exists' | 'missing' => {
+  const addDrug = (drugId: string, qtyArg?: number, opts?: { unitCost?: number; discount?: number }): 'added' | 'bumped' | 'exists' | 'missing' => {
     const d = drugs.get(drugId)
     if (!d) return 'missing'
     const before = items.find((i) => i.drugId === drugId)
@@ -82,6 +82,8 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
       const auto = (['supplier', 'other'] as const).flatMap((k) => availableExpenseTypes(k).filter((t) => t.autoApply))
       setHeader({ expenses: auto.map((t) => ({ expenseTypeId: t.id, code: t.code, name: t.name, kind: t.kind, valueType: t.valueType, value: t.value })) })
     }
+    // Hàng theo lô: SL = tổng SL các lô → chưa có lô thì 0. Excel truyền SL sẵn thì giữ (lô đầu điền sẵn SL đó).
+    const qty = qtyArg ?? (d.trackLots ? 0 : 1)
     setItems((xs) => {
       const ex = xs.find((i) => i.drugId === drugId)
       if (ex) return d.trackLots ? xs : xs.map((i) => (i.key === ex.key ? { ...i, qty: i.qty + qty } : i))
@@ -140,9 +142,12 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const payNow = beMode ? Math.min(header.payNow ?? amounts.payable, amounts.payable) : header.payNow ?? amounts.payable
 
   const nonInt = (n: number) => !Number.isInteger(n)
+  // Hàng theo lô chưa có lô và SL 0 → báo thiếu lô thay cho "SL phải > 0" (ô SL đã khoá, chỉ nhập qua lô).
+  const noLotYet = items.find((i) => tracksLots(i.drugId) && i.lots.length === 0 && !(i.qty > 0))
   const saveIssue =
     items.length === 0 ? 'Phiếu chưa có hàng nào'
       : !header.supplierId ? 'Chọn nhà cung cấp'
+        : noLotYet ? `${drugs.get(noLotYet.drugId)?.code ?? ''}: chưa nhập Lô cho sản phẩm`
         : items.some((i) => !(itemQty(i) > 0) || i.lots.some((l) => !(l.qty > 0))) ? 'Số lượng phải lớn hơn 0'
           : header.discountType === 'pct' && header.discountValue > 100 ? 'Giảm giá phiếu không vượt quá 100%'
             : beMode && items.some((i) => nonInt(i.qty) || i.lots.some((l) => nonInt(l.qty))) ? 'Số lượng phải là số nguyên (BE không nhận số thập phân)'

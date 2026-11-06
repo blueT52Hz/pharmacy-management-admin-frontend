@@ -3,7 +3,7 @@ import type { Branch } from '@/api/contract'
 import { daysBetweenInclusive, lastDaysRange } from '@/lib/date-range'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
+import { DateInput } from '@/components/date-input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   Select,
@@ -48,23 +48,21 @@ export function DateRangeFilter({
           {n} ngày
         </Button>
       ))}
-      <Input
-        type='date'
+      <DateInput
         aria-label='Từ ngày'
         className='h-8 w-36'
         value={range.from}
         max={range.to}
         // Bỏ qua giá trị rỗng/đảo ngược: người dùng đang gõ dở thì không gọi API.
-        onChange={(e) => e.target.value && onChange({ ...range, from: e.target.value })}
+        onChange={(v) => v && onChange({ ...range, from: v })}
       />
       <span className='text-muted-foreground text-sm'>đến</span>
-      <Input
-        type='date'
+      <DateInput
         aria-label='Đến ngày'
         className='h-8 w-36'
         value={range.to}
         min={range.from}
-        onChange={(e) => e.target.value && onChange({ ...range, to: e.target.value })}
+        onChange={(v) => v && onChange({ ...range, to: v })}
       />
     </div>
   )
