@@ -24,6 +24,7 @@ import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedUnitsIndexRouteImport } from './routes/_authenticated/units/index'
 import { Route as AuthenticatedSuppliersIndexRouteImport } from './routes/_authenticated/suppliers/index'
 import { Route as AuthenticatedStockTransfersIndexRouteImport } from './routes/_authenticated/stock-transfers/index'
+import { Route as AuthenticatedStockLedgerIndexRouteImport } from './routes/_authenticated/stock-ledger/index'
 import { Route as AuthenticatedStockCountsIndexRouteImport } from './routes/_authenticated/stock-counts/index'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
 import { Route as AuthenticatedSecurityEventsIndexRouteImport } from './routes/_authenticated/security-events/index'
@@ -48,6 +49,7 @@ import { Route as AuthenticatedDqgConnectionsIndexRouteImport } from './routes/_
 import { Route as AuthenticatedDisposalsIndexRouteImport } from './routes/_authenticated/disposals/index'
 import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated/customers/index'
 import { Route as AuthenticatedBranchesIndexRouteImport } from './routes/_authenticated/branches/index'
+import { Route as AuthenticatedBatchesIndexRouteImport } from './routes/_authenticated/batches/index'
 import { Route as AuthenticatedAuditLogsIndexRouteImport } from './routes/_authenticated/audit-logs/index'
 import { Route as AuthenticatedStockCountsNewRouteImport } from './routes/_authenticated/stock-counts/new'
 import { Route as AuthenticatedStockCountsIdRouteImport } from './routes/_authenticated/stock-counts/$id'
@@ -144,6 +146,12 @@ const AuthenticatedStockTransfersIndexRoute =
   AuthenticatedStockTransfersIndexRouteImport.update({
     id: '/stock-transfers/',
     path: '/stock-transfers/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStockLedgerIndexRoute =
+  AuthenticatedStockLedgerIndexRouteImport.update({
+    id: '/stock-ledger/',
+    path: '/stock-ledger/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedStockCountsIndexRoute =
@@ -285,6 +293,12 @@ const AuthenticatedBranchesIndexRoute =
   AuthenticatedBranchesIndexRouteImport.update({
     id: '/branches/',
     path: '/branches/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedBatchesIndexRoute =
+  AuthenticatedBatchesIndexRouteImport.update({
+    id: '/batches/',
+    path: '/batches/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAuditLogsIndexRoute =
@@ -439,6 +453,7 @@ export interface FileRoutesByFullPath {
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
+  '/batches/': typeof AuthenticatedBatchesIndexRoute
   '/branches/': typeof AuthenticatedBranchesIndexRoute
   '/customers/': typeof AuthenticatedCustomersIndexRoute
   '/disposals/': typeof AuthenticatedDisposalsIndexRoute
@@ -463,6 +478,7 @@ export interface FileRoutesByFullPath {
   '/security-events/': typeof AuthenticatedSecurityEventsIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
   '/stock-counts/': typeof AuthenticatedStockCountsIndexRoute
+  '/stock-ledger/': typeof AuthenticatedStockLedgerIndexRoute
   '/stock-transfers/': typeof AuthenticatedStockTransfersIndexRoute
   '/suppliers/': typeof AuthenticatedSuppliersIndexRoute
   '/units/': typeof AuthenticatedUnitsIndexRoute
@@ -498,6 +514,7 @@ export interface FileRoutesByTo {
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/audit-logs': typeof AuthenticatedAuditLogsIndexRoute
+  '/batches': typeof AuthenticatedBatchesIndexRoute
   '/branches': typeof AuthenticatedBranchesIndexRoute
   '/customers': typeof AuthenticatedCustomersIndexRoute
   '/disposals': typeof AuthenticatedDisposalsIndexRoute
@@ -522,6 +539,7 @@ export interface FileRoutesByTo {
   '/security-events': typeof AuthenticatedSecurityEventsIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
   '/stock-counts': typeof AuthenticatedStockCountsIndexRoute
+  '/stock-ledger': typeof AuthenticatedStockLedgerIndexRoute
   '/stock-transfers': typeof AuthenticatedStockTransfersIndexRoute
   '/suppliers': typeof AuthenticatedSuppliersIndexRoute
   '/units': typeof AuthenticatedUnitsIndexRoute
@@ -560,6 +578,7 @@ export interface FileRoutesById {
   '/_authenticated/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/_authenticated/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/_authenticated/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
+  '/_authenticated/batches/': typeof AuthenticatedBatchesIndexRoute
   '/_authenticated/branches/': typeof AuthenticatedBranchesIndexRoute
   '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
   '/_authenticated/disposals/': typeof AuthenticatedDisposalsIndexRoute
@@ -584,6 +603,7 @@ export interface FileRoutesById {
   '/_authenticated/security-events/': typeof AuthenticatedSecurityEventsIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
   '/_authenticated/stock-counts/': typeof AuthenticatedStockCountsIndexRoute
+  '/_authenticated/stock-ledger/': typeof AuthenticatedStockLedgerIndexRoute
   '/_authenticated/stock-transfers/': typeof AuthenticatedStockTransfersIndexRoute
   '/_authenticated/suppliers/': typeof AuthenticatedSuppliersIndexRoute
   '/_authenticated/units/': typeof AuthenticatedUnitsIndexRoute
@@ -622,6 +642,7 @@ export interface FileRouteTypes {
     | '/stock-counts/$id'
     | '/stock-counts/new'
     | '/audit-logs/'
+    | '/batches/'
     | '/branches/'
     | '/customers/'
     | '/disposals/'
@@ -646,6 +667,7 @@ export interface FileRouteTypes {
     | '/security-events/'
     | '/settings/'
     | '/stock-counts/'
+    | '/stock-ledger/'
     | '/stock-transfers/'
     | '/suppliers/'
     | '/units/'
@@ -681,6 +703,7 @@ export interface FileRouteTypes {
     | '/stock-counts/$id'
     | '/stock-counts/new'
     | '/audit-logs'
+    | '/batches'
     | '/branches'
     | '/customers'
     | '/disposals'
@@ -705,6 +728,7 @@ export interface FileRouteTypes {
     | '/security-events'
     | '/settings'
     | '/stock-counts'
+    | '/stock-ledger'
     | '/stock-transfers'
     | '/suppliers'
     | '/units'
@@ -742,6 +766,7 @@ export interface FileRouteTypes {
     | '/_authenticated/stock-counts/$id'
     | '/_authenticated/stock-counts/new'
     | '/_authenticated/audit-logs/'
+    | '/_authenticated/batches/'
     | '/_authenticated/branches/'
     | '/_authenticated/customers/'
     | '/_authenticated/disposals/'
@@ -766,6 +791,7 @@ export interface FileRouteTypes {
     | '/_authenticated/security-events/'
     | '/_authenticated/settings/'
     | '/_authenticated/stock-counts/'
+    | '/_authenticated/stock-ledger/'
     | '/_authenticated/stock-transfers/'
     | '/_authenticated/suppliers/'
     | '/_authenticated/units/'
@@ -889,6 +915,13 @@ declare module '@tanstack/react-router' {
       path: '/stock-transfers'
       fullPath: '/stock-transfers/'
       preLoaderRoute: typeof AuthenticatedStockTransfersIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/stock-ledger/': {
+      id: '/_authenticated/stock-ledger/'
+      path: '/stock-ledger'
+      fullPath: '/stock-ledger/'
+      preLoaderRoute: typeof AuthenticatedStockLedgerIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/stock-counts/': {
@@ -1057,6 +1090,13 @@ declare module '@tanstack/react-router' {
       path: '/branches'
       fullPath: '/branches/'
       preLoaderRoute: typeof AuthenticatedBranchesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/batches/': {
+      id: '/_authenticated/batches/'
+      path: '/batches'
+      fullPath: '/batches/'
+      preLoaderRoute: typeof AuthenticatedBatchesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/audit-logs/': {
@@ -1247,6 +1287,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStockCountsIdRoute: typeof AuthenticatedStockCountsIdRoute
   AuthenticatedStockCountsNewRoute: typeof AuthenticatedStockCountsNewRoute
   AuthenticatedAuditLogsIndexRoute: typeof AuthenticatedAuditLogsIndexRoute
+  AuthenticatedBatchesIndexRoute: typeof AuthenticatedBatchesIndexRoute
   AuthenticatedBranchesIndexRoute: typeof AuthenticatedBranchesIndexRoute
   AuthenticatedCustomersIndexRoute: typeof AuthenticatedCustomersIndexRoute
   AuthenticatedDisposalsIndexRoute: typeof AuthenticatedDisposalsIndexRoute
@@ -1270,6 +1311,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSalesOrdersIndexRoute: typeof AuthenticatedSalesOrdersIndexRoute
   AuthenticatedSecurityEventsIndexRoute: typeof AuthenticatedSecurityEventsIndexRoute
   AuthenticatedStockCountsIndexRoute: typeof AuthenticatedStockCountsIndexRoute
+  AuthenticatedStockLedgerIndexRoute: typeof AuthenticatedStockLedgerIndexRoute
   AuthenticatedStockTransfersIndexRoute: typeof AuthenticatedStockTransfersIndexRoute
   AuthenticatedSuppliersIndexRoute: typeof AuthenticatedSuppliersIndexRoute
   AuthenticatedUnitsIndexRoute: typeof AuthenticatedUnitsIndexRoute
@@ -1292,6 +1334,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStockCountsIdRoute: AuthenticatedStockCountsIdRoute,
   AuthenticatedStockCountsNewRoute: AuthenticatedStockCountsNewRoute,
   AuthenticatedAuditLogsIndexRoute: AuthenticatedAuditLogsIndexRoute,
+  AuthenticatedBatchesIndexRoute: AuthenticatedBatchesIndexRoute,
   AuthenticatedBranchesIndexRoute: AuthenticatedBranchesIndexRoute,
   AuthenticatedCustomersIndexRoute: AuthenticatedCustomersIndexRoute,
   AuthenticatedDisposalsIndexRoute: AuthenticatedDisposalsIndexRoute,
@@ -1317,6 +1360,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSalesOrdersIndexRoute: AuthenticatedSalesOrdersIndexRoute,
   AuthenticatedSecurityEventsIndexRoute: AuthenticatedSecurityEventsIndexRoute,
   AuthenticatedStockCountsIndexRoute: AuthenticatedStockCountsIndexRoute,
+  AuthenticatedStockLedgerIndexRoute: AuthenticatedStockLedgerIndexRoute,
   AuthenticatedStockTransfersIndexRoute: AuthenticatedStockTransfersIndexRoute,
   AuthenticatedSuppliersIndexRoute: AuthenticatedSuppliersIndexRoute,
   AuthenticatedUnitsIndexRoute: AuthenticatedUnitsIndexRoute,

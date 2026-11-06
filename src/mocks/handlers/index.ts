@@ -23,7 +23,7 @@ import { nationalDrugHandlers } from './national-drugs'
 import { priceBookHandlers } from './price-books'
 import { purchaseExpenseTypeHandlers } from './purchase-expense-types'
 import { storeSettingsHandlers } from './store-settings'
-import { inventoryReportHandlers, reportHandlers, reportStockHandlers } from './reports'
+import { reportHandlers, reportStockHandlers } from './reports'
 import { locationHandlers, routeHandlers } from './routes-and-locations'
 import { roleHandlers } from './roles'
 import { salesOrderHandlers } from './sales-orders'
@@ -86,6 +86,4 @@ export const handlers: RequestHandler[] = [
   // kho nạp từ BE. 3 path này khớp chính xác nên không bắt nhầm route BE `/stock/batches|products|movements|…`.
   // Bỏ khi các màn đó chuyển sang BE (đợt 6/7). Cuối mảng: khác path với handler khác nên thứ tự không ảnh hưởng.
   ...stockHandlers,
-  // Tab Tồn kho của Báo cáo: BE chưa có `/reports/inventory` nên luôn mock (domain `report` thật chỉ phủ doanh thu).
-  ...inventoryReportHandlers,
 ]

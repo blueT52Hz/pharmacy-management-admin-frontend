@@ -32,7 +32,8 @@ const ADJUSTMENT_DOMAINS: MockDomain[] = ['stock-count', 'disposal', 'purchase-r
 // nhập/bán/chuyển/điều chỉnh ghi BE (đợt 4–7). `audit-log` thật chỉ thấy thao tác của domain đã thật.
 
 // Đợt 3 BE (2026-11-05): `report` thật = tab Doanh thu + biểu đồ Dashboard đọc `GET /reports/sales` (doanh thu thực giữ
-// lại, trễ ≤ 60 giây). Tab Tồn kho (`/reports/inventory`) LUÔN mock — handler tách riêng ở mocks/handlers/index.ts.
+// lại, trễ ≤ 60 giây); từ 06/11 cả tab Tồn kho + thẻ tồn kho Dashboard đọc `GET /reports/inventory` (ảnh chụp lúc gọi,
+// cache ≤ 60 giây; giá trị = tồn × giá nhập lô; lô cách ly/thu hồi vẫn tính).
 // `report` thật cần `sales-order` thật: doanh thu BE chỉ tính đơn bán ghi ở BE.
 
 const realDomains = new Set(

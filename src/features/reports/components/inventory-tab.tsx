@@ -8,6 +8,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { isRealDomain } from '@/api/real-domains'
 import { useInventoryReport } from '@/api/hooks/use-reports'
 import { EXPIRY_LABELS, type ExpiryStatus } from '@/lib/expiry'
 import { formatMoney } from '@/lib/format-display'
@@ -51,7 +52,12 @@ export function InventoryTab({ branchIds }: { branchIds?: string[] }) {
             <KpiCard
               label='Giá trị tồn ước tính'
               value={formatMoney(data.estimatedValue)}
-              note='Ước tính theo giá nhập gần nhất của từng lô; lô chưa có phiếu nhập dùng giá bán.'
+              note={
+                // BE (06/11): tồn × giá nhập của lô, tính cả lô cách ly/thu hồi (hàng còn trong kho), cache ≤ 60 giây.
+                isRealDomain('report')
+                  ? 'Tồn × giá nhập của từng lô, gồm cả lô đang cách ly hoặc thu hồi. Số liệu trễ tối đa 1 phút.'
+                  : 'Ước tính theo giá nhập gần nhất của từng lô; lô chưa có phiếu nhập dùng giá bán.'
+              }
             />
             <KpiCard
               label='Đang đi đường'
