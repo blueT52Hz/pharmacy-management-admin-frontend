@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Pill, ShoppingCart, Package, Truck, ReceiptText, Users,
   Stethoscope, IdCard, Wallet, BarChart3, Landmark, PlugZap, Link2, RefreshCw,
-  ScrollText, Settings, Store,
+  ScrollText, Settings, ShieldAlert, Store,
 } from 'lucide-react'
 import { type NavSubItem, type SidebarData } from '../types'
 
@@ -38,6 +38,8 @@ export const sidebarData: SidebarData = {
             { title: 'Nhà sản xuất', url: '/manufacturers', group: 'Hàng hóa', permission: 'manufacturer:read' },
             { title: 'Thiết lập giá', url: '/price-book', group: 'Hàng hóa', permission: 'product:read' },
             { title: 'Phân tích thuốc', url: '/drug-interactions', group: 'Hàng hóa', operational: true },
+            { title: 'Lô hàng', url: '/batches', group: 'Kho hàng', permission: 'stock:read' },
+            { title: 'Sổ kho', url: '/stock-ledger', group: 'Kho hàng', permission: 'stock:read' },
             { title: 'Kiểm kho', url: '/stock-counts', group: 'Kho hàng', permission: 'stock-adjustment:read' },
             { title: 'Điều chuyển', url: '/stock-transfers', group: 'Kho hàng', permission: 'transfer:read' },
             { title: 'Xuất dùng nội bộ', url: '/internal-uses', group: 'Kho hàng', permission: 'stock-adjustment:read' },
@@ -91,6 +93,7 @@ export const sidebarData: SidebarData = {
             soon('Khách hàng', 'customer-analysis', 'Phân tích'),
             soon('Hiệu quả', 'finance-analysis', 'Phân tích'),
             { title: 'Doanh thu & tồn kho', url: '/reports', group: 'Báo cáo', permission: 'report:read' },
+            { title: 'Đối soát doanh thu', url: '/reconcile-runs', group: 'Báo cáo', permission: 'report:reconcile' },
             soon('Cuối ngày', 'end-of-day-report', 'Báo cáo'),
             soon('Nhà cung cấp', 'supplier-report', 'Báo cáo'),
             soon('Nhân viên', 'user-report', 'Báo cáo'),
@@ -118,6 +121,7 @@ export const sidebarData: SidebarData = {
         // Mọi vai trò có `branch:read` đều thấy; vai trò phạm vi chi nhánh chỉ xem được chi nhánh của mình.
         { title: 'Chi nhánh', url: '/branches', icon: Store, permission: 'branch:read' },
         { title: 'Nhật ký', url: '/audit-logs', icon: ScrollText, permission: 'audit-log:read' },
+        { title: 'Sự kiện bảo mật', url: '/security-events', icon: ShieldAlert, permission: 'security-event:read' },
         // PHẢI là nhóm có sub-items: search-provider.test.tsx có test
         // click option 'Cài đặt Tài khoản' để kiểm tra nav lồng nhau.
         {

@@ -4,6 +4,7 @@ import type { AllocationPreview, DrugWithUnits, Unit } from '@/api/contract'
 import type { PriceBookRef } from '@/lib/pricing'
 import { formatQuantity } from '@/lib/unit-conversion'
 import { cn } from '@/lib/utils'
+import { isRealDomain } from '@/api/real-domains'
 import { useCartStore, type CartLine } from '@/stores/cart-store'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -77,7 +78,10 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
   const qty = (
     <PosQtyStepper qty={line.qty} showSteppers={active} disabled={disabled} onChange={(n) => updateLine(index, { qty: n })} />
   )
-  const price = (
+  // BE: giá dòng theo bảng giá BE, không sửa/giảm tay (BE chỉ nhận đơn vị + số lượng; lỗi bảo mật #6).
+  const price = isRealDomain('sales-order') ? (
+    <span className='w-28 shrink-0 text-end text-sm tabular-nums'>{posMoney(p.price)}</span>
+  ) : (
     <PosLinePricePopover listPrice={p.listPrice} price={p.price} disabled={disabled || p.blocked}
       onChange={(salePrice) => updateLine(index, { salePrice })} />
   )

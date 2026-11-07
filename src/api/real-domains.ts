@@ -14,6 +14,8 @@ export type MockDomain =
   | 'branch-product' | 'report-stock'
 // `product` thật ⇒ `branch`, `unit`, `drug-category`, `manufacturer` cũng phải thật (cầu nối danh mục — đợt 3)
 // Đợt 4: `supplier` thật ⇒ `product` (+ phụ thuộc của nó); `goods-receipt` thật ⇒ `supplier` thật;
+// `national-drug` thật: màn "Danh sách thuốc" và nút "Thêm vào hàng hóa" đọc danh mục CSDL Dược của BE (`GET /drug`),
+// cần cả `product` thật (form tạo hàng gửi `drugId`).
 // `branch-product` thật ⇒ `product` thật. Phase 4-missing-fields: nhóm NCC, Tổng mua/Nợ, phiếu chi, điều chỉnh nợ, người nhập/chi phí/giảm giá dòng/sửa meta phiếu nhập đều do BE (`supplier` + `goods-receipt`; danh mục loại chi phí vẫn mock).
 
 // Đợt 5: `stock` thật ⇒ `goods-receipt` thật (cầu nối kho nạp store mock từ lô BE, POS/màn mock cần store đó).
@@ -27,8 +29,12 @@ const ADJUSTMENT_DOMAINS: MockDomain[] = ['stock-count', 'disposal', 'purchase-r
 // kho; thiếu thì tồn POS NLU/ô gợi ý là minh hoạ, không khớp BE. Handler mock `sales-orders` tắt theo domain này (R1).
 
 // Đợt 8: `report-stock` (Cận hạn, Sắp hết hàng, Xuất nhập tồn) đọc stock_batches/movements BE — chỉ đúng khi
-// nhập/bán/chuyển/điều chỉnh ghi BE (đợt 4–7). `report` (Doanh thu, Tồn kho) vẫn mock độc lập. `audit-log` thật chỉ
-// thấy thao tác của domain đã thật. Chế độ trộn: `report-stock` thật + `report` mock → tab Cận hạn BE, 2 tab kia mock.
+// nhập/bán/chuyển/điều chỉnh ghi BE (đợt 4–7). `audit-log` thật chỉ thấy thao tác của domain đã thật.
+
+// Đợt 3 BE (2026-11-05): `report` thật = tab Doanh thu + biểu đồ Dashboard đọc `GET /reports/sales` (doanh thu thực giữ
+// lại, trễ ≤ 60 giây); từ 06/11 cả tab Tồn kho + thẻ tồn kho Dashboard đọc `GET /reports/inventory` (ảnh chụp lúc gọi,
+// cache ≤ 60 giây; giá trị = tồn × giá nhập lô; lô cách ly/thu hồi vẫn tính).
+// `report` thật cần `sales-order` thật: doanh thu BE chỉ tính đơn bán ghi ở BE.
 
 const realDomains = new Set(
   String(import.meta.env.VITE_REAL_DOMAINS ?? '')
@@ -43,6 +49,11 @@ if (realDomains.has('stock') && !realDomains.has('goods-receipt')) {
 
 if (realDomains.has('price-book') && !(realDomains.has('product') && realDomains.has('stock') && realDomains.has('sales-order'))) {
   console.warn('[real-domains] `price-book` thật cần `product`, `stock`, `sales-order` thật: giá vốn/tồn đọc từ BE, đơn POS áp bảng ở BE')
+}
+
+if (realDomains.has('report') && !realDomains.has('sales-order')) {
+  // eslint-disable-next-line no-console
+  console.warn('[real-domains] `report` thật nhưng thiếu `sales-order`: doanh thu BE không tính đơn bán ở store mock')
 }
 
 if (realDomains.has('sales-order') && !realDomains.has('stock')) {

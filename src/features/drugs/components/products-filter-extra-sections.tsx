@@ -6,6 +6,7 @@ import { isBeMissing } from '@/api/contract/be-missing-fields'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useLocations } from '@/api/hooks/use-locations'
 import { buildCategoryTree } from '@/lib/category-tree'
+import { DateInput } from '@/components/date-input'
 import { Input } from '@/components/ui/input'
 import { CategoryTreeList } from '@/components/category-tree/category-tree-list'
 import { FilterTagsTrigger, MultiSelectFilter } from './products-filter-multi-select'
@@ -149,19 +150,17 @@ export function CreatedAtFilterSection() {
       />
       {showCustom && (
         <div className='space-y-1.5'>
-          <Input
-            type='date'
+          <DateInput
             aria-label='Từ ngày'
             className='h-8'
             value={search.createdFrom ?? ''}
-            onChange={(e) => patch({ createdFrom: e.target.value || undefined })}
+            onChange={(v) => patch({ createdFrom: v || undefined })}
           />
-          <Input
-            type='date'
+          <DateInput
             aria-label='Đến ngày'
             className='h-8'
             value={search.createdTo ?? ''}
-            onChange={(e) => patch({ createdTo: e.target.value || undefined })}
+            onChange={(v) => patch({ createdTo: v || undefined })}
           />
           {invalid && <p className='text-destructive text-xs'>Ngày bắt đầu đang sau ngày kết thúc</p>}
         </div>

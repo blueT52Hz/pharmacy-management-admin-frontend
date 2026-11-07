@@ -1,8 +1,8 @@
 import type { CreateSalesOrderInput, PaymentMethod } from '@/api/contract'
 
 /**
- * Payload đơn bán gửi BE. Chỉ trường DTO (`forbidNonWhitelisted` → 400): `discount` → `discountAmount`,
- * `interactionOverride` gửi nguyên; gửi `priceBookId` (nếu có); KHÔNG gửi `paymentMethod, customerId, lines, drugId, unitId, qty`.
+ * Payload đơn bán gửi BE. Chỉ trường DTO (`forbidNonWhitelisted` → 400). KHÔNG gửi giảm giá: BE bỏ
+ * `discountAmount` ở bán tại quầy (lỗi bảo mật #6, 2026-11-05) → gửi là 400. `interactionOverride` gửi nguyên; gửi `priceBookId` (nếu có); KHÔNG gửi `paymentMethod, customerId, lines, drugId, unitId, qty`.
  * Lỗi nhập liệu ném `Error` tiếng Việt để caller hiện nguyên câu.
  */
 const MAX_LINES = 100
@@ -28,11 +28,19 @@ export interface BeOrderCreateBody {
   customerName?: string
   note?: string
   prescription?: { code: string; prescriberName: string }
-  discountAmount?: number
   interactionOverride?: { reason: string; warningIds: string[]; warningSummaries: string[] }
 }
 
-export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloadContext): BeOrderCreateBody {
+/** Body `PUT /order/:id/items` — DTO chỉ nhận dòng, đơn thuốc, ghi đè tương tác. */
+export type BeOrderReplaceBody = Pick<BeOrderCreateBody, 'items' | 'prescription' | 'interactionOverride'>
+
+export type BeOrderLinesInput = Pick<CreateSalesOrderInput, 'lines' | 'prescription' | 'interactionOverride'>
+
+/**
+ * Phần chung của lập đơn và thay dòng đơn PENDING: dòng (gộp trùng đơn vị), đơn thuốc, ghi đè tương tác.
+ * Thay dòng chỉ gửi đúng phần này — khách, ghi chú, bảng giá, chi nhánh BE không nhận khi sửa (400).
+ */
+export function toBeOrderReplace(input: BeOrderLinesInput, ctx: BeOrderPayloadContext): BeOrderReplaceBody {
   if (input.lines.length > MAX_LINES) throw new Error(`BE chỉ nhận tối đa ${MAX_LINES} dòng hàng/đơn`)
   // Trùng đơn vị → BE 1002: gộp số lượng ở FE.
   const qtyByUnit = new Map<string, number>()
@@ -42,10 +50,23 @@ export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloa
     if (!productUnitId) throw new Error('Không tìm thấy đơn vị tính của thuốc trên BE — tải lại danh mục rồi thử lại')
     qtyByUnit.set(productUnitId, (qtyByUnit.get(productUnitId) ?? 0) + l.qty)
   }
-  const body: BeOrderCreateBody = {
-    branchId: input.branchId,
+  const body: BeOrderReplaceBody = {
     items: [...qtyByUnit].map(([productUnitId, quantity]) => ({ productUnitId, quantity })),
   }
+  if (input.prescription) {
+    const code = input.prescription.code?.trim()
+    if (!code) throw new Error('Bán thuốc theo đơn: nhập mã đơn thuốc')
+    body.prescription = { code, prescriberName: input.prescription.doctorName.trim() }
+  }
+  if (input.interactionOverride) {
+    const o = input.interactionOverride
+    body.interactionOverride = { reason: o.reason.trim(), warningIds: o.warningIds, warningSummaries: o.warningSummaries }
+  }
+  return body
+}
+
+export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloadContext): BeOrderCreateBody {
+  const body: BeOrderCreateBody = { branchId: input.branchId, ...toBeOrderReplace(input, ctx) }
   // Khách không SĐT → BE là khách lẻ (không gửi tên).
   if (input.customerPhone?.trim()) {
     const phone = normalizeVnPhone(input.customerPhone)
@@ -55,17 +76,6 @@ export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloa
   }
   if (input.priceBookId) body.priceBookId = input.priceBookId
   if (input.note?.trim()) body.note = input.note.trim()
-  if (input.prescription) {
-    const code = input.prescription.code?.trim()
-    if (!code) throw new Error('Bán thuốc theo đơn: nhập mã đơn thuốc')
-    body.prescription = { code, prescriberName: input.prescription.doctorName.trim() }
-  }
-  const discount = Math.round(input.discount ?? 0)
-  if (discount > 0) body.discountAmount = discount
-  if (input.interactionOverride) {
-    const o = input.interactionOverride
-    body.interactionOverride = { reason: o.reason.trim(), warningIds: o.warningIds, warningSummaries: o.warningSummaries }
-  }
   return body
 }
 

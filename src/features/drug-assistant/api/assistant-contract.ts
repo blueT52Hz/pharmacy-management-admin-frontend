@@ -1,0 +1,83 @@
+import { z } from 'zod'
+
+/**
+ * Hợp đồng v1 với RAG service (qua BE `/assistant/*`), chi tiết: plans/261105-0118-pos-rag-assistant/design.md.
+ * Baseline và bản RAG hoàn chỉnh cùng tuân theo — FE chỉ đọc theo hợp đồng, không biết đang chạy pipeline nào.
+ * Schema cố ý "rộng" (default, bỏ qua khoá lạ) để pipeline mới thêm trường không làm FE vỡ.
+ */
+
+const metadataValue = z.union([z.string(), z.number(), z.boolean(), z.null()])
+
+export const assistantSourceSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  section: z.string().default(''),
+  snippet: z.string().default(''),
+  score: z.number().nullable().default(null),
+  /** Trường riêng từng nguồn (NDC, NSX, số đăng ký…): FE hiện nguyên `khoá: giá trị`. */
+  metadata: z.record(z.string(), metadataValue).default({}),
+})
+export type AssistantSource = z.infer<typeof assistantSourceSchema>
+
+export const assistantInfoSchema = z.object({
+  pipeline: z.string(),
+  version: z.string().default('1'),
+  features: z
+    .object({ history: z.boolean().optional(), feedback: z.boolean().optional() })
+    .default({}),
+  stats: z.record(z.string(), z.number()).default({}),
+  suggestions: z.array(z.string()).default([]),
+})
+export type AssistantInfo = z.infer<typeof assistantInfoSchema>
+
+export interface AssistantTurn {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface AssistantChatInput {
+  question: string
+  /** Các lượt trước, cũ → mới. Baseline bỏ qua; bản hoàn chỉnh dùng để viết lại câu hỏi. */
+  history: AssistantTurn[]
+  topK?: number
+}
+
+export type AssistantRating = 'up' | 'down'
+
+const statusData = z.object({ stage: z.string().default(''), label: z.string() })
+const sourcesData = z.object({ sources: z.array(assistantSourceSchema) })
+const deltaData = z.object({ text: z.string() })
+const doneData = z.object({ answerId: z.string().nullable().default(null) })
+const errorData = z.object({ message: z.string() })
+
+export type AssistantStreamEvent =
+  | ({ type: 'status' } & z.infer<typeof statusData>)
+  | ({ type: 'sources' } & z.infer<typeof sourcesData>)
+  | ({ type: 'delta' } & z.infer<typeof deltaData>)
+  | ({ type: 'done' } & z.infer<typeof doneData>)
+  | ({ type: 'error' } & z.infer<typeof errorData>)
+
+const EVENT_SCHEMAS = { status: statusData, sources: sourcesData, delta: deltaData, done: doneData, error: errorData }
+type AssistantEventName = keyof typeof EVENT_SCHEMAS
+
+// Không dùng `in` (tên như "toString" lọt qua prototype); `Object.hasOwn` cần lib ES2022, tsconfig đang ES2020.
+const isKnownEvent = (event: string): event is AssistantEventName =>
+  Object.prototype.hasOwnProperty.call(EVENT_SCHEMAS, event)
+
+/**
+ * Một sự kiện SSE thô → sự kiện có kiểu. Tên sự kiện lạ (pipeline sau thêm) trả `null` để bỏ qua,
+ * không coi là lỗi; data sai dạng của sự kiện đã biết thì báo lỗi rõ.
+ */
+export function toAssistantEvent(event: string, data: string): AssistantStreamEvent | null {
+  if (!isKnownEvent(event)) return null
+  const schema = EVENT_SCHEMAS[event]
+  let json: unknown
+  try {
+    json = JSON.parse(data)
+  } catch {
+    return { type: 'error', message: `Trợ lý trả sự kiện "${event}" không phải JSON` }
+  }
+  const parsed = schema.safeParse(json)
+  if (!parsed.success) return { type: 'error', message: `Trợ lý trả sự kiện "${event}" sai định dạng` }
+  return { type: event, ...parsed.data } as AssistantStreamEvent
+}

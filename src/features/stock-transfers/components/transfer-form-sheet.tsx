@@ -34,6 +34,9 @@ import { Textarea } from '@/components/ui/textarea'
 import { TransferLineEditor } from './transfer-line-editor'
 import { emptyLine, lineIssue, type LineDraft } from './transfer-line-rules'
 
+/** BE `CreateTransferDto.note`: bắt buộc, ≤1000 ký tự. */
+const NOTE_MAX = 1000
+
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -86,6 +89,15 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
       toast.error('Chưa chọn chi nhánh nhận')
       return
     }
+    // BE (audit v2.1): lý do chuyển bắt buộc khi tạo/sửa, ≤1000 ký tự — ghi vào nhật ký lúc lập và lúc xuất hàng.
+    if (!note.trim()) {
+      toast.error('Nhập lý do chuyển')
+      return
+    }
+    if (note.trim().length > NOTE_MAX) {
+      toast.error(`Lý do chuyển tối đa ${NOTE_MAX} ký tự`)
+      return
+    }
     const badIndex = lines.findIndex((l) => lineIssue(l) !== null)
     if (badIndex >= 0) {
       toast.error(`Dòng ${badIndex + 1}: ${lineIssue(lines[badIndex])}`)
@@ -94,7 +106,7 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
     const input: CreateStockTransferInput = {
       fromBranchId,
       toBranchId,
-      note: note.trim() || undefined,
+      note: note.trim(),
       lines,
     }
     try {
@@ -154,8 +166,16 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
               </Select>
             </div>
             <div className='space-y-2 sm:col-span-2'>
-              <Label>Ghi chú</Label>
-              <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+              <Label htmlFor='transfer-note'>Lý do chuyển *</Label>
+              <Textarea
+                id='transfer-note'
+                rows={2}
+                maxLength={NOTE_MAX}
+                placeholder='Ví dụ: bổ sung hàng cho chi nhánh nhận'
+                aria-invalid={submitted && !note.trim()}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
             </div>
           </div>
 

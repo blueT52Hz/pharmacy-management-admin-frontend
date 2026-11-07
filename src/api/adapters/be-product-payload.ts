@@ -5,6 +5,9 @@ import { toBeDosageForm, type BeDosageForm } from './dosage-form-map'
  * Giá trị form thuốc → body `POST/PATCH /product` của BE. Chỉ gửi trường BE có; trường "BE chưa có"
  * (tồn đầu) bị khoá trên form và KHÔNG gửi. Ảnh: caller tải ảnh mới lên trước (`uploadPendingImages`) rồi
  * truyền `imageUrls` đã có đường dẫn BE.
+ *
+ * Hoạt chất, hàm lượng, số đăng ký, nước SX, mã DQG là thông tin của THUỐC trong danh mục CSDL Dược: BE không còn
+ * cột này trên sản phẩm (gửi lên là 400) — chỉ gửi `drugId`. Cờ kê đơn của hàng thuốc BE tự lấy theo thuốc.
  */
 export type BeProductUnitInput = {
   unitId: string
@@ -22,8 +25,8 @@ export type BeProductPayload = {
   categoryId?: string
   manufacturerId?: string | null
   baseUnitId?: string
-  activeIngredient?: string | null
-  strength?: string | null
+  /** Thuốc trong danh mục CSDL Dược — bắt buộc với hàng thuốc, hàng thường không gửi. */
+  drugId?: string
   dosageForm?: BeDosageForm | null
   packagingSpec?: string | null
   requiresPrescription?: boolean
@@ -37,8 +40,6 @@ export type BeProductPayload = {
   trackBatches?: boolean
   routeId?: string | null
   isControlled?: boolean
-  registrationNumber?: string | null
-  countryOfOrigin?: string | null
   /** null = không giới hạn (form để mặc định MAX_STOCK_DEFAULT). */
   maxStockLevel?: number | null
   shortName?: string | null
@@ -46,7 +47,6 @@ export type BeProductPayload = {
   weightUnit?: 'g' | 'kg'
   description?: string | null
   orderNote?: string | null
-  nationalDrugCode?: string | null
   /** Thay toàn bộ vị trí. */
   locationIds?: string[]
   /** Thay toàn bộ ảnh (đường dẫn BE). */
@@ -70,8 +70,9 @@ const text = (v?: string | null) => v?.trim() || null
 
 /** Các trường so sánh được giữa form và BE (không gồm units, locationIds, imageUrls — mảng so riêng). */
 function scalarFields(v: UpdateDrugInput): Omit<BeProductPayload, 'units' | 'locationIds' | 'imageUrls'> {
+  const isDrug = v.type === 'drug'
   return {
-    type: v.type === 'drug' ? 'DRUG' : 'GOODS',
+    type: isDrug ? 'DRUG' : 'GOODS',
     trackBatches: v.trackLots,
     code: v.code.trim().toUpperCase(),
     barcode: text(v.barcode),
@@ -79,11 +80,9 @@ function scalarFields(v: UpdateDrugInput): Omit<BeProductPayload, 'units' | 'loc
     categoryId: v.categoryId,
     manufacturerId: v.manufacturerId ?? null,
     baseUnitId: v.baseUnitId,
-    activeIngredient: text(v.genericName),
-    strength: text(v.strength),
+    ...(isDrug ? { drugId: v.catalogDrugId } : { requiresPrescription: v.isPrescriptionOnly }),
     dosageForm: toBeDosageForm(v.dosageForm) ?? null,
     packagingSpec: text(v.packaging),
-    requiresPrescription: v.isPrescriptionOnly,
     indications: text(v.indications),
     dosageNote: text(v.dosageNote),
     storageNote: text(v.storageNote),
@@ -91,15 +90,12 @@ function scalarFields(v: UpdateDrugInput): Omit<BeProductPayload, 'units' | 'loc
     status: v.status === 'active' ? 'ACTIVE' : 'INACTIVE',
     routeId: v.routeId ?? null,
     isControlled: v.isControlled,
-    registrationNumber: text(v.registrationNumber),
-    countryOfOrigin: text(v.countryOfOrigin),
     maxStockLevel: v.maxStock >= MAX_STOCK_DEFAULT ? null : v.maxStock,
     shortName: text(v.shortName),
     weight: v.weight ?? null,
     weightUnit: v.weightUnit,
     description: text(v.description),
     orderNote: text(v.orderNote),
-    nationalDrugCode: text(v.nationalDrugId),
   }
 }
 

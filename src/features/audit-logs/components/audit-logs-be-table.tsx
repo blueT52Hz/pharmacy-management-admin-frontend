@@ -1,8 +1,9 @@
 import { memo, useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type Row } from '@tanstack/react-table'
 import { toBeAuditAction, type AuditLog } from '@/api/contract'
-import { useAuditLogFeed } from '@/api/hooks/use-audit-logs'
+import { auditFeedKey, auditSearchIssue, useAuditLogFeed, type AuditLogBeFilter } from '@/api/hooks/use-audit-logs'
 import { useBranches } from '@/api/hooks/use-branches'
 import { getApiError, isForbiddenError } from '@/lib/get-api-error'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
@@ -19,8 +20,11 @@ const route = getRouteApi('/_authenticated/audit-logs/')
 
 const EMPTY_ROWS: AuditLog[] = []
 
-/** BE 1506 BRANCH_ACCESS_DENIED: chi nhánh ngoài phạm vi người gọi. */
-const OUT_OF_SCOPE_CODE = 1506
+/**
+ * BE 1506: chi nhánh ngoài phạm vi người gọi. `toFeApiError` đổi mã số BE sang tên (`be-error-code-names`) nên phải
+ * so với tên — so với số 1506 như trước thì không bao giờ khớp.
+ */
+const OUT_OF_SCOPE_CODE = 'BRANCH_ACCESS_DENIED'
 
 /** URL `action` cũ (deactivate|activate|override) → giá trị Select BE (status_change); lạ → bỏ. */
 const normalizeAction = (v: unknown) => {
@@ -34,6 +38,9 @@ const URL_COLUMN_FILTERS = [
   { columnId: 'action', searchKey: 'action', type: 'string' as const, deserialize: normalizeAction },
   { columnId: 'branchIds', searchKey: 'branchIds', type: 'array' as const },
   { columnId: 'q', searchKey: 'q', type: 'string' as const },
+  { columnId: 'event', searchKey: 'event', type: 'array' as const },
+  { columnId: 'severity', searchKey: 'severity', type: 'string' as const },
+  { columnId: 'actorId', searchKey: 'actorId', type: 'string' as const },
   { columnId: 'fromDate', searchKey: 'fromDate', type: 'string' as const },
   { columnId: 'toDate', searchKey: 'toDate', type: 'string' as const },
 ]
@@ -61,14 +68,27 @@ export function AuditLogsBeTable() {
   const rangeOk = !(fromDate && toDate && fromDate > toDate)
 
   const branchIds = columnFilters.find((f) => f.id === 'branchIds')?.value as string[] | undefined
-  const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } = useAuditLogFeed({
+  const events = columnFilters.find((f) => f.id === 'event')?.value as string[] | undefined
+  const severityRaw = value('severity')
+  const severity = severityRaw === '0' || severityRaw === '1' || severityRaw === '2' ? (Number(severityRaw) as 0 | 1 | 2) : undefined
+  // Audit v2.1: từ khoá cần khoảng ngày ≤ 90 và ≥ 3 ký tự — chưa đạt thì bỏ từ khoá (báo dưới toolbar) thay vì để BE 1002.
+  const q = value('q')
+  const searchIssue = auditSearchIssue(q, rangeOk ? fromDate : undefined, rangeOk ? toDate : undefined)
+  const filter: AuditLogBeFilter = {
     branchIds: branchIds?.length ? branchIds : undefined,
-    q: value('q'),
+    q: searchIssue ? undefined : q,
+    event: events?.length ? events : undefined,
+    severity,
+    actorId: value('actorId'),
     entityType: value('entityType'),
     action: value('action'),
     fromDate: rangeOk ? fromDate : undefined,
     toDate: rangeOk ? toDate : undefined,
-  })
+  }
+  const { data, isLoading, isFetching, error, hasNextPage, isFetchingNextPage, fetchNextPage } = useAuditLogFeed(filter)
+  const qc = useQueryClient()
+  // "Làm mới": bỏ các trang đã "Tải thêm", chỉ tải lại trang đầu (refetch() sẽ tải lại MỌI trang đã mở).
+  const refresh = () => void qc.resetQueries({ queryKey: auditFeedKey(filter), exact: true })
   const rows = useMemo(() => data?.pages.flatMap((p) => p.items) ?? EMPTY_ROWS, [data])
 
   // Tra tên chi nhánh 1 lần ở bảng (thay vì 1 observer mỗi dòng).
@@ -115,10 +135,11 @@ export function AuditLogsBeTable() {
   return (
     <BranchNamesContext.Provider value={branchNames}>
     <div className='flex flex-1 flex-col gap-4'>
-      <AuditLogsBeToolbar table={table} />
+      <AuditLogsBeToolbar table={table} onRefresh={refresh} refreshing={isFetching && !isFetchingNextPage} />
       {!rangeOk && (
         <p className='text-destructive text-sm'>Ngày bắt đầu sau ngày kết thúc — bộ lọc ngày đang được bỏ qua.</p>
       )}
+      {searchIssue && <p className='text-destructive text-sm'>{searchIssue} — từ khoá đang được bỏ qua.</p>}
       {errorNode ?? (
         <div className='overflow-hidden rounded-md border'>
           <Table className='min-w-xl'>

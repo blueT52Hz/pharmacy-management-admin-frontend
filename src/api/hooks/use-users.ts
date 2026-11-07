@@ -57,22 +57,26 @@ export function useUpdateUser() {
   })
 }
 
-/** Đổi vai trò: endpoint riêng, cần `user:role:update`. Gọi SAU khi PATCH thông tin/chi nhánh. */
+/**
+ * Đổi vai trò: endpoint riêng, cần `user:role:update`. Gọi SAU khi PATCH thông tin/chi nhánh.
+ * `reason` bắt buộc 1–500 ký tự (audit v2.1) — ghi vào nhật ký.
+ */
 export function useChangeUserRole() {
   const invalidate = useRbacInvalidate()
   return useMutation({
-    mutationFn: async ({ id, roleCode }: { id: string; roleCode: string }) =>
-      (await api.patch(`/permission/users/${id}/role`, { roleCode })).data,
+    mutationFn: async ({ id, roleCode, reason }: { id: string; roleCode: string; reason: string }) =>
+      (await api.patch(`/permission/users/${id}/role`, { roleCode, reason: reason.trim() })).data,
     onSuccess: invalidate,
     onError: handledByCaller,
   })
 }
 
+/** Xoá người dùng — BE đăng xuất người đó khỏi mọi thiết bị. `reason` tuỳ chọn (≤500), gửi qua `?reason=`. */
 export function useDeleteUser() {
   const invalidate = useRbacInvalidate()
   return useMutation({
-    mutationFn: async (id: string) => {
-      await api.delete(`/user/${id}`)
+    mutationFn: async ({ id, reason }: { id: string; reason?: string }) => {
+      await api.delete(`/user/${id}`, { params: reason?.trim() ? { reason: reason.trim() } : undefined })
     },
     onSuccess: invalidate,
     onError: handledByCaller,

@@ -32,3 +32,6 @@ dist-ssr
 # Vitest artifacts (browser screenshots/attachments)
 **/__screenshots__/
 .vitest-attachments/
+
+# Thư mục con trong docs (báo cáo, ảnh) chỉ để ở máy, không đưa lên git
+/docs/*/

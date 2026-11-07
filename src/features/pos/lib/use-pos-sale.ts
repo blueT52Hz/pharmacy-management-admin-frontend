@@ -35,7 +35,8 @@ export function usePosSale() {
 
   const subtotal = computeCartSubtotal(lines, drugById, book)
   // Giảm theo %: tính lại mỗi khi tổng tiền hàng đổi (giống KiotViet).
-  const discount = discountPct !== undefined ? Math.round((subtotal * discountPct) / 100) : discountVnd
+  // BE: bán tại quầy không còn giảm giá tự do (lỗi bảo mật #6) → luôn 0, kể cả giá trị còn sót trong giỏ.
+  const discount = beMode ? 0 : discountPct !== undefined ? Math.round((subtotal * discountPct) / 100) : discountVnd
   const total = Math.max(0, subtotal - discount)
   const paid = payments ? payments.reduce((t, p) => t + p.amount, 0) : (customerPaid ?? total)
   const totalQty = lines.reduce((sum, l) => sum + l.qty, 0)

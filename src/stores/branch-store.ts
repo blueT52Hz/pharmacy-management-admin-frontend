@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 
 interface BranchState {
   selectedBranchId: string | null
@@ -7,14 +8,20 @@ interface BranchState {
 }
 
 /**
- * Chi nhánh đang làm việc. Không persist — reload thì chọn lại
- * chi nhánh đầu tiên user có quyền (xem team-switcher).
+ * Chi nhánh đang làm việc. Nhớ qua F5: không nhớ thì tải lại trang (hay gặp nhất ở màn bán hàng) lặng lẽ nhảy về
+ * chi nhánh đầu danh sách — người dùng tưởng vẫn bán ở chi nhánh cũ. Id đã nhớ vẫn qua `resolveSelectedBranch`
+ * (đổi tài khoản, chi nhánh vừa ngừng → chọn lại).
  */
-export const useBranchStore = create<BranchState>()((set) => ({
-  selectedBranchId: null,
-  selectBranch: (id) => set({ selectedBranchId: id }),
-  clearBranch: () => set({ selectedBranchId: null }),
-}))
+export const useBranchStore = create<BranchState>()(
+  persist(
+    (set) => ({
+      selectedBranchId: null,
+      selectBranch: (id) => set({ selectedBranchId: id }),
+      clearBranch: () => set({ selectedBranchId: null }),
+    }),
+    { name: 'selected-branch', partialize: (s) => ({ selectedBranchId: s.selectedBranchId }) }
+  )
+)
 
 /**
  * Quyết định chi nhánh nào nên đang được chọn.

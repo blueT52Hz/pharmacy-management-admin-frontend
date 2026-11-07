@@ -51,7 +51,7 @@ export function useUserFormSubmit(
         })
         if (v.roleCode !== currentRow.roleCode) {
           try {
-            await changeRole.mutateAsync({ id: currentRow.id, roleCode: v.roleCode })
+            await changeRole.mutateAsync({ id: currentRow.id, roleCode: v.roleCode, reason: v.roleReason })
           } catch (roleError) {
             // Thông tin đã lưu: báo rõ để người dùng không tưởng chưa lưu gì.
             const msg = getApiError(roleError)?.message

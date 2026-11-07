@@ -33,6 +33,9 @@ export function clearAccessToken() {
 
 export const hasAccessToken = () => accessToken !== ''
 
+/** Cho request không đi qua axios (stream SSE bằng fetch) tự gắn Bearer. */
+export const getAccessToken = () => accessToken
+
 /**
  * Nhiều request cùng gặp 401 chỉ được gọi refresh MỘT lần — BE throttle 30 lần/phút
  * và refresh lặp sẽ dính 429. Các request còn lại chờ chung promise này.

@@ -23,6 +23,7 @@ export function createDefaults(type: DrugType): UpdateDrugInput {
     barcode: '', shortName: '', images: [], weight: undefined, weightUnit: 'g',
     locationIds: [], description: '', orderNote: '',
     manufacturerId: null, indications: '', dosageNote: '', storageNote: '',
+    catalogDrugId: undefined,
   }
 }
 
@@ -44,6 +45,7 @@ export function toFormValues(row: DrugWithUnits): UpdateDrugInput {
     description: row.description, orderNote: row.orderNote,
     manufacturerId: row.manufacturerId ?? null,
     indications: row.indications ?? '', dosageNote: row.dosageNote ?? '', storageNote: row.storageNote ?? '',
+    catalogDrugId: row.catalogDrugId,
     conversions: row.conversions.map((c) => ({
       unitId: c.unitId, factor: c.factor, allowLooseSale: c.allowLooseSale,
       sellPrice: c.sellPrice, barcode: c.barcode,
@@ -51,7 +53,10 @@ export function toFormValues(row: DrugWithUnits): UpdateDrugInput {
   }
 }
 
-/** Giá trị điền sẵn khi "Sao chép": bỏ mã, mã vạch, số đăng ký (thuốc), mã DQG; luôn đang kinh doanh. */
+/**
+ * Giá trị điền sẵn khi "Sao chép": bỏ mã, mã vạch, số đăng ký (thuốc), mã DQG, liên kết danh mục thuốc (chọn lại
+ * thuốc cho bản mới — chọn đúng thuốc cũ thì phải đổi quy cách đơn vị, BE chặn trùng); luôn đang kinh doanh.
+ */
 export function toCopyValues(row: DrugWithUnits): UpdateDrugInput {
   return {
     ...toFormValues(row),
@@ -60,6 +65,7 @@ export function toCopyValues(row: DrugWithUnits): UpdateDrugInput {
     barcode: '',
     registrationNumber: row.type === 'drug' ? '' : row.registrationNumber,
     nationalDrugId: undefined,
+    catalogDrugId: undefined,
     status: 'active',
   }
 }

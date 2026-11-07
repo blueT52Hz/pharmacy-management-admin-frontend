@@ -67,6 +67,8 @@ export const updateUserSchema = z.object({
   gender: genderSchema.nullable().optional(),
   branchId: z.string().nullable().optional(),
   status: userStatusSchema.optional(),
+  /** Tuỳ chọn ≤500 (audit v2.1): ghi vào nhật ký USER.STATUS_CHANGED khi đổi trạng thái. */
+  reason: z.string().trim().max(500).optional(),
 })
 export type UpdateUserInput = z.infer<typeof updateUserSchema>
 

@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   bePageSchema, branchSchema, type BePage, type Branch, type BranchListQuery,
@@ -26,6 +27,21 @@ export function useBranches() {
     enabled: hasSession,
     queryFn: async () => (await fetchBranchPage({ limit: 100 })).hits,
   })
+}
+
+/**
+ * Chi nhánh chọn làm việc được (sidebar và màn bán). Toàn chuỗi: chỉ ACTIVE — chi nhánh đã ngừng không còn kho
+ * để bán. Phạm vi chi nhánh: BE chỉ trả đúng chi nhánh của mình → giữ cả khi đã ngừng để app vẫn có chi nhánh
+ * làm việc.
+ */
+export function useWorkingBranches() {
+  const query = useBranches()
+  const chainWide = useAuthStore((s) => s.auth.session?.branchScope === 'ALL')
+  const branches = useMemo(
+    () => (query.data ?? []).filter((b) => !chainWide || b.status === 'ACTIVE'),
+    [query.data, chainWide]
+  )
+  return { ...query, branches }
 }
 
 /** Bảng Chi nhánh: phân trang/lọc phía server. */
@@ -72,8 +88,9 @@ export function useUpdateBranch() {
 export function useDeleteBranch() {
   const invalidate = useBranchInvalidate()
   return useMutation({
-    mutationFn: async (id: string) => {
-      await api.delete(`/branch/${id}`)
+    // `reason` tuỳ chọn (≤500), gửi qua `?reason=` (audit v2.1).
+    mutationFn: async ({ id, reason }: { id: string; reason?: string }) => {
+      await api.delete(`/branch/${id}`, { params: reason?.trim() ? { reason: reason.trim() } : undefined })
     },
     onSuccess: invalidate,
     onError: handledByCaller,

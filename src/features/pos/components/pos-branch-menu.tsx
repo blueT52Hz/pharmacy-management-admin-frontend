@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Check, LayoutDashboard, Menu, Store } from 'lucide-react'
-import { useBranches } from '@/api/hooks/use-branches'
+import { useWorkingBranches } from '@/api/hooks/use-branches'
 import { useAuthStore } from '@/stores/auth-store'
 import { resolveSelectedBranch, useBranchStore } from '@/stores/branch-store'
 import { Button } from '@/components/ui/button'
@@ -20,7 +20,8 @@ import {
  */
 export function PosBranchMenu() {
   const user = useAuthStore((s) => s.auth.user)
-  const { data: branches = [] } = useBranches()
+  // Cùng danh sách với sidebar: thiếu lọc thì toàn chuỗi tự chọn trúng chi nhánh đã ngừng (trống kho → mọi hàng "Hết hàng").
+  const { branches } = useWorkingBranches()
   const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
   const selectBranch = useBranchStore((s) => s.selectBranch)
 
