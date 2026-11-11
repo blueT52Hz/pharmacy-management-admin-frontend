@@ -23,9 +23,11 @@ import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authen
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedUnitsIndexRouteImport } from './routes/_authenticated/units/index'
 import { Route as AuthenticatedSuppliersIndexRouteImport } from './routes/_authenticated/suppliers/index'
+import { Route as AuthenticatedSupplierReportIndexRouteImport } from './routes/_authenticated/supplier-report/index'
 import { Route as AuthenticatedStockTransfersIndexRouteImport } from './routes/_authenticated/stock-transfers/index'
 import { Route as AuthenticatedStockLedgerIndexRouteImport } from './routes/_authenticated/stock-ledger/index'
 import { Route as AuthenticatedStockCountsIndexRouteImport } from './routes/_authenticated/stock-counts/index'
+import { Route as AuthenticatedStaffReportIndexRouteImport } from './routes/_authenticated/staff-report/index'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
 import { Route as AuthenticatedSecurityEventsIndexRouteImport } from './routes/_authenticated/security-events/index'
 import { Route as AuthenticatedSalesOrdersIndexRouteImport } from './routes/_authenticated/sales-orders/index'
@@ -40,6 +42,7 @@ import { Route as AuthenticatedNationalDrugsIndexRouteImport } from './routes/_a
 import { Route as AuthenticatedManufacturersIndexRouteImport } from './routes/_authenticated/manufacturers/index'
 import { Route as AuthenticatedInternalUsesIndexRouteImport } from './routes/_authenticated/internal-uses/index'
 import { Route as AuthenticatedGoodsReceiptsIndexRouteImport } from './routes/_authenticated/goods-receipts/index'
+import { Route as AuthenticatedEndOfDayReportIndexRouteImport } from './routes/_authenticated/end-of-day-report/index'
 import { Route as AuthenticatedDrugsIndexRouteImport } from './routes/_authenticated/drugs/index'
 import { Route as AuthenticatedDrugInteractionsIndexRouteImport } from './routes/_authenticated/drug-interactions/index'
 import { Route as AuthenticatedDrugCategoriesIndexRouteImport } from './routes/_authenticated/drug-categories/index'
@@ -142,6 +145,12 @@ const AuthenticatedSuppliersIndexRoute =
     path: '/suppliers/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSupplierReportIndexRoute =
+  AuthenticatedSupplierReportIndexRouteImport.update({
+    id: '/supplier-report/',
+    path: '/supplier-report/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedStockTransfersIndexRoute =
   AuthenticatedStockTransfersIndexRouteImport.update({
     id: '/stock-transfers/',
@@ -158,6 +167,12 @@ const AuthenticatedStockCountsIndexRoute =
   AuthenticatedStockCountsIndexRouteImport.update({
     id: '/stock-counts/',
     path: '/stock-counts/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStaffReportIndexRoute =
+  AuthenticatedStaffReportIndexRouteImport.update({
+    id: '/staff-report/',
+    path: '/staff-report/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedSettingsIndexRoute =
@@ -240,6 +255,12 @@ const AuthenticatedGoodsReceiptsIndexRoute =
   AuthenticatedGoodsReceiptsIndexRouteImport.update({
     id: '/goods-receipts/',
     path: '/goods-receipts/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedEndOfDayReportIndexRoute =
+  AuthenticatedEndOfDayReportIndexRouteImport.update({
+    id: '/end-of-day-report/',
+    path: '/end-of-day-report/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedDrugsIndexRoute = AuthenticatedDrugsIndexRouteImport.update({
@@ -463,6 +484,7 @@ export interface FileRoutesByFullPath {
   '/drug-categories/': typeof AuthenticatedDrugCategoriesIndexRoute
   '/drug-interactions/': typeof AuthenticatedDrugInteractionsIndexRoute
   '/drugs/': typeof AuthenticatedDrugsIndexRoute
+  '/end-of-day-report/': typeof AuthenticatedEndOfDayReportIndexRoute
   '/goods-receipts/': typeof AuthenticatedGoodsReceiptsIndexRoute
   '/internal-uses/': typeof AuthenticatedInternalUsesIndexRoute
   '/manufacturers/': typeof AuthenticatedManufacturersIndexRoute
@@ -477,9 +499,11 @@ export interface FileRoutesByFullPath {
   '/sales-orders/': typeof AuthenticatedSalesOrdersIndexRoute
   '/security-events/': typeof AuthenticatedSecurityEventsIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/staff-report/': typeof AuthenticatedStaffReportIndexRoute
   '/stock-counts/': typeof AuthenticatedStockCountsIndexRoute
   '/stock-ledger/': typeof AuthenticatedStockLedgerIndexRoute
   '/stock-transfers/': typeof AuthenticatedStockTransfersIndexRoute
+  '/supplier-report/': typeof AuthenticatedSupplierReportIndexRoute
   '/suppliers/': typeof AuthenticatedSuppliersIndexRoute
   '/units/': typeof AuthenticatedUnitsIndexRoute
   '/users/': typeof AuthenticatedUsersIndexRoute
@@ -524,6 +548,7 @@ export interface FileRoutesByTo {
   '/drug-categories': typeof AuthenticatedDrugCategoriesIndexRoute
   '/drug-interactions': typeof AuthenticatedDrugInteractionsIndexRoute
   '/drugs': typeof AuthenticatedDrugsIndexRoute
+  '/end-of-day-report': typeof AuthenticatedEndOfDayReportIndexRoute
   '/goods-receipts': typeof AuthenticatedGoodsReceiptsIndexRoute
   '/internal-uses': typeof AuthenticatedInternalUsesIndexRoute
   '/manufacturers': typeof AuthenticatedManufacturersIndexRoute
@@ -538,9 +563,11 @@ export interface FileRoutesByTo {
   '/sales-orders': typeof AuthenticatedSalesOrdersIndexRoute
   '/security-events': typeof AuthenticatedSecurityEventsIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
+  '/staff-report': typeof AuthenticatedStaffReportIndexRoute
   '/stock-counts': typeof AuthenticatedStockCountsIndexRoute
   '/stock-ledger': typeof AuthenticatedStockLedgerIndexRoute
   '/stock-transfers': typeof AuthenticatedStockTransfersIndexRoute
+  '/supplier-report': typeof AuthenticatedSupplierReportIndexRoute
   '/suppliers': typeof AuthenticatedSuppliersIndexRoute
   '/units': typeof AuthenticatedUnitsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
@@ -588,6 +615,7 @@ export interface FileRoutesById {
   '/_authenticated/drug-categories/': typeof AuthenticatedDrugCategoriesIndexRoute
   '/_authenticated/drug-interactions/': typeof AuthenticatedDrugInteractionsIndexRoute
   '/_authenticated/drugs/': typeof AuthenticatedDrugsIndexRoute
+  '/_authenticated/end-of-day-report/': typeof AuthenticatedEndOfDayReportIndexRoute
   '/_authenticated/goods-receipts/': typeof AuthenticatedGoodsReceiptsIndexRoute
   '/_authenticated/internal-uses/': typeof AuthenticatedInternalUsesIndexRoute
   '/_authenticated/manufacturers/': typeof AuthenticatedManufacturersIndexRoute
@@ -602,9 +630,11 @@ export interface FileRoutesById {
   '/_authenticated/sales-orders/': typeof AuthenticatedSalesOrdersIndexRoute
   '/_authenticated/security-events/': typeof AuthenticatedSecurityEventsIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/_authenticated/staff-report/': typeof AuthenticatedStaffReportIndexRoute
   '/_authenticated/stock-counts/': typeof AuthenticatedStockCountsIndexRoute
   '/_authenticated/stock-ledger/': typeof AuthenticatedStockLedgerIndexRoute
   '/_authenticated/stock-transfers/': typeof AuthenticatedStockTransfersIndexRoute
+  '/_authenticated/supplier-report/': typeof AuthenticatedSupplierReportIndexRoute
   '/_authenticated/suppliers/': typeof AuthenticatedSuppliersIndexRoute
   '/_authenticated/units/': typeof AuthenticatedUnitsIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
@@ -652,6 +682,7 @@ export interface FileRouteTypes {
     | '/drug-categories/'
     | '/drug-interactions/'
     | '/drugs/'
+    | '/end-of-day-report/'
     | '/goods-receipts/'
     | '/internal-uses/'
     | '/manufacturers/'
@@ -666,9 +697,11 @@ export interface FileRouteTypes {
     | '/sales-orders/'
     | '/security-events/'
     | '/settings/'
+    | '/staff-report/'
     | '/stock-counts/'
     | '/stock-ledger/'
     | '/stock-transfers/'
+    | '/supplier-report/'
     | '/suppliers/'
     | '/units/'
     | '/users/'
@@ -713,6 +746,7 @@ export interface FileRouteTypes {
     | '/drug-categories'
     | '/drug-interactions'
     | '/drugs'
+    | '/end-of-day-report'
     | '/goods-receipts'
     | '/internal-uses'
     | '/manufacturers'
@@ -727,9 +761,11 @@ export interface FileRouteTypes {
     | '/sales-orders'
     | '/security-events'
     | '/settings'
+    | '/staff-report'
     | '/stock-counts'
     | '/stock-ledger'
     | '/stock-transfers'
+    | '/supplier-report'
     | '/suppliers'
     | '/units'
     | '/users'
@@ -776,6 +812,7 @@ export interface FileRouteTypes {
     | '/_authenticated/drug-categories/'
     | '/_authenticated/drug-interactions/'
     | '/_authenticated/drugs/'
+    | '/_authenticated/end-of-day-report/'
     | '/_authenticated/goods-receipts/'
     | '/_authenticated/internal-uses/'
     | '/_authenticated/manufacturers/'
@@ -790,9 +827,11 @@ export interface FileRouteTypes {
     | '/_authenticated/sales-orders/'
     | '/_authenticated/security-events/'
     | '/_authenticated/settings/'
+    | '/_authenticated/staff-report/'
     | '/_authenticated/stock-counts/'
     | '/_authenticated/stock-ledger/'
     | '/_authenticated/stock-transfers/'
+    | '/_authenticated/supplier-report/'
     | '/_authenticated/suppliers/'
     | '/_authenticated/units/'
     | '/_authenticated/users/'
@@ -910,6 +949,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSuppliersIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/supplier-report/': {
+      id: '/_authenticated/supplier-report/'
+      path: '/supplier-report'
+      fullPath: '/supplier-report/'
+      preLoaderRoute: typeof AuthenticatedSupplierReportIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/stock-transfers/': {
       id: '/_authenticated/stock-transfers/'
       path: '/stock-transfers'
@@ -929,6 +975,13 @@ declare module '@tanstack/react-router' {
       path: '/stock-counts'
       fullPath: '/stock-counts/'
       preLoaderRoute: typeof AuthenticatedStockCountsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/staff-report/': {
+      id: '/_authenticated/staff-report/'
+      path: '/staff-report'
+      fullPath: '/staff-report/'
+      preLoaderRoute: typeof AuthenticatedStaffReportIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/settings/': {
@@ -1027,6 +1080,13 @@ declare module '@tanstack/react-router' {
       path: '/goods-receipts'
       fullPath: '/goods-receipts/'
       preLoaderRoute: typeof AuthenticatedGoodsReceiptsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/end-of-day-report/': {
+      id: '/_authenticated/end-of-day-report/'
+      path: '/end-of-day-report'
+      fullPath: '/end-of-day-report/'
+      preLoaderRoute: typeof AuthenticatedEndOfDayReportIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/drugs/': {
@@ -1297,6 +1357,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDrugCategoriesIndexRoute: typeof AuthenticatedDrugCategoriesIndexRoute
   AuthenticatedDrugInteractionsIndexRoute: typeof AuthenticatedDrugInteractionsIndexRoute
   AuthenticatedDrugsIndexRoute: typeof AuthenticatedDrugsIndexRoute
+  AuthenticatedEndOfDayReportIndexRoute: typeof AuthenticatedEndOfDayReportIndexRoute
   AuthenticatedGoodsReceiptsIndexRoute: typeof AuthenticatedGoodsReceiptsIndexRoute
   AuthenticatedInternalUsesIndexRoute: typeof AuthenticatedInternalUsesIndexRoute
   AuthenticatedManufacturersIndexRoute: typeof AuthenticatedManufacturersIndexRoute
@@ -1310,9 +1371,11 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRolesIndexRoute: typeof AuthenticatedRolesIndexRoute
   AuthenticatedSalesOrdersIndexRoute: typeof AuthenticatedSalesOrdersIndexRoute
   AuthenticatedSecurityEventsIndexRoute: typeof AuthenticatedSecurityEventsIndexRoute
+  AuthenticatedStaffReportIndexRoute: typeof AuthenticatedStaffReportIndexRoute
   AuthenticatedStockCountsIndexRoute: typeof AuthenticatedStockCountsIndexRoute
   AuthenticatedStockLedgerIndexRoute: typeof AuthenticatedStockLedgerIndexRoute
   AuthenticatedStockTransfersIndexRoute: typeof AuthenticatedStockTransfersIndexRoute
+  AuthenticatedSupplierReportIndexRoute: typeof AuthenticatedSupplierReportIndexRoute
   AuthenticatedSuppliersIndexRoute: typeof AuthenticatedSuppliersIndexRoute
   AuthenticatedUnitsIndexRoute: typeof AuthenticatedUnitsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
@@ -1345,6 +1408,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDrugInteractionsIndexRoute:
     AuthenticatedDrugInteractionsIndexRoute,
   AuthenticatedDrugsIndexRoute: AuthenticatedDrugsIndexRoute,
+  AuthenticatedEndOfDayReportIndexRoute: AuthenticatedEndOfDayReportIndexRoute,
   AuthenticatedGoodsReceiptsIndexRoute: AuthenticatedGoodsReceiptsIndexRoute,
   AuthenticatedInternalUsesIndexRoute: AuthenticatedInternalUsesIndexRoute,
   AuthenticatedManufacturersIndexRoute: AuthenticatedManufacturersIndexRoute,
@@ -1359,9 +1423,11 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRolesIndexRoute: AuthenticatedRolesIndexRoute,
   AuthenticatedSalesOrdersIndexRoute: AuthenticatedSalesOrdersIndexRoute,
   AuthenticatedSecurityEventsIndexRoute: AuthenticatedSecurityEventsIndexRoute,
+  AuthenticatedStaffReportIndexRoute: AuthenticatedStaffReportIndexRoute,
   AuthenticatedStockCountsIndexRoute: AuthenticatedStockCountsIndexRoute,
   AuthenticatedStockLedgerIndexRoute: AuthenticatedStockLedgerIndexRoute,
   AuthenticatedStockTransfersIndexRoute: AuthenticatedStockTransfersIndexRoute,
+  AuthenticatedSupplierReportIndexRoute: AuthenticatedSupplierReportIndexRoute,
   AuthenticatedSuppliersIndexRoute: AuthenticatedSuppliersIndexRoute,
   AuthenticatedUnitsIndexRoute: AuthenticatedUnitsIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,

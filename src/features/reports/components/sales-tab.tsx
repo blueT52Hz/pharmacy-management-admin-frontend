@@ -1,12 +1,16 @@
+import { useState } from 'react'
 import { Info } from 'lucide-react'
+import type { SalesTopBy } from '@/api/contract'
 import { useSalesReport } from '@/api/hooks/use-reports'
 import { isRealDomain } from '@/api/real-domains'
 import { lastDaysRange } from '@/lib/date-range'
 import { formatMoney, formatIsoDate } from '@/lib/format-display'
+import { cn } from '@/lib/utils'
 import { RevenueAreaChart } from '@/features/dashboard/components/analytics-chart'
 import { KpiCard } from '@/components/kpi-card'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Table,
   TableBody,
@@ -34,7 +38,10 @@ export function SalesTab({
   branchCount: number
   onRangeChange: (r: DateRange) => void
 }) {
-  const { data, isLoading, error } = useSalesReport({ ...range, branchIds })
+  const [topBy, setTopBy] = useState<SalesTopBy>('revenue')
+  const { data, isLoading, error } = useSalesReport({ ...range, branchIds }, topBy)
+  // BE có lãi gộp (10/11/2026); mock / BE cũ không trả → ẩn mọi phần lãi gộp, màn như trước.
+  const hasProfit = data?.grossProfit !== undefined
 
   return (
     <ReportQueryGate isLoading={isLoading} error={error}>
@@ -66,11 +73,22 @@ export function SalesTab({
                 Doanh thu là số tiền thực giữ lại: hoá đơn huỷ sau khi thu bị trừ đúng số tiền đã hoàn vào ngày thu
                 gốc. Huỷ có hoàn một phần thì tổng doanh thu và doanh thu theo sản phẩm chênh nhau đúng phần không
                 hoàn. Số liệu có thể trễ tối đa 1 phút.
+                {hasProfit &&
+                  ' Lãi gộp = doanh thu − giá vốn (giá vốn bình quân của lô lúc bán); có thể âm nếu bán dưới giá vốn. Tổng lãi gộp cũng chênh lãi theo sản phẩm đúng phần tiền giữ lại khi huỷ hoàn một phần.'}
               </p>
             </div>
           )}
-          <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+          <div className={cn('grid gap-3 sm:grid-cols-2', hasProfit ? 'lg:grid-cols-3' : 'lg:grid-cols-4')}>
             <KpiCard label='Tổng doanh thu' value={formatMoney(data.totalRevenue)} />
+            {hasProfit && (
+              <KpiCard
+                label='Lãi gộp'
+                value={formatMoney(data.grossProfit ?? 0)}
+                tone={profitTone(data.grossProfit)}
+                note={`Tỉ lệ lãi gộp ${formatPct(data.grossMarginPct)}`}
+              />
+            )}
+            {hasProfit && <KpiCard label='Giá vốn hàng bán' value={formatMoney(data.totalCogs ?? 0)} />}
             <KpiCard label='Số hoá đơn' value={data.orderCount} />
             <KpiCard label='Giá trị trung bình / hoá đơn' value={formatMoney(Math.round(data.avgOrderValue))} />
             <BestDay daily={data.daily} />
@@ -98,6 +116,7 @@ export function SalesTab({
                       <TableHead>Chi nhánh</TableHead>
                       <TableHead className='text-end'>Số hoá đơn</TableHead>
                       <TableHead className='text-end'>Doanh thu</TableHead>
+                      {hasProfit && <ProfitHeads />}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -106,6 +125,7 @@ export function SalesTab({
                         <TableCell>{b.branchName}</TableCell>
                         <TableCell className='text-end tabular-nums'>{b.orderCount}</TableCell>
                         <TableCell className='text-end tabular-nums'>{formatMoney(b.revenue)}</TableCell>
+                        {hasProfit && <ProfitCells row={b} />}
                       </TableRow>
                     ))}
                   </TableBody>
@@ -116,8 +136,20 @@ export function SalesTab({
 
           <Card>
             <CardHeader>
-              <CardTitle>Top 10 thuốc bán chạy</CardTitle>
-              <CardDescription>Xếp theo doanh thu; số lượng tính theo đơn vị gốc</CardDescription>
+              <CardTitle>{topBy === 'grossProfit' ? 'Top 10 thuốc lãi cao nhất' : 'Top 10 thuốc bán chạy'}</CardTitle>
+              <CardDescription>
+                Xếp theo {topBy === 'grossProfit' ? 'lãi gộp' : 'doanh thu'}; số lượng tính theo đơn vị gốc
+              </CardDescription>
+              {hasProfit && (
+                <CardAction>
+                  <Tabs value={topBy} onValueChange={(v) => setTopBy(v as SalesTopBy)}>
+                    <TabsList>
+                      <TabsTrigger value='revenue'>Doanh thu</TabsTrigger>
+                      <TabsTrigger value='grossProfit'>Lãi gộp</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                </CardAction>
+              )}
             </CardHeader>
             <CardContent>
               <Table>
@@ -127,6 +159,7 @@ export function SalesTab({
                     <TableHead>Thuốc</TableHead>
                     <TableHead className='text-end'>Số lượng</TableHead>
                     <TableHead className='text-end'>Doanh thu</TableHead>
+                    {hasProfit && <ProfitHeads />}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -138,6 +171,7 @@ export function SalesTab({
                         {d.qtyInBase.toLocaleString('vi-VN')}
                       </TableCell>
                       <TableCell className='text-end tabular-nums'>{formatMoney(d.revenue)}</TableCell>
+                      {hasProfit && <ProfitCells row={d} />}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -147,6 +181,39 @@ export function SalesTab({
         </div>
       ) : null}
     </ReportQueryGate>
+  )
+}
+
+/** "30,0%"; `null`/thiếu (doanh thu ≤ 0) → "—". */
+function formatPct(pct: number | null | undefined) {
+  if (pct === null || pct === undefined) return '—'
+  return `${pct.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+}
+
+/** Lãi âm (bán dưới giá vốn) tô đỏ. */
+const profitTone = (n: number | undefined) => (n !== undefined && n < 0 ? 'text-destructive' : undefined)
+
+function ProfitHeads() {
+  return (
+    <>
+      <TableHead className='text-end'>Giá vốn</TableHead>
+      <TableHead className='text-end'>Lãi gộp</TableHead>
+      <TableHead className='text-end'>Tỉ lệ lãi</TableHead>
+    </>
+  )
+}
+
+function ProfitCells({ row }: { row: { cogs?: number; grossProfit?: number; grossMarginPct?: number | null } }) {
+  return (
+    <>
+      <TableCell className='text-end tabular-nums'>{formatMoney(row.cogs ?? 0)}</TableCell>
+      <TableCell className={cn('text-end font-medium tabular-nums', profitTone(row.grossProfit))}>
+        {formatMoney(row.grossProfit ?? 0)}
+      </TableCell>
+      <TableCell className={cn('text-end tabular-nums', profitTone(row.grossProfit))}>
+        {formatPct(row.grossMarginPct)}
+      </TableCell>
+    </>
   )
 }
 
