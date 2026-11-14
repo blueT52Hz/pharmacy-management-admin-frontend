@@ -1,0 +1,276 @@
+import { useState } from 'react'
+import { ArrowDown, Info, Loader2 } from 'lucide-react'
+import type { SupplierReport } from '@/api/contract'
+import { useBranches } from '@/api/hooks/use-branches'
+import { useSupplierReport } from '@/api/hooks/use-reports'
+import { useSuppliers } from '@/api/hooks/use-suppliers'
+import { isRealDomain } from '@/api/real-domains'
+import { useCan } from '@/hooks/use-can'
+import { lastDaysRange } from '@/lib/date-range'
+import { formatMoney, todayIso } from '@/lib/format-display'
+import { cn } from '@/lib/utils'
+import { ConfigDrawer } from '@/components/config-drawer'
+import { ForbiddenNotice } from '@/components/forbidden-notice'
+import { KpiCard } from '@/components/kpi-card'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { BranchMultiSelect, DateRangeFilter, type DateRange } from '@/features/reports/components/report-filters'
+import { ReportQueryGate } from '@/features/reports/components/report-query-gate'
+import { debtHidden, netPurchase, sortSuppliers, supplierRangeIssue, type SupplierSortKey } from './supplier-report-calc'
+
+const ALL = '__all__'
+const qty = (n: number) => n.toLocaleString('vi-VN')
+/** Trường công nợ bị BE ẩn (null) → "—". */
+const money = (n: number | null) => (n === null ? '—' : formatMoney(n))
+
+/**
+ * Màn "Báo cáo nhà cung cấp" (BE Đợt 4, `GET /reports/supplier`, ≤ 366 ngày): nhập hàng, trả hàng, đã trả, nợ đầu /
+ * cuối kỳ theo NCC + top sản phẩm nhập. Quyền `report:read`; công nợ cần thêm `supplier-debt:read` (thiếu → "—").
+ */
+export function SupplierReportPage() {
+  const canView = useCan('report:read')
+  return (
+    <>
+      <Header fixed>
+        <Search className='me-auto' />
+        <ThemeSwitch />
+        <ConfigDrawer />
+        <ProfileDropdown />
+      </Header>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+        <div>
+          <h2 className='text-2xl font-bold tracking-tight'>Báo cáo nhà cung cấp</h2>
+          <p className='text-muted-foreground'>Nhập hàng, trả hàng và công nợ với từng nhà cung cấp</p>
+        </div>
+        {!canView ? (
+          <ForbiddenNotice what='báo cáo' />
+        ) : !isRealDomain('report') ? (
+          <Alert>
+            <AlertTitle>Màn này cần dữ liệu báo cáo thật</AlertTitle>
+            <AlertDescription>Bật domain `report` (VITE_REAL_DOMAINS) để xem báo cáo nhà cung cấp từ hệ thống.</AlertDescription>
+          </Alert>
+        ) : (
+          <SupplierReportBody />
+        )}
+      </Main>
+    </>
+  )
+}
+
+function SupplierReportBody() {
+  const [range, setRange] = useState<DateRange>(() => lastDaysRange(30))
+  const [supplierId, setSupplierId] = useState<string | undefined>()
+  const { data: branches = [] } = useBranches()
+  const { data: suppliers = [] } = useSuppliers()
+  const [picked, setPicked] = useState<string[]>([])
+  const allIds = branches.map((b) => b.id)
+  const valid = picked.filter((id) => allIds.includes(id))
+  const effective = valid.length > 0 ? valid : allIds
+  const branchIds = effective.length === allIds.length ? undefined : effective
+
+  const issue = supplierRangeIssue(range.from, range.to, todayIso())
+  const { data, isLoading, isFetching, error } = useSupplierReport({ ...range, branchIds, supplierId }, !issue)
+
+  return (
+    <>
+      <div className='flex flex-wrap items-center gap-2'>
+        <DateRangeFilter range={range} onChange={setRange} />
+        {branches.length > 1 && <BranchMultiSelect branches={branches} selected={effective} onChange={setPicked} />}
+        <Select value={supplierId ?? ALL} onValueChange={(v) => setSupplierId(v === ALL ? undefined : v)}>
+          <SelectTrigger size='sm' className='w-60' aria-label='Nhà cung cấp'>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>Mọi nhà cung cấp</SelectItem>
+            {[...suppliers]
+              .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+              .map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.name}
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
+        {isFetching && !isLoading && <Loader2 className='text-muted-foreground size-4 animate-spin' />}
+      </div>
+      {issue ? (
+        <Alert>
+          <AlertTitle>Khoảng ngày chưa hợp lệ</AlertTitle>
+          <AlertDescription>{issue}.</AlertDescription>
+        </Alert>
+      ) : (
+        <ReportQueryGate isLoading={isLoading} error={error}>
+          {data && <SupplierReportContent report={data} />}
+        </ReportQueryGate>
+      )}
+    </>
+  )
+}
+
+const COLUMNS: { key: SupplierSortKey | null; label: string; title?: string }[] = [
+  { key: 'receiptCount', label: 'Phiếu nhập' },
+  { key: 'purchaseAmount', label: 'Tiền nhập' },
+  { key: 'returnAmount', label: 'Trả hàng' },
+  { key: null, label: 'Nợ đầu kỳ' },
+  { key: 'paidAmount', label: 'Đã trả' },
+  { key: null, label: 'Điều chỉnh', title: 'Điều chỉnh công nợ thủ công trong kỳ' },
+  { key: 'closingDebt', label: 'Nợ cuối kỳ' },
+]
+
+export function SupplierReportContent({ report }: { report: SupplierReport }) {
+  const [sortKey, setSortKey] = useState<SupplierSortKey>('purchaseAmount')
+  const { totals } = report
+  const hidden = debtHidden(report)
+  const rows = sortSuppliers(report.bySupplier, sortKey)
+
+  if (report.bySupplier.length === 0) {
+    return (
+      <Card>
+        <CardContent className='py-14 text-center'>
+          <p className='font-medium'>Không có giao dịch với nhà cung cấp trong khoảng thời gian đã chọn</p>
+          <p className='text-muted-foreground text-sm'>Không có phiếu nhập, trả hàng hay thanh toán nào.</p>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  return (
+    <div className='space-y-4'>
+      <div className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
+        <Info className='mt-0.5 size-4 shrink-0' />
+        <p>
+          Nợ cuối kỳ = nợ đầu kỳ + tiền nhập − trả hàng − đã trả ± điều chỉnh. Khi "Đến ngày" là hôm nay, nợ cuối kỳ bằng
+          cột "Nợ cần trả hiện tại" ở danh sách nhà cung cấp. Chỉ tính phiếu nhập và phiếu trả hàng đã hoàn thành.
+          {hidden && ' Bạn không có quyền xem công nợ nhà cung cấp nên các cột nợ / đã trả hiện "—".'}
+        </p>
+      </div>
+
+      <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+        <KpiCard
+          label='Tiền nhập hàng'
+          value={formatMoney(totals.purchaseAmount)}
+          note={`${qty(report.bySupplier.reduce((a, s) => a + s.receiptCount, 0))} phiếu nhập · ${qty(report.bySupplier.length)} NCC`}
+        />
+        <KpiCard
+          label='Trả hàng nhà cung cấp'
+          value={formatMoney(totals.returnAmount)}
+          note={`Nhập ròng ${formatMoney(netPurchase(totals))}`}
+        />
+        <KpiCard label='Đã trả nhà cung cấp' value={money(totals.paidAmount)} />
+        <KpiCard
+          label='Nợ cuối kỳ'
+          value={money(totals.closingDebt)}
+          tone={totals.closingDebt !== null && totals.closingDebt > 0 ? 'text-destructive' : undefined}
+          note={hidden ? 'Cần quyền xem công nợ NCC' : `Đầu kỳ ${money(totals.openingDebt)}`}
+        />
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Theo nhà cung cấp</CardTitle>
+          <CardDescription>Bấm tiêu đề cột để sắp xếp (giảm dần)</CardDescription>
+        </CardHeader>
+        <CardContent className='overflow-x-auto'>
+          <Table className='min-w-5xl'>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nhà cung cấp</TableHead>
+                {COLUMNS.map((c) => (
+                  <TableHead key={c.label} className='text-end' title={c.title}>
+                    {c.key ? (
+                      <button
+                        type='button'
+                        className={cn('inline-flex items-center gap-1 hover:underline', sortKey === c.key && 'text-foreground font-semibold')}
+                        aria-sort={sortKey === c.key ? 'descending' : undefined}
+                        onClick={() => setSortKey(c.key!)}
+                      >
+                        {c.label}
+                        {sortKey === c.key && <ArrowDown className='size-3' />}
+                      </button>
+                    ) : (
+                      c.label
+                    )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((s) => (
+                <TableRow key={s.supplierId}>
+                  <TableCell>
+                    <div className='max-w-64 truncate font-medium' title={s.supplierName}>{s.supplierName}</div>
+                    <div className='text-muted-foreground font-mono text-xs'>{s.supplierCode}</div>
+                  </TableCell>
+                  <TableCell className='text-end tabular-nums'>{qty(s.receiptCount)}</TableCell>
+                  <TableCell className='text-end font-medium tabular-nums'>{formatMoney(s.purchaseAmount)}</TableCell>
+                  <TableCell className='text-end tabular-nums'>
+                    {formatMoney(s.returnAmount)}
+                    {s.returnCount > 0 && <div className='text-muted-foreground text-xs'>{qty(s.returnCount)} phiếu</div>}
+                  </TableCell>
+                  <TableCell className='text-end tabular-nums'>{money(s.openingDebt)}</TableCell>
+                  <TableCell className='text-end tabular-nums'>{money(s.paidAmount)}</TableCell>
+                  <TableCell className='text-end tabular-nums'>{money(s.adjustmentAmount)}</TableCell>
+                  <TableCell className={cn('text-end font-medium tabular-nums', s.closingDebt !== null && s.closingDebt > 0 && 'text-destructive')}>
+                    {money(s.closingDebt)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+            <TableFooter>
+              <TableRow>
+                <TableCell>Tổng</TableCell>
+                <TableCell className='text-end tabular-nums'>{qty(report.bySupplier.reduce((a, s) => a + s.receiptCount, 0))}</TableCell>
+                <TableCell className='text-end tabular-nums'>{formatMoney(totals.purchaseAmount)}</TableCell>
+                <TableCell className='text-end tabular-nums'>{formatMoney(totals.returnAmount)}</TableCell>
+                <TableCell className='text-end tabular-nums'>{money(totals.openingDebt)}</TableCell>
+                <TableCell className='text-end tabular-nums'>{money(totals.paidAmount)}</TableCell>
+                <TableCell className='text-end tabular-nums'>{money(totals.adjustmentAmount)}</TableCell>
+                <TableCell className='text-end tabular-nums'>{money(totals.closingDebt)}</TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Top 10 sản phẩm nhập nhiều nhất</CardTitle>
+          <CardDescription>Theo tiền nhập; số lượng tính theo đơn vị gốc</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {report.topProducts.length === 0 ? (
+            <p className='text-muted-foreground py-6 text-center text-sm'>Không có phiếu nhập nào trong kỳ</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className='w-8'>#</TableHead>
+                  <TableHead>Sản phẩm</TableHead>
+                  <TableHead className='text-end'>SL nhập</TableHead>
+                  <TableHead className='text-end'>Tiền nhập</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {report.topProducts.map((p, i) => (
+                  <TableRow key={p.productId}>
+                    <TableCell>{i + 1}</TableCell>
+                    <TableCell className='max-w-72 truncate' title={p.productName}>{p.productName}</TableCell>
+                    <TableCell className='text-end tabular-nums'>{qty(p.qtyBase)}</TableCell>
+                    <TableCell className='text-end tabular-nums'>{formatMoney(p.amount)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

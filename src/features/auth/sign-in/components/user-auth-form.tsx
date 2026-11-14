@@ -1,3 +1,4 @@
+import { AxiosError } from 'axios'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -41,10 +42,15 @@ export function UserAuthForm({
       onError: (error) => {
         // Sai thông tin đăng nhập giữ câu chung; lỗi khác (quá số lần, không có quyền vào quản trị) hiện đúng lý do.
         const apiError = getApiError(error)
+        // Không tới được BE (mất mạng, BE tắt, proxy lỗi) hoặc BE lỗi 5xx: không được báo "sai mật khẩu".
+        const status = error instanceof AxiosError ? error.response?.status : undefined
+        const serverDown = error instanceof AxiosError && (!error.response || (status ?? 0) >= 500)
         const message =
           error instanceof NoAdminAccessError
             ? error.message
-            : apiError && apiError.code !== 'INVALID_CREDENTIALS'
+            : serverDown
+              ? 'Không kết nối được máy chủ. Vui lòng thử lại sau.'
+              : apiError && apiError.code !== 'INVALID_CREDENTIALS'
               ? apiError.message
               : 'Tên đăng nhập hoặc mật khẩu không đúng'
         form.setError('password', { message })

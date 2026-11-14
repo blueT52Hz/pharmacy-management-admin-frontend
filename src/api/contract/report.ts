@@ -10,18 +10,40 @@ export const reportRangeSchema = z.object({
 })
 export type ReportRange = z.infer<typeof reportRangeSchema>
 
+/**
+ * Lãi gộp (BE 10/11/2026) — tuỳ chọn: mock và BE cũ không trả. `grossProfit` có thể âm (bán dưới giá vốn);
+ * `grossMarginPct` = lãi / doanh thu × 100 (1 chữ số), `null` khi doanh thu ≤ 0.
+ */
+const profitFields = {
+  cogs: z.number().optional(),
+  grossProfit: z.number().optional(),
+  grossMarginPct: z.number().nullish(),
+}
+
 export const salesReportSchema = z.object({
   totalRevenue: z.number(),
   orderCount: z.number().int(),
   avgOrderValue: z.number(),
+  totalCogs: z.number().optional(),
+  grossProfit: z.number().optional(),
+  grossMarginPct: z.number().nullish(),
   /** Doanh thu theo ngày, để vẽ biểu đồ. */
-  daily: z.array(z.object({ date: z.string(), revenue: z.number(), orders: z.number().int() })),
+  daily: z.array(
+    z.object({
+      date: z.string(),
+      revenue: z.number(),
+      orders: z.number().int(),
+      cogs: z.number().optional(),
+      grossProfit: z.number().optional(),
+    })
+  ),
   byBranch: z.array(
     z.object({
       branchId: idSchema,
       branchName: z.string(),
       revenue: z.number(),
       orderCount: z.number().int(),
+      ...profitFields,
     })
   ),
   topDrugs: z.array(
@@ -30,10 +52,115 @@ export const salesReportSchema = z.object({
       drugName: z.string(),
       qtyInBase: z.number().int(),
       revenue: z.number(),
+      ...profitFields,
     })
   ),
 })
+/** Xếp top sản phẩm (BE `topBy`): doanh thu (mặc định) hoặc lãi gộp. */
+export type SalesTopBy = 'revenue' | 'grossProfit'
 export type SalesReport = z.infer<typeof salesReportSchema>
+
+/** Hình thức tiền BE (`payments.method`, phiếu chi NCC). Chuỗi lạ vẫn nhận để BE thêm hình thức không làm vỡ màn. */
+export const cashMethodSchema = z.string()
+
+/**
+ * Báo cáo cuối ngày (BE Đợt 4, `GET /reports/end-of-day`): DÒNG TIỀN theo ngày tiền vào/ra giờ VN — hoàn tính vào
+ * NGÀY HOÀN (khác Doanh thu: trừ về ngày thu gốc). `byStaff` bỏ đơn không có nhân viên; `netAmount` có thể âm.
+ */
+export const endOfDayReportSchema = z.object({
+  date: z.string(),
+  sales: z.object({
+    orderCount: z.number().int(),
+    grossAmount: z.number(),
+    refundAmount: z.number(),
+    netAmount: z.number(),
+    cancelledCount: z.number().int(),
+  }),
+  byMethod: z.array(z.object({ method: cashMethodSchema, received: z.number(), refunded: z.number(), net: z.number() })),
+  supplier: z.object({
+    receiptCount: z.number().int(),
+    receiptAmount: z.number(),
+    paymentCount: z.number().int(),
+    paymentAmount: z.number(),
+    paymentByMethod: z.array(z.object({ method: cashMethodSchema, amount: z.number() })),
+  }),
+  topProducts: z.array(
+    z.object({ productId: idSchema, productName: z.string(), qtyBase: z.number(), amount: z.number() })
+  ),
+  byStaff: z.array(
+    z.object({ staffId: idSchema, staffName: z.string(), orderCount: z.number().int(), netAmount: z.number() })
+  ),
+})
+export type EndOfDayReport = z.infer<typeof endOfDayReportSchema>
+
+/**
+ * Báo cáo nhân viên (BE Đợt 4, `GET /reports/staff`, ≤ 92 ngày): gộp theo người lập đơn. Doanh thu = tiền thực giữ lại,
+ * hoàn trừ về NGÀY THU GỐC (như Doanh thu). `branchName` null khi nhân viên làm nhiều chi nhánh / toàn chuỗi.
+ * `totals` không có giá vốn / lãi gộp — FE cộng từ `byStaff`.
+ */
+export const staffReportSchema = z.object({
+  totals: z.object({
+    orderCount: z.number().int(),
+    revenue: z.number(),
+    cancelledCount: z.number().int(),
+    refundAmount: z.number(),
+  }),
+  byStaff: z.array(
+    z.object({
+      staffId: idSchema,
+      staffName: z.string(),
+      branchName: z.string().nullish(),
+      orderCount: z.number().int(),
+      revenue: z.number(),
+      avgOrderValue: z.number(),
+      cancelledCount: z.number().int(),
+      refundAmount: z.number(),
+      cogs: z.number(),
+      grossProfit: z.number(),
+    })
+  ),
+})
+export type StaffReport = z.infer<typeof staffReportSchema>
+export type StaffReportRow = StaffReport['byStaff'][number]
+
+/** Trường công nợ: `null` khi người xem thiếu quyền `supplier-debt:read` (FE hiện "—"). */
+const debtField = z.number().nullable()
+
+/**
+ * Báo cáo nhà cung cấp (BE Đợt 4, `GET /reports/supplier`, ≤ 366 ngày): nhập hàng, trả hàng NCC, đã trả, điều chỉnh,
+ * nợ đầu / cuối kỳ theo NCC + top 10 sản phẩm nhập. Thiếu `supplier-debt:read`: paid/adjustment/opening/closing = null
+ * (cả `totals`) và NCC chỉ có nợ cũ bị ẩn.
+ */
+export const supplierReportSchema = z.object({
+  totals: z.object({
+    purchaseAmount: z.number(),
+    returnAmount: z.number(),
+    paidAmount: debtField,
+    adjustmentAmount: debtField,
+    openingDebt: debtField,
+    closingDebt: debtField,
+  }),
+  bySupplier: z.array(
+    z.object({
+      supplierId: idSchema,
+      supplierCode: z.string(),
+      supplierName: z.string(),
+      receiptCount: z.number().int(),
+      purchaseAmount: z.number(),
+      returnCount: z.number().int(),
+      returnAmount: z.number(),
+      paidAmount: debtField,
+      adjustmentAmount: debtField,
+      openingDebt: debtField,
+      closingDebt: debtField,
+    })
+  ),
+  topProducts: z.array(
+    z.object({ productId: idSchema, productName: z.string(), qtyBase: z.number(), amount: z.number() })
+  ),
+})
+export type SupplierReport = z.infer<typeof supplierReportSchema>
+export type SupplierReportRow = SupplierReport['bySupplier'][number]
 
 export const inventoryReportSchema = z.object({
   lotCount: z.number().int(),
