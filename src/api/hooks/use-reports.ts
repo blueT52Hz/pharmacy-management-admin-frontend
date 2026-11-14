@@ -1,13 +1,20 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import {
+  endOfDayReportSchema,
   expiringLotRowSchema,
   inventoryReportSchema,
   salesReportSchema,
+  staffReportSchema,
+  supplierReportSchema,
+  type EndOfDayReport,
   type ExpiringLotRow,
   type InventoryReport,
   type ReportRange,
   type SalesReport,
+  type SalesTopBy,
+  type StaffReport,
+  type SupplierReport,
 } from '@/api/contract'
 import { api } from '@/api/client'
 import { beNearExpiryBatchSchema, toFeExpiringLotRow } from '@/api/adapters/be-stock-report-adapter'
@@ -24,16 +31,95 @@ const csv = (xs?: string[]) => (xs && xs.length > 0 ? xs.join(',') : undefined)
  * queryKey chứa đủ tham số lọc, nhất là branchIds: thiếu thì đổi phạm vi chi
  * nhánh sẽ hiện cache của phạm vi cũ.
  */
-export function useSalesReport(range: ReportRange) {
+export function useSalesReport(range: ReportRange, topBy: SalesTopBy = 'revenue') {
   return useQuery<SalesReport>({
-    queryKey: ['reports', 'sales', range.from, range.to, csv(range.branchIds) ?? 'all'],
+    queryKey: ['reports', 'sales', range.from, range.to, csv(range.branchIds) ?? 'all', topBy],
     staleTime: 0,
     refetchOnMount: 'always',
+    // Đổi cách xếp top / khoảng ngày: giữ số cũ trong lúc tải, không nháy cả tab về khung chờ.
+    placeholderData: keepPreviousData,
     queryFn: async () =>
       salesReportSchema.parse(
         (
           await api.get('/reports/sales', {
+            // Mặc định `revenue` không gửi (BE và mock cũ đều hiểu là doanh thu).
+            params: {
+              from: range.from,
+              to: range.to,
+              branchIds: csv(range.branchIds),
+              topBy: topBy === 'revenue' ? undefined : topBy,
+            },
+          })
+        ).data
+      ),
+  })
+}
+
+/**
+ * Báo cáo cuối ngày (BE `GET /reports/end-of-day`, domain `report`). `date` YYYY-MM-DD giờ VN; `branchIds` rỗng =
+ * mọi chi nhánh được xem. Không có mock → tắt khi domain `report` chưa thật.
+ */
+export function useEndOfDayReport(params: { date: string; branchIds?: string[] }) {
+  return useQuery<EndOfDayReport>({
+    queryKey: ['reports', 'end-of-day', params.date, csv(params.branchIds) ?? 'all'],
+    enabled: isRealDomain('report') && !!params.date,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    // Đổi ngày / chi nhánh: giữ số cũ trong lúc tải, không nháy cả màn về khung chờ.
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) =>
+      endOfDayReportSchema.parse(
+        (await api.get('/reports/end-of-day', { signal, params: { date: params.date, branchIds: csv(params.branchIds) } }))
+          .data
+      ),
+  })
+}
+
+/**
+ * Báo cáo nhân viên (BE `GET /reports/staff`, domain `report`). Nơi gọi tự chặn khoảng > 92 ngày (`enabled`), BE
+ * cũng trả 1002. Không có mock.
+ */
+export function useStaffReport(range: ReportRange, enabled = true) {
+  return useQuery<StaffReport>({
+    queryKey: ['reports', 'staff', range.from, range.to, csv(range.branchIds) ?? 'all'],
+    enabled: enabled && isRealDomain('report'),
+    staleTime: 0,
+    refetchOnMount: 'always',
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) =>
+      staffReportSchema.parse(
+        (
+          await api.get('/reports/staff', {
+            signal,
             params: { from: range.from, to: range.to, branchIds: csv(range.branchIds) },
+          })
+        ).data
+      ),
+  })
+}
+
+/**
+ * Báo cáo nhà cung cấp (BE `GET /reports/supplier`, domain `report`, ≤ 366 ngày). `supplierId` rỗng = mọi NCC.
+ * Nơi gọi tự chặn khoảng ngày sai (`enabled`). Không có mock.
+ */
+export function useSupplierReport(range: ReportRange & { supplierId?: string }, enabled = true) {
+  return useQuery<SupplierReport>({
+    queryKey: ['reports', 'supplier', range.from, range.to, csv(range.branchIds) ?? 'all', range.supplierId ?? 'all'],
+    enabled: enabled && isRealDomain('report'),
+    staleTime: 0,
+    refetchOnMount: 'always',
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) =>
+      supplierReportSchema.parse(
+        (
+          await api.get('/reports/supplier', {
+            signal,
+            params: {
+              from: range.from,
+              to: range.to,
+              branchIds: csv(range.branchIds),
+              supplierId: range.supplierId || undefined,
+            },
           })
         ).data
       ),
