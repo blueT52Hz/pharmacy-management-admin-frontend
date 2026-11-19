@@ -11,7 +11,14 @@ export const NO_EXPIRY = '9999-12-31'
 export const BE_NO_EXPIRY = '2999-12-31'
 
 export const isDefaultLotNumber = (lotNumber: string) => lotNumber === DEFAULT_LOT_NUMBER
-export const isNoExpiry = (expDate: string) => expDate === NO_EXPIRY
+/**
+ * HSD canh gác của hàng không theo lô: FE dùng 9999-12-31, BE trả 2999-12-31 (lô KHONG-LO). Nhận cả hai — trước chỉ
+ * nhận 9999 nên lô BE hiện "HSD 31/12/2999 · còn 355422 ngày" ở POS. Chỉ so phần ngày (BE có thể kèm giờ).
+ */
+export const isNoExpiry = (expDate: string) => {
+  const day = expDate.slice(0, 10)
+  return day === NO_EXPIRY || day === BE_NO_EXPIRY
+}
 
 /** Số lô để hiển thị: lô mặc định → "Không theo lô". */
 export const formatLotNumber = (lotNumber: string) =>

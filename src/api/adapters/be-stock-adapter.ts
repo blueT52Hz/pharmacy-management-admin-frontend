@@ -70,6 +70,8 @@ export const beStockMovementSchema = z.object({
   type: z.string(),
   quantity: num,
   balanceAfter: num,
+  /** BE 20/11 (B5): tồn THUỐC (mọi lô) của chi nhánh ngay sau bút toán — tính cùng ảnh chụp với trang. */
+  productBalanceAfter: num.nullish(),
   unitCost: num.nullish(),
   refType: z.string(),
   refId: z.string(),
@@ -196,6 +198,7 @@ export function toFeLedgerRow(raw: BeStockMovement): StockLedgerRow {
     lotNumber: raw.batch.batchNumber,
     qtyDelta: raw.quantity,
     balanceAfter: raw.balanceAfter,
+    productBalanceAfter: raw.productBalanceAfter ?? null,
     unitCost: raw.unitCost ?? null,
     createdByName: raw.createdByUser?.fullName ?? '',
     note: raw.note ?? '',

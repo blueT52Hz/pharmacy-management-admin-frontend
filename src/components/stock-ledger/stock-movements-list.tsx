@@ -1,5 +1,5 @@
 import { STOCK_MOVEMENT_LABELS } from '@/api/contract'
-import { useStockLedger, withProductBalance } from '@/api/hooks/use-stock-batches'
+import { useStockLedger } from '@/api/hooks/use-stock-batches'
 import { formatLotNumber } from '@/lib/default-lot'
 import { formatDateTime, formatMoney } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
@@ -25,8 +25,8 @@ export interface StockMovementsListProps {
   /** Ẩn cột Lô (đã nằm trong ngữ cảnh một lô). */
   hideLot?: boolean
   /**
-   * Thêm cột "Tồn thuốc sau" (tồn tổng của hàng tại chi nhánh sau giao dịch). Chỉ bật được khi có `branchId` +
-   * `productId` và không lọc lô/loại/chứng từ/đến ngày — khác đi thì cột tự ẩn (không tính đúng được).
+   * Thêm cột "Tồn thuốc sau" (tồn tổng mọi lô của hàng tại chi nhánh sau giao dịch) — BE tính sẵn cho mọi dòng, kể cả
+   * khi lọc lô / loại / chứng từ / ngày (B5).
    */
   productBalance?: boolean
   /** Thông báo khi không có dòng nào (mặc định "Chưa có giao dịch kho"). */
@@ -35,24 +35,17 @@ export interface StockMovementsListProps {
 
 /**
  * Sổ kho BE (`/stock/movements`) phân trang cursor: mới nhất trước, nút "Xem thêm" nối trang kế (không có tổng
- * trang). "Tồn lô sau" = tồn của LÔ sau giao dịch (BE chỉ lưu số này). "Tồn thuốc sau" (`productBalance`) do FE suy
- * ngược từ tồn hiện tại của hàng — xem `withProductBalance`. Chứng từ: loại + mã (`refCode`).
+ * trang). "Tồn lô sau" = tồn của LÔ sau giao dịch. "Tồn thuốc sau" (`productBalance`) = `productBalanceAfter` của BE.
+ * Chứng từ: loại + mã (`refCode`).
  */
 export function StockMovementsList(props: StockMovementsListProps) {
   const { hideProduct, hideLot, productBalance, emptyText, ...filter } = props
-  // Dãy bút toán phải liền từ mới nhất: lọc loại/chứng từ/lô hoặc "đến ngày" làm thiếu dòng → suy ngược sai.
-  const balanceOk =
-    !!productBalance && !!filter.branchId && !!filter.productId &&
-    !filter.batchId && !filter.type && !filter.refType && !filter.toDate
-  const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage } = useStockLedger(filter, {
-    withOnHand: balanceOk,
-  })
+  const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage } = useStockLedger(filter)
   if (isLoading) return <Skeleton className='h-32 w-full' />
   if (isError) return <p className='text-destructive p-2 text-sm'>Không tải được sổ kho</p>
-  const flat = data?.pages.flatMap((p) => p.items) ?? []
-  const onHand = data?.pages[0]?.onHand
-  const showBalance = balanceOk && onHand !== undefined
-  const rows = showBalance ? withProductBalance(flat, onHand) : flat.map((r) => ({ ...r, productBalanceAfter: undefined }))
+  const rows = data?.pages.flatMap((p) => p.items) ?? []
+  // BE cũ không trả số này → ẩn cột thay vì hiện ô trống.
+  const showBalance = !!productBalance && rows.some((r) => r.productBalanceAfter !== null)
   if (rows.length === 0) return <p className='text-muted-foreground p-2 text-sm'>{emptyText ?? 'Chưa có giao dịch kho'}</p>
   return (
     <div className='space-y-2'>
@@ -71,7 +64,7 @@ export function StockMovementsList(props: StockMovementsListProps) {
             {showBalance && (
               <TableHead
                 className='text-end'
-                title='Tồn tổng mọi lô của thuốc tại chi nhánh sau giao dịch (gồm lô cách ly/thu hồi), tính ngược từ tồn hiện tại'
+                title='Tồn tổng mọi lô của thuốc tại chi nhánh sau giao dịch (gồm lô cách ly/thu hồi)'
               >
                 Tồn thuốc sau
               </TableHead>
@@ -104,7 +97,7 @@ export function StockMovementsList(props: StockMovementsListProps) {
               <TableCell className='text-end tabular-nums'>{m.balanceAfter.toLocaleString('vi-VN')}</TableCell>
               {showBalance && (
                 <TableCell className='text-end font-medium tabular-nums'>
-                  {m.productBalanceAfter?.toLocaleString('vi-VN')}
+                  {m.productBalanceAfter === null ? '—' : m.productBalanceAfter.toLocaleString('vi-VN')}
                 </TableCell>
               )}
               <TableCell className='text-end tabular-nums'>{m.unitCost === null ? '—' : formatMoney(m.unitCost)}</TableCell>

@@ -10,7 +10,8 @@ import { beExpenseCode, beExpenseId } from '@/api/adapters/be-goods-receipt-line
 import { BE_NO_EXPIRY, DEFAULT_LOT_NUMBER, NO_EXPIRY } from '@/lib/default-lot'
 import { useAuthStore } from '@/stores/auth-store'
 import {
-  beAdjustmentDetail, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment, beFetchAllAdjustments, beListAdjustments,
+  beAdjustmentDetail, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment, beFetchAllAdjustmentRows, beListAdjustmentRows,
+  listRowAsDetail, NO_LINES_CTX, type BeAdjustmentListRow,
   beUpdateAdjustment,
 } from './adjustments-be-api'
 import type { PurchaseReturnsParams } from './use-purchase-returns'
@@ -38,13 +39,17 @@ const filterOf = (p: PurchaseReturnsParams) => ({
   sort: p.sort,
 })
 
+/** Dòng danh sách BE → dòng bảng (không có `lines`; tiền phiếu có sẵn ở đầu phiếu). */
+function toPurchaseReturnListItem(row: BeAdjustmentListRow): PurchaseReturnSummary {
+  const { lines: _lines, itemNotes: _notes, ...head } = toFePurchaseReturnDetail(listRowAsDetail(row), NO_LINES_CTX)
+  return { ...head, totalQty: row.totalQuantity ?? 0, itemCount: row._count?.items ?? 0 }
+}
+
 /** Một trang phiếu. Dòng tổng = tổng MỌI phiếu khớp lọc (BE `summary`, không tính phiếu huỷ); BE cũ thiếu → cộng trang. */
 export async function bePurchaseReturnList(p: PurchaseReturnsParams): Promise<PurchaseReturnPage> {
-  const [res, ctx] = await Promise.all([
-    beListAdjustments(TYPE, { ...filterOf(p), page: p.page ?? 1, pageSize: p.pageSize ?? 15 }),
-    beAdjustmentCtx(),
-  ])
-  const items = res.items.map((r) => toFePurchaseReturnDetail(r, ctx))
+  // F11: chỉ danh sách (tổng SL từ BE) — không tải chi tiết từng phiếu.
+  const res = await beListAdjustmentRows(TYPE, { ...filterOf(p), page: p.page ?? 1, pageSize: p.pageSize ?? 15 })
+  const items = res.rows.map(toPurchaseReturnListItem)
   const live = items.filter((i) => i.status !== 'cancelled')
   const sum = (key: 'goodsAmount' | 'discount' | 'refundExpense' | 'totalAmount' | 'supplierPaid' | 'totalQty') =>
     live.reduce((s, i) => s + i[key], 0)
@@ -113,8 +118,7 @@ export async function bePurchaseReturnReturnable(receiptId: string, refundable: 
 
 /** Toàn bộ phiếu khớp lọc — Xuất file. */
 export async function bePurchaseReturnFetchAll(p: PurchaseReturnsParams): Promise<PurchaseReturnSummary[]> {
-  const [raws, ctx] = await Promise.all([beFetchAllAdjustments(TYPE, filterOf(p)), beAdjustmentCtx()])
-  return raws.map((r) => toFePurchaseReturnDetail(r, ctx))
+  return (await beFetchAllAdjustmentRows(TYPE, filterOf(p))).map(toPurchaseReturnListItem)
 }
 
 export async function bePurchaseReturnDetail(id: string): Promise<PurchaseReturnDetail> {

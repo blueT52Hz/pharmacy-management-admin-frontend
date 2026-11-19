@@ -1,3 +1,4 @@
+import { useStockTransfer } from '@/api/hooks/use-stock-transfers'
 import type { StockTransferDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
 import { can, canAccessBranch } from '@/lib/authz'
@@ -33,7 +34,11 @@ const transitions: [TransfersDialogType, TransitionDialog][] = [
 
 export function TransfersDialogs() {
   const session = useSession()
-  const { open, setOpen, currentRow, setCurrentRow } = useTransfersContext()
+  const { open, setOpen, currentRow: picked, setCurrentRow } = useTransfersContext()
+  // F10: dòng bảng có thể là bản tóm tắt (chưa có dòng hàng) → dialog dùng chi tiết phiếu (tải nếu chưa có).
+  const needDetail = !!picked && picked.lines.length === 0 && (picked.summaryItemCount ?? 0) > 0
+  const { data: detail } = useStockTransfer(needDetail ? picked.id : undefined)
+  const currentRow = needDetail ? (detail ?? null) : picked
 
   // Giữ currentRow thêm 500ms để animation đóng không bị nháy nội dung.
   const clearRowLater = () => setTimeout(() => setCurrentRow(null), 500)

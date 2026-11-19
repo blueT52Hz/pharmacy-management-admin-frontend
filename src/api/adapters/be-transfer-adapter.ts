@@ -103,6 +103,24 @@ export function toFeTransferDetail(raw: BeTransferDetail): StockTransferDetail {
   }
 }
 
+/** F10: bản tóm tắt danh sách → dòng bảng (chưa có dòng hàng; số dòng lấy từ `_count`). */
+export function toFeTransferSummaryRow(raw: BeTransferSummary): StockTransferDetail {
+  return {
+    id: raw.id,
+    code: raw.code,
+    fromBranchId: raw.fromBranch.id,
+    toBranchId: raw.toBranch.id,
+    status: FE_STATUS[raw.status],
+    requestedAt: raw.createdAt,
+    approvedAt: raw.shippedAt ?? undefined,
+    receivedAt: raw.receivedAt ?? undefined,
+    cancelledAt: raw.cancelledAt ?? undefined,
+    createdBy: 'be-unknown',
+    lines: [],
+    summaryItemCount: raw._count?.items ?? 0,
+  }
+}
+
 /** Phiếu IN_TRANSIT → dòng hàng đi đường của chi nhánh `branchId` (gửi đi = outgoing, gửi đến = incoming). */
 export function toFeInTransitRows(raw: BeTransferDetail, branchId: string): InTransitRow[] {
   const direction = raw.fromBranchId === branchId ? 'outgoing' : 'incoming'

@@ -5,6 +5,7 @@ import {
   beAdjustmentSummarySchema,
   type BeAdjustmentDetail,
   type BeAdjustmentStatus,
+  type BeAdjustmentCtx,
   type BeAdjustmentType,
 } from '@/api/adapters/be-adjustment-adapter'
 import type { BeAdjustmentPayload } from '@/api/adapters/be-adjustment-payload'
@@ -102,6 +103,62 @@ export async function beListAdjustments(type: BeAdjustmentType, p: BeAdjustmentL
   const summary = beReturnSummarySchema.safeParse((data as { summary?: unknown })?.summary)
   const items = await mapConcurrent(res.hits, DETAIL_CONCURRENCY, (h) => beAdjustmentDetail(h.id))
   return { items, total: res.total, page: res.page, pageSize: res.limit, summary: summary.success ? summary.data : undefined }
+}
+
+/**
+ * Dòng danh sách BE 20/11 (B3): mỗi phiếu có thêm `totalQuantity` (Σ |SL dòng|) và `totalValue` (huỷ / nội bộ / kiểm kê:
+ * Σ |SL| × giá vốn đã chốt, nháp = 0; trả NCC = tổng tiền trả; null khi không có quyền xem giá vốn).
+ */
+export const beAdjustmentListRowSchema = beAdjustmentSummarySchema.extend({
+  note: z.string().nullish(),
+  createdByUser: z.object({ id: z.string(), fullName: z.string() }).nullish(),
+  totalQuantity: z.coerce.number().nullish(),
+  totalValue: z.union([z.null(), z.coerce.number()]).optional(),
+})
+export type BeAdjustmentListRow = z.infer<typeof beAdjustmentListRowSchema>
+
+/** Dòng danh sách → dạng chi tiết KHÔNG có dòng hàng, để dùng chung mapper chi tiết (tổng ghi đè bằng số BE). */
+export function listRowAsDetail(r: BeAdjustmentListRow): BeAdjustmentDetail {
+  return {
+    ...r,
+    branchId: r.branch.id,
+    cancelReason: null,
+    confirmedByUser: null,
+    cancelledByUser: null,
+    refundExpenses: null,
+    items: [],
+  }
+}
+
+/**
+ * F11 (20/11): một trang phiếu CHỈ từ danh sách — không tải chi tiết từng phiếu (trước: 1 + N request mỗi trang).
+ * Tổng SL / giá trị lấy thẳng từ BE (B3). Chi tiết tải khi mở phiếu / xuất file chi tiết.
+ */
+export async function beListAdjustmentRows(type: BeAdjustmentType, p: BeAdjustmentListParams) {
+  const { page, pageSize, ...rest } = p
+  const data = (await api.get('/stock-adjustment', { params: { ...toQuery(type, rest), page, limit: pageSize } })).data
+  const res = bePageSchema(beAdjustmentListRowSchema).parse(data)
+  const summary = beReturnSummarySchema.safeParse((data as { summary?: unknown })?.summary)
+  return { rows: res.hits, total: res.total, page: res.page, pageSize: res.limit, summary: summary.success ? summary.data : undefined }
+}
+
+/** Mapper chi tiết cần ctx cho dòng hàng — dòng danh sách không có dòng hàng nên không đọc store (không chờ cầu nối). */
+export const NO_LINES_CTX: BeAdjustmentCtx = { unitNameOf: () => '', costOf: () => 0 }
+
+/** Tổng của dòng danh sách (B3). `lineCount` = số dòng phiếu (lô) — BE không đếm riêng số mặt hàng. */
+export const listRowTotals = (r: BeAdjustmentListRow) => ({
+  lineCount: r._count?.items ?? 0,
+  totalQty: r.totalQuantity ?? 0,
+  // null = không có quyền xem giá vốn (cột tiền đã ẩn với người này).
+  totalValue: r.totalValue ?? 0,
+})
+
+/** Mọi phiếu khớp lọc, chỉ dòng danh sách (không chi tiết) — Xuất file tóm tắt. */
+export async function beFetchAllAdjustmentRows(
+  type: BeAdjustmentType,
+  p: Omit<BeAdjustmentListParams, 'page' | 'pageSize'>
+): Promise<BeAdjustmentListRow[]> {
+  return fetchAllBePages('/stock-adjustment', beAdjustmentListRowSchema, toQuery(type, p))
 }
 
 /** Toàn bộ phiếu khớp lọc kèm chi tiết — Xuất file. Phiếu quá nhiều → cảnh báo (1+N request). */

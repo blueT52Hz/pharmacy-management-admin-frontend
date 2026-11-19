@@ -57,6 +57,11 @@ export type StockTransfer =z.infer<typeof stockTransferSchema>
 
 export const stockTransferDetailSchema = stockTransferSchema.extend({
   lines: z.array(stockTransferLineSchema),
+  /**
+   * F10: dòng danh sách BE dựng từ bản tóm tắt (`GET /transfer`) — chưa tải dòng hàng (`lines` rỗng), chỉ có số dòng.
+   * Bảng tải chi tiết các phiếu đang hiện, dialog tải chi tiết phiếu đang mở. Thiếu = đã đủ dòng.
+   */
+  summaryItemCount: z.number().int().optional(),
 })
 export type StockTransferDetail = z.infer<typeof stockTransferDetailSchema>
 
