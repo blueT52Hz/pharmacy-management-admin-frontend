@@ -79,8 +79,12 @@ export const priceRowSchema = z.object({
   name: z.string(),
   unitName: z.string(),
   factor: z.number().int().positive(),
-  avgCost: z.number().nonnegative(),
-  lastPurchaseCost: z.number().nonnegative(),
+  /**
+   * `null` = chưa biết (BE 19/11, D1: không chọn chi nhánh, hàng hết lô, chưa có phiếu nhập) hoặc người xem không có
+   * quyền xem giá vốn (D5). Không coi là 0.
+   */
+  avgCost: z.number().nonnegative().nullable(),
+  lastPurchaseCost: z.number().nonnegative().nullable(),
   generalPrice: z.number().nonnegative(),
   /** bookId → giá; null = hàng chưa có trong bảng đó. */
   prices: z.record(z.string(), z.number().nullable()),

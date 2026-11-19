@@ -145,7 +145,8 @@ export function useApplyPriceBookFormula() {
   const invalidate = useInvalidatePrices()
   return useMutation({
     mutationFn: async ({ bookId, params }: { bookId: string; params: PriceRowsParams }) =>
-      z.object({ count: z.number() }).parse((await api.post(`${BASE}/${bookId}/apply-formula`, toQuery(params))).data),
+      // BE 19/11 (D1): `skipped` = dòng bỏ qua vì chưa biết giá gốc / giá tính ra ≤ 0 (giữ giá cũ). Mock không trả → 0.
+      z.object({ count: z.number(), skipped: z.number().default(0) }).parse((await api.post(`${BASE}/${bookId}/apply-formula`, toQuery(params))).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })

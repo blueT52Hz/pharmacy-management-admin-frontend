@@ -4,7 +4,7 @@ import { Ban, ExternalLink, FileDown } from 'lucide-react'
 import { toast } from 'sonner'
 import type { StockCountDetail } from '@/api/contract'
 import { useCancelStockCount, useStockCount } from '@/api/hooks/use-stock-counts'
-import { useSession } from '@/hooks/use-can'
+import { useSession, useCanSeeCost } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
 import { can } from '@/lib/authz'
 import { canCount } from '@/lib/stock-count-permissions'
@@ -73,6 +73,8 @@ export function StockCountRowDetail({ id }: { id: string }) {
   const cancel = useCancelStockCount()
   const [confirm, setConfirm] = useState(false)
   const be = isRealDomain('stock-count')
+  // Không có quyền xem giá nhập: BE trả unitCost = null (K8) → bỏ giá trị lệch + xuất file.
+  const seeCost = useCanSeeCost()
 
   if (isLoading || !c) return <Skeleton className='m-3 h-40' />
   const rows = byDrug(c)
@@ -106,7 +108,7 @@ export function StockCountRowDetail({ id }: { id: string }) {
               <th className='text-end'>Tồn kho</th>
               <th className='text-end'>Thực tế</th>
               <th className='text-end'>SL lệch</th>
-              <th className='text-end'>Giá trị lệch</th>
+              {seeCost && <th className='text-end'>Giá trị lệch</th>}
             </tr>
           </thead>
           <tbody>
@@ -117,7 +119,7 @@ export function StockCountRowDetail({ id }: { id: string }) {
                 <td className='text-end tabular-nums'>{num(r.system)}</td>
                 <td className='text-end tabular-nums'>{r.counted === null ? '—' : num(r.counted)}</td>
                 <td className={cn('text-end tabular-nums', diffClass(r.diff))}>{formatDiff(r.diff)}</td>
-                <td className={cn('text-end tabular-nums', diffClass(r.value))}>{r.diff === null ? '—' : num(r.value)}</td>
+                {seeCost && <td className={cn('text-end tabular-nums', diffClass(r.value))}>{r.diff === null ? '—' : num(r.value)}</td>}
               </tr>
             ))}
           </tbody>
@@ -127,12 +129,12 @@ export function StockCountRowDetail({ id }: { id: string }) {
       {/* Dòng tổng: SL lớn, giá trị lệch nhỏ bên dưới — đọc được ngay, không cần giải mã "5 · 5.250". */}
       <div className='grid grid-cols-2 gap-2 sm:grid-cols-4'>
         <Stat label='Tổng thực tế' value={num(c.totalCounted)} />
-        <Stat label='Lệch tăng' value={num(c.diffUp)} sub={`${num(c.diffUpValue)} đ`} tone={c.diffUp > 0 ? 'up' : undefined} />
-        <Stat label='Lệch giảm' value={num(c.diffDown)} sub={`${num(c.diffDownValue)} đ`} tone={c.diffDown > 0 ? 'down' : undefined} />
+        <Stat label='Lệch tăng' value={num(c.diffUp)} sub={seeCost ? `${num(c.diffUpValue)} đ` : undefined} tone={c.diffUp > 0 ? 'up' : undefined} />
+        <Stat label='Lệch giảm' value={num(c.diffDown)} sub={seeCost ? `${num(c.diffDownValue)} đ` : undefined} tone={c.diffDown > 0 ? 'down' : undefined} />
         <Stat
           label='Tổng chênh lệch'
           value={formatDiff(c.totalDiff)}
-          sub={`${num(c.totalDiffValue)} đ`}
+          sub={seeCost ? `${num(c.totalDiffValue)} đ` : undefined}
           tone={c.totalDiff > 0 ? 'up' : c.totalDiff < 0 ? 'down' : undefined}
         />
       </div>
@@ -146,9 +148,11 @@ export function StockCountRowDetail({ id }: { id: string }) {
             <Ban className='size-4' /> Hủy
           </Button>
         )}
-        <Button variant='outline' size='sm' onClick={() => downloadStockCountDetailsCsv([c])}>
-          <FileDown className='size-4' /> Xuất file
-        </Button>
+        {seeCost && (
+          <Button variant='outline' size='sm' onClick={() => downloadStockCountDetailsCsv([c])}>
+            <FileDown className='size-4' /> Xuất file
+          </Button>
+        )}
         <Button size='sm' onClick={() => navigate({ to: '/stock-counts/$id', params: { id: c.id } })}>
           <ExternalLink className='size-4' /> Mở phiếu
         </Button>

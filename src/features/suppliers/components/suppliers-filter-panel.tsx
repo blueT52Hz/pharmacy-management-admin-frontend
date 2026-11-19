@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanSeeCost } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { DocDateFilterSection, isCustomDateRange } from '@/components/stock-doc/doc-date-filter-section'
 import { DocFilterAside } from '@/components/stock-doc/doc-filter-aside'
@@ -41,6 +41,8 @@ function RangeInputs({ tick, ariaPrefix, min, max, onMin, onMax }: {
 function FilterContent() {
   const { search, patch, reset, activeCount } = useSuppliersSearch()
   const canSeeDebt = useCan('supplier-debt:read')
+  // Lọc theo Tổng mua (giá trị + khoảng tính): BE bỏ qua với người không có quyền xem giá nhập (K8) → ẩn.
+  const seeCost = useCanSeeCost()
   const [resetTick, setResetTick] = useState(0)
   const { purchaseMin, purchaseMax, debtMin, debtMax } = search
   const purchaseActive =
@@ -56,6 +58,7 @@ function FilterContent() {
         )}
       </div>
       <SupplierGroupFilterSection value={search.groupId} onChange={(groupId) => patch({ groupId })} />
+      {seeCost && (
       <FilterSection title='Tổng mua' active={purchaseActive}>
         <div className='space-y-3'>
           <div className='space-y-2'>
@@ -69,6 +72,7 @@ function FilterContent() {
           </div>
         </div>
       </FilterSection>
+      )}
       {canSeeDebt && (
         <FilterSection title='Nợ hiện tại' active={debtMin !== undefined || debtMax !== undefined}>
           <div className='space-y-2'>

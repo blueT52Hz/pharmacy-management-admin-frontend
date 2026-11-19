@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, FileDown, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useCanSeeCost } from '@/hooks/use-can'
 import type { GoodsReceiptSummary } from '@/api/contract'
 import { fetchAllGoodsReceipts, fetchGoodsReceiptDetails, type GoodsReceiptsParams } from '@/api/hooks/use-goods-receipts'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,8 @@ import { downloadGoodsReceiptDetailsCsv, downloadGoodsReceiptsCsv } from './good
 
 /** Xuất file như KiotViet: tổng quan | chi tiết. Có phiếu đang chọn → chỉ xuất các phiếu đó. */
 export function GoodsReceiptsExportMenu({ params, selected }: { params: GoodsReceiptsParams; selected: GoodsReceiptSummary[] }) {
+  // Không có quyền xem giá nhập: BE trả tiền = null (K8) → file xuất sẽ toàn 0, ẩn hẳn nút.
+  const seeCost = useCanSeeCost()
   const [busy, setBusy] = useState(false)
   const run = async (kind: 'summary' | 'detail') => {
     setBusy(true)
@@ -26,6 +29,7 @@ export function GoodsReceiptsExportMenu({ params, selected }: { params: GoodsRec
       setBusy(false)
     }
   }
+  if (!seeCost) return null
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

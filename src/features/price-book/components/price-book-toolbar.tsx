@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import type { PriceBook, PriceRow } from '@/api/contract'
 import { fetchAllPriceRows, useApplyPriceBookFormula, type PriceRowsParams } from '@/api/hooks/use-price-books'
 import { useCan } from '@/hooks/use-can'
+import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
 import { DataTableViewOptions } from '@/components/data-table/view-options'
 import { ApplyFormulaConfirmDialog } from './apply-formula-confirm-dialog'
@@ -48,10 +49,15 @@ export function PriceBookToolbar({ table, params, books, total, onCreateBook }: 
   const runApply = async () => {
     if (!target) return
     try {
-      const { count } = await apply.mutateAsync({ bookId: target.id, params })
-      toast.success(`Đã thêm/cập nhật ${count} dòng vào "${target.name}"`)
-    } catch {
-      toast.error('Áp công thức thất bại')
+      const { count, skipped } = await apply.mutateAsync({ bookId: target.id, params })
+      toast.success(
+        skipped > 0
+          ? `Đã áp giá cho ${count} dòng, bỏ qua ${skipped} dòng chưa có giá vốn`
+          : `Đã thêm/cập nhật ${count} dòng vào "${target.name}"`
+      )
+    } catch (e) {
+      // 1002: công thức theo giá vốn / giá nhập cuối mà chưa chọn chi nhánh (D1) — hiện nguyên message BE.
+      toast.error(getApiError(e)?.message ?? 'Áp công thức thất bại')
     } finally {
       setConfirmOpen(false)
     }
@@ -74,9 +80,12 @@ export function PriceBookToolbar({ table, params, books, total, onCreateBook }: 
             <Calculator className='size-4' /> Thêm theo công thức
           </Button>
         )}
-        <Button variant='outline' size='sm' onClick={exportAll} disabled={exporting}>
-          {exporting ? <Loader2 className='size-4 animate-spin' /> : <FileDown className='size-4' />} Xuất file
-        </Button>
+        {/* Xuất file lấy mọi dòng (pageSize lớn): BE chỉ cho người có price-book:update (D5), người khác 400. */}
+        {canEdit && (
+          <Button variant='outline' size='sm' onClick={exportAll} disabled={exporting}>
+            {exporting ? <Loader2 className='size-4 animate-spin' /> : <FileDown className='size-4' />} Xuất file
+          </Button>
+        )}
         <DataTableViewOptions table={table} />
       </div>
       <ApplyFormulaConfirmDialog

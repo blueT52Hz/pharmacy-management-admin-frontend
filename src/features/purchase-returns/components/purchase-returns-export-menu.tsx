@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, FileDown, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useCanSeeCost } from '@/hooks/use-can'
 import type { PurchaseReturnSummary } from '@/api/contract'
 import { fetchAllPurchaseReturns, fetchPurchaseReturnDetails, type PurchaseReturnsParams } from '@/api/hooks/use-purchase-returns'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,8 @@ import { downloadPurchaseReturnDetailsCsv, downloadPurchaseReturnsCsv } from './
 
 /** Xuất file như KiotViet: tổng quan | chi tiết. Có phiếu đang chọn → chỉ xuất các phiếu đó. */
 export function PurchaseReturnsExportMenu({ params, selected }: { params: PurchaseReturnsParams; selected: PurchaseReturnSummary[] }) {
+  // Không có quyền xem giá nhập: BE trả tiền = null (K8) → file xuất sẽ toàn 0, ẩn hẳn nút.
+  const seeCost = useCanSeeCost()
   const [busy, setBusy] = useState(false)
   const run = async (kind: 'summary' | 'detail') => {
     setBusy(true)
@@ -26,6 +29,7 @@ export function PurchaseReturnsExportMenu({ params, selected }: { params: Purcha
       setBusy(false)
     }
   }
+  if (!seeCost) return null
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

@@ -5,7 +5,7 @@ import {
   type PriceCompareBase, type PriceCompareOp, type PriceStockFilter,
 } from '@/api/contract'
 import { usePriceBooks } from '@/api/hooks/use-price-books'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanSeeCost } from '@/hooks/use-can'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -35,6 +35,8 @@ function FilterContent({ onCreateBook, onEditBook }: Props) {
   const { search, patch, reset, activeCount } = usePriceBookSearch()
   const { data: books = [] } = usePriceBooks()
   const canEdit = useCan('price-book:update')
+  // So giá bán với giá vốn: BE bỏ qua bộ lọc này với người không có quyền xem giá vốn (D5) → ẩn.
+  const seeCost = useCanSeeCost()
   const bookIds = selectedBookIds(search)
 
   return (
@@ -77,6 +79,7 @@ function FilterContent({ onCreateBook, onEditBook }: Props) {
           onChange={(v) => patch({ stock: v === 'all' ? undefined : (v as PriceStockFilter) })}
         />
       </FilterSection>
+      {seeCost && (
       <FilterSection title='Giá bán' active={Boolean(search.priceOp && search.priceCompare)}>
         <SelectFilter
           ariaLabel='Điều kiện giá'
@@ -91,6 +94,7 @@ function FilterContent({ onCreateBook, onEditBook }: Props) {
           onChange={(v) => patch({ priceCompare: v === NONE ? undefined : (v as PriceCompareBase) })}
         />
       </FilterSection>
+      )}
     </div>
   )
 }

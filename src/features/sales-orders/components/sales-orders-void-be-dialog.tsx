@@ -4,7 +4,6 @@ import type { SalesOrderDetail } from '@/api/contract'
 import type { BeRefundMethod } from '@/api/hooks/orders-be-api'
 import { useVoidSalesOrder } from '@/api/hooks/use-sales-orders'
 import { formatMoney } from '@/lib/format-display'
-import { getApiError } from '@/lib/get-api-error'
 import { MoneyInput } from '@/components/amount-input'
 import { ReasonField } from '@/components/reason-field'
 import { Button } from '@/components/ui/button'
@@ -13,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { voidErrorMessage } from '../void-eligibility'
 
 const REFUND_METHODS: { value: BeRefundMethod; label: string }[] = [
   { value: 'cash', label: 'Tiền mặt' },
@@ -74,7 +74,7 @@ export function SalesOrdersVoidBeDialog({ open, onOpenChange, order }: Props) {
       toast.success(`Đã huỷ hoá đơn ${order.code}, hàng đã trả về đúng lô`)
       close(false)
     } catch (error) {
-      toast.error(getApiError(error)?.message ?? (error instanceof Error ? error.message : 'Đã có lỗi xảy ra!'))
+      toast.error(voidErrorMessage(error))
     }
   }
 

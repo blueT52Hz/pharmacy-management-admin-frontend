@@ -13,6 +13,12 @@ export function can(s: Session | null | undefined, perm: PermissionCode): boolea
 export const canAny = (s: Session | null | undefined, perms: PermissionCode[]) =>
   perms.some((p) => can(s, p))
 
+/**
+ * Thấy giá nhập / giá vốn (BE 20/11, K8 + D5): chỉ người có `goods-receipt:create` hoặc `price-book:update`
+ * (SUPER_ADMIN nhận đủ mã). Người khác nhận `null` ở các trường tiền → FE ẩn cột tiền và bộ lọc / sắp xếp theo tiền.
+ */
+export const canSeeCost = (s: Session | null | undefined) => canAny(s, ['goods-receipt:create', 'price-book:update'])
+
 /** Vai trò toàn chuỗi (SUPER_ADMIN, ADMIN) thấy mọi chi nhánh — BE gọi là `branchScope: 'ALL'`. */
 export const canAccessAllBranches = (s: Session | null | undefined) => s?.branchScope === 'ALL'
 

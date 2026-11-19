@@ -4,7 +4,7 @@ import { Ban, Copy, ExternalLink, FileDown } from 'lucide-react'
 import { SUPPLIER_PAYMENT_METHOD_LABELS } from '@/api/contract'
 import { usePurchaseReturn } from '@/api/hooks/use-purchase-returns'
 import { isRealDomain } from '@/api/real-domains'
-import { useCan, useSession } from '@/hooks/use-can'
+import { useCan, useCanSeeCost, useSession } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
@@ -39,6 +39,8 @@ export function PurchaseReturnRowDetail({ id }: { id: string }) {
   const session = useSession()
   const canWrite = useCan('stock-adjustment:create')
   const canSeeDebt = useCan('supplier-debt:read')
+  // Không có quyền xem giá nhập: BE trả tiền phiếu = null (K8) → bỏ khối tiền + nút xuất file.
+  const seeCost = useCanSeeCost()
   // BE: sửa meta phiếu đã trả / DQG chưa có; thêm lý do trả + lý do huỷ.
   const real = isRealDomain('purchase-return')
   const navigate = useNavigate()
@@ -71,11 +73,16 @@ export function PurchaseReturnRowDetail({ id }: { id: string }) {
       <PurchaseReturnDetailLines doc={d} />
       <div className='ms-auto grid max-w-sm gap-1'>
         <Sum label='Số lượng mặt hàng' value={d.itemCount} />
-        <Sum label={`Tổng tiền hàng (${money(d.totalQty)})`} value={d.goodsAmount} />
-        <Sum label='Giảm giá' value={d.discount} />
-        {d.refundExpense > 0 && <Sum label='Chi phí nhập hoàn lại' value={d.refundExpense} />}
-        <Sum label='NCC cần trả' value={d.totalAmount} strong />
-        {canSeeDebt && <Sum label={`NCC đã trả (${SUPPLIER_PAYMENT_METHOD_LABELS[d.payMethod]})`} value={d.supplierPaid} />}
+        {!seeCost && <Sum label='Tổng số lượng' value={d.totalQty} />}
+        {seeCost && (
+          <>
+            <Sum label={`Tổng tiền hàng (${money(d.totalQty)})`} value={d.goodsAmount} />
+            <Sum label='Giảm giá' value={d.discount} />
+            {d.refundExpense > 0 && <Sum label='Chi phí nhập hoàn lại' value={d.refundExpense} />}
+            <Sum label='NCC cần trả' value={d.totalAmount} strong />
+            {canSeeDebt && <Sum label={`NCC đã trả (${SUPPLIER_PAYMENT_METHOD_LABELS[d.payMethod]})`} value={d.supplierPaid} />}
+          </>
+        )}
       </div>
       {!real && d.status === 'completed' && <DqgStatusBlock docType='stock_out' docId={d.id} />}
 
@@ -90,9 +97,11 @@ export function PurchaseReturnRowDetail({ id }: { id: string }) {
             <Copy className='size-4' /> Sao chép
           </Button>
         )}
-        <Button variant='outline' size='sm' onClick={() => downloadPurchaseReturnDetailsCsv([d])}>
-          <FileDown className='size-4' /> Xuất file
-        </Button>
+        {seeCost && (
+          <Button variant='outline' size='sm' onClick={() => downloadPurchaseReturnDetailsCsv([d])}>
+            <FileDown className='size-4' /> Xuất file
+          </Button>
+        )}
         {d.status === 'draft' && (
           <Button size='sm' onClick={() => navigate({ to: '/purchase-returns/$id', params: { id: d.id } })}>
             <ExternalLink className='size-4' /> Mở phiếu

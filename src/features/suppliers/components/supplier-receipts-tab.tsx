@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
+import { useCanSeeCost } from '@/hooks/use-can'
 import { GOODS_RECEIPT_STATUS_LABELS } from '@/api/contract'
 import { FileDown } from 'lucide-react'
 import { toast } from 'sonner'
@@ -16,16 +17,18 @@ import { money } from './suppliers-columns'
 export function SupplierReceiptsTab({ supplierId, supplierCode }: { supplierId: string; supplierCode: string }) {
   const [page, setPage] = useState(1)
   const { data, isLoading, isError, refetch } = useSupplierReceipts(supplierId, page)
+  // Không có quyền xem giá nhập: tiền phiếu = null ở BE (K8) → bỏ cột Tổng cộng.
+  const seeCost = useCanSeeCost()
   /** Xuất file lịch sử nhập (KiotViet có nút này dưới tab). */
   const exportFile = async () => {
     try {
       const rows = await fetchSupplierReceiptsAll(supplierId)
       downloadCsv(
         `LichSuNhapHang_${supplierCode}`,
-        ['Mã phiếu', 'Thời gian', 'Chi nhánh', 'Người tạo', 'Tổng cộng', 'Trạng thái'],
+        ['Mã phiếu', 'Thời gian', 'Chi nhánh', 'Người tạo', ...(seeCost ? ['Tổng cộng'] : []), 'Trạng thái'],
         rows.map((r) => [
           r.code, formatDocDateTime(r.receiptDate), r.branchName,
-          r.createdByName, Math.round(r.totalAmount), GOODS_RECEIPT_STATUS_LABELS[r.status],
+          r.createdByName, ...(seeCost ? [Math.round(r.totalAmount)] : []), GOODS_RECEIPT_STATUS_LABELS[r.status],
         ])
       )
     } catch {
@@ -51,7 +54,7 @@ export function SupplierReceiptsTab({ supplierId, supplierCode }: { supplierId: 
           <thead className='bg-muted/50 text-muted-foreground text-xs'>
             <tr className='[&>th]:px-3 [&>th]:py-2 [&>th]:text-start [&>th]:font-semibold'>
               <th>Mã phiếu</th><th>Thời gian</th><th>Chi nhánh</th><th>Người tạo</th>
-              <th className='!text-end'>Tổng cộng</th><th>Trạng thái</th>
+              {seeCost && <th className='!text-end'>Tổng cộng</th>}<th>Trạng thái</th>
             </tr>
           </thead>
           <tbody>
@@ -64,7 +67,7 @@ export function SupplierReceiptsTab({ supplierId, supplierCode }: { supplierId: 
                 <td>{formatDocDateTime(r.receiptDate)}</td>
                 <td>{r.branchName}</td>
                 <td>{r.createdByName || '—'}</td>
-                <td className='text-end tabular-nums'>{money(r.totalAmount)}</td>
+                {seeCost && <td className='text-end tabular-nums'>{money(r.totalAmount)}</td>}
                 <td><Badge variant='outline'>{GOODS_RECEIPT_STATUS_LABELS[r.status]}</Badge></td>
               </tr>
             ))}

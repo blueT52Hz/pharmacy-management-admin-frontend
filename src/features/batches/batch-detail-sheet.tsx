@@ -54,8 +54,13 @@ export function BatchDetailSheet({ batch, onClose }: { batch: BeStockBatchView |
                 {batch.reservedQuantity > 0 && ` (đang giữ ${qty(batch.reservedQuantity)})`} · khả dụng{' '}
                 {qty(batch.availableQuantity)}
               </Field>
-              <Field label='Giá nhập'>{formatMoney(batch.importPrice)} / {batch.product.baseUnit.name}</Field>
-              <Field label='Giá trị tồn'>{formatMoney(batch.quantityOnHand * batch.importPrice)}</Field>
+              {/* null: người xem không có quyền xem giá nhập (K8) → ẩn hai dòng tiền. */}
+              {batch.importPrice !== null && (
+                <>
+                  <Field label='Giá nhập'>{formatMoney(batch.importPrice)} / {batch.product.baseUnit.name}</Field>
+                  <Field label='Giá trị tồn'>{formatMoney(batch.quantityOnHand * batch.importPrice)}</Field>
+                </>
+              )}
               <Field label='Nhà cung cấp'>{batch.supplier?.name ?? '—'}</Field>
               <Field label='Bán được'>{batch.isSellable ? 'Có' : 'Không (đang khoá hoặc đã hết hạn)'}</Field>
             </div>

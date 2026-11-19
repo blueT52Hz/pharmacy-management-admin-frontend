@@ -24,6 +24,10 @@ const vnd = new Intl.NumberFormat('vi-VN')
 /** 1500000 -> '1.500.000 ₫'. */
 export const formatMoney = (amount: number) => `${vnd.format(amount)} ₫`
 
+/** Tiền BE có thể ẩn (`null` khi người xem không có quyền xem giá nhập) → "—", không coi là 0. */
+export const formatMoneyOrDash = (amount: number | null | undefined) =>
+  amount === null || amount === undefined ? '—' : formatMoney(amount)
+
 /** ISO -> "dd/MM/yyyy HH:mm" theo giờ máy (Asia/Bangkok ở môi trường demo). */
 export function formatDateTime(iso: string): string {
   const d = new Date(iso)

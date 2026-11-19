@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useExpiringLots } from '@/api/hooks/use-reports'
 import { isRealDomain } from '@/api/real-domains'
-import { formatIsoDate, formatMoney } from '@/lib/format-display'
+import { formatIsoDate, formatMoneyOrDash } from '@/lib/format-display'
 import { formatLotNumber } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
 import { ExpiryBadge } from '@/components/expiry-badge'
@@ -34,7 +34,9 @@ export function ExpiringTab({
   const colCount = isBe ? 8 : 7
 
   const rows = data ?? []
-  const totalValue = rows.reduce((s, r) => s + r.estimatedValue, 0)
+  // null = không có quyền xem giá nhập (K8): không cộng, hiện "—".
+  const hasValue = rows.some((r) => r.estimatedValue !== null)
+  const totalValue = hasValue ? rows.reduce((s, r) => s + (r.estimatedValue ?? 0), 0) : null
 
   return (
     <div className='space-y-4'>
@@ -55,7 +57,7 @@ export function ExpiringTab({
       <ReportQueryGate isLoading={isLoading} error={error}>
         {/* Con số để chủ nhà thuốc quyết định có đẩy hàng hay không. */}
         <p className='text-sm font-medium'>
-          {rows.length} lô cận hạn, tổng giá trị {isBe ? 'theo giá nhập' : 'ước tính'} {formatMoney(totalValue)}
+          {rows.length} lô cận hạn, tổng giá trị {isBe ? 'theo giá nhập' : 'ước tính'} {formatMoneyOrDash(totalValue)}
         </p>
         <Card>
           <CardContent className='overflow-x-auto'>
@@ -103,7 +105,7 @@ export function ExpiringTab({
                         </TableCell>
                       )}
                       <TableCell className='text-end tabular-nums'>
-                        {formatMoney(r.estimatedValue)}
+                        {formatMoneyOrDash(r.estimatedValue)}
                       </TableCell>
                     </TableRow>
                   ))

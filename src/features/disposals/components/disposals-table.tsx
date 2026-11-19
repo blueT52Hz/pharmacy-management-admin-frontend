@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
+import { useCanSeeCost } from '@/hooks/use-can'
+import { withoutCostColumns } from '@/lib/cost-columns'
 import type { DisposalSort, DisposalSummary } from '@/api/contract'
 import { useDisposals, useToggleDisposalFavourite } from '@/api/hooks/use-disposals'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
@@ -47,15 +49,21 @@ export function DisposalsTable() {
 
   const sort = search.sort ?? '-disposedAt'
   const toggleFav = favourite.mutate
+  // Không có quyền xem giá nhập: BE trả giá trị = null (K8) → bỏ cột giá trị.
+  const seeCost = useCanSeeCost()
   const columns = useMemo(
     () =>
-      buildDisposalsColumns({
+      withoutCostColumns(
+        buildDisposalsColumns({
         sort,
         // Bấm cột đang sắp → đảo chiều; cột khác → giảm dần trước (mới nhất lên đầu).
         onSort: (key: DisposalSort) => patch({ sort: sort === `-${key}` ? key : `-${key}` }),
         onToggleFavourite: toggleFav,
       }),
-    [sort, toggleFav] // eslint-disable-line react-hooks/exhaustive-deps
+        seeCost,
+        ['totalValue']
+      ),
+    [sort, toggleFav, seeCost] // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   // eslint-disable-next-line react-hooks/incompatible-library
