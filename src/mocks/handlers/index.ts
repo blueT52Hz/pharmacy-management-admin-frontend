@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'msw'
+import { http, HttpResponse, type RequestHandler } from 'msw'
 import { isRealDomain, type MockDomain } from '@/api/real-domains'
 import { aiHandlers } from './ai'
 import { auditLogHandlers } from './audit-logs'
@@ -79,7 +79,7 @@ const handlersByDomain: [MockDomain, RequestHandler[]][] = [
   ['dqg', dqgHandlers],
 ]
 
-export const handlers: RequestHandler[] = [
+const mockedHandlers: RequestHandler[] = [
   ...handlersByDomain.flatMap(([domain, list]) => (isRealDomain(domain) ? [] : list)),
   // R1 (đợt 5): `/api/stock`, `/stock/expiring`, `/stock/in-transit` LUÔN bật dù `stock` thật — ~12 màn mock
   // (POS, editor xuất huỷ/kiểm kho/chuyển kho, chọn lô phiếu nhập, dashboard) vẫn đọc store mock đã được cầu nối
@@ -87,3 +87,34 @@ export const handlers: RequestHandler[] = [
   // Bỏ khi các màn đó chuyển sang BE (đợt 6/7). Cuối mảng: khác path với handler khác nên thứ tự không ảnh hưởng.
   ...stockHandlers,
 ]
+
+/**
+ * F6: cổng trước mọi handler mock khi chạy trộn với BE. Cầu nối danh mục (`catalog-bridge`) nạp NỀN sau đăng nhập —
+ * request khớp một handler mock thì chờ nạp xong (màn hiện khung chờ) thay vì đọc store còn dữ liệu seed giả.
+ * Nạp lỗi → 503, không bao giờ trả dữ liệu seed. Request tới BE thật (không khớp handler mock) đi thẳng — cầu nối
+ * dùng chính các request đó nên không bị kẹt. Trả `undefined` = MSW chuyển tiếp sang handler kế tiếp.
+ */
+const bridgeGate = http.all('/api/*', async ({ request }) => {
+  if (!isRealDomain('product')) return
+  const bridge = await import('@/mocks/bridge/catalog-bridge')
+  const status = bridge.catalogBridgeStatus()
+  if (status !== 'loading' && status !== 'failed') return
+  let mocked = false
+  for (const h of mockedHandlers) {
+    if (await h.test({ request })) {
+      mocked = true
+      break
+    }
+  }
+  if (!mocked) return
+  try {
+    await bridge.waitCatalogBridge()
+  } catch {
+    return HttpResponse.json(
+      { code: 'CATALOG_BRIDGE_FAILED', message: 'Không tải được dữ liệu từ máy chủ — bấm Thử lại ở đầu trang' },
+      { status: 503 }
+    )
+  }
+})
+
+export const handlers: RequestHandler[] = [bridgeGate, ...mockedHandlers]
