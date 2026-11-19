@@ -8,6 +8,7 @@ import { useStockCounts, useToggleStockCountFavourite } from '@/api/hooks/use-st
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
+import { TableLoadError } from '@/components/table-load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
@@ -42,7 +43,7 @@ export function StockCountsTable() {
     globalFilter: { enabled: false },
   })
   const params = stockCountsParams(search, branchId)
-  const { data, isLoading } = useStockCounts({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
+  const { data, isLoading, error, refetch } = useStockCounts({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {
     ensurePageInRange(pageCount)
@@ -139,7 +140,11 @@ export function StockCountsTable() {
             ) : (
               <TableRow className='hover:bg-transparent'>
                 <TableCell colSpan={visibleCount} className='whitespace-normal'>
-                  <StockCountsEmptyState />
+                  {error ? (
+                    <TableLoadError what='danh sách phiếu kiểm kho' error={error} onRetry={() => void refetch()} />
+                  ) : (
+                    <StockCountsEmptyState />
+                  )}
                 </TableCell>
               </TableRow>
             )}

@@ -22,7 +22,7 @@ export function UnitsTable() {
     globalFilter: { enabled: false },
   })
 
-  const { data, isLoading } = useUnitsPage({
+  const { data, isLoading, error, refetch } = useUnitsPage({
     page: pagination.pageIndex + 1,
     limit: pagination.pageSize,
     search: search.q,
@@ -47,6 +47,9 @@ export function UnitsTable() {
 
   return (
     <SimpleDataTable
+      error={error}
+      onRetry={() => void refetch()}
+      errorWhat='danh sách đơn vị tính'
       table={table}
       columnCount={columns.length}
       isLoading={isLoading}

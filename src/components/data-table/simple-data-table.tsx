@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { TableLoadError } from '@/components/table-load-error'
 import { DataTablePagination } from './pagination'
 
 type Props<TData> = {
@@ -19,6 +20,11 @@ type Props<TData> = {
   toolbar: React.ReactNode
   /** Class thêm cho từng dòng, ví dụ tô nền dòng đã hết hạn. */
   rowClassName?: (row: TData) => string | undefined
+  /** F9: lỗi tải (truy vấn) — có thì hiện "Không tải được … · Thử lại" thay cho `emptyText`. */
+  error?: unknown
+  onRetry?: () => void
+  /** Tên dữ liệu trong câu báo lỗi, vd "danh sách chi nhánh". */
+  errorWhat?: string
 }
 
 /** Khung bảng + phân trang client dùng chung cho các danh mục nhỏ (nhà cung cấp, khách hàng, nhóm thuốc). */
@@ -29,6 +35,9 @@ export function SimpleDataTable<TData>({
   emptyText,
   toolbar,
   rowClassName,
+  error,
+  onRetry,
+  errorWhat = 'dữ liệu',
 }: Props<TData>) {
   const rows = table.getRowModel().rows
   return (
@@ -91,8 +100,8 @@ export function SimpleDataTable<TData>({
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columnCount} className='h-24 text-center'>
-                  {emptyText}
+                <TableCell colSpan={columnCount} className='h-24 text-center whitespace-normal'>
+                  {error ? <TableLoadError what={errorWhat} error={error} onRetry={onRetry} /> : emptyText}
                 </TableCell>
               </TableRow>
             )}

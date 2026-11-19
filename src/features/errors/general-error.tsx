@@ -27,7 +27,9 @@ export function GeneralError({
             <Button variant='outline' onClick={() => history.go(-1)}>
               Quay lại
             </Button>
-            <Button onClick={() => navigate({ to: '/' })}>Về trang chủ</Button>
+            <Button variant='outline' onClick={() => navigate({ to: '/' })}>Về trang chủ</Button>
+            {/* Lỗi tạm thời (máy chủ bận, mất mạng) thường hết sau ít giây — tải lại là đủ. */}
+            <Button onClick={() => window.location.reload()}>Tải lại</Button>
           </div>
         )}
       </div>

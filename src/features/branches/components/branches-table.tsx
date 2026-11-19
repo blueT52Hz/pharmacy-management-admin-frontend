@@ -22,7 +22,7 @@ export function BranchesTable() {
     globalFilter: { enabled: false },
   })
 
-  const { data, isLoading } = useBranchesPage({
+  const { data, isLoading, error, refetch } = useBranchesPage({
     page: pagination.pageIndex + 1,
     limit: pagination.pageSize,
     search: search.q,
@@ -50,6 +50,9 @@ export function BranchesTable() {
 
   return (
     <SimpleDataTable
+      error={error}
+      onRetry={() => void refetch()}
+      errorWhat='danh sách chi nhánh'
       table={table}
       columnCount={columns.length}
       isLoading={isLoading}

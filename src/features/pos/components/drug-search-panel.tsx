@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
+import { useLiveStockByDrug } from '@/api/hooks/use-live-stock'
 import type { DrugWithUnits, NluFilters } from '@/api/contract'
 import { useDrugs } from '@/api/hooks/use-drugs'
 import { usePosProducts } from '@/api/hooks/use-pos-products'
-import { useStock } from '@/api/hooks/use-stock'
 import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
@@ -14,7 +14,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { applyClientFilters, toDrugsQuery } from '../lib/nlu-filters'
-import { sellableQtyByDrug } from '../lib/sellable-stock'
 import { usePosBarcodeScan } from '../lib/use-pos-barcode-scan'
 import { useSelectedPriceBook } from '../lib/use-selected-price-book'
 import { DrugSearchResult } from './drug-search-result'
@@ -70,8 +69,9 @@ export function DrugSearchPanel() {
       : { q, statuses: ['active'], page: 1, pageSize: 20 }
   )
   // Một request tồn cho cả danh sách rồi tra theo thuốc — không gọi mỗi thuốc một lần.
-  const { data: stockRows } = useStock({ branchId })
-  const sellable = useMemo(() => sellableQtyByDrug(stockRows ?? []), [stockRows])
+  // F8: tồn đọc thẳng BE (tự làm mới 30 giây / khi quay lại tab), không dùng bản chụp lúc đăng nhập.
+  const { data: live } = useLiveStockByDrug(branchId)
+  const sellable = useMemo(() => live?.sellable ?? new Map<string, number>(), [live])
 
   const allDrugs = drugPage?.items ?? []
   // inStockOnly/maxPrice endpoint không hỗ trợ → lọc ở client.
@@ -154,7 +154,7 @@ export function DrugSearchPanel() {
             ))}
           </div>
         )
-      ) : isLoading || !stockRows ? (
+      ) : isLoading || !live ? (
         <div className='space-y-2'>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className='h-20 w-full' />

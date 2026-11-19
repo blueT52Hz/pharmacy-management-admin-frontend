@@ -38,7 +38,7 @@ export function SalesOrdersBeTable() {
     setPagination((p) => ({ ...p, pageIndex: 0 }))
   }
 
-  const { data, isLoading, isPlaceholderData } = useBeSalesOrdersPage({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useBeSalesOrdersPage({
     branchId,
     status,
     search: search || undefined,
@@ -70,6 +70,9 @@ export function SalesOrdersBeTable() {
 
   return (
     <SimpleDataTable
+      error={error}
+      onRetry={() => void refetch()}
+      errorWhat='danh sách hoá đơn'
       table={table}
       columnCount={columns.length}
       isLoading={isLoading || !branchId || stale}

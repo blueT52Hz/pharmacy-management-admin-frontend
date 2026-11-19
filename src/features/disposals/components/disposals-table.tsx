@@ -8,6 +8,7 @@ import { useDisposals, useToggleDisposalFavourite } from '@/api/hooks/use-dispos
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
+import { TableLoadError } from '@/components/table-load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
@@ -41,7 +42,7 @@ export function DisposalsTable() {
     globalFilter: { enabled: false },
   })
   const params = disposalsParams(search, branchId)
-  const { data, isLoading } = useDisposals({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
+  const { data, isLoading, error, refetch } = useDisposals({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {
     ensurePageInRange(pageCount)
@@ -138,7 +139,11 @@ export function DisposalsTable() {
             ) : (
               <TableRow className='hover:bg-transparent'>
                 <TableCell colSpan={visibleCount} className='whitespace-normal'>
-                  <DocListEmptyState value={search} onWiden={(period) => patch({ period })} />
+                  {error ? (
+                    <TableLoadError what='danh sách phiếu xuất huỷ' error={error} onRetry={() => void refetch()} />
+                  ) : (
+                    <DocListEmptyState value={search} onWiden={(period) => patch({ period })} />
+                  )}
                 </TableCell>
               </TableRow>
             )}

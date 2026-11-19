@@ -8,6 +8,7 @@ import { useDrugs } from '@/api/hooks/use-drugs'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
+import { TableLoadError } from '@/components/table-load-error'
 import { DqgUnmappedBanner } from '@/components/dqg-unmapped-banner'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -50,7 +51,7 @@ export function DrugsTable() {
   })
 
   const queryParams = productsQueryParams(search, globalFilter ?? '', branchId)
-  const { data, isLoading } = useDrugs({
+  const { data, isLoading, error, refetch } = useDrugs({
     // pageIndex đếm từ 0, API đếm từ 1 — cộng 1 ở đúng một chỗ này.
     page: pagination.pageIndex + 1,
     pageSize: pagination.pageSize,
@@ -111,7 +112,7 @@ export function DrugsTable() {
         />
         <DqgUnmappedBanner />
         {/* Chỉ vùng này cuộn; header + dòng tổng ghim trên cùng. */}
-        <div className='min-h-0 flex-1 overflow-hidden rounded-md border'>
+        <div className='min-h-0 flex-1 overflow-hidden rounded-md border max-md:min-h-[65svh] max-md:flex-none'>
           <Table className='min-w-xl' containerClassName='h-full overflow-auto'>
             {/* Nền thead không che được tbody khi sticky → tô nền đặc từng ô (dòng tổng = muted/50 pha nền).
                 border-collapse không vẽ border khi sticky (để lộ khe 1px) → bỏ border, kẻ viền bằng inset shadow. */}
@@ -174,8 +175,12 @@ export function DrugsTable() {
                 })
               ) : (
                 <TableRow>
-                  <TableCell colSpan={visibleCount} className='h-24 text-center'>
-                    {emptyText}
+                  <TableCell colSpan={visibleCount} className='h-24 text-center whitespace-normal'>
+                    {error ? (
+                      <TableLoadError what='danh sách hàng hoá' error={error} onRetry={() => void refetch()} />
+                    ) : (
+                      emptyText
+                    )}
                   </TableCell>
                 </TableRow>
               )}

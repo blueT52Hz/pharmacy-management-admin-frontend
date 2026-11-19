@@ -23,7 +23,7 @@ const EMPTY_ROWS: StockTransferDetail[] = []
 export function TransfersTable({ direction }: { direction: TransferDirection }) {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const { branchName } = useTransfersContext()
-  const { data, isLoading } = useStockTransfers({ branchId, direction })
+  const { data, isLoading, error, refetch } = useStockTransfers({ branchId, direction })
 
   const columns = useMemo(
     () => createTransfersColumns(direction, branchName),
@@ -55,6 +55,9 @@ export function TransfersTable({ direction }: { direction: TransferDirection }) 
 
   return (
     <SimpleDataTable
+      error={error}
+      onRetry={() => void refetch()}
+      errorWhat='danh sách phiếu điều chuyển'
       table={table}
       columnCount={columns.length}
       isLoading={isLoading || !branchId}

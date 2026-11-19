@@ -46,6 +46,8 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
   const cancel = useCancelStockCount()
   const [completeOpen, setCompleteOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
+  // F16: phiếu mới (BE) "Hoàn thành" = lập + cân bằng kho ngay → hỏi xác nhận như xuất huỷ / nhập hàng.
+  const [confirmNewOpen, setConfirmNewOpen] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const saving = create.isPending || update.isPending || finishing
 
@@ -99,7 +101,7 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
   }
 
   const handleComplete = async () => {
-    if (be && !count) return createAndComplete()
+    if (be && !count) return setConfirmNewOpen(true)
     // Hoàn thành tính trên số ĐÃ LƯU → lưu trước. Phiếu mới: lưu xong trang chuyển sang /$id,
     // người dùng bấm Hoàn thành lần nữa ở đó (tránh mở dialog trên trang sắp bị thay).
     const saved = await save()
@@ -163,6 +165,19 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
         </Button>
       )}
 
+      <ConfirmDialog
+        open={confirmNewOpen}
+        onOpenChange={setConfirmNewOpen}
+        title='Lập phiếu và cân bằng kho?'
+        desc={`Tồn kho của ${editor.lines.length} lô sẽ được điều chỉnh theo số thực tế đã đếm và KHÔNG sửa lại được. Kiểm tra lại số đếm trước khi xác nhận.`}
+        confirmText='Cân bằng kho'
+        cancelBtnText='Xem lại'
+        isLoading={finishing}
+        handleConfirm={() => {
+          setConfirmNewOpen(false)
+          void createAndComplete()
+        }}
+      />
       {count && (
         <CompleteCountDialog open={completeOpen} onOpenChange={setCompleteOpen} count={count} onStale={() => void reloadCount()} />
       )}

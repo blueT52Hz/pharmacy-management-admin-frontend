@@ -10,6 +10,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { handleServerError } from '@/lib/handle-server-error'
+import { SERVER_ERROR_TOAST_ID, serverErrorMessage } from '@/lib/query-server-error'
 import { startMocks } from '@/mocks/browser'
 import { DirectionProvider } from './context/direction-provider'
 import { FontProvider } from './context/font-provider'
@@ -60,13 +61,10 @@ const queryClient = new QueryClient({
           const redirect = `${router.history.location.href}`
           router.navigate({ to: '/sign-in', search: { redirect } })
         }
-        if (error.response?.status === 500) {
-          toast.error('Lỗi máy chủ nội bộ!')
-          // Only navigate to error page in production to avoid disrupting HMR in development
-          if (import.meta.env.PROD) {
-            router.navigate({ to: '/500' })
-          }
-        }
+        // F5: lỗi máy chủ chỉ báo một toast chung (gộp theo id), KHÔNG điều hướng sang /500 — màn đang làm
+        // (vd POS đang có giỏ) giữ nguyên, từng màn tự hiện lỗi / nút thử lại của nó.
+        const serverError = serverErrorMessage(error)
+        if (serverError) toast.error(serverError, { id: SERVER_ERROR_TOAST_ID })
         if (error.response?.status === 403) {
           // router.navigate("/forbidden", { replace: true });
         }

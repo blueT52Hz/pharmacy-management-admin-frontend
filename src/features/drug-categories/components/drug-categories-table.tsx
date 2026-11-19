@@ -4,6 +4,7 @@ import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useCan } from '@/hooks/use-can'
 import { buildCategoryTree } from '@/lib/category-tree'
 import { illustrativeInt } from '@/lib/illustrative-values'
+import { TableLoadError } from '@/components/table-load-error'
 import { BeMissing } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,7 +15,7 @@ import { useDrugCategoriesContext } from './drug-categories-provider'
 
 /** Màn Nhóm hàng dạng cây: tìm theo tên, thêm nhóm con ngay trên từng dòng. */
 export function DrugCategoriesTable() {
-  const { data = [], isLoading } = useDrugCategories()
+  const { data = [], isLoading, error, refetch } = useDrugCategories()
   const [search, setSearch] = useState('')
   const { setOpen, setCurrentRow, setPresetParentId } =
     useDrugCategoriesContext()
@@ -36,6 +37,8 @@ export function DrugCategoriesTable() {
       <div className='rounded-md border p-2'>
         {isLoading ? (
           <Skeleton className='h-40 w-full' />
+        ) : error && data.length === 0 ? (
+          <TableLoadError what='danh sách nhóm hàng' error={error} onRetry={() => void refetch()} />
         ) : (
           <CategoryTreeList
             nodes={tree}
