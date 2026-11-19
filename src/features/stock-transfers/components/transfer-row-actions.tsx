@@ -1,7 +1,7 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import type { StockTransferDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
-import { can, canAccessBranch } from '@/lib/authz'
+import { can, canAccessAllBranches, canAccessBranch } from '@/lib/authz'
 import {
   canApproveLike,
   canDraft,
@@ -21,6 +21,9 @@ import type { TransferDirection } from './transfers-columns'
 import { useTransfersContext, type TransfersDialogType } from './transfers-provider'
 
 type Props = { transfer: StockTransferDetail; direction: TransferDirection }
+
+const IN_TRANSIT_HINT =
+  'Hàng đã xuất — chi nhánh nhận bấm Nhận và ghi số thực nhận; xe quay đầu thì báo quản trị chuỗi huỷ'
 
 type Action = { type: TransfersDialogType; label: string; destructive?: boolean }
 
@@ -59,11 +62,17 @@ export function TransferRowActions({ transfer, direction }: Props) {
   }
 
   // Huỷ chỉ ở tab chuyển đi: mock từ nháp/đang chuyển; BE từ chờ gửi/đang chuyển (quyền transfer:cancel).
+  // BE 19/11 (M5): phiếu đã xuất (đang chuyển) chỉ vai trò toàn chuỗi huỷ được; chi nhánh gọi → 403.
+  const beMayCancel =
+    outgoing &&
+    can(session, 'transfer:cancel') &&
+    canAccessBranch(session, transfer.fromBranchId) &&
+    (transfer.status === 'pending' || (transfer.status === 'in_transit' && canAccessAllBranches(session)))
+  // Bên gửi cấp chi nhánh nhìn phiếu đang chuyển: chỉ ghi chú cách xử lý thay cho nút Huỷ.
+  const inTransitHint =
+    be && outgoing && transfer.status === 'in_transit' && can(session, 'transfer:cancel') && !canAccessAllBranches(session)
   const canCancel = be
-    ? outgoing &&
-      (transfer.status === 'pending' || transfer.status === 'in_transit') &&
-      can(session, 'transfer:cancel') &&
-      canAccessBranch(session, transfer.fromBranchId)
+    ? beMayCancel
     : outgoing &&
       (transfer.status === 'draft' || transfer.status === 'in_transit') &&
       canApproveLike(session, transfer)
@@ -81,13 +90,22 @@ export function TransferRowActions({ transfer, direction }: Props) {
           <span className='sr-only'>Mở menu</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align='end' className='w-44'>
+      <DropdownMenuContent align='end' className={inTransitHint ? 'w-72' : 'w-44'}>
         {actions.map((a) => (
           <DropdownMenuItem key={a.type} onClick={() => run(a.type)}>
             {a.label}
           </DropdownMenuItem>
         ))}
         <DropdownMenuItem onClick={() => run('view')}>Xem</DropdownMenuItem>
+        {inTransitHint && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem disabled className='flex-col items-start gap-0.5 whitespace-normal' title={IN_TRANSIT_HINT}>
+              <span>Huỷ phiếu</span>
+              <span className='text-muted-foreground text-xs'>{IN_TRANSIT_HINT}</span>
+            </DropdownMenuItem>
+          </>
+        )}
         {canCancel && (
           <>
             <DropdownMenuSeparator />

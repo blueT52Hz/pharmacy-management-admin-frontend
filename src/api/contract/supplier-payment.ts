@@ -60,5 +60,10 @@ export const supplierPaymentDetailSchema = supplierPaymentSchema.extend({
   allocations: z.array(paymentAllocationSchema.extend({ receiptCode: z.string() })),
   /** Người đang xem hủy được không (quyền + truy cập mọi chi nhánh liên quan) — server tính. */
   canCancel: z.boolean().default(false),
+  /**
+   * BE 19/11 (N7): phiếu chi nhiều chi nhánh mà người xem chỉ thấy phần chi nhánh mình — `allocations`, `amount`
+   * chỉ gồm phần đó. Mock: false.
+   */
+  partial: z.boolean().default(false),
 })
 export type SupplierPaymentDetail = z.infer<typeof supplierPaymentDetailSchema>

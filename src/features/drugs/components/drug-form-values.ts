@@ -24,6 +24,7 @@ export function createDefaults(type: DrugType): UpdateDrugInput {
     locationIds: [], description: '', orderNote: '',
     manufacturerId: null, indications: '', dosageNote: '', storageNote: '',
     catalogDrugId: undefined,
+    catalogControlType: undefined,
   }
 }
 
@@ -46,6 +47,7 @@ export function toFormValues(row: DrugWithUnits): UpdateDrugInput {
     manufacturerId: row.manufacturerId ?? null,
     indications: row.indications ?? '', dosageNote: row.dosageNote ?? '', storageNote: row.storageNote ?? '',
     catalogDrugId: row.catalogDrugId,
+    catalogControlType: row.catalogControlType,
     conversions: row.conversions.map((c) => ({
       unitId: c.unitId, factor: c.factor, allowLooseSale: c.allowLooseSale,
       sellPrice: c.sellPrice, barcode: c.barcode,

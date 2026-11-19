@@ -17,6 +17,8 @@ export function useSupplierStatusActions() {
   const [pending, setPending] = useState<Pending>(null)
   // NCC xoá không được vì đã có chứng từ (chế độ BE) → gợi ý ngừng hoạt động.
   const [blocked, setBlocked] = useState<SupplierListItem | null>(null)
+  // Message BE (N3: nêu rõ phiếu nhập / điều chỉnh nợ / phiếu chi) — hiện nguyên văn trong hộp thoại.
+  const [blockedReason, setBlockedReason] = useState<string | null>(null)
 
   const run = async () => {
     if (!pending) return
@@ -34,6 +36,7 @@ export function useSupplierStatusActions() {
       const code = getApiError(e)?.code
       if (kind === 'delete' && isRealDomain('supplier') && (code === 'INVALID_REFERENCE' || code === 'SUPPLIER_IN_USE')) {
         setPending(null)
+        setBlockedReason(getApiError(e)?.message?.replace(/\s*$/, '') ?? null)
         setBlocked(s)
         return
       }
@@ -83,7 +86,7 @@ export function useSupplierStatusActions() {
       onOpenChange={(o) => !o && setBlocked(null)}
       isLoading={deactivate.isPending}
       title={`Không xoá được ${blocked?.name ?? ''}`}
-      desc='Nhà cung cấp đã có phiếu nhập hoặc chứng từ kho nên chỉ có thể ngừng hoạt động. Ngừng hoạt động ngay?'
+      desc={`${blockedReason ?? 'Nhà cung cấp đã có phiếu nhập hoặc chứng từ kho nên chỉ có thể ngừng hoạt động.'} Ngừng hoạt động ngay?`}
       confirmText='Ngừng hoạt động'
       handleConfirm={deactivateBlocked}
     />

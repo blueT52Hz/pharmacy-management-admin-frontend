@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import type { PriceBook } from '@/api/contract'
+import { formulaNeedsBranch, type PriceBook } from '@/api/contract'
 import { useCreatePriceBook, useDeletePriceBook, usePriceBooks, useUpdatePriceBook } from '@/api/hooks/use-price-books'
 import { getApiError } from '@/lib/get-api-error'
 import { useBranchStore } from '@/stores/branch-store'
@@ -37,6 +37,12 @@ export function PriceBookDialog({ state, onClose, onCreated }: Props) {
     if ('error' in input) {
       setTab(input.tab)
       toast.error(input.error)
+      return
+    }
+    // D1: áp lại công thức theo giá vốn / giá nhập cuối cần chi nhánh (BE trả 1002 nếu thiếu).
+    if (editing && values.useFormula && values.reapplyFormula && formulaNeedsBranch(values.formula) && !branchId) {
+      setTab('info')
+      toast.error('Công thức theo giá vốn / giá nhập cuối phải chọn chi nhánh — chọn chi nhánh làm việc trước khi áp lại')
       return
     }
     try {

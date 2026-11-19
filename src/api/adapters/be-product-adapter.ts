@@ -21,6 +21,7 @@ const beLinkedDrugSchema = z.object({
   strength: z.string().nullish(),
   registrationNumber: z.string().nullish(),
   countryOfOrigin: z.string().nullish(),
+  controlType: z.string().nullish(),
 })
 
 export const beProductUnitSchema = z.object({
@@ -98,6 +99,7 @@ export function toBridgedDrug(raw: unknown): { drug: Drug; conversions: DrugUnit
     orderNote: p.orderNote ?? '',
     isFavourite: p.isFavourite,
     catalogDrugId: p.drug?.id,
+    catalogControlType: p.drug?.controlType?.trim() || undefined,
     nationalDrugId: p.drug?.code,
     genericName: p.drug?.ingredients ?? '',
     strength: p.drug?.strength ?? '',

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Table } from '@tanstack/react-table'
 import { Calculator, FileDown, Loader2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import type { PriceBook, PriceRow } from '@/api/contract'
+import { formulaNeedsBranch, type PriceBook, type PriceRow } from '@/api/contract'
 import { fetchAllPriceRows, useApplyPriceBookFormula, type PriceRowsParams } from '@/api/hooks/use-price-books'
 import { useCan } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
@@ -46,8 +46,15 @@ export function PriceBookToolbar({ table, params, books, total, onCreateBook }: 
   const target = books.length === 1 && books[0].formula ? books[0] : undefined
   const apply = useApplyPriceBookFormula()
   const [confirmOpen, setConfirmOpen] = useState(false)
+  // D1: công thức theo giá vốn / giá nhập cuối cần chi nhánh (quản lý chi nhánh được BE tự gán chi nhánh mình).
+  const needsBranch = formulaNeedsBranch(target?.formula) && !params.branchId
   const runApply = async () => {
     if (!target) return
+    if (needsBranch) {
+      toast.error('Công thức theo giá vốn / giá nhập cuối phải chọn chi nhánh trước khi áp')
+      setConfirmOpen(false)
+      return
+    }
     try {
       const { count, skipped } = await apply.mutateAsync({ bookId: target.id, params })
       toast.success(
@@ -76,7 +83,13 @@ export function PriceBookToolbar({ table, params, books, total, onCreateBook }: 
           </Button>
         )}
         {canEdit && target && target.editable !== false && (
-          <Button variant='outline' size='sm' onClick={() => setConfirmOpen(true)}>
+          <Button
+            variant='outline'
+            size='sm'
+            onClick={() => setConfirmOpen(true)}
+            disabled={needsBranch}
+            title={needsBranch ? 'Công thức theo giá vốn / giá nhập cuối: chọn chi nhánh làm việc trước' : undefined}
+          >
             <Calculator className='size-4' /> Thêm theo công thức
           </Button>
         )}

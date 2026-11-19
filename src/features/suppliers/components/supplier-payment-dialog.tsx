@@ -7,7 +7,6 @@ import {
 import { useCreateSupplierPayment, useOpenReceipts } from '@/api/hooks/use-supplier-debt'
 import { fifoAllocate } from '@/lib/fifo-allocate'
 import { getApiError } from '@/lib/get-api-error'
-import { useBranchStore } from '@/stores/branch-store'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -18,6 +17,8 @@ import { toLocalInput } from '@/lib/local-datetime-input'
 import { MoneyInput } from './amount-input'
 import { SupplierPaymentAllocationTable } from './supplier-payment-allocation-table'
 import { money } from './suppliers-columns'
+import { docDateBounds, docDateIssue } from '@/lib/doc-date-window'
+import { DebtBranchSelect } from './debt-branch-select'
 
 const EMPTY: OpenReceipt[] = []
 
@@ -30,7 +31,8 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
   onOpenChange: (open: boolean) => void
   supplier: SupplierListItem
 }) {
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Chọn được cả chi nhánh ngừng hoạt động (M2) — mặc định chi nhánh đang làm việc.
+  const [branchId, setBranchId] = useState<string | null>(null)
   const { data: openData, isLoading, refetch } = useOpenReceipts(supplier.id, open)
   const rows = openData?.items ?? EMPTY
   const create = useCreateSupplierPayment()
@@ -44,6 +46,7 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
   useEffect(() => {
     if (!open) return
     setPaidAt(toLocalInput(new Date().toISOString()))
+    setBranchId(null)
     setMethod('cash')
     setNote('')
     setAmounts({})
@@ -64,8 +67,9 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
     setAmounts(Object.fromEntries(rows.map((r, i) => [r.id, parts[i] || undefined])))
   }
 
+  const dateIssue = docDateIssue(paidAt)
   const submit = async () => {
-    if (!branchId) return
+    if (!branchId || dateIssue) return
     try {
       const saved = await create.mutateAsync({
         supplierId: supplier.id,
@@ -101,7 +105,13 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
         <div className='grid gap-4 sm:grid-cols-2'>
           <div className='space-y-1.5'>
             <Label htmlFor='pay-at'>Thời gian</Label>
-            <Input id='pay-at' type='datetime-local' max={toLocalInput(new Date().toISOString())} value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />
+            {/* BE 19/11 (L9): lùi tối đa 7 ngày, không ở tương lai. */}
+            <Input id='pay-at' type='datetime-local' {...docDateBounds()} value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />
+            {dateIssue && <p className='text-destructive text-xs'>{dateIssue}</p>}
+          </div>
+          <div className='space-y-1.5'>
+            <Label htmlFor='pay-branch'>Chi nhánh chi</Label>
+            <DebtBranchSelect id='pay-branch' value={branchId} onChange={setBranchId} />
           </div>
           <div className='space-y-1.5'>
             <Label>Phương thức thanh toán</Label>
@@ -137,7 +147,7 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
             <span className='text-foreground font-semibold tabular-nums'>{money(Math.max(0, supplier.currentDebt - total))}</span>
           </span>
           <Button variant='outline' onClick={() => onOpenChange(false)}>Bỏ qua</Button>
-          <Button disabled={total <= 0 || overRow || overDebt || !paidAt || !branchId || create.isPending} onClick={submit}>
+          <Button disabled={total <= 0 || overRow || overDebt || !paidAt || !!dateIssue || !branchId || create.isPending} onClick={submit}>
             Tạo phiếu chi
           </Button>
         </DialogFooter>
