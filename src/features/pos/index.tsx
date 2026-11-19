@@ -14,6 +14,7 @@ import { PosBranchMenu } from './components/pos-branch-menu'
 import { PosInvoiceTabs } from './components/pos-invoice-tabs'
 import { PosModeBar } from './components/pos-mode-bar'
 import { PosNormalSalePanel } from './components/pos-normal-sale-panel'
+import { PosPendingOrders } from './components/pos-pending-orders'
 import { PosPaymentPanel } from './components/pos-payment-panel'
 import { POS_PRODUCT_SEARCH_ID, PosProductSearchBox } from './components/pos-product-search-box'
 import { ReceiptPrint } from './components/receipt-print'
@@ -113,6 +114,7 @@ export function Pos() {
           >
             <Bot className='size-5' />
           </Button>
+          <PosPendingOrders />
           <PosBranchMenu />
         </div>
       </header>

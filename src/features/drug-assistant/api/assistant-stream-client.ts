@@ -54,7 +54,9 @@ function postChat(input: AssistantChatInput, signal: AbortSignal) {
 async function readErrorMessage(response: Response): Promise<string> {
   try {
     // BE trả lỗi dạng `{ message, errorCode }` như mọi route (ErrorException, validation, throttle).
-    const body = toFeApiError(unwrapBeEnvelope(await response.json())) as { message?: unknown }
+    const body = toFeApiError(unwrapBeEnvelope(await response.json())) as { message?: unknown; code?: unknown }
+    // BE 19/11 (D6): 1610 không lộ chi tiết dịch vụ trợ lý — luôn một câu chung.
+    if (body.code === 'ASSISTANT_UNAVAILABLE') return 'Trợ lý đang bận, vui lòng thử lại sau'
     if (typeof body.message === 'string' && body.message) return body.message
   } catch {
     // body không phải JSON (proxy lỗi, BE tắt) → dùng câu mặc định

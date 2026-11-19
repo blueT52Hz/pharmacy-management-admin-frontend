@@ -30,6 +30,8 @@ export const userSchema = z.object({
   branchId: z.string().nullable(),
   branchName: z.string().nullable(),
   createdAt: z.string(),
+  /** Danh sách nhân viên đã xoá: lần sửa cuối = lúc xoá (BE không có cột riêng). */
+  updatedAt: z.string().optional(),
 })
 export type User = z.infer<typeof userSchema>
 

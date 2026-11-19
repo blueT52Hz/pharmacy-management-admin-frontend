@@ -88,7 +88,13 @@ export function AssistantSheet({ open, onOpenChange }: Props) {
               <AssistantSuggestions serverSuggestions={suggestions} onPick={onAsk} disabled={busy} />
             </div>
           ) : (
-            messages.map((m) => <AssistantMessageItem key={m.id} message={m} feedbackEnabled={feedbackEnabled} />)
+            messages.map((m, i) => {
+              // Trả lời lỗi (trợ lý quá lâu / bận — BE L3, D6): cho hỏi lại đúng câu hỏi ngay trước nó.
+              const question = messages[i - 1]
+              const retry =
+                m.status === 'error' && question?.role === 'user' && !busy ? () => void ask(question.content) : undefined
+              return <AssistantMessageItem key={m.id} message={m} feedbackEnabled={feedbackEnabled} onRetry={retry} />
+            })
           )}
         </div>
 

@@ -1,5 +1,6 @@
 import { UserDeleteDialog } from './user-delete-dialog'
 import { UserMutateDialog } from './user-mutate-dialog'
+import { UserResetPasswordDialog } from './user-reset-password-dialog'
 import { UserStatusDialog } from './user-status-dialog'
 import { useUsersContext } from './users-provider'
 
@@ -34,6 +35,16 @@ export function UsersDialogs() {
             open={open === 'status'}
             onOpenChange={() => {
               setOpen('status')
+              clearRowLater()
+            }}
+            currentRow={currentRow}
+          />
+
+          <UserResetPasswordDialog
+            key={`user-reset-password-${currentRow.id}`}
+            open={open === 'reset-password'}
+            onOpenChange={() => {
+              setOpen('reset-password')
               clearRowLater()
             }}
             currentRow={currentRow}
