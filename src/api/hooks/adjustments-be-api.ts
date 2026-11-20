@@ -10,17 +10,13 @@ import {
 } from '@/api/adapters/be-adjustment-adapter'
 import type { BeAdjustmentPayload } from '@/api/adapters/be-adjustment-payload'
 import { api } from '@/api/client'
-import { mapConcurrent } from './be-map-concurrent'
 import { fetchAllBePages } from './be-fetch-all-pages'
 
 /**
  * Gọi BE `/stock-adjustment` cho 4 hook điều chỉnh (kiểm kê / xuất huỷ / trả NCC / xuất nội bộ — đợt 6).
  * Mọi hàm trả detail BE thô đã parse; caller map sang FE bằng `be-adjustment-to-fe` và đưa vào replay kho sau
- * confirm. Danh sách: BE list không có dòng/tổng → tải chi tiết từng phiếu (≤5 song song, R5).
+ * confirm. Danh sách: chỉ dòng danh sách + tổng do BE tính (B3, kiểm kê thêm số giữ dấu) — không tải chi tiết từng phiếu.
  */
-
-/** Số chi tiết tải song song khi dựng danh sách (máy yếu / BE dev). */
-const DETAIL_CONCURRENCY = 5
 
 export interface BeAdjustmentListParams {
   branchId?: string | null
@@ -95,16 +91,6 @@ export interface BeAdjustmentPage {
   summary?: BeReturnSummary
 }
 
-/** Một trang phiếu (mới nhất trước) kèm chi tiết từng phiếu để có dòng + tổng thật. */
-export async function beListAdjustments(type: BeAdjustmentType, p: BeAdjustmentListParams): Promise<BeAdjustmentPage> {
-  const { page, pageSize, ...rest } = p
-  const data = (await api.get('/stock-adjustment', { params: { ...toQuery(type, rest), page, limit: pageSize } })).data
-  const res = bePageSchema(beAdjustmentSummarySchema).parse(data)
-  const summary = beReturnSummarySchema.safeParse((data as { summary?: unknown })?.summary)
-  const items = await mapConcurrent(res.hits, DETAIL_CONCURRENCY, (h) => beAdjustmentDetail(h.id))
-  return { items, total: res.total, page: res.page, pageSize: res.limit, summary: summary.success ? summary.data : undefined }
-}
-
 /**
  * Dòng danh sách BE 20/11 (B3): mỗi phiếu có thêm `totalQuantity` (Σ |SL dòng|) và `totalValue` (huỷ / nội bộ / kiểm kê:
  * Σ |SL| × giá vốn đã chốt, nháp = 0; trả NCC = tổng tiền trả; null khi không có quyền xem giá vốn).
@@ -114,6 +100,13 @@ export const beAdjustmentListRowSchema = beAdjustmentSummarySchema.extend({
   createdByUser: z.object({ id: z.string(), fullName: z.string() }).nullish(),
   totalQuantity: z.coerce.number().nullish(),
   totalValue: z.union([z.null(), z.coerce.number()]).optional(),
+  // Chỉ dòng KIỂM KÊ (BE 6e091d0): số liệu giữ dấu. Giá trị null = không có quyền xem giá vốn.
+  lineCount: z.coerce.number().nullish(),
+  totalActual: z.coerce.number().nullish(),
+  diffUp: z.coerce.number().nullish(),
+  diffDown: z.coerce.number().nullish(),
+  diffUpValue: z.union([z.null(), z.coerce.number()]).optional(),
+  diffDownValue: z.union([z.null(), z.coerce.number()]).optional(),
 })
 export type BeAdjustmentListRow = z.infer<typeof beAdjustmentListRowSchema>
 
@@ -159,16 +152,6 @@ export async function beFetchAllAdjustmentRows(
   p: Omit<BeAdjustmentListParams, 'page' | 'pageSize'>
 ): Promise<BeAdjustmentListRow[]> {
   return fetchAllBePages('/stock-adjustment', beAdjustmentListRowSchema, toQuery(type, p))
-}
-
-/** Toàn bộ phiếu khớp lọc kèm chi tiết — Xuất file. Phiếu quá nhiều → cảnh báo (1+N request). */
-export async function beFetchAllAdjustments(
-  type: BeAdjustmentType,
-  p: Omit<BeAdjustmentListParams, 'page' | 'pageSize'>
-): Promise<BeAdjustmentDetail[]> {
-  const heads = await fetchAllBePages('/stock-adjustment', beAdjustmentSummarySchema, toQuery(type, p))
-  if (heads.length > 200) console.warn(`[stock-adjustment] xuất ${heads.length} phiếu: tải chi tiết từng phiếu sẽ chậm`)
-  return mapConcurrent(heads, DETAIL_CONCURRENCY, (h) => beAdjustmentDetail(h.id))
 }
 
 const parse = (data: unknown) => beAdjustmentDetailSchema.parse(data)
