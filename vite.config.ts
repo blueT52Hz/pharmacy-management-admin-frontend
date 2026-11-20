@@ -37,6 +37,9 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
     ],
+    // Test luôn chạy ở chế độ mock hoàn toàn (MSW): `.env` của máy dev có thể bật domain BE thật
+    // (VITE_REAL_DOMAINS) — khi đó request trong test bị đẩy ra BE (tắt → 502) thay vì vào handler mock.
+    ...(mode === 'test' ? { define: { 'import.meta.env.VITE_REAL_DOMAINS': JSON.stringify('') } } : {}),
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

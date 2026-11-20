@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ImageIcon, LayoutGrid, Search } from 'lucide-react'
+import { useLiveStockByDrug } from '@/api/hooks/use-live-stock'
 import { useDrugs } from '@/api/hooks/use-drugs'
-import { useStock } from '@/api/hooks/use-stock'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
@@ -33,12 +33,9 @@ export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups
     ...(showCost ? { branchId: branchId ?? undefined } : {}),
   })
   const items = data?.items ?? []
-  const { data: stockRows = [] } = useStock({ branchId })
-  const onHand = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const r of stockRows) m.set(r.drugId, (m.get(r.drugId) ?? 0) + r.qtyOnHand)
-    return m
-  }, [stockRows])
+  // F8: tồn đọc thẳng BE khi `stock` thật (không dùng bản chụp lúc đăng nhập).
+  const { data: live } = useLiveStockByDrug(branchId)
+  const onHand = useMemo(() => live?.onHand ?? new Map<string, number>(), [live])
 
   // F3 = vào ô tìm (chặn tìm-trong-trang của trình duyệt).
   useEffect(() => {

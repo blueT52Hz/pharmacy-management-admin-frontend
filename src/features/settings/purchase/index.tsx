@@ -31,6 +31,7 @@ export function SettingsPurchase() {
 
   return (
     <ContentSection title='Mua hàng' desc='Thiết lập nhập hàng, chi phí nhập hàng.'>
+      <>
       <div className='space-y-4'>
         <div className='flex items-start justify-between gap-6 rounded-lg border p-4'>
           <div className='space-y-1'>
@@ -95,6 +96,7 @@ export function SettingsPurchase() {
       {dialog && (
         <PurchaseExpenseTypeDialog key={dialog.row?.id ?? 'new'} open onOpenChange={(v) => !v && setDialog(null)} row={dialog.row} />
       )}
+      </>
     </ContentSection>
   )
 }

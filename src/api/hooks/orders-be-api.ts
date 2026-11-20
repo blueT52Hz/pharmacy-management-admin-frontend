@@ -110,7 +110,7 @@ const BE_REFUND_METHOD = { cash: 'CASH', transfer: 'BANK_TRANSFER', card: 'CARD'
 
 export interface BeVoidInput {
   reason: string
-  /** Số tiền đã hoàn cho khách: bắt buộc khi đơn > 0đ, 0 < x ≤ tổng đơn, số nguyên. Đơn 0đ: bỏ trống. */
+  /** Số tiền đã hoàn cho khách: bắt buộc khi đơn > 0đ, luôn = tổng đơn (không hoàn thiếu). Đơn 0đ: bỏ trống. */
   refundAmount?: number
   /** Bắt buộc khi có `refundAmount`. */
   refundMethod?: BeRefundMethod

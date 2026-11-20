@@ -1,13 +1,23 @@
 import { PAYMENT_METHOD_LABELS, type SalesOrderDetail } from '@/api/contract'
 import { formatMoney } from '@/lib/format-display'
+import { isOnBehalf, SYSTEM_ACTOR_ID } from '../order-ownership'
 import { formatDateTime } from './sales-orders-columns'
 
-const PENDING_NOTE = 'Đơn đang giữ hàng — tự huỷ sau 30 phút không thao tác'
+const PENDING_NOTE = 'Đơn đang giữ hàng — chưa thu sau 30 phút kể từ lúc lập sẽ tự huỷ'
 
-/** Thông tin chỉ có ở đơn BE: ghi chú giữ hàng, lý do huỷ, người bán, mã giao dịch, đơn thuốc. */
+const OnBehalfBadge = ({ children }: { children: string }) => (
+  <span className='ms-1 rounded bg-amber-500/15 px-1 text-[11px] font-medium text-amber-700 dark:text-amber-400'>
+    {children}
+  </span>
+)
+
+/**
+ * Thông tin chỉ có ở đơn BE: ghi chú giữ hàng, lý do + người huỷ, người lập, người thu từng lượt (khác người lập =
+ * "Thu hộ", BE 20/11), mã giao dịch, đơn thuốc.
+ */
 export function SalesOrderBeInfoRows({ order }: { order: SalesOrderDetail }) {
   const rows: [string, string][] = []
-  if (order.staffName) rows.push(['Người bán', order.staffName])
+  if (order.staffName) rows.push(['Người lập', order.staffName])
   if (order.transactionCode) rows.push(['Mã giao dịch', order.transactionCode])
   if (order.prescriptionCode || order.prescriberName) {
     rows.push([
@@ -29,6 +39,14 @@ export function SalesOrderBeInfoRows({ order }: { order: SalesOrderDetail }) {
         <p className='border-destructive/20 bg-destructive/10 text-destructive rounded-md border p-2 text-xs'>
           Lý do huỷ: {order.cancelReason ?? '—'}
           {order.cancelledAt ? ` · ${formatDateTime(order.cancelledAt)}` : ''}
+          {order.cancelledByName && (
+            <>
+              {` · Người huỷ: ${order.cancelledById === SYSTEM_ACTOR_ID ? 'Hệ thống (tự huỷ)' : order.cancelledByName}`}
+              {isOnBehalf(order, order.cancelledById) && (
+                <OnBehalfBadge>Huỷ hộ</OnBehalfBadge>
+              )}
+            </>
+          )}
         </p>
       )}
       {!!order.paymentHistory?.length && (
@@ -45,6 +63,10 @@ export function SalesOrderBeInfoRows({ order }: { order: SalesOrderDetail }) {
                     </span>{' '}
                     · {PAYMENT_METHOD_LABELS[p.method]}
                     {p.at ? ` · ${formatDateTime(p.at)}` : ''}
+                    {p.byName && ` · ${p.byName}`}
+                    {isOnBehalf(order, p.byId) && (
+                      <OnBehalfBadge>{refund ? 'Hoàn hộ' : 'Thu hộ'}</OnBehalfBadge>
+                    )}
                   </span>
                   <span className={refund ? 'text-destructive tabular-nums' : 'tabular-nums'}>
                     {refund ? '−' : '+'}

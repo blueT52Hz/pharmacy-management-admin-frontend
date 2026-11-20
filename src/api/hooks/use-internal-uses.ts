@@ -17,7 +17,8 @@ import { toFeInternalUseDetail } from '@/api/adapters/be-adjustment-to-fe'
 import { useAuthStore } from '@/stores/auth-store'
 import {
   beAdjustmentDetail, beAdjustmentStaff, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment,
-  beFetchAllAdjustments, beListAdjustments, beToggleAdjustmentFavourite, beUpdateAdjustment,
+  beFetchAllAdjustmentRows, beListAdjustmentRows, beToggleAdjustmentFavourite, beUpdateAdjustment,
+  listRowAsDetail, listRowTotals, NO_LINES_CTX, type BeAdjustmentListRow,
 } from './adjustments-be-api'
 import { mapConcurrent } from './be-map-concurrent'
 import { KEY_STATUS, KEY_TRANSACTIONS } from './use-dqg'
@@ -77,6 +78,12 @@ const toBeParams = (p: InternalUsesParams) => ({
   sort: p.sort,
 })
 
+/** Dòng danh sách BE → dòng bảng (không có `lines`). */
+function toInternalUseListItem(row: BeAdjustmentListRow): InternalUseSummary {
+  const { lines: _lines, ...head } = toFeInternalUseDetail(listRowAsDetail(row), NO_LINES_CTX)
+  return { ...head, ...listRowTotals(row) }
+}
+
 export function useInternalUses(params: InternalUsesParams) {
   return useQuery({
     // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
@@ -87,15 +94,16 @@ export function useInternalUses(params: InternalUsesParams) {
       (prevQuery?.queryKey[2] as { branchId?: string } | undefined)?.branchId === params.branchId ? prev : undefined,
     queryFn: async () => {
       if (!isBe()) return internalUsePageSchema.parse((await api.get('/internal-uses', { params: toQuery(params) })).data)
-      const page = await beListAdjustments('OTHER', { ...toBeParams(params), page: params.page ?? 1, pageSize: params.pageSize ?? 15 })
-      return { items: await toFeList(page.items), total: page.total, page: page.page, pageSize: page.pageSize }
+      // F11: chỉ danh sách (tổng SL / giá trị từ BE) — không tải chi tiết từng phiếu.
+      const page = await beListAdjustmentRows('OTHER', { ...toBeParams(params), page: params.page ?? 1, pageSize: params.pageSize ?? 15 })
+      return { items: page.rows.map(toInternalUseListItem), total: page.total, page: page.page, pageSize: page.pageSize }
     },
   })
 }
 
 /** Toàn bộ phiếu khớp bộ lọc — cho Xuất file. */
 export async function fetchAllInternalUses(params: InternalUsesParams): Promise<InternalUseSummary[]> {
-  if (isBe()) return toFeList(await beFetchAllAdjustments('OTHER', toBeParams(params)))
+  if (isBe()) return (await beFetchAllAdjustmentRows('OTHER', toBeParams(params))).map(toInternalUseListItem)
   const { data } = await api.get('/internal-uses', { params: { ...toQuery(params), page: 1, pageSize: 100_000 } })
   return internalUsePageSchema.parse(data).items
 }

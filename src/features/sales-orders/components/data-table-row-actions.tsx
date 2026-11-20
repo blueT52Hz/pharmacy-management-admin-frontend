@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useCanHandleOrder } from '../order-ownership'
 import { VOID_TOO_OLD_HINT, voidAccess } from '../void-eligibility'
 import { useSalesOrdersContext } from './sales-orders-provider'
 
@@ -24,6 +25,8 @@ export function DataTableRowActions({ row }: Props) {
   const canSell = useCan(be ? 'order:pay' : 'order:create')
   // BE 19/11 (M3): huỷ đơn chờ thu = order:cancel; huỷ hoá đơn đã thu (hoàn tiền) = order:void (ADMIN + PM).
   const canCancel = useCan('order:cancel')
+  // BE 20/11: đơn chờ của người khác chỉ quản lý (order:handle-others) mới thu / huỷ được.
+  const mine = useCanHandleOrder()(order)
   const canVoid = useCan(be ? 'order:void' : 'order:cancel')
   const allBranches = useCanAccessAllBranches()
   const voidState = voidAccess({ canVoid, allBranches, soldAt: order.soldAt })
@@ -49,12 +52,12 @@ export function DataTableRowActions({ row }: Props) {
           Xem chi tiết
         </DropdownMenuItem>
         {/* Nháp: hoá đơn bị bỏ lại do lỗi lúc checkout, hoàn tất lại ở đây. */}
-        {canSell && order.status === 'draft' && (
+        {canSell && mine && order.status === 'draft' && (
           <DropdownMenuItem onClick={() => run('complete')}>
             Hoàn tất
           </DropdownMenuItem>
         )}
-        {canCancel && order.status === 'draft' && (
+        {canCancel && mine && order.status === 'draft' && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant='destructive' onClick={() => run('cancel-draft')}>

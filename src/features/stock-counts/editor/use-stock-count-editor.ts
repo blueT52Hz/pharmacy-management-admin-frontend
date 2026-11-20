@@ -43,7 +43,7 @@ export type RecentItem = { drugId: string; drugName: string }
  */
 export function useStockCountEditor(count: StockCountDetail | undefined, branchId: string | null) {
   // R3: kiểm kê đếm theo tồn sổ sách, hiện cả lô khoá/thu hồi (BE: lô thật /stock/batches; mock: useStock).
-  const { data: stockRows } = useDocStockRows({ branchId, domain: 'stock-count', basis: 'onHand', includeBlocked: true })
+  const { data: stockRows, costs } = useDocStockRows({ branchId, domain: 'stock-count', basis: 'onHand', includeBlocked: true })
   const [added, setAdded] = useState<string[]>([])
   const [removed, setRemoved] = useState<string[]>([])
   const [drafts, setDrafts] = useState<Record<string, LotDraft>>({})
@@ -72,7 +72,9 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
       .filter((r) => r.drugId === drugId && r.qtyOnHand > 0)
       .map((r) => ({
         lotId: r.lot.id, drugId, drugCode: r.drugCode, drugName: r.drugName, unitName: r.baseUnitName,
-        lotNumber: r.lot.lotNumber, expDate: r.lot.expDate, systemQty: r.qtyOnHand, unitCost: null,
+        // F20: thuốc vừa thêm chưa có giá vốn chốt — tạm tính theo giá nhập bình quân lô BE để cột "Giá trị lệch"
+        // có số (trước luôn "—"). BE chốt giá khi hoàn thành. Mock / không có quyền xem giá: null → "—".
+        lotNumber: r.lot.lotNumber, expDate: r.lot.expDate, systemQty: r.qtyOnHand, unitCost: costs?.[drugId] ?? null,
       }))
 
   const lines: EditorLine[] = [

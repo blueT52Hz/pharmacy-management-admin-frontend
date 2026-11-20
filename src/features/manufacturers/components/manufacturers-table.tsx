@@ -22,7 +22,7 @@ export function ManufacturersTable() {
     globalFilter: { enabled: false },
   })
 
-  const { data, isLoading } = useManufacturersPage({
+  const { data, isLoading, error, refetch } = useManufacturersPage({
     page: pagination.pageIndex + 1,
     limit: pagination.pageSize,
     search: search.q,
@@ -50,6 +50,9 @@ export function ManufacturersTable() {
 
   return (
     <SimpleDataTable
+      error={error}
+      onRetry={() => void refetch()}
+      errorWhat='danh sách nhà sản xuất'
       table={table}
       columnCount={columns.length}
       isLoading={isLoading}

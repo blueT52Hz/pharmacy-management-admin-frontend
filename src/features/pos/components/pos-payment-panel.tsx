@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { EllipsisVertical } from 'lucide-react'
-import { PAYMENT_METHOD_LABELS, paymentMethodSchema, type PaymentMethod } from '@/api/contract'
+import { PAYMENT_METHOD_LABELS, paymentMethodSchema, type PaymentMethod, BE_PAYMENT_METHODS } from '@/api/contract'
 import { cn } from '@/lib/utils'
 import { useCartStore } from '@/stores/cart-store'
 import { usePatientContextStore } from '@/stores/patient-context-store'
@@ -19,8 +19,6 @@ import { PosPaymentHeader } from './pos-payment-header'
 import { PosPrescriptionFields } from './pos-prescription-fields'
 import { PriceBookSelect } from './price-book-select'
 
-/** BE chỉ nhận tiền mặt / chuyển khoản / thẻ (không có Ví). */
-const BE_METHODS: PaymentMethod[] = ['cash', 'transfer', 'card']
 
 type Props = {
   sale: PosSale
@@ -98,7 +96,7 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
           <div className='flex items-center gap-2'>
             <RadioGroup value={paymentMethod} disabled={disabled} className='flex flex-1 flex-wrap gap-x-6 gap-y-2'
               onValueChange={(v) => setPaymentMethod(v as PaymentMethod)}>
-              {(sale.beMode ? BE_METHODS : paymentMethodSchema.options).map((m) => (
+              {(sale.beMode ? BE_PAYMENT_METHODS : paymentMethodSchema.options).map((m) => (
                 <label key={m} className='flex cursor-pointer items-center gap-2'>
                   <RadioGroupItem value={m} className='size-5' /> {PAYMENT_METHOD_LABELS[m]}
                 </label>

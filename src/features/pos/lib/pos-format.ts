@@ -1,5 +1,8 @@
-/** Màn bán KiotViet in tiền dạng "61,000" (dấu phẩy, không ký hiệu ₫). */
-const fmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+/**
+ * Tiền ở màn bán: gọn, không ký hiệu ₫ — nhưng dấu phân cách theo tiếng Việt "61.000" như mọi màn khác
+ * (F17: trước dùng "61,000" kiểu Mỹ, lẫn với "61.000 ₫" ở hoá đơn / báo cáo).
+ */
+const fmt = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
 
 export const posMoney = (n: number) => fmt.format(n)
 

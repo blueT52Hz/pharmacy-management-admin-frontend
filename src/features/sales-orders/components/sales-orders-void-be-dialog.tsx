@@ -4,7 +4,6 @@ import type { SalesOrderDetail } from '@/api/contract'
 import type { BeRefundMethod } from '@/api/hooks/orders-be-api'
 import { useVoidSalesOrder } from '@/api/hooks/use-sales-orders'
 import { formatMoney } from '@/lib/format-display'
-import { MoneyInput } from '@/components/amount-input'
 import { ReasonField } from '@/components/reason-field'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,14 +19,6 @@ const REFUND_METHODS: { value: BeRefundMethod; label: string }[] = [
   { value: 'card', label: 'Thẻ' },
 ]
 
-/** Lỗi nhập liệu của phần hoàn tiền (khớp kiểm tra BE 1002), null = hợp lệ. */
-export function refundIssue(amount: number | undefined, total: number): string | null {
-  if (total <= 0) return null
-  if (!amount || amount <= 0) return 'Nhập số tiền đã hoàn (lớn hơn 0)'
-  if (amount > total) return `Số tiền hoàn không được vượt tổng đơn ${formatMoney(total)}`
-  return null
-}
-
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -35,9 +26,9 @@ type Props = {
 }
 
 /**
- * Chế độ BE — huỷ hoá đơn ĐÃ THU (lỗi bảo mật #1, 2026-11-05): khai lý do (bắt buộc), số tiền đã hoàn cho khách
- * (mặc định = tổng đơn, cho sửa nếu hoàn thiếu) và hình thức hoàn. Đơn 0đ không có tiền để hoàn → ẩn hai ô tiền.
- * Hàng luôn về đủ đúng lô đã bán; hoàn thiếu được BE ghi nhật ký mức nghiêm trọng cao để quản lý soát.
+ * Chế độ BE — huỷ hoá đơn ĐÃ THU (lỗi bảo mật #1, 2026-11-05): khai lý do (bắt buộc) và hình thức hoàn.
+ * Hàng luôn về đủ đúng lô đã bán nên tiền cũng phải hoàn ĐỦ tổng đơn — không cho hoàn thiếu (B2, 20/11/2026).
+ * Đơn 0đ không có tiền để hoàn → ẩn phần tiền.
  */
 export function SalesOrdersVoidBeDialog({ open, onOpenChange, order }: Props) {
   const voidOrder = useVoidSalesOrder()
@@ -45,13 +36,11 @@ export function SalesOrdersVoidBeDialog({ open, onOpenChange, order }: Props) {
   const hasMoney = total > 0
   const defaultMethod: BeRefundMethod = order.paymentMethod === 'wallet' ? 'cash' : order.paymentMethod
   const [reason, setReason] = useState('')
-  const [amount, setAmount] = useState<number | undefined>(total)
   const [method, setMethod] = useState<BeRefundMethod>(defaultMethod)
   const [submitted, setSubmitted] = useState(false)
 
   const reset = () => {
     setReason('')
-    setAmount(total)
     setMethod(defaultMethod)
     setSubmitted(false)
   }
@@ -61,15 +50,14 @@ export function SalesOrdersVoidBeDialog({ open, onOpenChange, order }: Props) {
     onOpenChange(v)
   }
 
-  const moneyIssue = refundIssue(amount, total)
   const submit = async () => {
     setSubmitted(true)
-    if (!reason.trim() || moneyIssue) return
+    if (!reason.trim()) return
     try {
       await voidOrder.mutateAsync({
         id: order.id,
         reason,
-        ...(hasMoney ? { refundAmount: amount, refundMethod: method } : {}),
+        ...(hasMoney ? { refundAmount: total, refundMethod: method } : {}),
       })
       toast.success(`Đã huỷ hoá đơn ${order.code}, hàng đã trả về đúng lô`)
       close(false)
@@ -78,8 +66,6 @@ export function SalesOrdersVoidBeDialog({ open, onOpenChange, order }: Props) {
     }
   }
 
-  const partial = hasMoney && !moneyIssue && amount! < total
-
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className='sm:max-w-md'>
@@ -87,22 +73,17 @@ export function SalesOrdersVoidBeDialog({ open, onOpenChange, order }: Props) {
           <DialogTitle>Huỷ hoá đơn {order.code}?</DialogTitle>
           <DialogDescription>
             Toàn bộ hàng trả về đúng lô đã xuất.
-            {hasMoney ? ' Khai số tiền đã hoàn lại cho khách.' : ' Hoá đơn 0đ nên không có tiền hoàn.'}
+            {hasMoney ? ' Hoàn lại đủ tổng hoá đơn cho khách.' : ' Hoá đơn 0đ nên không có tiền hoàn.'}
           </DialogDescription>
         </DialogHeader>
 
         {hasMoney && (
           <div className='grid grid-cols-2 gap-3'>
             <div className='space-y-1.5'>
-              <Label>Số tiền đã hoàn *</Label>
-              <MoneyInput
-                className='h-9'
-                aria-label='Số tiền đã hoàn'
-                aria-invalid={submitted && !!moneyIssue}
-                value={amount}
-                onChange={setAmount}
-                disabled={voidOrder.isPending}
-              />
+              <Label>Số tiền hoàn</Label>
+              <p className='flex h-9 items-center font-medium tabular-nums' aria-label='Số tiền hoàn'>
+                {formatMoney(total)}
+              </p>
             </div>
             <div className='space-y-1.5'>
               <Label>Hình thức hoàn *</Label>
@@ -119,13 +100,7 @@ export function SalesOrdersVoidBeDialog({ open, onOpenChange, order }: Props) {
                 </SelectContent>
               </Select>
             </div>
-            <p className='text-muted-foreground col-span-2 text-xs'>Tổng hoá đơn: {formatMoney(total)}</p>
-            {submitted && moneyIssue && <p className='text-destructive col-span-2 text-sm'>{moneyIssue}</p>}
-            {partial && (
-              <p className='col-span-2 text-sm text-amber-600'>
-                Hoàn thiếu {formatMoney(total - amount!)} so với tổng đơn — thao tác được ghi nhật ký để quản lý kiểm tra.
-              </p>
-            )}
+            <p className='text-muted-foreground col-span-2 text-xs'>Bằng tổng hoá đơn — không hoàn thiếu.</p>
           </div>
         )}
 

@@ -16,8 +16,9 @@ import { toFeDisposalDetail } from '@/api/adapters/be-adjustment-to-fe'
 import { isRealDomain } from '@/api/real-domains'
 import { useAuthStore } from '@/stores/auth-store'
 import {
-  beAdjustmentDetail, beAdjustmentStaff, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment, beFetchAllAdjustments,
-  beListAdjustments, beToggleAdjustmentFavourite, beUpdateAdjustment,
+  beAdjustmentDetail, beAdjustmentStaff, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment,
+  beFetchAllAdjustmentRows, beListAdjustmentRows, beToggleAdjustmentFavourite, beUpdateAdjustment,
+  listRowAsDetail, listRowTotals, NO_LINES_CTX, type BeAdjustmentListRow,
 } from './adjustments-be-api'
 import { mapConcurrent } from './be-map-concurrent'
 import { KEY_STATUS, KEY_TRANSACTIONS } from './use-dqg'
@@ -60,6 +61,12 @@ const toBeParams = (p: DisposalsParams) => ({
   createdBy: p.createdBy, handlerIds: p.issuerIds, product: p.productQ, lot: p.lotQ, sort: p.sort,
 })
 
+/** Dòng danh sách BE → dòng bảng (không có `lines`: xuất file chi tiết / mở phiếu sẽ tải chi tiết). */
+function toDisposalListItem(row: BeAdjustmentListRow): DisposalSummary {
+  const { lines: _lines, itemNotes: _notes, ...head } = toFeDisposalDetail(listRowAsDetail(row), NO_LINES_CTX)
+  return { ...head, ...listRowTotals(row) }
+}
+
 export function useDisposals(params: DisposalsParams) {
   return useQuery({
     // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
@@ -71,9 +78,9 @@ export function useDisposals(params: DisposalsParams) {
     queryFn: async () => {
       if (!real()) return disposalPageSchema.parse((await api.get('/disposals', { params: toQuery(params) })).data)
       const { page = 1, pageSize = 15 } = params
-      const res = await beListAdjustments('DISPOSE', { ...toBeParams(params), page, pageSize })
-      const ctx = await beAdjustmentCtx()
-      return { ...res, items: res.items.map((r) => toFeDisposalDetail(r, ctx)) }
+      // F11: chỉ danh sách (tổng SL / giá trị từ BE) — không tải chi tiết từng phiếu.
+      const res = await beListAdjustmentRows('DISPOSE', { ...toBeParams(params), page, pageSize })
+      return { total: res.total, page: res.page, pageSize: res.pageSize, items: res.rows.map(toDisposalListItem) }
     },
   })
 }
@@ -81,8 +88,7 @@ export function useDisposals(params: DisposalsParams) {
 /** Toàn bộ phiếu khớp bộ lọc — cho Xuất file. */
 export async function fetchAllDisposals(params: DisposalsParams): Promise<DisposalSummary[]> {
   if (real()) {
-    const ctx = await beAdjustmentCtx()
-    return (await beFetchAllAdjustments('DISPOSE', toBeParams(params))).map((r) => toFeDisposalDetail(r, ctx))
+    return (await beFetchAllAdjustmentRows('DISPOSE', toBeParams(params))).map(toDisposalListItem)
   }
   const { data } = await api.get('/disposals', { params: { ...toQuery(params), page: 1, pageSize: 100_000 } })
   return disposalPageSchema.parse(data).items

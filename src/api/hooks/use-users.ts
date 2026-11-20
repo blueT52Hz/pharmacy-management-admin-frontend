@@ -4,6 +4,7 @@ import {
 } from '@/api/contract'
 import { beUserSchema, toUser } from '@/api/adapters/be-user-adapter'
 import { api } from '@/api/client'
+import { can } from '@/lib/authz'
 import { useAuthStore } from '@/stores/auth-store'
 import { handledByCaller, useRbacInvalidate } from './use-rbac-invalidate'
 
@@ -31,9 +32,12 @@ export function useUsersPage(query: UserListQuery) {
  */
 export function useUserLookup() {
   const hasSession = useAuthStore((s) => s.auth.session !== null)
+  // F18: chỉ gọi khi có `user:read` — nhân viên bán hàng không có quyền này, gọi là nhận 403 mỗi lần vào POS.
+  // Không quyền → không có danh sách, caller tự dùng người đang đăng nhập.
+  const canRead = useAuthStore((s) => can(s.auth.session, 'user:read'))
   return useQuery<User[]>({
     queryKey: ['users', 'lookup'],
-    enabled: hasSession,
+    enabled: hasSession && canRead,
     queryFn: async () => (await fetchUsers({ limit: 100, excludeCustomer: true })).hits,
   })
 }

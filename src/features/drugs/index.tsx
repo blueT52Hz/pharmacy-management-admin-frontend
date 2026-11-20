@@ -40,7 +40,8 @@ export function Drugs() {
 
       {/* fixed: trang không cuộn — chỉ thân bảng và cột lọc cuộn bên trong (giống KiotViet). */}
       {/* Padding gọn hơn mặc định (py-6, px tới 8) để dành chỗ cho bảng. */}
-      <Main fixed className='gap-3 px-3 py-3 @3xl/content:px-4 @5xl/content:px-4'>
+      {/* F14: màn hẹp (điện thoại) bộ lọc + banner chiếm hết chiều cao → cho cả trang cuộn, bảng có chiều cao tối thiểu. */}
+      <Main fixed className='gap-3 px-3 py-3 max-md:overflow-y-auto @3xl/content:px-4 @5xl/content:px-4'>
         <div className='flex flex-wrap items-end justify-between gap-2'>
           <div>
             <h2 className='text-2xl font-bold tracking-tight'>Danh sách hàng hóa</h2>

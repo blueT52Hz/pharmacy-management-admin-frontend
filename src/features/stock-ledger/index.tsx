@@ -55,14 +55,6 @@ export function StockLedger() {
     setToDate('')
   }
 
-  // Vì sao không có cột "Tồn thuốc sau" — chỉ nhắc khi đã chọn hàng.
-  const balanceHint = !product
-    ? null
-    : !branchId
-      ? 'Chọn một chi nhánh để xem cột "Tồn thuốc sau".'
-      : type || refType || toDate
-        ? 'Bỏ lọc loại biến động, loại chứng từ và "Đến ngày" để xem cột "Tồn thuốc sau".'
-        : null
 
   return (
     <>
@@ -148,7 +140,6 @@ export function StockLedger() {
             </div>
 
             {rangeError && <p className='text-destructive text-sm'>{rangeError}</p>}
-            {balanceHint && <p className='text-muted-foreground text-sm'>{balanceHint}</p>}
 
             {!rangeError && (
               <div className='overflow-x-auto rounded-md border p-2'>

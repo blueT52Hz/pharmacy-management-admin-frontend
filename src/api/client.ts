@@ -42,20 +42,51 @@ export const getAccessToken = () => accessToken
  */
 let refreshing: Promise<string> | null = null
 
-export function refreshAccessToken(): Promise<string> {
-  refreshing ??= api
-    .post<{ accessToken: string }>('/auth/refresh', null, { _skipAuthRefresh: true })
-    .then(({ data }) => {
+/** Số lần thử lại refresh khi lỗi tạm thời (429 / mất mạng / 5xx) trước khi bỏ cuộc. */
+const REFRESH_RETRIES = 3
+const MAX_RETRY_DELAY_MS = 10_000
+
+/**
+ * F7 (20/11): lỗi TẠM THỜI của refresh — bị giới hạn tần suất (429, BE B1 đếm theo IP nên cả nhà thuốc chung hạn
+ * mức), mất mạng, máy chủ lỗi. Những lỗi này KHÔNG có nghĩa phiên đã hết → không được đăng xuất người dùng.
+ */
+export function isTransientAuthError(e: unknown): boolean {
+  if (!axios.isAxiosError(e)) return false
+  const status = e.response?.status
+  return status === undefined || status === 429 || status >= 500
+}
+
+/** Chờ trước lần thử lại: theo `Retry-After` của BE (giây) nếu có, không thì 1s, 2s, 4s… (tối đa 10s). */
+export function refreshRetryDelay(e: unknown, attempt: number): number {
+  const header = axios.isAxiosError(e) ? Number(e.response?.headers?.['retry-after']) : NaN
+  const ms = Number.isFinite(header) && header > 0 ? header * 1000 : 1000 * 2 ** attempt
+  return Math.min(ms, MAX_RETRY_DELAY_MS)
+}
+
+const sleep = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+
+async function doRefresh(): Promise<string> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const { data } = await api.post<{ accessToken: string }>('/auth/refresh', null, { _skipAuthRefresh: true })
       setAccessToken(data.accessToken)
       return data.accessToken
-    })
-    .catch((e) => {
-      clearAccessToken()
+    } catch (e) {
+      if (isTransientAuthError(e) && attempt < REFRESH_RETRIES) {
+        await sleep(refreshRetryDelay(e, attempt))
+        continue
+      }
+      // Chỉ bỏ token khi BE từ chối refresh token (hết hạn / bị thu hồi); lỗi tạm thời giữ nguyên để lần sau thử lại.
+      if (!isTransientAuthError(e)) clearAccessToken()
       throw e
-    })
-    .finally(() => {
-      refreshing = null
-    })
+    }
+  }
+}
+
+export function refreshAccessToken(): Promise<string> {
+  refreshing ??= doRefresh().finally(() => {
+    refreshing = null
+  })
   return refreshing
 }
 
@@ -99,7 +130,10 @@ api.interceptors.response.use(
       // config còn giữ Bearer token cũ; interceptor không ghi đè nên phải gán token mới.
       config.headers.Authorization = `Bearer ${token}`
       return api.request(config)
-    } catch {
+    } catch (refreshError) {
+      // F7: refresh lỗi tạm thời (429 / mạng / 5xx) → ném lỗi ĐÓ (không phải 401) để nơi xử lý 401 không đăng xuất;
+      // màn chỉ báo lỗi tải, lần gọi sau thử refresh lại.
+      if (isTransientAuthError(refreshError)) throw refreshError
       throw error
     }
   }

@@ -227,6 +227,13 @@ export function beChangedFields(metadata: unknown): string[] {
   return Array.isArray(fields) ? fields.filter((f): f is string => typeof f === 'string').map(beFieldLabel) : []
 }
 
+/** BE 20/11: `metadata.onBehalfOf { userId, fullName }` = người lập đơn khi quản lý thao tác hộ; không có → null. */
+export function beOnBehalfOf(metadata: unknown): { userId: string; fullName: string } | null {
+  const o = asRec(asRec(metadata)?.onBehalfOf)
+  if (!o || typeof o.userId !== 'string') return null
+  return { userId: o.userId, fullName: typeof o.fullName === 'string' && o.fullName ? o.fullName : o.userId }
+}
+
 /** Đuôi tóm tắt từ trường mới v2.1: số tiền + tên trường đã đổi (chỉ tên, không giá trị). */
 function v21Suffix(i: DescribeBeAuditInput, after: Rec | null): string {
   const parts: string[] = []
@@ -236,6 +243,8 @@ function v21Suffix(i: DescribeBeAuditInput, after: Rec | null): string {
   }
   const changed = beChangedFields(i.metadata)
   if (changed.length) parts.push(`Đổi: ${changed.join(', ')}`)
+  const behalf = beOnBehalfOf(i.metadata)
+  if (behalf) parts.push(`Làm hộ đơn của ${behalf.fullName}`)
   return parts.length ? ` · ${parts.join(' · ')}` : ''
 }
 

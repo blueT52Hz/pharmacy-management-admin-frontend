@@ -1,13 +1,12 @@
 import { useMemo } from 'react'
 import { ImageIcon } from 'lucide-react'
+import { useLiveStockByDrug } from '@/api/hooks/use-live-stock'
 import type { DrugListItem } from '@/api/contract'
-import { useStock } from '@/api/hooks/use-stock'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
 import { Skeleton } from '@/components/ui/skeleton'
 import { addDrugToCart, displayPrice, whyNotAddable } from '../lib/pos-add-drug'
 import { posMoney } from '../lib/pos-format'
-import { sellableQtyByDrug } from '../lib/sellable-stock'
 import { useSelectedPriceBook } from '../lib/use-selected-price-book'
 
 /** Màu ô ảnh giữ chỗ — xoay vòng như KiotViet. */
@@ -26,8 +25,9 @@ type Props = {
 export function PosProductGrid({ items, isLoading, view, showImages, disabled }: Props) {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const book = useSelectedPriceBook()
-  const { data: stockRows } = useStock({ branchId })
-  const sellable = useMemo(() => sellableQtyByDrug(stockRows ?? []), [stockRows])
+  // F8: tồn đọc thẳng BE (tự làm mới 30 giây / khi quay lại tab), không dùng bản chụp lúc đăng nhập.
+  const { data: live } = useLiveStockByDrug(branchId)
+  const sellable = useMemo(() => live?.sellable ?? new Map<string, number>(), [live])
 
   if (isLoading) {
     return (

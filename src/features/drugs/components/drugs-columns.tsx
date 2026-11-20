@@ -21,6 +21,8 @@ export const DEFAULT_HIDDEN_COLUMNS: VisibilityState = {
   type: false,
   // Cột Spec A2 ẩn mặc định (image/shortName/createdAt hiện mặc định như KiotViet).
   barcode: false, locations: false, weight: false,
+  // F22: ở 1440 px bảng rộng hơn khung → Giá vốn / Tồn kho bị đẩy ra ngoài. Ẩn sẵn hai cột ít dùng (bật lại ở "Hiển thị").
+  shortName: false, createdAt: false,
 }
 
 function CategoryCell({ categoryId }: { categoryId: string }) {
@@ -50,9 +52,10 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
       // Hàng thường không có hoạt chất/hàm lượng → bỏ dòng phụ thay vì in " · ".
       const sub = [d.genericName, d.strength].filter(Boolean).join(' · ')
       return (
-        <div className='flex flex-col'>
+        // F22: giới hạn bề rộng tên (xuống dòng) để các cột số liệu vẫn nằm trong khung ở màn 1440 px.
+        <div className='flex min-w-40 max-w-64 flex-col whitespace-normal'>
           <span className='font-medium'>{d.name}</span>
-          {sub && <span className='text-muted-foreground text-xs'>{sub}</span>}
+          {sub && <span className='text-muted-foreground line-clamp-1 text-xs' title={sub}>{sub}</span>}
         </div>
       )
     },
@@ -63,7 +66,11 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
   {
     accessorKey: 'categoryId',
     header: ({ column }) => <DataTableColumnHeader column={column} title='Nhóm hàng' />,
-    cell: ({ row }) => <CategoryCell categoryId={row.original.categoryId} />,
+    cell: ({ row }) => (
+      <div className='max-w-32 truncate'>
+        <CategoryCell categoryId={row.original.categoryId} />
+      </div>
+    ),
     enableSorting: false,
     meta: { label: 'Nhóm hàng' },
   },
