@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { PermissionCode, Session } from '@/api/contract'
-import { can, canAccessBranch, visibleBranchIds } from './authz'
+import { can, canAccessAllBranches, canAccessBranch, canAny, canSeeCost, visibleBranchIds } from './authz'
 
+/** Phạm vi chi nhánh do BE tính (`/permission/me.branchScope`) — thay cho quyền `branch:access_all` cũ. */
 const mk = (
   permissions: PermissionCode[],
   branchIds: string[],
+  branchScope: Session['branchScope'] = 'BRANCH',
   isSuperAdmin = false
 ): Session => ({
   user: {
@@ -14,42 +16,51 @@ const mk = (
   roles: [{ id: 'r', name: 'R' }],
   permissions,
   isSuperAdmin,
+  branchScope,
 })
 
 const ALL = ['b1', 'b2', 'b3']
 
 describe('authz', () => {
-  it('branch:access_all với branchIds rỗng truy cập được mọi chi nhánh', () => {
-    const owner = mk(['branch:access_all'], [])
-    expect(canAccessBranch(owner, 'b1')).toBe(true)
-    expect(canAccessBranch(owner, 'b3')).toBe(true)
-    expect(visibleBranchIds(owner, ALL)).toEqual(ALL)
+  it('phạm vi ALL với branchIds rỗng truy cập được mọi chi nhánh', () => {
+    const admin = mk([], [], 'ALL')
+    expect(canAccessAllBranches(admin)).toBe(true)
+    expect(canAccessBranch(admin, 'b1')).toBe(true)
+    expect(canAccessBranch(admin, 'b3')).toBe(true)
+    expect(visibleBranchIds(admin, ALL)).toEqual(ALL)
   })
 
-  it('không có access_all thì chỉ chi nhánh được gán', () => {
+  it('phạm vi BRANCH chỉ chi nhánh được gán', () => {
     const manager = mk([], ['b1', 'b2'])
+    expect(canAccessAllBranches(manager)).toBe(false)
     expect(canAccessBranch(manager, 'b1')).toBe(true)
     expect(canAccessBranch(manager, 'b3')).toBe(false)
     expect(visibleBranchIds(manager, ALL)).toEqual(['b1', 'b2'])
   })
 
-  it('branchIds rỗng mà không có access_all thì không mở quyền gì', () => {
-    const broken = mk(['sales_order:sell'], [])
+  it('phạm vi BRANCH mà branchIds rỗng thì không ở đâu cả', () => {
+    const broken = mk(['order:create'], [])
     expect(canAccessBranch(broken, 'b1')).toBe(false)
     expect(visibleBranchIds(broken, ALL)).toEqual([])
   })
 
-  it('can() chỉ đọc danh sách quyền, kể cả với superadmin', () => {
-    expect(can(mk(['drug:view'], ['b1']), 'drug:view')).toBe(true)
-    expect(can(mk(['drug:view'], ['b1']), 'drug:create')).toBe(false)
-    expect(can(mk(['role:delete'], [], true), 'role:delete')).toBe(true)
-    // Superadmin chỉ quản trị: không có quyền nghiệp vụ nào ngoài role của mình.
-    expect(can(mk(['role:delete'], [], true), 'drug:view')).toBe(false)
-    expect(can(null, 'drug:view')).toBe(false)
+  it('can() chỉ đọc danh sách quyền server trả (SUPER_ADMIN nhận đủ mã từ BE)', () => {
+    expect(can(mk(['product:read'], ['b1']), 'product:read')).toBe(true)
+    expect(can(mk(['product:read'], ['b1']), 'product:create')).toBe(false)
+    expect(can(mk(['permission:update'], [], 'ALL', true), 'permission:update')).toBe(true)
+    expect(can(mk(['permission:update'], [], 'ALL', true), 'product:read')).toBe(false)
+    expect(can(null, 'product:read')).toBe(false)
   })
 
-  it('access_all không bị chặn bởi id lạ, nhưng danh sách rỗng vẫn ra rỗng', () => {
-    expect(canAccessBranch(mk(['branch:access_all'], []), 'khong-ton-tai')).toBe(true)
-    expect(visibleBranchIds(mk(['branch:access_all'], []), [])).toEqual([])
+  it('canAny / canSeeCost', () => {
+    expect(canAny(mk(['order:read'], ['b1']), ['order:pay', 'order:read'])).toBe(true)
+    expect(canSeeCost(mk(['goods-receipt:read'], ['b1']))).toBe(false)
+    expect(canSeeCost(mk(['goods-receipt:create'], ['b1']))).toBe(true)
+    expect(canSeeCost(mk(['price-book:update'], ['b1']))).toBe(true)
+  })
+
+  it('phạm vi ALL không bị chặn bởi id lạ, nhưng danh sách rỗng vẫn ra rỗng', () => {
+    expect(canAccessBranch(mk([], [], 'ALL'), 'khong-ton-tai')).toBe(true)
+    expect(visibleBranchIds(mk([], [], 'ALL'), [])).toEqual([])
   })
 })

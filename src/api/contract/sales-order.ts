@@ -17,6 +17,11 @@ export const SALES_ORDER_STATUS_LABELS: Record<SalesOrderStatus, string> = {
 export const paymentMethodSchema = z.enum(['cash', 'transfer', 'card', 'wallet'])
 export type PaymentMethod = z.infer<typeof paymentMethodSchema>
 
+/** BE chỉ nhận tiền mặt / chuyển khoản / thẻ — "Ví" chỉ có ở chế độ mock, ẩn khi chạy BE thật. */
+export const BE_PAYMENT_METHODS = ['cash', 'transfer', 'card'] as const satisfies readonly PaymentMethod[]
+export type BePaymentMethod = (typeof BE_PAYMENT_METHODS)[number]
+export const isBePaymentMethod = (m: PaymentMethod): m is BePaymentMethod => m !== 'wallet'
+
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: 'Tiền mặt',
   transfer: 'Chuyển khoản',

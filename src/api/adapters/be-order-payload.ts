@@ -1,4 +1,4 @@
-import type { CreateSalesOrderInput, PaymentMethod } from '@/api/contract'
+import type { BePaymentMethod, CreateSalesOrderInput } from '@/api/contract'
 
 /**
  * Payload đơn bán gửi BE. Chỉ trường DTO (`forbidNonWhitelisted` → 400). KHÔNG gửi giảm giá: BE bỏ
@@ -82,10 +82,10 @@ export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloa
 const BE_METHOD = { cash: 'CASH', transfer: 'BANK_TRANSFER', card: 'CARD' } as const
 
 /** Mã giao dịch chỉ gửi cho chuyển khoản / thẻ (BE unique theo (hình thức, mã)). */
-export function toBePayBody(arg: { paymentMethod: PaymentMethod; transactionCode?: string }) {
+export function toBePayBody(arg: { paymentMethod: BePaymentMethod; transactionCode?: string }) {
   const code = arg.transactionCode?.trim()
   return {
     method: BE_METHOD[arg.paymentMethod],
     ...(arg.paymentMethod !== 'cash' && code ? { transactionCode: code } : {}),
-  } as { method: (typeof BE_METHOD)[PaymentMethod]; transactionCode?: string }
+  } as { method: (typeof BE_METHOD)[BePaymentMethod]; transactionCode?: string }
 }

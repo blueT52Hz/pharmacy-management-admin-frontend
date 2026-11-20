@@ -6,8 +6,9 @@ import {
 
 describe('contract', () => {
   it('chỉ nhận mã quyền có trong danh mục', () => {
-    expect(permissionCodeSchema.parse('drug:view')).toBe('drug:view')
-    expect(() => permissionCodeSchema.parse('drug:fly')).toThrow()
+    expect(permissionCodeSchema.parse('product:read')).toBe('product:read')
+    expect(permissionCodeSchema.parse('order:void')).toBe('order:void')
+    expect(() => permissionCodeSchema.parse('product:fly')).toThrow()
   })
 
   it('branch cần code và name', () => {
@@ -16,19 +17,22 @@ describe('contract', () => {
     ).toThrow()
   })
 
-  it('user mang danh sách roleIds, branchIds rỗng hợp lệ ở mức contract', () => {
+  // Như BE: mỗi user đúng một vai trò (`roleCode`) và tối đa một chi nhánh — vai trò toàn chuỗi không gắn chi nhánh.
+  it('user một vai trò, chi nhánh có thể trống (vai trò toàn chuỗi)', () => {
     const u = userSchema.parse({
-      id: 'u1', username: 'owner', fullName: 'Chủ', email: 'o@x.vn',
-      roleIds: ['r-owner'], branchIds: [], isActive: true,
+      id: 'u1', username: 'admin', fullName: 'Quản trị', phoneNumber: '0900000001', email: null, address: null,
+      dateOfBirth: null, gender: null, status: 'ACTIVE', roleCode: 'ADMIN', roleName: 'Quản trị viên', roleLevel: 80,
+      branchId: null, branchName: null, createdAt: '2026-11-01T00:00:00.000Z',
     })
-    expect(u.roleIds).toEqual(['r-owner'])
+    expect(u.roleCode).toBe('ADMIN')
+    expect(u.branchId).toBeNull()
   })
 
-  it('tạo user bắt buộc ít nhất 1 vai trò', () => {
+  it('tạo user bắt buộc chọn vai trò', () => {
     expect(() =>
       createUserSchema.parse({
-        username: 'ds2', fullName: 'Dược sĩ', email: 'd@x.vn',
-        roleIds: [], branchIds: ['b1'], password: 'matkhau123',
+        username: 'ds2', fullName: 'Dược sĩ', phoneNumber: '0912345678',
+        roleCode: '', branchId: 'b1', password: 'matkhau123',
       })
     ).toThrow()
   })

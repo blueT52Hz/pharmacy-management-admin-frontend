@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
+import { hasAccessToken } from '@/api/client'
 import { useAuthStore } from '@/stores/auth-store'
 import { UserAuthForm } from './user-auth-form'
 
@@ -96,10 +97,11 @@ describe('UserAuthForm', () => {
       .element(screen.getByText(FORM_MESSAGES.wrongCredentials))
       .toBeInTheDocument()
     expect(navigate).not.toHaveBeenCalled()
-    expect(useAuthStore.getState().auth.accessToken).toBe('')
+    expect(hasAccessToken()).toBe(false)
+    expect(useAuthStore.getState().auth.session).toBeNull()
   })
 
-  it('authenticates via MSW, stores user+token and navigates to default route', async () => {
+  it('đăng nhập qua MSW: lưu phiên + access token (bộ nhớ) rồi chuyển về trang mặc định', async () => {
     const screen = await renderForm()
     await userEvent.fill(
       screen.getByRole('textbox', { name: /^Tên đăng nhập$/i }),
@@ -113,8 +115,10 @@ describe('UserAuthForm', () => {
     )
     const { auth } = useAuthStore.getState()
     expect(auth.user?.username).toBe('duocsi1')
-    expect(auth.session?.roles.map((r) => r.name)).toEqual(['PHARMACIST'])
-    expect(auth.accessToken).not.toBe('')
+    // `roles[].name` là MÃ vai trò BE.
+    expect(auth.session?.roles.map((r) => r.name)).toEqual(['SALES_STAFF'])
+    expect(auth.session?.branchScope).toBe('BRANCH')
+    expect(hasAccessToken()).toBe(true)
   })
 
   it('navigates to redirectTo when provided', async () => {

@@ -194,7 +194,8 @@ export function useUpdateStockCount() {
       // Mock nhận phần thay đổi; BE PUT thay toàn bộ → ghép: dòng hiện tại (bỏ thuốc bị gỡ) rồi đè/thêm dòng gửi lên.
       const current = await beAdjustmentDetail(id)
       const removed = new Set(input.removeDrugIds ?? [])
-      const byLot = new Map(
+      // Số đếm có thể còn trống (null) — toBeStockTakeCreate tự báo lỗi nếu còn lô chưa đếm.
+      const byLot = new Map<string, { lotId: string; countedQty: number | null; reason?: string }>(
         current.items
           .filter((it) => !removed.has(it.product.id))
           .map((it) => [it.batch.id, { lotId: it.batch.id, countedQty: it.actualQuantity ?? 0, reason: it.reason ?? undefined }]),

@@ -137,12 +137,12 @@ export const authHandlers = [
   http.get('/api/auth/me', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    return HttpResponse.json(toBeMe(auth.user))
+    return HttpResponse.json(toBeMe(auth.stored))
   }),
 
   http.get('/api/permission/me', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    return HttpResponse.json(toBePermissionMe(auth.user))
+    return HttpResponse.json(toBePermissionMe(auth.stored))
   }),
 ]
