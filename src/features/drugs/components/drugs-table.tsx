@@ -1,6 +1,8 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
+import { useCanSeeCost } from '@/hooks/use-can'
+import { withoutCostColumns } from '@/lib/cost-columns'
 import type { DrugListItem } from '@/api/contract'
 import { useDrugs } from '@/api/hooks/use-drugs'
 import { cn } from '@/lib/utils'
@@ -15,7 +17,7 @@ import { DataTablePagination } from '@/components/data-table'
 import { DrugDetailPanel } from './drug-detail-panel'
 import { DrugsBulkActions } from './drugs-bulk-actions'
 import { DrugsPrimaryButtons } from './drugs-primary-buttons'
-import { DEFAULT_HIDDEN_COLUMNS, drugsColumns as columns } from './drugs-columns'
+import { DEFAULT_HIDDEN_COLUMNS, drugsColumns } from './drugs-columns'
 import { DrugsExportAllButton, DrugsSummaryRow } from './drugs-table-summary-and-export'
 import { DrugsToolbar } from './drugs-toolbar'
 import { ProductsFilterPanel } from './products-filter-panel'
@@ -32,6 +34,9 @@ export function DrugsTable() {
   const navigate = route.useNavigate()
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('products-columns', DEFAULT_HIDDEN_COLUMNS)
+  // Giá vốn tính từ giá nhập lô — người không có quyền xem giá nhập nhận null (K8, đọc thành 0) → bỏ 2 cột.
+  const seeCost = useCanSeeCost()
+  const columns = useMemo(() => withoutCostColumns(drugsColumns, seeCost, ['avgCost', 'lastPurchaseCost']), [seeCost])
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   // Dữ liệu hàng đã chọn, kể cả ở trang khác — để thao tác hàng loạt/xuất file sau khi chuyển trang.

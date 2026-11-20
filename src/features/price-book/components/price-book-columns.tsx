@@ -3,6 +3,8 @@ import type { PriceBook, PriceRow } from '@/api/contract'
 import { PriceCellInput } from './price-cell-input'
 
 const money = (n: number) => new Intl.NumberFormat('vi-VN').format(n)
+/** Giá vốn / giá nhập cuối `null` = chưa biết hoặc bị ẩn → "—". */
+const moneyOrDash = (n: number | null) => (n === null ? '—' : money(n))
 const num = 'text-end tabular-nums'
 /** Nền rất nhạt cho cột giá sửa được — tách khỏi cột chỉ xem (Giá vốn, Giá nhập cuối). */
 const editableTd = 'bg-muted/30'
@@ -21,11 +23,14 @@ export function buildPriceColumns(
   canEdit: boolean,
   /** Giá chung chỉ user toàn chuỗi sửa được khi chạy BE (D5); mock: bằng canEdit. */
   canEditGeneral: boolean,
-  commit: PriceCommit
+  commit: PriceCommit,
+  /** Không có quyền xem giá vốn (D5): BE trả null → bỏ hai cột Giá vốn, Giá nhập cuối. */
+  seeCost = true
 ): ColumnDef<PriceRow>[] {
   const priceCell = (row: PriceRow, value: number | null, opts: CellOpts) => {
     // Giá vốn 0 (chưa nhập lần nào) thì không cảnh báo — chưa có mốc so sánh.
-    const belowCost = value !== null && row.avgCost > 0 && value < row.avgCost
+    // Giá vốn chưa biết (null) cũng không cảnh báo.
+    const belowCost = value !== null && row.avgCost !== null && row.avgCost > 0 && value < row.avgCost
     if (!opts.editable) {
       return (
         <span
@@ -56,14 +61,18 @@ export function buildPriceColumns(
       cell: ({ row }) => <span className='font-medium'>{row.original.name}</span>,
     },
     { accessorKey: 'unitName', header: 'ĐVT', meta: { label: 'ĐVT' } },
-    {
-      accessorKey: 'avgCost', header: 'Giá vốn', meta: { label: 'Giá vốn', className: num },
-      cell: ({ row }) => <span className='text-muted-foreground'>{money(row.original.avgCost)}</span>,
-    },
-    {
-      accessorKey: 'lastPurchaseCost', header: 'Giá nhập cuối', meta: { label: 'Giá nhập cuối', className: num },
-      cell: ({ row }) => <span className='text-muted-foreground'>{money(row.original.lastPurchaseCost)}</span>,
-    },
+    ...(seeCost
+      ? ([
+          {
+            accessorKey: 'avgCost', header: 'Giá vốn', meta: { label: 'Giá vốn', className: num },
+            cell: ({ row }) => <span className='text-muted-foreground'>{moneyOrDash(row.original.avgCost)}</span>,
+          },
+          {
+            accessorKey: 'lastPurchaseCost', header: 'Giá nhập cuối', meta: { label: 'Giá nhập cuối', className: num },
+            cell: ({ row }) => <span className='text-muted-foreground'>{moneyOrDash(row.original.lastPurchaseCost)}</span>,
+          },
+        ] satisfies ColumnDef<PriceRow>[])
+      : []),
     // Ẩn/hiện bằng bộ chọn bảng giá (không qua nút "Hiển thị") nên enableHiding: false.
     ...(showGeneral
       ? [

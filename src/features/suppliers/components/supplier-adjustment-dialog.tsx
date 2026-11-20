@@ -5,7 +5,6 @@ import type { SupplierListItem } from '@/api/contract'
 import { useBranchDebt, useCreateDebtAdjustment } from '@/api/hooks/use-supplier-debt'
 import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
-import { useBranchStore } from '@/stores/branch-store'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -14,6 +13,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { toLocalInput } from '@/lib/local-datetime-input'
 import { MoneyInput } from './amount-input'
 import { money } from './suppliers-columns'
+import { docDateBounds, docDateIssue } from '@/lib/doc-date-window'
+import { DebtBranchSelect } from './debt-branch-select'
 
 /**
  * Điều chỉnh nợ (KiotViet): nhập "Giá trị nợ điều chỉnh" = số nợ mới; chiết khấu thanh toán cũng ghi ở đây.
@@ -25,7 +26,8 @@ export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
   onOpenChange: (open: boolean) => void
   supplier: SupplierListItem
 }) {
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Chọn được cả chi nhánh ngừng hoạt động (M2) — mặc định chi nhánh đang làm việc.
+  const [branchId, setBranchId] = useState<string | null>(null)
   const create = useCreateDebtAdjustment()
   const branchDebt = useBranchDebt(supplier.id, branchId, open)
   const beMode = isRealDomain('goods-receipt')
@@ -42,6 +44,7 @@ export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
     // Làm mới nợ hiện tại (prop từ danh sách) để "Chênh lệch" tính theo số mới nhất (M7).
     qc.invalidateQueries({ queryKey: ['suppliers'] })
     setAdjustedAt(toLocalInput(new Date().toISOString()))
+    setBranchId(null)
     setDebtAfter(undefined)
     setNote('')
     setError(null)
@@ -49,8 +52,9 @@ export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
 
   const delta = debtAfter === undefined || currentDebt === undefined ? 0 : debtAfter - currentDebt
 
+  const dateIssue = docDateIssue(adjustedAt)
   const submit = async () => {
-    if (debtAfter === undefined || !branchId || currentDebt === undefined) return
+    if (debtAfter === undefined || !branchId || currentDebt === undefined || dateIssue) return
     if (!note.trim()) return setError('Nhập mô tả lý do điều chỉnh')
     try {
       const saved = await create.mutateAsync({
@@ -83,7 +87,13 @@ export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
         <div className='space-y-3'>
           <div className='space-y-1.5'>
             <Label htmlFor='adj-at'>Ngày điều chỉnh</Label>
-            <Input id='adj-at' type='datetime-local' max={toLocalInput(new Date().toISOString())} value={adjustedAt} onChange={(e) => setAdjustedAt(e.target.value)} />
+            {/* BE 19/11 (L9): lùi tối đa 7 ngày, không ở tương lai. */}
+            <Input id='adj-at' type='datetime-local' {...docDateBounds()} value={adjustedAt} onChange={(e) => setAdjustedAt(e.target.value)} />
+            {dateIssue && <p className='text-destructive text-xs'>{dateIssue}</p>}
+          </div>
+          <div className='space-y-1.5'>
+            <Label htmlFor='adj-branch'>Chi nhánh</Label>
+            <DebtBranchSelect id='adj-branch' value={branchId} onChange={(id) => { setBranchId(id); setDebtAfter(undefined); setError(null) }} />
           </div>
           <div className='space-y-1.5'>
             <Label>Giá trị nợ điều chỉnh</Label>
@@ -104,7 +114,7 @@ export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
         </div>
         <DialogFooter className='gap-2'>
           <Button variant='outline' onClick={() => onOpenChange(false)}>Bỏ qua</Button>
-          <Button disabled={debtAfter === undefined || currentDebt === undefined || !adjustedAt || !branchId || create.isPending} onClick={submit}>Điều chỉnh</Button>
+          <Button disabled={debtAfter === undefined || currentDebt === undefined || !adjustedAt || !!dateIssue || !branchId || create.isPending} onClick={submit}>Điều chỉnh</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -14,10 +14,12 @@ import { PosBranchMenu } from './components/pos-branch-menu'
 import { PosInvoiceTabs } from './components/pos-invoice-tabs'
 import { PosModeBar } from './components/pos-mode-bar'
 import { PosNormalSalePanel } from './components/pos-normal-sale-panel'
+import { PosPendingOrders } from './components/pos-pending-orders'
 import { PosPaymentPanel } from './components/pos-payment-panel'
 import { POS_PRODUCT_SEARCH_ID, PosProductSearchBox } from './components/pos-product-search-box'
 import { ReceiptPrint } from './components/receipt-print'
 import { useCheckout } from './lib/use-checkout'
+import { useControlledDrugAlert } from './lib/use-controlled-drug-alert'
 import { cn } from '@/lib/utils'
 import { POS_CUSTOMER_SEARCH_ID } from './components/customer-combobox'
 import { POS_FONT, POS_THEME, usePosTheme } from './lib/pos-theme'
@@ -30,6 +32,7 @@ export function Pos() {
   usePosTheme()
   const [mode, setMode] = useSaleMode()
   const sale = usePosSale()
+  useControlledDrugAlert()
   const resetPatient = usePatientContextStore((s) => s.reset)
   // Hoá đơn vừa bán xong, mở ra để in. Giỏ đã được xoá nên cần giữ riêng ở đây.
   const [printed, setPrinted] = useState<SalesOrderDetail | null>(null)
@@ -111,6 +114,7 @@ export function Pos() {
           >
             <Bot className='size-5' />
           </Button>
+          <PosPendingOrders />
           <PosBranchMenu />
         </div>
       </header>

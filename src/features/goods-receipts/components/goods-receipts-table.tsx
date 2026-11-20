@@ -3,7 +3,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import type { GoodsReceiptSort, GoodsReceiptSummary } from '@/api/contract'
 import { useGoodsReceipts } from '@/api/hooks/use-goods-receipts'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanSeeCost } from '@/hooks/use-can'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
@@ -28,6 +28,7 @@ export function GoodsReceiptsTable() {
   const navigate = route.useNavigate()
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const showPaid = useCan('supplier-debt:read')
+  const seeCost = useCanSeeCost()
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('goods-receipts-columns', GOODS_RECEIPTS_DEFAULT_HIDDEN)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   // ?expand= (sau Hoàn thành) chỉ mở sẵn dòng lúc vào trang; sau đó state cục bộ quyết định.
@@ -61,10 +62,10 @@ export function GoodsReceiptsTable() {
   const sort = search.sort ?? '-receiptDate'
   const columns = useMemo(
     () => buildGoodsReceiptsColumns({
-      sort, showPaid,
+      sort, showPaid, seeCost,
       onSort: (key: GoodsReceiptSort) => patch({ sort: sort === `-${key}` ? key : `-${key}` }),
     }),
-    [sort, showPaid] // eslint-disable-line react-hooks/exhaustive-deps
+    [sort, showPaid, seeCost] // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   // eslint-disable-next-line react-hooks/incompatible-library

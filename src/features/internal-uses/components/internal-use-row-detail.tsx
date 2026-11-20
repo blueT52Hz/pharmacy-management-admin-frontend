@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Ban, Copy, ExternalLink, FileDown } from 'lucide-react'
 import { useInternalUse } from '@/api/hooks/use-internal-uses'
 import { isRealDomain } from '@/api/real-domains'
-import { useCan, useSession } from '@/hooks/use-can'
+import { useCan, useSession, useCanSeeCost } from '@/hooks/use-can'
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { formatIsoDate } from '@/lib/format-display'
 import { Button } from '@/components/ui/button'
@@ -31,6 +31,8 @@ export function InternalUseRowDetail({ id }: { id: string }) {
   const navigate = useNavigate()
   const { request, dialog } = useCancelInternalUseDialog()
   const real = isRealDomain('internal-use')
+  // Không có quyền xem giá nhập: BE trả unitCost = null (K8) → bỏ cột giá vốn / giá trị + xuất file.
+  const seeCost = useCanSeeCost()
   if (isLoading || !d) return <Skeleton className='m-3 h-40' />
 
   return (
@@ -58,8 +60,12 @@ export function InternalUseRowDetail({ id }: { id: string }) {
               <th className='text-start'>Tên hàng</th>
               <th className='text-start'>Lô · HSD</th>
               <th className='text-end'>SL xuất</th>
-              <th className='text-end'>Giá vốn</th>
-              <th className='text-end'>Giá trị xuất</th>
+              {seeCost && (
+                <>
+                <th className='text-end'>Giá vốn</th>
+                <th className='text-end'>Giá trị xuất</th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -72,8 +78,12 @@ export function InternalUseRowDetail({ id }: { id: string }) {
                   {!isNoExpiry(l.expDate) && ` · ${formatIsoDate(l.expDate)}`}
                 </td>
                 <td className='text-end tabular-nums'>{money(l.qty)}</td>
-                <td className='text-end tabular-nums'>{money(l.displayCost)}</td>
-                <td className='text-end tabular-nums'>{money(l.qty * l.displayCost)}</td>
+                {seeCost && (
+                  <>
+                    <td className='text-end tabular-nums'>{money(l.displayCost)}</td>
+                    <td className='text-end tabular-nums'>{money(l.qty * l.displayCost)}</td>
+                  </>
+                )}
               </tr>
             ))}
           </tbody>
@@ -82,8 +92,8 @@ export function InternalUseRowDetail({ id }: { id: string }) {
 
       <div className='flex flex-wrap items-center gap-2'>
         <p className='text-muted-foreground me-auto min-w-0 truncate text-sm'>
-          Tổng giá trị: <span className='text-foreground font-semibold tabular-nums'>{money(d.totalValue)}</span>
-          {d.note && <> · Ghi chú: <span className='text-foreground'>{d.note}</span></>}
+          {seeCost && <>Tổng giá trị: <span className='text-foreground font-semibold tabular-nums'>{money(d.totalValue)}</span></>}
+          {d.note && <>{seeCost && ' · '}Ghi chú: <span className='text-foreground'>{d.note}</span></>}
         </p>
         {canCancelInternalUse(session, d) && (
           <Button variant='outline' size='sm' className='text-destructive' onClick={() => request(d)}>
@@ -100,9 +110,11 @@ export function InternalUseRowDetail({ id }: { id: string }) {
             <Copy className='size-4' /> Sao chép
           </Button>
         )}
-        <Button variant='outline' size='sm' onClick={() => downloadInternalUseDetailsCsv([d])}>
-          <FileDown className='size-4' /> Xuất file
-        </Button>
+        {seeCost && (
+          <Button variant='outline' size='sm' onClick={() => downloadInternalUseDetailsCsv([d])}>
+            <FileDown className='size-4' /> Xuất file
+          </Button>
+        )}
         <Button size='sm' onClick={() => navigate({ to: '/internal-uses/$id', params: { id: d.id } })}>
           <ExternalLink className='size-4' /> Mở phiếu
         </Button>

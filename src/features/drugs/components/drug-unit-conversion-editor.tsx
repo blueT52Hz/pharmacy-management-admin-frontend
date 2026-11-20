@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
-import type { DrugConversionInput, Unit } from '@/api/contract'
+import { INPUT_LIMITS, type DrugConversionInput, type Unit } from '@/api/contract'
 import { validateConversions } from '@/lib/unit-conversion'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -21,6 +21,18 @@ interface Props {
   disabled?: boolean
   /** Ô chọn đơn vị cơ bản (gắn với form để hiện lỗi) — đặt ở cột đầu dòng đơn vị gốc. */
   baseUnitSelect: ReactNode
+  /** Hệ số đã lưu theo đơn vị (đang sửa hàng). Đổi hệ số đơn vị đã có lịch sử kho / bán bị BE chặn (D4). */
+  savedFactors?: Record<string, number>
+}
+
+/** BE 20/11 (K7): giới hạn ô nhập — vượt trả 400. */
+const MAX_CONVERSION_FACTOR = INPUT_LIMITS.factor
+const MAX_SELL_PRICE = INPUT_LIMITS.price
+
+/** Đơn vị đã lưu mà đang bị đổi hệ số quy đổi. Hàm thuần để test. */
+export function changedSavedUnits(rows: DrugConversionInput[], saved?: Record<string, number>): DrugConversionInput[] {
+  if (!saved) return []
+  return rows.filter((r) => r.unitId && saved[r.unitId] !== undefined && saved[r.unitId] !== r.factor)
 }
 
 const emptyRow = (): DrugConversionInput => ({
@@ -37,7 +49,7 @@ const ROW = 'grid grid-cols-[minmax(0,1.3fr)_7rem_8rem_minmax(0,1fr)_7.5rem_2rem
  * Bảng đơn vị như KiotViet: dòng đơn vị cơ bản ở trên, các đơn vị quy đổi bên dưới, "+ Thêm đơn vị".
  * Lỗi tính lại mỗi lần đổi → thấy ngay lúc gõ, không đợi server trả 400.
  */
-export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, disabled, baseUnitSelect }: Props) {
+export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, disabled, baseUnitSelect, savedFactors }: Props) {
   const unitName = (id: string) => units.find((u) => u.id === id)?.name ?? ''
   const baseName = unitName(baseUnitId).toLowerCase()
   const errors = useMemo(
@@ -76,6 +88,7 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
         <Input
           type='number'
           min={0}
+          max={MAX_SELL_PRICE}
           aria-label='Giá bán đơn vị cơ bản'
           className='text-end'
           value={base?.sellPrice ?? ''}
@@ -122,6 +135,7 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
             <Input
               type='number'
               min={1}
+              max={MAX_CONVERSION_FACTOR}
               aria-label='Giá trị quy đổi'
               className='pe-10 text-end'
               value={row.factor}
@@ -135,6 +149,7 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
           <Input
             type='number'
             min={0}
+            max={MAX_SELL_PRICE}
             aria-label='Giá bán'
             className='text-end'
             value={row.sellPrice}
@@ -181,6 +196,14 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
       >
         <Plus className='size-4' /> Thêm đơn vị
       </Button>
+
+      {changedSavedUnits(value, savedFactors).map((r) => (
+        <p key={r.unitId} className='text-amber-700 dark:text-amber-400 text-sm'>
+          {unitName(r.unitId)} đã lưu với quy cách 1 = {savedFactors![r.unitId]} {baseName}. Hàng đã có tồn kho, lịch
+          sử nhập, bảng giá hoặc đã bán thì không đổi được quy cách — muốn đổi, hãy thêm đơn vị mới (vd. "
+          {unitName(r.unitId)} {r.factor}") thay vì sửa.
+        </p>
+      ))}
 
       {errors.length > 0 && (
         <ul className='text-destructive space-y-1 text-sm'>

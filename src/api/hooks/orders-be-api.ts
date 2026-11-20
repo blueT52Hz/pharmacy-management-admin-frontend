@@ -29,6 +29,8 @@ export async function beOrderDetailRaw(id: string): Promise<BeOrderDetail> {
 
 /** Tra unitId FE từ productUnitId BE (đọc store mock; thiếu thì GET /product). */
 async function unitResolverFor(orders: BeOrderDetail[]): Promise<ProductUnitResolver> {
+  // F6: cầu nối chạy nền — chờ nạp xong mới đọc store (lỗi → reject, không đọc dữ liệu seed).
+  await (await import('@/mocks/bridge/catalog-bridge')).waitCatalogBridge()
   const { store } = await import('@/mocks/store')
   const known = new Set(store.drugUnitConversions.map((c) => c.id))
   // Chỉ dòng chưa có trong store mới cần GET /product (thuốc mới tạo trong phiên).

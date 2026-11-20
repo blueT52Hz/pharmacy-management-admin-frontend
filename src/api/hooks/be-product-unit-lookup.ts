@@ -14,6 +14,8 @@ export interface ProductUnitResolver {
 }
 
 export async function buildProductUnitResolver(lines: { drugId: string; unitId: string }[]): Promise<ProductUnitResolver> {
+  // F6: cầu nối chạy nền — chờ nạp xong mới đọc store (lỗi → reject, không đọc dữ liệu seed).
+  await (await import('@/mocks/bridge/catalog-bridge')).waitCatalogBridge()
   const { store } = await import('@/mocks/store')
   const map = new Map<string, string>()
   const reverse = new Map<string, string>()

@@ -29,12 +29,28 @@ export const drugUnitConversionSchema = z.object({
 export type DrugUnitConversion = z.infer<typeof drugUnitConversionSchema>
 
 /** Một dòng quy đổi lúc nhập liệu — chưa có id và chưa gắn drugId. */
-export const drugConversionInputSchema = drugUnitConversionSchema.omit({
-  id: true,
-  drugId: true,
-  // Mã quốc gia chỉ đi qua màn hình ghép mã, không đi qua form thuốc.
-  nationalUnitId: true,
-})
+/** Giới hạn số nhập của BE 20/11 (K7/D10) — vượt BE trả 400; chặn sớm ở form. */
+export const INPUT_LIMITS = {
+  price: 1_000_000_000,
+  factor: 1_000_000,
+  stockLevel: 1_000_000_000,
+  openingQty: 1_000_000_000,
+  sortOrder: 1_000_000,
+  weight: 999_999_999,
+} as const
+const vnd = (n: number) => n.toLocaleString('vi-VN')
+
+export const drugConversionInputSchema = drugUnitConversionSchema
+  .omit({
+    id: true,
+    drugId: true,
+    // Mã quốc gia chỉ đi qua màn hình ghép mã, không đi qua form thuốc.
+    nationalUnitId: true,
+  })
+  .extend({
+    factor: drugUnitConversionSchema.shape.factor.max(INPUT_LIMITS.factor, `Hệ số quy đổi tối đa ${vnd(INPUT_LIMITS.factor)}`),
+    sellPrice: drugUnitConversionSchema.shape.sellPrice.max(INPUT_LIMITS.price, `Giá bán tối đa ${vnd(INPUT_LIMITS.price)}`),
+  })
 export type DrugConversionInput = z.infer<typeof drugConversionInputSchema>
 
 export const MAX_STOCK_DEFAULT = 999_999_999
@@ -61,8 +77,10 @@ const drugFields = {
   baseUnitId: idSchema,
   isPrescriptionOnly: z.boolean(),
   isControlled: z.boolean(),
-  minStock: z.number().int('Định mức phải là số nguyên').nonnegative('Định mức không được âm'),
-  maxStock: z.number().int('Định mức phải là số nguyên').nonnegative('Định mức không được âm'),
+  minStock: z.number().int('Định mức phải là số nguyên').nonnegative('Định mức không được âm')
+    .max(1_000_000_000, 'Định mức tối đa 1.000.000.000'),
+  maxStock: z.number().int('Định mức phải là số nguyên').nonnegative('Định mức không được âm')
+    .max(1_000_000_000, 'Định mức tối đa 1.000.000.000'),
   ...drugExtraFields,
   // Trường BE có (đợt 3): hãng sản xuất dạng khoá ngoại + công dụng/liều dùng/bảo quản. Mock cũ không có.
   manufacturerId: idSchema.nullish(),
@@ -74,6 +92,11 @@ const drugFields = {
    * lượng, số đăng ký, nước SX, cờ kê đơn lấy theo thuốc này. Mock không dùng.
    */
   catalogDrugId: idSchema.optional(),
+  /**
+   * BE 20/11 (D3): `controlType` của thuốc liên kết. Có giá trị → hàng luôn là thuốc kiểm soát đặc biệt, BE khoá cờ
+   * (gửi false → 1002). Chỉ để hiển thị, không gửi lên.
+   */
+  catalogControlType: z.string().optional(),
 }
 
 export const drugSchema = z.object({
@@ -97,9 +120,10 @@ export type DrugWithUnits = z.infer<typeof drugWithUnitsSchema>
 /** Tồn kho đầu — chỉ hàng thường không theo lô, chỉ lúc tạo (spec §3.3). */
 export const openingStockInputSchema = z.object({
   branchId: idSchema,
-  qtyInBase: z.number().int('Tồn đầu phải là số nguyên').positive('Tồn đầu phải lớn hơn 0'),
+  qtyInBase: z.number().int('Tồn đầu phải là số nguyên').positive('Tồn đầu phải lớn hơn 0')
+    .max(INPUT_LIMITS.openingQty, `Tồn đầu tối đa ${vnd(INPUT_LIMITS.openingQty)}`),
   /** Giá vốn trên 1 đơn vị gốc. */
-  unitCost: z.number().nonnegative('Giá vốn không được âm'),
+  unitCost: z.number().nonnegative('Giá vốn không được âm').max(INPUT_LIMITS.price, `Giá vốn tối đa ${vnd(INPUT_LIMITS.price)}`),
 })
 export type OpeningStockInput = z.infer<typeof openingStockInputSchema>
 

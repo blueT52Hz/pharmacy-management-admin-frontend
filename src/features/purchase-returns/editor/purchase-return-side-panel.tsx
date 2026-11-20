@@ -17,6 +17,8 @@ import { SupplierFormDialog } from '@/features/suppliers/components/supplier-for
 import { PurchaseReturnReasonField } from './purchase-return-be-panel-rows'
 import { PurchaseReturnRefundDialog } from './purchase-return-refund-dialog'
 import type { PurchaseReturnEditor } from './use-purchase-return-editor'
+import { docDateBounds } from '@/lib/doc-date-window'
+import { DocDateIssue } from '@/components/stock-doc/doc-date-issue'
 
 /** Panel phải màn trả hàng nhập (KiotViet). Trả theo phiếu: NCC cố định + "Mã nhập hàng" + Chi phí nhập hoàn lại. */
 export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, receiptCode, actions }: {
@@ -57,7 +59,14 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
             )}
           </div>
           {readOnly ? <span className='text-sm'>{formatDocDateTime(doc?.returnedAt)}</span>
-            : <ReceiptDateField ariaLabel='Thời gian trả' value={h.returnedAt} onChange={(returnedAt) => editor.setHeader({ returnedAt })} />}
+            : (
+              <div className='shrink-0'>
+                {/* BE 19/11 (L9): ngày chứng từ lùi tối đa 7 ngày, không ở tương lai. */}
+                <ReceiptDateField ariaLabel='Thời gian trả' value={h.returnedAt} {...docDateBounds()}
+                  onChange={(returnedAt) => editor.setHeader({ returnedAt })} />
+                <DocDateIssue value={h.returnedAt} />
+              </div>
+            )}
         </div>
 
         {fixedSupplier ? (

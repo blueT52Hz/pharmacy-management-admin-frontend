@@ -23,7 +23,8 @@ export const stockBatchExtraSchema = z.object({
   reservedQty: z.number(),
   availableQty: z.number(),
   isSellable: z.boolean(),
-  importPrice: z.number(),
+  /** `null`: người xem không có quyền xem giá nhập (K8). */
+  importPrice: z.number().nullable(),
   supplierName: z.string().nullable(),
   blockedReason: z.string().nullable(),
   blockedAt: z.string().nullable(),

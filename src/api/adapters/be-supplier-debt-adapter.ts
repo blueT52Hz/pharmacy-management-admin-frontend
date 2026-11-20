@@ -80,6 +80,7 @@ export const bePaymentSchema = z.object({
     receipt: z.object({ id: z.string(), code: z.string() }),
   })),
   canCancel: z.boolean().default(false),
+  partial: z.boolean().default(false),
 })
 
 export const toFePaymentDetail = (r: z.infer<typeof bePaymentSchema>): SupplierPaymentDetail => ({
@@ -91,6 +92,7 @@ export const toFePaymentDetail = (r: z.infer<typeof bePaymentSchema>): SupplierP
   allocations: r.allocations.map((a) => ({ receiptId: a.receiptId, amount: a.amount, receiptCode: a.receipt.code })),
   supplierName: r.supplier.name, branchName: r.branch.name, createdByName: r.createdByUser?.fullName ?? '',
   canCancel: r.canCancel,
+  partial: r.partial,
 })
 
 export const beAdjustmentSchema = z.object({

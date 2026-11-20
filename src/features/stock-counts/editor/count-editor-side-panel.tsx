@@ -9,6 +9,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { formatCountDateTime } from '../components/stock-counts-columns'
 import { StockCountStatusBadge } from '../components/stock-count-status-badge'
 import type { RecentItem, StockCountEditor } from './use-stock-count-editor'
+import { docDateBounds } from '@/lib/doc-date-window'
+import { DocDateIssue } from '@/components/stock-doc/doc-date-issue'
 
 type Props = {
   count: StockCountDetail | undefined
@@ -56,13 +58,18 @@ export function CountEditorSidePanel({ count, editor, readOnly, showActions, cre
         {locked ? (
           <span className='text-sm'>{formatCountDateTime(count?.countDate)}</span>
         ) : (
-          <Input
-            type='datetime-local'
-            aria-label='Thời gian kiểm'
-            className='h-8 w-full min-w-0 text-sm'
-            value={editor.countDate}
-            onChange={(e) => e.target.value && editor.setCountDate(e.target.value)}
-          />
+          <>
+            {/* BE 19/11 (L9): ngày chứng từ lùi tối đa 7 ngày, không ở tương lai. */}
+            <Input
+              type='datetime-local'
+              aria-label='Thời gian kiểm'
+              className='h-8 w-full min-w-0 text-sm'
+              {...docDateBounds()}
+              value={editor.countDate}
+              onChange={(e) => e.target.value && editor.setCountDate(e.target.value)}
+            />
+            <DocDateIssue value={editor.countDate} />
+          </>
         )}
       </Field>
 

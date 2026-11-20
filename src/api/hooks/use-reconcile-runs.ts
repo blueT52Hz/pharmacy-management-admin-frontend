@@ -71,10 +71,18 @@ export interface ReconcileRunsQuery {
 export const RECONCILE_MAX_DAYS = 31
 
 /** Lỗi khoảng ngày chạy tay (null = hợp lệ). `today` dạng YYYY-MM-DD giờ địa phương. */
+/** Ngày trước `iso` (YYYY-MM-DD), theo lịch. */
+export function previousDayIso(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - 1)
+  return d.toISOString().slice(0, 10)
+}
+
 export function reconcileRangeIssue(fromDate: string, toDate: string, today: string): string | null {
   if (!fromDate || !toDate) return 'Chọn đủ Từ ngày và Đến ngày'
   if (fromDate > toDate) return 'Ngày bắt đầu đang sau ngày kết thúc'
-  if (toDate > today) return 'Đến ngày không được ở tương lai'
+  // BE 19/11 (L6): đối soát tay chỉ tới hôm qua (giờ VN) — hôm nay chưa hết ngày, toDate ≥ hôm nay → 1002.
+  if (toDate >= today) return 'Đến ngày tối đa là hôm qua — hôm nay chưa kết thúc'
   const days = (Date.parse(toDate) - Date.parse(fromDate)) / 86_400_000 + 1
   if (days > RECONCILE_MAX_DAYS) return `Đối soát tối đa ${RECONCILE_MAX_DAYS} ngày mỗi lần`
   return null

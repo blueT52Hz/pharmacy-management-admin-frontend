@@ -40,7 +40,7 @@ export const createDrugCategorySchema = z.object({
   code: codeSchema,
   name: z.string().trim().min(1, 'Thiếu tên nhóm thuốc').max(200, 'Tên tối đa 200 ký tự'),
   parentId: idSchema.nullable(),
-  sortOrder: z.number().int('Thứ tự phải là số nguyên').min(0, 'Thứ tự không được âm'),
+  sortOrder: z.number().int('Thứ tự phải là số nguyên').min(0, 'Thứ tự không được âm').max(1_000_000, 'Thứ tự tối đa 1.000.000'),
   status: branchStatusSchema,
 })
 export type CreateDrugCategoryInput = z.infer<typeof createDrugCategorySchema>

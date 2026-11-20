@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Ban, Copy, ExternalLink, FileDown } from 'lucide-react'
 import { useDisposal } from '@/api/hooks/use-disposals'
 import { isRealDomain } from '@/api/real-domains'
-import { useCan, useSession } from '@/hooks/use-can'
+import { useCan, useSession, useCanSeeCost } from '@/hooks/use-can'
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { isExpired } from '@/lib/expiry'
 import { formatIsoDate } from '@/lib/format-display'
@@ -32,6 +32,8 @@ export function DisposalRowDetail({ id }: { id: string }) {
   const navigate = useNavigate()
   const real = isRealDomain('disposal')
   const { request, dialog } = useCancelDisposalDialog()
+  // Không có quyền xem giá nhập: BE trả unitCost = null (K8) → bỏ cột giá vốn / giá trị + xuất file.
+  const seeCost = useCanSeeCost()
   if (isLoading || !d) return <Skeleton className='m-3 h-40' />
 
   return (
@@ -56,10 +58,14 @@ export function DisposalRowDetail({ id }: { id: string }) {
               <th className='text-start'>Tên hàng</th>
               <th className='text-start'>Lô · HSD</th>
               <th className='text-end'>SL hủy</th>
-              <th className='text-end' title={real && d.status === 'draft' ? 'Tạm tính theo giá nhập lô; BE chốt khi xác nhận' : undefined}>
-                Giá vốn{real && d.status === 'draft' && ' (tạm tính)'}
-              </th>
-              <th className='text-end'>Giá trị hủy</th>
+              {seeCost && (
+                <>
+                <th className='text-end' title={real && d.status === 'draft' ? 'Tạm tính theo giá nhập lô; BE chốt khi xác nhận' : undefined}>
+                  Giá vốn{real && d.status === 'draft' && ' (tạm tính)'}
+                </th>
+                <th className='text-end'>Giá trị hủy</th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -79,8 +85,12 @@ export function DisposalRowDetail({ id }: { id: string }) {
                   {isExpired(l.expDate) && !isNoExpiry(l.expDate) && <span className='text-destructive ms-1.5 text-xs font-medium'>Hết hạn</span>}
                 </td>
                 <td className='text-end tabular-nums'>{money(l.qty)}</td>
-                <td className='text-end tabular-nums'>{money(l.displayCost)}</td>
-                <td className='text-end tabular-nums'>{money(l.qty * l.displayCost)}</td>
+                {seeCost && (
+                  <>
+                    <td className='text-end tabular-nums'>{money(l.displayCost)}</td>
+                    <td className='text-end tabular-nums'>{money(l.qty * l.displayCost)}</td>
+                  </>
+                )}
               </tr>
             ))}
           </tbody>
@@ -89,8 +99,8 @@ export function DisposalRowDetail({ id }: { id: string }) {
 
       <div className='flex flex-wrap items-center gap-2'>
         <p className='text-muted-foreground me-auto min-w-0 truncate text-sm'>
-          Tổng giá trị hủy: <span className='text-foreground font-semibold tabular-nums'>{money(d.totalValue)}</span>
-          {d.note && <> · Ghi chú: <span className='text-foreground'>{d.note}</span></>}
+          {seeCost && <>Tổng giá trị hủy: <span className='text-foreground font-semibold tabular-nums'>{money(d.totalValue)}</span></>}
+          {d.note && <>{seeCost && ' · '}Ghi chú: <span className='text-foreground'>{d.note}</span></>}
         </p>
         {canCancelDisposal(session, d) && (
           <Button variant='outline' size='sm' className='text-destructive' onClick={() => request(d)}>
@@ -108,9 +118,11 @@ export function DisposalRowDetail({ id }: { id: string }) {
             <Copy className='size-4' /> Sao chép
           </Button>
         )}
-        <Button variant='outline' size='sm' onClick={() => downloadDisposalDetailsCsv([d])}>
-          <FileDown className='size-4' /> Xuất file
-        </Button>
+        {seeCost && (
+          <Button variant='outline' size='sm' onClick={() => downloadDisposalDetailsCsv([d])}>
+            <FileDown className='size-4' /> Xuất file
+          </Button>
+        )}
         <Button size='sm' onClick={() => navigate({ to: '/disposals/$id', params: { id: d.id } })}>
           <ExternalLink className='size-4' /> Mở phiếu
         </Button>

@@ -4,12 +4,23 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { getRouteApi } from '@tanstack/react-router'
+import { useCan } from '@/hooks/use-can'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { DeletedUsersPanel } from './components/deleted-users-panel'
 import { UsersDialogs } from './components/users-dialogs'
 import { UsersPrimaryButtons } from './components/users-primary-buttons'
 import { UsersProvider } from './components/users-provider'
 import { UsersTable } from './components/users-table'
 
+const route = getRouteApi('/_authenticated/users/')
+
 export function Users() {
+  const search = route.useSearch()
+  const navigate = route.useNavigate()
+  // Tab "Đã xoá": danh sách + khôi phục (BE A9) — chỉ người có user:delete.
+  const canDelete = useCan('user:delete')
+  const deletedView = canDelete && search.view === 'deleted'
   return (
     <UsersProvider>
       <Header fixed>
@@ -29,7 +40,18 @@ export function Users() {
           </div>
           <UsersPrimaryButtons />
         </div>
-        <UsersTable />
+        {canDelete && (
+          <Tabs
+            value={deletedView ? 'deleted' : 'active'}
+            onValueChange={(v) => navigate({ search: { view: v === 'deleted' ? 'deleted' : undefined }, replace: true })}
+          >
+            <TabsList>
+              <TabsTrigger value='active'>Người dùng</TabsTrigger>
+              <TabsTrigger value='deleted'>Đã xoá</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
+        {deletedView ? <DeletedUsersPanel /> : <UsersTable />}
       </Main>
 
       <UsersDialogs />

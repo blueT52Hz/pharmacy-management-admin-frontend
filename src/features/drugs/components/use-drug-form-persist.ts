@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { DrugListItem, UpdateDrugInput } from '@/api/contract'
@@ -23,6 +24,8 @@ export function useDrugFormPersist() {
   const createProduct = useCreateProduct()
   const updateProduct = useUpdateProduct()
   const qc = useQueryClient()
+  // Đang gửi tồn đầu (sau khi tạo hàng xong): vẫn khoá nút Lưu, tránh bấm đúp ghi tồn hai lần (BE M4).
+  const [openingPending, setOpeningPending] = useState(false)
 
   const persist = async (data: UpdateDrugInput, currentRow?: DrugListItem): Promise<boolean> => {
     if (!isProductFromBe()) {
@@ -35,11 +38,17 @@ export function useDrugFormPersist() {
       const created = await createProduct.mutateAsync(toBeProductCreate(data, await uploadPendingImages(data.images)))
       // Tồn đầu (hàng không theo lô): hàng đã tạo xong — lỗi tồn đầu báo riêng, không coi là tạo hàng thất bại.
       if (data.openingStock && !data.trackLots) {
+        setOpeningPending(true)
         try {
           await createBeOpeningStock({ productId: created.id, ...data.openingStock })
           await qc.invalidateQueries({ queryKey: ['drugs'] })
         } catch (error) {
-          toast.error(`Đã tạo hàng nhưng chưa nhập được tồn đầu: ${getApiError(error)?.message ?? 'lỗi không rõ'}`)
+          // 1709 (PRODUCT_HAS_STOCK) ngay sau khi vừa tạo hàng: một lần gửi khác đã ghi tồn đầu xong → bỏ qua.
+          if (getApiError(error)?.code !== 'PRODUCT_HAS_STOCK') {
+            toast.error(`Đã tạo hàng nhưng chưa nhập được tồn đầu: ${getApiError(error)?.message ?? 'lỗi không rõ'}`)
+          } else await qc.invalidateQueries({ queryKey: ['drugs'] })
+        } finally {
+          setOpeningPending(false)
         }
       }
       return true
@@ -54,6 +63,6 @@ export function useDrugFormPersist() {
   }
 
   const isPending =
-    createDrug.isPending || updateDrug.isPending || createProduct.isPending || updateProduct.isPending
+    createDrug.isPending || updateDrug.isPending || createProduct.isPending || updateProduct.isPending || openingPending
   return { persist, isPending }
 }

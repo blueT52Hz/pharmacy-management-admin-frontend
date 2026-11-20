@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useCanSeeCost } from '@/hooks/use-can'
 import { MOVEMENT_SUMMARY_MAX_DAYS, type MovementSummaryRow } from '@/api/contract'
 import { useMovementSummary } from '@/api/hooks/use-stock-reports'
 import { daysBetweenInclusive } from '@/lib/date-range'
@@ -59,7 +60,10 @@ export function MovementSummaryTab({
 }) {
   const [search, setSearch] = useState('')
   const [detail, setDetail] = useState(false)
-  const [showValue, setShowValue] = useState(false)
+  const [valueOn, setShowValue] = useState(false)
+  // Không có quyền xem giá nhập: BE trả các cột giá trị = null (K8) → ẩn công tắc "Giá trị".
+  const seeCost = useCanSeeCost()
+  const showValue = seeCost && valueOn
 
   const days = daysBetweenInclusive(range.from, range.to)
   const tooLong = days > MOVEMENT_SUMMARY_MAX_DAYS
@@ -123,10 +127,12 @@ export function MovementSummaryTab({
           <Switch id='movement-detail' checked={detail} onCheckedChange={setDetail} />
           <Label htmlFor='movement-detail'>Chi tiết theo loại</Label>
         </div>
-        <div className='flex items-center gap-2'>
-          <Switch id='movement-value' checked={showValue} onCheckedChange={setShowValue} />
-          <Label htmlFor='movement-value'>Giá trị</Label>
-        </div>
+        {seeCost && (
+          <div className='flex items-center gap-2'>
+            <Switch id='movement-value' checked={showValue} onCheckedChange={setShowValue} />
+            <Label htmlFor='movement-value'>Giá trị</Label>
+          </div>
+        )}
       </div>
 
       <ReportQueryGate isLoading={isLoading} error={error}>

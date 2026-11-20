@@ -24,6 +24,7 @@ const CREATED_AT = '2026-10-01T00:00:00.000Z'
 const CATALOG_READ: PermissionCode[] = [
   'branch:read', 'category:read', 'manufacturer:read', 'unit:read', 'product:read', 'supplier:read',
 ]
+/** `order:void` (huỷ hoá đơn đã thu) tách riêng: chỉ ADMIN + PM, như BE 19/11 (M3). */
 const SALES: PermissionCode[] = ['order:read', 'order:create', 'order:pay', 'order:cancel']
 const STOCK_WRITE: PermissionCode[] = [
   'goods-receipt:read', 'goods-receipt:create', 'goods-receipt:confirm', 'goods-receipt:cancel',
@@ -69,7 +70,7 @@ export const seedRoles = (): StoredRole[] => [
       'unit:create', 'unit:update', 'unit:delete',
       'product:create', 'product:update', 'product:delete',
       'supplier:create', 'supplier:update', 'supplier:delete',
-      ...CATALOG_READ, ...STOCK_WRITE, ...SALES, ...UI_ONLY, 'dqg:connect',
+      ...CATALOG_READ, ...STOCK_WRITE, ...SALES, 'order:void', ...UI_ONLY, 'dqg:connect',
     ],
     isSystem: true,
     createdAt: CREATED_AT,
@@ -80,7 +81,7 @@ export const seedRoles = (): StoredRole[] => [
     name: 'Quản lý nhà thuốc',
     level: 60,
     description: 'Quản lý nhà thuốc — quản lý một chi nhánh',
-    permissions: ['permission:read', 'user:read', 'user:create', 'user:update', 'user:delete', 'user:role:update', ...CATALOG_READ, ...STOCK_WRITE, ...SALES, ...UI_ONLY],
+    permissions: ['permission:read', 'user:read', 'user:create', 'user:update', 'user:delete', 'user:role:update', ...CATALOG_READ, ...STOCK_WRITE, ...SALES, 'order:void', ...UI_ONLY],
     isSystem: true,
     createdAt: CREATED_AT,
   },

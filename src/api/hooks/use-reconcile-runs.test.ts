@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { isDailyMismatch, reconcileRangeIssue, reconcileRunSchema } from './use-reconcile-runs'
+import { isDailyMismatch, previousDayIso, reconcileRangeIssue, reconcileRunSchema } from './use-reconcile-runs'
 
 describe('reconcileRangeIssue (chạy đối soát tay)', () => {
   const today = '2026-11-05'
   it('chặn khoảng sai theo luật BE', () => {
     expect(reconcileRangeIssue('', today, today)).toMatch(/đủ/)
     expect(reconcileRangeIssue('2026-11-06', '2026-11-05', today)).toMatch(/sau ngày kết thúc/)
-    expect(reconcileRangeIssue('2026-11-01', '2026-11-06', today)).toMatch(/tương lai/)
-    expect(reconcileRangeIssue('2026-10-05', '2026-11-05', today)).toMatch(/31 ngày/)
+    expect(reconcileRangeIssue('2026-11-01', '2026-11-06', today)).toMatch(/hôm qua/)
+    expect(reconcileRangeIssue(today, today, today)).toMatch(/hôm qua/)
+    expect(reconcileRangeIssue('2026-10-04', '2026-11-04', today)).toMatch(/31 ngày/)
   })
-  it('cho phép tối đa 31 ngày, kết thúc hôm nay', () => {
-    expect(reconcileRangeIssue('2026-10-06', '2026-11-05', today)).toBeNull()
-    expect(reconcileRangeIssue(today, today, today)).toBeNull()
+  it('cho phép tối đa 31 ngày, kết thúc hôm qua', () => {
+    expect(reconcileRangeIssue('2026-10-05', '2026-11-04', today)).toBeNull()
+    expect(reconcileRangeIssue('2026-11-04', '2026-11-04', today)).toBeNull()
+  })
+  it('previousDayIso qua đầu tháng / năm', () => {
+    expect(previousDayIso('2026-11-01')).toBe('2026-10-31')
+    expect(previousDayIso('2026-01-01')).toBe('2025-12-31')
   })
 })
 

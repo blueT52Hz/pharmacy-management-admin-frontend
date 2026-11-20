@@ -73,6 +73,50 @@ export const userHandlers = [
     })
   }),
 
+  // Như BE (A9): nhân viên đã xoá — đặt trước /api/user/:id để "deleted" không bị hiểu là id.
+  http.get('/api/user/deleted', ({ request }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'user:delete')) return FORBIDDEN('Bạn không có quyền xem nhân viên đã xoá')
+    const q = new URL(request.url).searchParams
+    const page = Math.max(1, Number(q.get('page') ?? 1))
+    const limit = Math.min(100, Math.max(1, Number(q.get('limit') ?? 20)))
+    const search = q.get('search')?.trim()
+    const scoped = auth.session.branchScope !== 'ALL'
+    const rows = store.users
+      .filter((u) => u.deletedAt && (!scoped || u.branchId === auth.stored.branchId))
+      .filter((u) => !search || matchesText(u.fullName, search))
+      .sort((a, b) => (b.deletedAt ?? '').localeCompare(a.deletedAt ?? ''))
+    return HttpResponse.json({
+      hits: rows.slice((page - 1) * limit, page * limit).map((u) => ({ ...toBeUser(u), updatedAt: u.deletedAt })),
+      total: rows.length,
+      page,
+      totalPages: Math.ceil(rows.length / limit),
+      limit,
+    })
+  }),
+
+  http.post('/api/user/:id/restore', async ({ request, params }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'user:delete')) return FORBIDDEN('Bạn không có quyền khôi phục nhân viên')
+    const target = store.users.find((u) => u.id === params.id)
+    if (!target) return NOT_FOUND()
+    if (!target.deletedAt) return beError(1701, 'Người dùng chưa bị xoá')
+    const invalid = checkCanManage(auth.stored, target)
+    if (invalid) return invalid
+    const body = (await request.json()) as { phoneNumber?: string; email?: string }
+    if (body.phoneNumber && visibleUsers().some((u) => u.phoneNumber === body.phoneNumber)) {
+      return beError(1601, 'Số điện thoại đã có người khác dùng')
+    }
+    target.deletedAt = undefined
+    target.status = 'INACTIVE'
+    if (body.phoneNumber !== undefined) target.phoneNumber = body.phoneNumber
+    target.email = body.email ?? null
+    audit(auth.user, target, 'update', 'Khôi phục tài khoản')
+    return HttpResponse.json(toBeUser(target))
+  }),
+
   http.get('/api/user/:id', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
@@ -157,6 +201,23 @@ export const userHandlers = [
 
     target.deletedAt = new Date().toISOString()
     audit(auth.user, target, 'delete', 'Xoá tài khoản')
+    return HttpResponse.json({ success: true })
+  }),
+
+  // Như BE (L10): đặt lại mật khẩu người cấp thấp hơn, không tự đặt, không đụng SUPER_ADMIN.
+  http.post('/api/user/:id/reset-password', async ({ request, params }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'user:update')) return FORBIDDEN('Bạn không có quyền đặt lại mật khẩu')
+    const target = visibleUsers().find((u) => u.id === params.id)
+    if (!target) return NOT_FOUND()
+    if (target.id === auth.user.id) return beError(1605, 'Không tự đặt lại mật khẩu cho mình — dùng Đổi mật khẩu')
+    const invalid = checkCanManage(auth.stored, target)
+    if (invalid) return invalid
+    const body = z.object({ newPassword: z.string().min(8).max(72) }).safeParse(await request.json())
+    if (!body.success) return INVALID(body.error.issues)
+    store.passwords[target.id] = body.data.newPassword
+    audit(auth.user, target, 'update', 'Đặt lại mật khẩu')
     return HttpResponse.json({ success: true })
   }),
 

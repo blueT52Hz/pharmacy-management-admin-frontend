@@ -195,7 +195,8 @@ export const expiringLotRowSchema = z.object({
   expDate: z.string(),
   daysLeft: z.number().int(),
   qtyOnHand: z.number().int(),
-  estimatedValue: z.number(),
+  /** `null`: người xem không có quyền xem giá nhập (K8). */
+  estimatedValue: z.number().nullable(),
   /** Chỉ có khi đọc BE (đợt 8): id lô + trạng thái lô. */
   batchId: idSchema.optional(),
   status: batchStatusSchema.optional(),

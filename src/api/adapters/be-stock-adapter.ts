@@ -29,7 +29,8 @@ export const beStockBatchViewSchema = z.object({
   quantityOnHand: num,
   reservedQuantity: num,
   availableQuantity: num,
-  importPrice: num,
+  /** `null` khi người xem không có quyền xem giá nhập (BE 20/11, K8). */
+  importPrice: num.nullable(),
   status: batchStatusSchema,
   blockedReason: z.string().nullish(),
   blockedAt: z.string().nullish(),

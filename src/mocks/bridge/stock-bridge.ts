@@ -16,6 +16,7 @@ const beStockBatchSchema = z.object({
   manufacturingDate: z.string().nullish(),
   expiryDate: z.string(),
   availableQuantity: z.coerce.number(),
+  // null (người xem không có quyền xem giá nhập, K8) → 0; màn hiện giá vốn ẩn cột với người này (useCanSeeCost).
   importPrice: z.coerce.number(),
   status: z.string(),
   createdAt: z.string(),

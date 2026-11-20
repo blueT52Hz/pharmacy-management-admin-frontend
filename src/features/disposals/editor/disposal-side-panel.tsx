@@ -9,6 +9,8 @@ import { DisposalStaffSelect } from '../components/disposal-staff-select'
 import { DisposalStatusBadge } from '../components/disposal-status-badge'
 import { money } from '../components/disposals-columns'
 import type { DisposalEditor } from './use-disposal-editor'
+import { docDateBounds } from '@/lib/doc-date-window'
+import { DocDateIssue } from '@/components/stock-doc/doc-date-issue'
 
 type Props = {
   doc: DisposalDetail | undefined
@@ -66,8 +68,13 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
           </Field>
           <Field label='Thời gian'>
             {readOnly ? <Value>{formatDocDateTime(doc?.disposedAt)}</Value> : (
-              <Input type='datetime-local' aria-label='Thời gian xuất hủy' className='h-8 w-full min-w-0 px-2 text-sm'
-                value={h.disposedAt} onChange={(e) => e.target.value && editor.setHeader({ disposedAt: e.target.value })} />
+              <>
+                {/* BE 19/11 (L9): ngày chứng từ lùi tối đa 7 ngày, không ở tương lai. */}
+                <Input type='datetime-local' aria-label='Thời gian xuất hủy' className='h-8 w-full min-w-0 px-2 text-sm'
+                  {...docDateBounds()}
+                  value={h.disposedAt} onChange={(e) => e.target.value && editor.setHeader({ disposedAt: e.target.value })} />
+                <DocDateIssue value={h.disposedAt} />
+              </>
             )}
           </Field>
         </div>

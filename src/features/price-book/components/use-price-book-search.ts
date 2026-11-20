@@ -11,8 +11,9 @@ export const GENERAL_BOOK_ID = 'general'
 export const selectedBookIds = (search: PriceBookSearch) => search.bookIds ?? [GENERAL_BOOK_ID]
 
 /** Tham số gọi /price-books/rows (trừ phân trang) — dùng chung cho bảng, Xuất file, Thêm theo công thức. */
-export function priceRowsParams(search: PriceBookSearch, branchId: string | null): PriceRowsParams {
-  const priceOn = search.priceOp && search.priceCompare
+export function priceRowsParams(search: PriceBookSearch, branchId: string | null, seeCost = true): PriceRowsParams {
+  // Không có quyền xem giá vốn: BE bỏ qua lọc theo giá vốn (D5) → không gửi, khỏi lệch với UI.
+  const priceOn = seeCost && search.priceOp && search.priceCompare
   return {
     codes: search.codes,
     code: search.code?.trim() || undefined,

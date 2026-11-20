@@ -64,6 +64,7 @@ export function DrugFormInfoTab({
         onBaseUnitChange={onBaseUnitChange}
         errors={conversionErrors}
         disabled={disabled}
+        savedFactors={currentRow ? Object.fromEntries(currentRow.conversions.map((c) => [c.unitId, c.factor])) : undefined}
       />
     </div>
   )

@@ -8,7 +8,8 @@ export function downloadPriceRowsCsv(rows: PriceRow[], books: PriceBook[]) {
     'BangGia',
     header,
     rows.map((r) => [
-      r.code, r.name, r.unitName, r.avgCost, r.lastPurchaseCost, r.generalPrice,
+      // null = chưa biết giá vốn → ô trống, không ghi 0.
+      r.code, r.name, r.unitName, r.avgCost ?? '', r.lastPurchaseCost ?? '', r.generalPrice,
       ...books.map((b) => r.prices[b.id] ?? ''),
     ])
   )

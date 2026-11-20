@@ -10,5 +10,7 @@ export const usersSearchSchema = z.object({
   status: userStatusSchema.optional().catch(undefined),
   page: z.number().int().positive().optional().catch(undefined),
   pageSize: z.number().int().positive().max(100).optional().catch(undefined),
+  /** Tab "Đã xoá" (cần user:delete). */
+  view: z.enum(['deleted']).optional().catch(undefined),
 })
 export type UsersSearch = z.infer<typeof usersSearchSchema>
