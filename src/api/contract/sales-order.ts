@@ -58,6 +58,9 @@ export const paymentEntrySchema = z.object({
   amount: z.number().nonnegative(),
   at: z.string().optional(),
   transactionCode: z.string().optional(),
+  /** BE 20/11: người thu / hoàn lượt này (khác người lập = thu hộ). */
+  byId: z.string().optional(),
+  byName: z.string().optional(),
 })
 export type PaymentEntry = z.infer<typeof paymentEntrySchema>
 
@@ -139,6 +142,9 @@ export const salesOrderSchema = z.object({
   staffName: z.string().optional(),
   cancelReason: z.string().optional(),
   cancelledAt: z.string().optional(),
+  /** BE 20/11: người huỷ (đơn tự huỷ do quá hạn = tài khoản hệ thống). */
+  cancelledById: z.string().optional(),
+  cancelledByName: z.string().optional(),
   prescriptionCode: z.string().optional(),
   prescriberName: z.string().optional(),
   transactionCode: z.string().optional(),

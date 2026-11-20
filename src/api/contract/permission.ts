@@ -94,6 +94,7 @@ export const PERMISSIONS = [
   { code: 'order:pay', label: 'Thu tiền đơn tại quầy' },
   { code: 'order:cancel', label: 'Huỷ đơn chờ thu' },
   { code: 'order:void', label: 'Huỷ hoá đơn đã thu (hoàn tiền)' },
+  { code: 'order:handle-others', label: 'Xử lý đơn chờ của người khác' },
   { code: 'customer:read', label: 'Xem khách hàng' },
   { code: 'customer:create', label: 'Tạo khách hàng' },
   { code: 'customer:update', label: 'Sửa khách hàng' },

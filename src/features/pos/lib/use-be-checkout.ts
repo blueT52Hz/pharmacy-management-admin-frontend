@@ -13,7 +13,7 @@ import { useDrugCatalog } from '@/hooks/use-drug-catalog'
 import { formatMoney } from '@/lib/format-display'
 import { getApiError } from '@/lib/get-api-error'
 import { useBranchStore } from '@/stores/branch-store'
-import { useCartStore, type CartLine } from '@/stores/cart-store'
+import { useCartStore, type BePendingOrder } from '@/stores/cart-store'
 import { usePatientContextStore } from '@/stores/patient-context-store'
 import { computeCartSubtotal } from './cart-subtotal'
 import { useCartCompliance } from './use-cart-compliance'
@@ -31,15 +31,8 @@ export type BeCheckoutFields = {
 
 export type BeCheckoutFailure = { message: string; code?: string }
 
-/** Đơn PENDING đã tạo (đang giữ hàng) + giỏ lúc tạo để biết còn khớp giỏ hiện tại không (R7). */
-type Pending = {
-  id: string
-  code: string
-  snap: {
-    branchId: string; lines: CartLine[]; customerId?: string; note?: string; rxCode?: string; rxDoctor?: string
-    discount: number; override?: InteractionOverrideInput; priceBookId?: string
-  }
-}
+/** Đơn PENDING đã tạo (đang giữ hàng) — lưu theo tab trong cart-store. */
+type Pending = BePendingOrder
 
 const REPLACE_REASON = 'Thu ngân sửa giỏ — lập đơn mới'
 
@@ -75,7 +68,9 @@ export function useBeCheckout({
   const completeOrder = useCompleteSalesOrder()
   const cancelOrder = useCancelDraftSalesOrder()
   const replaceItems = useReplaceSalesOrderItems()
-  const [pending, setPending] = useState<Pending | null>(null)
+  // Đơn đang giữ hàng của TAB đang mở (đổi tab → đơn của tab kia; "Mở vào giỏ" nạp sẵn vào đây).
+  const pending = useCartStore((s) => s.bePending) ?? null
+  const setPending = (p: Pending | null) => useCartStore.getState().patch({ bePending: p ?? undefined })
   const [failure, setFailure] = useState<BeCheckoutFailure | null>(null)
   const [busy, setBusy] = useState(false)
 

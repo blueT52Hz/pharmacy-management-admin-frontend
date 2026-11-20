@@ -71,6 +71,7 @@ const bePaymentSchema = z.object({
   status: z.string().nullish(),
   transactionCode: z.string().nullish(),
   paidAt: z.string().nullish(),
+  createdByUser: z.object({ id: z.string(), fullName: z.string() }).nullish(),
 })
 
 export const beOrderDetailSchema = beOrderSummarySchema.extend({
@@ -87,6 +88,7 @@ export const beOrderDetailSchema = beOrderSummarySchema.extend({
   }).nullish(),
   note: z.string().nullish(),
   cancelReason: z.string().nullish(),
+  cancelledByUser: z.object({ id: z.string(), fullName: z.string() }).nullish(),
   prescriptionCode: z.string().nullish(),
   prescriberName: z.string().nullish(),
   items: z.array(beItemSchema),
@@ -131,6 +133,8 @@ export function toFeSalesOrderDetail(
     priceBookName: raw.priceBookName ?? undefined,
     cancelReason: raw.cancelReason ?? undefined,
     cancelledAt: raw.cancelledAt ?? undefined,
+    cancelledById: raw.cancelledByUser?.id,
+    cancelledByName: raw.cancelledByUser?.fullName,
     prescriptionCode: raw.prescriptionCode ?? undefined,
     prescriberName: raw.prescriberName ?? undefined,
     transactionCode: pay?.transactionCode ?? undefined,
@@ -141,6 +145,8 @@ export function toFeSalesOrderDetail(
       amount: p.amount,
       at: p.paidAt ?? undefined,
       transactionCode: p.transactionCode ?? undefined,
+      byId: p.createdByUser?.id,
+      byName: p.createdByUser?.fullName,
     })),
     lineCount: raw._count?.items ?? raw.items.length,
     lines: raw.items.map((it) => ({

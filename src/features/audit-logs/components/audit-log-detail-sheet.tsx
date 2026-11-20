@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { AUDIT_ACTION_LABELS, type AuditLog } from '@/api/contract'
-import { beChangedFields, beEnumValueLabel, beFieldLabel, beStatusLabel } from '@/api/adapters/be-audit-describe'
+import { beChangedFields, beOnBehalfOf, beEnumValueLabel, beFieldLabel, beStatusLabel } from '@/api/adapters/be-audit-describe'
 import {
   AUDIT_SEVERITY_BADGE_CLASS, AUDIT_SEVERITY_LABELS, auditEventLabel,
 } from '@/api/adapters/be-audit-events'
@@ -159,6 +159,9 @@ export function AuditLogDetailSheet({ log, onClose }: { log: AuditLog | null; on
                   {beChangedFields(log.be.metadata).join(', ')}
                   <span className='text-muted-foreground block text-xs'>Hệ thống chỉ ghi tên trường, không lưu giá trị.</span>
                 </Field>
+              )}
+              {log.be && beOnBehalfOf(log.be.metadata) && (
+                <Field label='Làm hộ cho'>{beOnBehalfOf(log.be.metadata)!.fullName} (người lập đơn)</Field>
               )}
               {log.be?.requestId && (
                 <Field label='Mã truy vết'>
