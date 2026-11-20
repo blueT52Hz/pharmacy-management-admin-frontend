@@ -16,6 +16,7 @@ import { DataTableViewOptions } from '@/components/data-table/view-options'
 import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
 import { NATIONAL_DRUGS_DEFAULT_HIDDEN_COLUMNS, nationalDrugsColumns as columns } from './national-drugs-columns'
 import { NationalDrugsExportButton } from './national-drugs-export-button'
+import { NationalDrugsSyncButton } from './national-drugs-sync-button'
 
 const route = getRouteApi('/_authenticated/national-drugs/')
 
@@ -110,6 +111,7 @@ export function NationalDrugsTable() {
           />
         </div>
         <div className='ms-auto flex flex-wrap items-center gap-2'>
+          <NationalDrugsSyncButton />
           <NationalDrugsExportButton query={{ q: globalFilter ?? '', searchField: field }} />
           <DataTableViewOptions table={table} />
         </div>
