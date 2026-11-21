@@ -16,6 +16,8 @@ type Props = {
   onOpenOverride?: () => void
   manualConfirmed: boolean
   onManualConfirmedChange: (v: boolean) => void
+  /** BE thật: ghi đè = dược sĩ duyệt bằng tài khoản dược sĩ; không kiểm tra được cũng phải duyệt (không dùng ô tick). */
+  realMode?: boolean
 }
 
 /** Hiện kết quả kiểm tra tương tác của giỏ. Quyết định chặn thanh toán nằm ở CartPanel. */
@@ -26,6 +28,7 @@ export function InteractionPanel({
   onOpenOverride,
   manualConfirmed,
   onManualConfirmedChange,
+  realMode = false,
 }: Props) {
   if (check.status === 'empty') return null
 
@@ -48,7 +51,18 @@ export function InteractionPanel({
           Hệ thống không trả được kết quả. Hãy tự đối chiếu các thuốc trong giỏ
           trước khi bán.
         </p>
-        {canSell && (
+        {canSell && realMode && onOpenOverride && (
+          override ? (
+            <p className='font-medium text-emerald-700 dark:text-emerald-400'>
+              Dược sĩ {override.approverName} đã xác nhận kiểm tra thủ công.
+            </p>
+          ) : (
+            <Button type='button' variant='outline' size='sm' onClick={onOpenOverride}>
+              Dược sĩ xác nhận đã kiểm tra thủ công
+            </Button>
+          )
+        )}
+        {canSell && !realMode && (
           <div className='flex items-center gap-2'>
             <Checkbox
               id='interaction-manual-check'
@@ -64,11 +78,19 @@ export function InteractionPanel({
     )
   }
 
+  const unchecked = check.unchecked.length > 0 && (
+    <p className='text-muted-foreground text-xs'>
+      Chưa kiểm tra được đầy đủ (không có cảnh báo không có nghĩa là an toàn):{' '}
+      {check.unchecked.map((u) => `${u.drugName} — ${u.reason}`).join('; ')}
+    </p>
+  )
+
   if (check.warnings.length === 0) {
     return (
-      <p className='text-muted-foreground text-sm'>
-        Không phát hiện tương tác theo CSDL tương tác.
-      </p>
+      <div className='space-y-1'>
+        <p className='text-muted-foreground text-sm'>Không phát hiện tương tác theo CSDL tương tác.</p>
+        {unchecked}
+      </div>
     )
   }
 
@@ -77,23 +99,34 @@ export function InteractionPanel({
       <ShieldAlert className='size-4' />
       <AlertTitle>
         {override
-          ? 'Đã ghi đè cảnh báo nghiêm trọng'
+          ? realMode
+            ? `Dược sĩ ${override.approverName ?? ''} đã duyệt cảnh báo nghiêm trọng`
+            : 'Đã ghi đè cảnh báo nghiêm trọng'
           : 'Không thể thanh toán khi còn cảnh báo nghiêm trọng.'}
       </AlertTitle>
       <AlertDescription className='space-y-2'>
         {override ? (
           <p>Lý do đã được ghi nhận và sẽ lưu vào hoá đơn cùng nhật ký hệ thống.</p>
         ) : canSell && onOpenOverride ? (
-          <p>Chỉ dược sĩ/quản lý ghi đè được, kèm lý do và nhập lại mật khẩu.</p>
+          <p>
+            {realMode
+              ? 'Cần dược sĩ duyệt: dược sĩ nhập tài khoản, mật khẩu của mình và lý do.'
+              : 'Chỉ dược sĩ/quản lý ghi đè được, kèm lý do và nhập lại mật khẩu.'}
+          </p>
         ) : null}
         {canSell && onOpenOverride && (
           <Button type='button' variant='outline' size='sm' onClick={onOpenOverride}>
-            {override ? 'Xem / sửa ghi đè' : 'Ghi đè cảnh báo'}
+            {realMode ? (override ? 'Duyệt lại' : 'Dược sĩ duyệt') : override ? 'Xem / sửa ghi đè' : 'Ghi đè cảnh báo'}
           </Button>
         )}
       </AlertDescription>
     </Alert>
   )
 
-  return <InteractionWarningList warnings={check.warnings} majorFooter={majorFooter} />
+  return (
+    <div className='space-y-2'>
+      <InteractionWarningList warnings={check.warnings} majorFooter={majorFooter} />
+      {unchecked}
+    </div>
+  )
 }

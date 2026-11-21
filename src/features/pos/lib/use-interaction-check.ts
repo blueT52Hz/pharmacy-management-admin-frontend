@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type {
   CheckInteractionsRequest,
+  CheckInteractionsResponse,
   InteractionWarning,
   PatientContext,
 } from '@/api/contract'
@@ -15,11 +16,15 @@ export type InteractionCheck = {
   status: 'empty' | 'checking' | 'ready' | 'failed'
   warnings: InteractionWarning[]
   majors: InteractionWarning[]
+  /** Thuốc chưa kiểm tra được đầy đủ (BE thật). */
+  unchecked: UncheckedDrug[]
   /** Khoá của lần kiểm tra này — dùng để gắn xác nhận thủ công vào đúng giỏ. */
   key: string
 }
 
-type Outcome = { key: string; warnings?: InteractionWarning[]; failed?: boolean }
+type UncheckedDrug = NonNullable<CheckInteractionsResponse['unchecked']>[number]
+
+type Outcome = { key: string; warnings?: InteractionWarning[]; unchecked?: UncheckedDrug[]; failed?: boolean }
 
 const DEBOUNCE_MS = 500
 
@@ -62,23 +67,25 @@ export function useInteractionCheck(
     // Callback của mutate chỉ chạy cho lần gọi MỚI NHẤT, nên phản hồi về muộn
     // của giỏ cũ không ghi đè kết quả giỏ mới.
     check.mutate(req, {
-      onSuccess: (data) => setOutcome({ key: debouncedKey, warnings: data.warnings }),
+      onSuccess: (data) =>
+        setOutcome({ key: debouncedKey, warnings: data.warnings, unchecked: data.unchecked ?? [] }),
       onError: () => setOutcome({ key: debouncedKey, failed: true }),
     })
     // `check.mutate` ổn định; chỉ chạy lại khi nội dung yêu cầu đổi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedKey])
 
-  if (!key) return { status: 'empty', warnings: [], majors: [], key }
+  if (!key) return { status: 'empty', warnings: [], majors: [], unchecked: [], key }
   if (!outcome || outcome.key !== key) {
-    return { status: 'checking', warnings: [], majors: [], key }
+    return { status: 'checking', warnings: [], majors: [], unchecked: [], key }
   }
-  if (outcome.failed) return { status: 'failed', warnings: [], majors: [], key }
+  if (outcome.failed) return { status: 'failed', warnings: [], majors: [], unchecked: [], key }
   const warnings = outcome.warnings ?? []
   return {
     status: 'ready',
     warnings,
     majors: warnings.filter((w) => w.severity === 'major'),
+    unchecked: outcome.unchecked ?? [],
     key,
   }
 }

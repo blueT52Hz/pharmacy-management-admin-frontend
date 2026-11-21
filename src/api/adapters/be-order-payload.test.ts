@@ -32,6 +32,36 @@ describe('toBeOrderReplace', () => {
   })
 })
 
+describe('phiếu duyệt tương tác', () => {
+  it('chỉ gửi phiếu duyệt có chữ ký, không gửi nội dung ghi đè client tự khai', () => {
+    const body = toBeOrderReplace(
+      {
+        lines: [line('d1', 'u1', 1)],
+        interactionOverride: {
+          reason: 'Bác sĩ chuyên khoa đã chỉ định phối hợp',
+          warningIds: ['ddi:A:B'],
+          warningSummaries: ['A + B'],
+          approvalToken: 'signed-token',
+        },
+      },
+      ctx
+    )
+    expect(body).toEqual({ items: [{ productUnitId: 'd1:u1', quantity: 1 }], interactionApprovalToken: 'signed-token' })
+  })
+
+  it('ghi đè kiểu mock (không có phiếu) → không gửi gì', () => {
+    const body = toBeOrderReplace(
+      {
+        lines: [line('d1', 'u1', 1)],
+        interactionOverride: { reason: 'x'.repeat(20), warningIds: ['w1'], warningSummaries: ['A + B'] },
+      },
+      ctx
+    )
+    expect(body).not.toHaveProperty('interactionApprovalToken')
+    expect(body).not.toHaveProperty('interactionOverride')
+  })
+})
+
 describe('toBeOrderCreate', () => {
   it('không gửi discountAmount kể cả khi giỏ còn giảm giá (BE bỏ giảm giá tự do — gửi là 400)', () => {
     const body = toBeOrderCreate(

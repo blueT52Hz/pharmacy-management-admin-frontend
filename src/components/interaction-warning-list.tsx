@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Info, ShieldAlert, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { CircleHelp, Info, ShieldAlert, TriangleAlert, type LucideIcon } from 'lucide-react'
 import {
   INTERACTION_KIND_LABELS,
   INTERACTION_SEVERITY_LABELS,
@@ -20,15 +20,17 @@ const CARD_CLASS: Record<InteractionSeverity, string> = {
   major: 'border-destructive/50 bg-destructive/5',
   moderate: 'border-amber-500/50 bg-amber-500/5',
   minor: 'bg-muted/40',
+  unknown: 'border-dashed bg-muted/20',
 }
 
 const BADGE_CLASS: Record<InteractionSeverity, string> = {
   major: 'border-destructive/50 text-destructive',
   moderate: 'border-amber-500/60 text-amber-700 dark:text-amber-400',
   minor: 'text-muted-foreground',
+  unknown: 'text-muted-foreground',
 }
 
-const SEVERITY_ORDER: InteractionSeverity[] = ['major', 'moderate', 'minor']
+const SEVERITY_ORDER: InteractionSeverity[] = ['major', 'moderate', 'minor', 'unknown']
 
 /**
  * Mỗi mức có icon riêng để mức độ không chỉ được truyền tải bằng màu — người
@@ -38,6 +40,7 @@ export const SEVERITY_ICONS: Record<InteractionSeverity, LucideIcon> = {
   major: ShieldAlert,
   moderate: TriangleAlert,
   minor: Info,
+  unknown: CircleHelp,
 }
 
 export function InteractionWarningCard({

@@ -141,38 +141,73 @@ const bePreviewSchema = z.array(z.object({
   shortfall: z.coerce.number(),
 }))
 
+type BePreviewRow = z.infer<typeof bePreviewSchema>[number]
+
 /**
- * Xem trước lô FEFO (`POST /order/preview-allocation`) → dạng `AllocationPreview` của FE (khoá dòng = drugId + unitId
- * FE). Dòng trùng đơn vị gộp lại như lúc lập đơn.
+ * Kết quả BE cho các dòng ĐÃ GỘP → mỗi dòng giỏ một preview, đúng thứ tự giỏ (màn bán lấy `previews[i]`).
+ * Dòng trùng đơn vị (nút ＋) chia lô FEFO lần lượt: dòng trên lấy lô cận hạn trước, dòng dưới lấy phần còn lại.
+ * Thiếu hàng: mọi dòng của nhóm cùng báo tồn có / thiếu của cả nhóm (BE chỉ trả số theo nhóm).
+ */
+export function splitPreviewToLines(
+  lines: { drugId: string; unitId: string; qty: number }[],
+  groupOf: number[],
+  res: BePreviewRow[]
+): AllocationPreview[] {
+  const pools = res.map((r) => r.allocations.map((a) => ({ ...a })))
+  return lines.map((line, i) => {
+    const g = groupOf[i]
+    const r = res[g]
+    const groupQty = lines.reduce((s, l, j) => (groupOf[j] === g ? s + Math.round(l.qty) : s), 0)
+    const need = groupQty > 0 ? (r.baseQuantity / groupQty) * Math.round(line.qty) : 0
+    const allocations: AllocationPreview['allocations'] = []
+    if (r.shortfall === 0) {
+      let left = need
+      for (const a of pools[g]) {
+        if (left <= 0) break
+        const take = Math.min(a.quantity, left)
+        if (take <= 0) continue
+        a.quantity -= take
+        left -= take
+        allocations.push({
+          lotId: a.batchId, lotNumber: a.batchNumber, expDate: (a.expiryDate ?? '').slice(0, 10), qtyInBase: take,
+        })
+      }
+    }
+    return {
+      drugId: line.drugId,
+      unitId: line.unitId,
+      qtyInBase: need,
+      allocations,
+      availableQty: r.availableQuantity,
+      shortfall: r.shortfall,
+    }
+  })
+}
+
+/**
+ * Xem trước lô FEFO (`POST /order/preview-allocation`) → dạng `AllocationPreview` của FE. Gửi BE thì gộp dòng trùng
+ * đơn vị như lúc lập đơn (trùng → 1002); kết quả trả về lại tách đủ từng dòng giỏ (`splitPreviewToLines`).
  */
 export async function bePreviewAllocation(input: PreviewAllocationRequest): Promise<AllocationPreview[]> {
   const ctx = await buildProductUnitResolver(input.lines)
-  const items = input.lines.map((l) => {
+  const rows: { productUnitId: string; quantity: number }[] = []
+  const groupOf = input.lines.map((l) => {
     const productUnitId = ctx.resolveProductUnitId(l.drugId, l.unitId)
     if (!productUnitId) throw new Error('Không tìm thấy đơn vị tính của thuốc trên BE')
-    return { productUnitId, quantity: Math.round(l.qty), line: l }
+    const g = rows.findIndex((r) => r.productUnitId === productUnitId)
+    if (g >= 0) {
+      rows[g].quantity += Math.round(l.qty)
+      return g
+    }
+    rows.push({ productUnitId, quantity: Math.round(l.qty) })
+    return rows.length - 1
   })
-  const merged = new Map<string, { productUnitId: string; quantity: number; line: (typeof items)[number]['line'] }>()
-  for (const it of items) {
-    const prev = merged.get(it.productUnitId)
-    merged.set(it.productUnitId, prev ? { ...prev, quantity: prev.quantity + it.quantity } : it)
-  }
-  const rows = [...merged.values()]
   const res = bePreviewSchema.parse((await api.post('/order/preview-allocation', {
     branchId: input.branchId,
     priceBookId: input.priceBookId,
-    items: rows.map(({ productUnitId, quantity }) => ({ productUnitId, quantity })),
+    items: rows,
   })).data)
-  return res.map((r, i) => ({
-    drugId: rows[i].line.drugId,
-    unitId: rows[i].line.unitId,
-    qtyInBase: r.baseQuantity,
-    allocations: r.shortfall > 0 ? [] : r.allocations.map((a) => ({
-      lotId: a.batchId, lotNumber: a.batchNumber, expDate: (a.expiryDate ?? '').slice(0, 10), qtyInBase: a.quantity,
-    })),
-    availableQty: r.availableQuantity,
-    shortfall: r.shortfall,
-  }))
+  return splitPreviewToLines(input.lines, groupOf, res)
 }
 
 export interface BePosProductsParams {

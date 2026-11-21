@@ -10,6 +10,7 @@ import { CartPanel } from './components/cart-panel'
 import { CheckoutDialog } from './components/checkout-dialog'
 import { DrugSearchPanel } from './components/drug-search-panel'
 import { InteractionOverrideDialog } from './components/interaction-override-dialog'
+import { PharmacistApprovalDialog } from './components/pharmacist-approval-dialog'
 import { PosBranchMenu } from './components/pos-branch-menu'
 import { PosInvoiceTabs } from './components/pos-invoice-tabs'
 import { PosModeBar } from './components/pos-mode-bar'
@@ -182,7 +183,17 @@ export function Pos() {
       <PosModeBar mode={mode} onChange={setMode} />
 
       <CheckoutDialog open={confirmOpen} onOpenChange={setConfirmOpen} sale={sale} checkout={checkout} />
-      {sale.canSell && (
+      {sale.canSell && sale.gate.realMode && (
+        <PharmacistApprovalDialog
+          key={sale.gate.saleNo}
+          open={overrideOpen}
+          onOpenChange={setOverrideOpen}
+          drugIds={sale.lines.map((l) => l.drugId)}
+          majors={sale.gate.check.majors}
+          onConfirm={sale.gate.setOverride}
+        />
+      )}
+      {sale.canSell && !sale.gate.realMode && (
         <InteractionOverrideDialog
           key={sale.gate.saleNo}
           open={overrideOpen}
