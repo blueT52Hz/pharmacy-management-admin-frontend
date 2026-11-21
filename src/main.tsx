@@ -10,6 +10,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { handleServerError } from '@/lib/handle-server-error'
+import { SERVER_ERROR_TOAST_ID, serverErrorMessage, shouldRetryQuery } from '@/lib/query-server-error'
 import { startMocks } from '@/mocks/browser'
 import { DirectionProvider } from './context/direction-provider'
 import { FontProvider } from './context/font-provider'
@@ -22,18 +23,8 @@ import './styles/index.css'
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: (failureCount, error) => {
-        // eslint-disable-next-line no-console
-        if (import.meta.env.DEV) console.log({ failureCount, error })
-
-        if (failureCount >= 0 && import.meta.env.DEV) return false
-        if (failureCount > 3 && import.meta.env.PROD) return false
-
-        return !(
-          error instanceof AxiosError &&
-          [401, 403].includes(error.response?.status ?? 0)
-        )
-      },
+      // F13: một luật cho dev và prod — chỉ lỗi tạm thời (mạng, 5xx), tối đa 2 lần.
+      retry: shouldRetryQuery,
       refetchOnWindowFocus: import.meta.env.PROD,
       staleTime: 10 * 1000, // 10s
     },
@@ -60,13 +51,10 @@ const queryClient = new QueryClient({
           const redirect = `${router.history.location.href}`
           router.navigate({ to: '/sign-in', search: { redirect } })
         }
-        if (error.response?.status === 500) {
-          toast.error('Lỗi máy chủ nội bộ!')
-          // Only navigate to error page in production to avoid disrupting HMR in development
-          if (import.meta.env.PROD) {
-            router.navigate({ to: '/500' })
-          }
-        }
+        // F5: lỗi máy chủ chỉ báo một toast chung (gộp theo id), KHÔNG điều hướng sang /500 — màn đang làm
+        // (vd POS đang có giỏ) giữ nguyên, từng màn tự hiện lỗi / nút thử lại của nó.
+        const serverError = serverErrorMessage(error)
+        if (serverError) toast.error(serverError, { id: SERVER_ERROR_TOAST_ID })
         if (error.response?.status === 403) {
           // router.navigate("/forbidden", { replace: true });
         }

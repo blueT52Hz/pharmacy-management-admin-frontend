@@ -5,9 +5,9 @@ import type { BeStockBatchView } from '@/api/adapters/be-stock-adapter'
 import { useBranches } from '@/api/hooks/use-branches'
 import { useBatchesPage } from '@/api/hooks/use-stock-batches'
 import { isRealDomain } from '@/api/real-domains'
-import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
+import { useCan, useCanAccessAllBranches, useCanSeeCost } from '@/hooks/use-can'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
-import { formatMoney } from '@/lib/format-display'
+import { formatMoneyOrDash } from '@/lib/format-display'
 import { getApiError, isForbiddenError } from '@/lib/get-api-error'
 import { useBranchStore } from '@/stores/branch-store'
 import { ConfigDrawer } from '@/components/config-drawer'
@@ -49,6 +49,8 @@ const qty = (n: number) => n.toLocaleString('vi-VN')
 export function Batches() {
   const canView = useCan('stock:read')
   const canAll = useCanAccessAllBranches()
+  // Không có quyền xem giá nhập: BE trả importPrice = null (K8) → ẩn 2 cột tiền.
+  const seeCost = useCanSeeCost()
   const real = isRealDomain('stock')
   const { data: branches = [] } = useBranches()
   const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
@@ -57,6 +59,7 @@ export function Batches() {
   const [branchPick, setBranchPick] = useState<string | undefined>()
   const branchValue = branchPick ?? selectedBranchId ?? (canAll ? ALL : branches[0]?.id) ?? ALL
   const branchId = branchValue === ALL ? undefined : branchValue
+  const colCount = 7 + (branchId ? 0 : 1) + (seeCost ? 2 : 0)
 
   const [searchInput, setSearchInput] = useState('')
   const search = useDebouncedValue(searchInput.trim(), 350)
@@ -125,8 +128,8 @@ export function Batches() {
                 <TableHead>Hạn dùng</TableHead>
                 <TableHead className='text-end'>Tồn</TableHead>
                 <TableHead className='text-end'>Khả dụng</TableHead>
-                <TableHead className='text-end'>Giá nhập</TableHead>
-                <TableHead className='text-end'>Giá trị tồn</TableHead>
+                {seeCost && <TableHead className='text-end'>Giá nhập</TableHead>}
+                {seeCost && <TableHead className='text-end'>Giá trị tồn</TableHead>}
                 <TableHead>Trạng thái</TableHead>
                 <TableHead className='w-10' />
               </TableRow>
@@ -135,14 +138,14 @@ export function Batches() {
               {isLoading ? (
                 Array.from({ length: 8 }).map((_, i) => (
                   <TableRow key={i}>
-                    <TableCell colSpan={10}>
+                    <TableCell colSpan={colCount}>
                       <Skeleton className='h-8 w-full' />
                     </TableCell>
                   </TableRow>
                 ))
               ) : rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className='h-24 text-center'>
+                  <TableCell colSpan={colCount} className='h-24 text-center'>
                     {filtered ? 'Không có lô nào khớp bộ lọc' : 'Chi nhánh chưa có lô còn tồn'}
                   </TableCell>
                 </TableRow>
@@ -171,8 +174,12 @@ export function Batches() {
                         <div className='text-muted-foreground text-xs'>giữ {qty(b.reservedQuantity)}</div>
                       )}
                     </TableCell>
-                    <TableCell className='text-end tabular-nums'>{formatMoney(b.importPrice)}</TableCell>
-                    <TableCell className='text-end tabular-nums'>{formatMoney(b.quantityOnHand * b.importPrice)}</TableCell>
+                    {seeCost && <TableCell className='text-end tabular-nums'>{formatMoneyOrDash(b.importPrice)}</TableCell>}
+                    {seeCost && (
+                      <TableCell className='text-end tabular-nums'>
+                        {formatMoneyOrDash(b.importPrice === null ? null : b.quantityOnHand * b.importPrice)}
+                      </TableCell>
+                    )}
                     <TableCell>
                       <BatchStatusBadge
                         status={b.status}

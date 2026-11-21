@@ -33,6 +33,10 @@ function applyCatalogDrugFields(form: DrugForm, drug: BeCatalogDrug) {
   form.setValue('strength', drug.strength ?? '', opts)
   form.setValue('countryOfOrigin', drug.countryOfOrigin ?? '', opts)
   form.setValue('isPrescriptionOnly', drug.isPrescription, opts)
+  // D3: thuốc thuộc danh mục kiểm soát → cờ kiểm soát bật và khoá; thuốc khác thì giữ lựa chọn của dược sĩ.
+  const controlType = drug.controlType?.trim() || undefined
+  form.setValue('catalogControlType', controlType, opts)
+  if (controlType) form.setValue('isControlled', true, opts)
   fillIfEmpty('name', drug.name)
   fillIfEmpty('packaging', drug.packagingSpec)
   fillIfEmpty('indications', drug.indications)

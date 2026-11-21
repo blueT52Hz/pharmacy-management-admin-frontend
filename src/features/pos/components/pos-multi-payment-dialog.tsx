@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
-import { PAYMENT_METHOD_LABELS, paymentMethodSchema, type PaymentMethod, type SalePayment } from '@/api/contract'
+import { isRealDomain } from '@/api/real-domains'
+import { PAYMENT_METHOD_LABELS, paymentMethodSchema, type PaymentMethod, type SalePayment, BE_PAYMENT_METHODS } from '@/api/contract'
 import { useCartStore } from '@/stores/cart-store'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -28,6 +29,8 @@ export function PosMultiPaymentDialog({ open, onOpenChange, total, paid }: Props
 }
 
 function Body({ total, paid, onClose }: { total: number; paid: number; onClose: () => void }) {
+  // Chạy BE thật: ẩn "Ví" (BE chỉ nhận tiền mặt / chuyển khoản / thẻ).
+  const methods = isRealDomain('sales-order') ? BE_PAYMENT_METHODS : paymentMethodSchema.options
   const payments = useCartStore((s) => s.payments)
   const method = useCartStore((s) => s.paymentMethod)
   const patch = useCartStore((s) => s.patch)
@@ -67,7 +70,7 @@ function Body({ total, paid, onClose }: { total: number; paid: number; onClose: 
         </button>
       </div>
       <div className='grid grid-cols-4 gap-2'>
-        {paymentMethodSchema.options.map((m) => (
+        {methods.map((m) => (
           <Button key={m} type='button' variant='outline' className='rounded-full' onClick={() => add(m)}>
             {PAYMENT_METHOD_LABELS[m]}
           </Button>
@@ -84,7 +87,7 @@ function Body({ total, paid, onClose }: { total: number; paid: number; onClose: 
           <Select value={r.method} onValueChange={(v) => setRows((rs) => rs.map((x, k) => (k === i ? { ...x, method: v as PaymentMethod } : x)))}>
             <SelectTrigger size='sm' className='w-40 border-0 shadow-none'><SelectValue /></SelectTrigger>
             <SelectContent>
-              {paymentMethodSchema.options.map((m) => <SelectItem key={m} value={m}>{PAYMENT_METHOD_LABELS[m]}</SelectItem>)}
+              {methods.map((m) => <SelectItem key={m} value={m}>{PAYMENT_METHOD_LABELS[m]}</SelectItem>)}
             </SelectContent>
           </Select>
           <PosMoneyInput aria-label='Số tiền khoản' className='ms-auto w-36' value={r.amount}

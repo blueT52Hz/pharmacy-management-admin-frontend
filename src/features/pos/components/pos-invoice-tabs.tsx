@@ -27,7 +27,7 @@ export function PosInvoiceTabs() {
           <div
             key={t.id}
             className={cn(
-              'flex h-[49px] min-w-44 shrink-0 items-center justify-between gap-3 rounded-t-lg px-4 text-sm font-bold',
+              'flex h-[49px] min-w-44 shrink-0 items-center justify-between gap-3 rounded-t-lg px-4 text-sm font-bold max-md:h-9 max-md:min-w-28 max-md:px-2',
               active ? 'bg-background text-foreground' : 'hover:bg-primary-foreground/15'
             )}
           >

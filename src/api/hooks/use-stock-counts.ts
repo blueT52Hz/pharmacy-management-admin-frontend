@@ -21,7 +21,8 @@ import { useAuthStore } from '@/stores/auth-store'
 import { mapConcurrent } from './be-map-concurrent'
 import {
   beAdjustmentDetail, beAdjustmentStaff, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment,
-  beFetchAllAdjustments, beListAdjustments, beToggleAdjustmentFavourite, beUpdateAdjustment,
+  beFetchAllAdjustmentRows, beListAdjustmentRows, beToggleAdjustmentFavourite, beUpdateAdjustment,
+  listRowAsDetail, NO_LINES_CTX, type BeAdjustmentListRow,
 } from './adjustments-be-api'
 
 const KEY = ['stock-counts']
@@ -65,6 +66,26 @@ async function toFe(raw: BeAdjustmentDetail): Promise<StockCountDetail> {
   return toFeStockCountDetail(raw, await beAdjustmentCtx())
 }
 
+/**
+ * Dòng danh sách kiểm kê BE → summary FE (không có dòng hàng). Số liệu giữ dấu do BE tính (6e091d0);
+ * giá trị null (không có quyền xem giá vốn) → 0, cột tiền đã bị ẩn với người này.
+ */
+function toStockCountListItem(row: BeAdjustmentListRow): StockCountSummary {
+  const { lines: _lines, ...head } = toFeStockCountDetail(listRowAsDetail(row), NO_LINES_CTX)
+  const diffUp = row.diffUp ?? 0
+  const diffDown = row.diffDown ?? 0
+  const diffUpValue = row.diffUpValue ?? 0
+  const diffDownValue = row.diffDownValue ?? 0
+  return {
+    ...head,
+    lineCount: row.lineCount ?? row._count?.items ?? 0,
+    totalCounted: row.totalActual ?? 0,
+    totalDiff: diffUp - diffDown,
+    diffUp, diffDown,
+    totalDiffValue: diffUpValue - diffDownValue, diffUpValue, diffDownValue,
+  }
+}
+
 export function useStockCounts(params: StockCountsParams) {
   return useQuery<StockCountPage>({
     // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
@@ -75,11 +96,11 @@ export function useStockCounts(params: StockCountsParams) {
       (prevQuery?.queryKey[2] as { branchId?: string } | undefined)?.branchId === params.branchId ? prev : undefined,
     queryFn: async () => {
       if (isBe()) {
-        const page = await beListAdjustments('STOCK_TAKE', {
+        // Chỉ danh sách — tổng lệch tăng/giảm lấy thẳng từ BE, không tải chi tiết từng phiếu.
+        const res = await beListAdjustmentRows('STOCK_TAKE', {
           ...toBeFilter(params), page: params.page ?? 1, pageSize: params.pageSize ?? 20,
         })
-        const ctx = await beAdjustmentCtx()
-        return { ...page, items: page.items.map((r) => toFeStockCountDetail(r, ctx)) }
+        return { total: res.total, page: res.page, pageSize: res.pageSize, items: res.rows.map(toStockCountListItem) }
       }
       return stockCountPageSchema.parse((await api.get('/stock-counts', { params: toQuery(params) })).data)
     },
@@ -89,8 +110,7 @@ export function useStockCounts(params: StockCountsParams) {
 /** Toàn bộ phiếu khớp bộ lọc — cho Xuất file. */
 export async function fetchAllStockCounts(params: StockCountsParams): Promise<StockCountSummary[]> {
   if (isBe()) {
-    const [raws, ctx] = await Promise.all([beFetchAllAdjustments('STOCK_TAKE', toBeFilter(params)), beAdjustmentCtx()])
-    return raws.map((r) => toFeStockCountDetail(r, ctx))
+    return (await beFetchAllAdjustmentRows('STOCK_TAKE', toBeFilter(params))).map(toStockCountListItem)
   }
   const { data } = await api.get('/stock-counts', {
     params: { ...toQuery(params), page: 1, pageSize: 100_000 },
@@ -194,7 +214,8 @@ export function useUpdateStockCount() {
       // Mock nhận phần thay đổi; BE PUT thay toàn bộ → ghép: dòng hiện tại (bỏ thuốc bị gỡ) rồi đè/thêm dòng gửi lên.
       const current = await beAdjustmentDetail(id)
       const removed = new Set(input.removeDrugIds ?? [])
-      const byLot = new Map(
+      // Số đếm có thể còn trống (null) — toBeStockTakeCreate tự báo lỗi nếu còn lô chưa đếm.
+      const byLot = new Map<string, { lotId: string; countedQty: number | null; reason?: string }>(
         current.items
           .filter((it) => !removed.has(it.product.id))
           .map((it) => [it.batch.id, { lotId: it.batch.id, countedQty: it.actualQuantity ?? 0, reason: it.reason ?? undefined }]),

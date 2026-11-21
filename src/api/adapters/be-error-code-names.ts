@@ -53,6 +53,7 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1608: 'DRUG_SYNC_IN_PROGRESS',
   1609: 'DRUG_SYNC_SUSPICIOUS',
   1610: 'ASSISTANT_UNAVAILABLE',
+  1611: 'INTERACTION_SERVICE_UNAVAILABLE',
 
   // Kho (tên enum BE): 1709 từ đợt 3 (sản phẩm đã phát sinh kho), 1700–1712 đủ bộ từ đợt 4 (NCC, phiếu nhập; 1713–1714 công nợ NCC)
   1700: 'INSUFFICIENT_STOCK',
@@ -77,6 +78,9 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1801: 'PRODUCT_NOT_SELLABLE',
   1802: 'PRICE_BOOK_UNAVAILABLE',
   1803: 'INVALID_LINE',
+  1804: 'INTERACTION_APPROVAL_REQUIRED',
+  1805: 'INTERACTION_APPROVAL_INVALID',
+  1806: 'INTERACTION_APPROVER_INVALID',
 }
 
 /** Mã chưa có trong bảng vẫn giữ được thông tin: `BE_<số>`. */

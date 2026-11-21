@@ -44,10 +44,13 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
       {!isUpdate && !trackLots && branchId && (
         <>
           <div className='space-y-1'>
-            <Label className='text-xs font-normal'>Tồn kho đầu (đơn vị gốc)</Label>
+            {/* F21: gắn nhãn với ô nhập (bấm nhãn focus ô, trình đọc màn hình đọc đúng tên). */}
+            <Label htmlFor='opening-qty' className='text-xs font-normal'>Tồn kho đầu (đơn vị gốc)</Label>
             <Input
+              id='opening-qty'
               type='number'
               min={0}
+              max={1_000_000_000}
               className='text-end'
               value={opening?.qtyInBase ?? ''}
               disabled={openingMissing}
@@ -63,10 +66,12 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
             {openingMissing && <BeMissingNote />}
           </div>
           <div className='space-y-1'>
-            <Label className='text-xs font-normal'>Giá vốn đầu (/đơn vị gốc)</Label>
+            <Label htmlFor='opening-cost' className='text-xs font-normal'>Giá vốn đầu (/đơn vị gốc)</Label>
             <Input
+              id='opening-cost'
               type='number'
               min={0}
+              max={1_000_000_000}
               className='text-end'
               disabled={!opening || openingMissing}
               value={opening?.unitCost ?? ''}

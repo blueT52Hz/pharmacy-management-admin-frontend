@@ -47,7 +47,16 @@ function FeedbackButtons({ message }: { message: AssistantMessage }) {
   )
 }
 
-export function AssistantMessageItem({ message, feedbackEnabled }: { message: AssistantMessage; feedbackEnabled: boolean }) {
+export function AssistantMessageItem({
+  message,
+  feedbackEnabled,
+  onRetry,
+}: {
+  message: AssistantMessage
+  feedbackEnabled: boolean
+  /** Có khi câu trả lời lỗi: gửi lại câu hỏi trước đó. */
+  onRetry?: () => void
+}) {
   if (message.role === 'user') {
     return (
       <div className='flex justify-end'>
@@ -72,7 +81,14 @@ export function AssistantMessageItem({ message, feedbackEnabled }: { message: As
       {message.status === 'error' && (
         <p className='text-destructive mt-1 flex items-start gap-1.5 text-xs'>
           <AlertCircle className='mt-px size-3.5 shrink-0' />
-          {message.error}
+          <span>
+            {message.error}
+            {onRetry && (
+              <Button type='button' variant='link' size='sm' className='ms-1 h-auto p-0 text-xs' onClick={onRetry}>
+                Hỏi lại
+              </Button>
+            )}
+          </span>
         </p>
       )}
       {!streaming && <AssistantSourceList sources={message.sources ?? []} />}

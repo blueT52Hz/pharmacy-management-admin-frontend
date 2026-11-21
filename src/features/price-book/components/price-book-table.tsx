@@ -4,12 +4,13 @@ import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-tabl
 import { toast } from 'sonner'
 import type { PriceRow } from '@/api/contract'
 import { usePriceBooks, usePriceRows, useSetBookItem, useSetGeneralPrice } from '@/api/hooks/use-price-books'
-import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
+import { useCan, useCanAccessAllBranches, useCanSeeCost } from '@/hooks/use-can'
 import { isRealDomain } from '@/api/real-domains'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { getApiError } from '@/lib/get-api-error'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
+import { TableLoadError } from '@/components/table-load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
@@ -29,6 +30,7 @@ export function PriceBookTable({ onCreateBook }: { onCreateBook: () => void }) {
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const canEdit = useCan('price-book:update')
   const chainWide = useCanAccessAllBranches()
+  const seeCost = useCanSeeCost()
   const canEditGeneral = !isRealDomain('price-book') || chainWide
   const { data: allBooks = [] } = usePriceBooks()
   const selected = selectedBookIds(search)
@@ -50,9 +52,9 @@ export function PriceBookTable({ onCreateBook }: { onCreateBook: () => void }) {
     pagination: { defaultPage: 1, defaultPageSize: 15 },
     globalFilter: { enabled: false },
   })
-  const params = priceRowsParams(search, branchId)
+  const params = priceRowsParams(search, branchId, seeCost)
   const searching = Boolean(search.codes?.length || search.code || search.name)
-  const { data, isLoading } = usePriceRows({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
+  const { data, isLoading, error, refetch } = usePriceRows({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
   const total = data?.total ?? 0
   const pageCount = Math.ceil(total / pagination.pageSize)
   useEffect(() => {
@@ -70,8 +72,8 @@ export function PriceBookTable({ onCreateBook }: { onCreateBook: () => void }) {
     return buildPriceColumns(columnBooks, showGeneral, canEdit, canEditGeneral, {
       general: (row, price) => saveGeneral({ drugId: row.drugId, unitId: row.unitId, price }).catch(fail),
       book: (bookId, row, price) => saveItem({ bookId, drugId: row.drugId, unitId: row.unitId, price }).catch(fail),
-    })
-  }, [columnBooks, showGeneral, canEdit, canEditGeneral, saveGeneral, saveItem])
+    }, seeCost)
+  }, [columnBooks, showGeneral, canEdit, canEditGeneral, saveGeneral, saveItem, seeCost])
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -131,8 +133,10 @@ export function PriceBookTable({ onCreateBook }: { onCreateBook: () => void }) {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={visibleCount} className='h-24 text-center'>
-                  {activeCount > 0 || searching ?'Không có hàng hóa nào khớp điều kiện lọc' : 'Chưa có hàng hóa nào'}
+                <TableCell colSpan={visibleCount} className='h-24 text-center whitespace-normal'>
+                  {error ? (
+                    <TableLoadError what='bảng giá' error={error} onRetry={() => void refetch()} />
+                  ) : activeCount > 0 || searching ? 'Không có hàng hóa nào khớp điều kiện lọc' : 'Chưa có hàng hóa nào'}
                 </TableCell>
               </TableRow>
             )}

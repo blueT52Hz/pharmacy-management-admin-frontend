@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, FileDown, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useCanSeeCost } from '@/hooks/use-can'
 import type { DisposalSummary } from '@/api/contract'
 import { fetchAllDisposals, fetchDisposalDetails, type DisposalsParams } from '@/api/hooks/use-disposals'
 import { Button } from '@/components/ui/button'
@@ -14,6 +15,8 @@ import { downloadDisposalDetailsCsv, downloadDisposalsCsv } from './disposals-ex
 
 /** Xuất file như KiotViet: tổng quan | chi tiết. Có phiếu đang chọn → chỉ xuất các phiếu đó. */
 export function DisposalsExportMenu({ params, selected }: { params: DisposalsParams; selected: DisposalSummary[] }) {
+  // Không có quyền xem giá nhập: BE trả tiền = null (K8) → file xuất sẽ toàn 0, ẩn hẳn nút.
+  const seeCost = useCanSeeCost()
   const [busy, setBusy] = useState(false)
 
   const run = async (kind: 'summary' | 'detail') => {
@@ -33,6 +36,7 @@ export function DisposalsExportMenu({ params, selected }: { params: DisposalsPar
     }
   }
 
+  if (!seeCost) return null
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

@@ -1,8 +1,8 @@
+import { useLiveExpiryCounts } from '@/api/hooks/use-live-stock'
 import { useGoodsReceipts } from '@/api/hooks/use-goods-receipts'
-import { useStock, useInTransitStock } from '@/api/hooks/use-stock'
+import { useInTransitStock } from '@/api/hooks/use-stock'
 import { useStockCounts } from '@/api/hooks/use-stock-counts'
 import { usePendingTransferCount } from '@/api/hooks/use-transfer-counts'
-import { expiryStatus } from '@/lib/expiry'
 import { useBranchStore } from '@/stores/branch-store'
 import { KpiCard } from '@/components/kpi-card'
 
@@ -13,17 +13,14 @@ import { KpiCard } from '@/components/kpi-card'
  */
 export function Overview() {
   const branchId = useBranchStore((s) => s.selectedBranchId)
-  const { data: stock = [] } = useStock({ branchId })
+  // F8: đếm lô hết hạn / cận hạn từ BE (không dùng bản chụp lúc đăng nhập).
+  const { expired, critical } = useLiveExpiryCounts(branchId)
   const { data: inTransit = [] } = useInTransitStock(branchId)
   const { data: pendingTransfers = 0 } = usePendingTransferCount(branchId)
   // Chỉ cần tổng số phiếu tạm (mọi thời điểm) → pageSize 1, đọc total.
   const { data: draftReceipts } = useGoodsReceipts({ branchId, statuses: ['draft'], page: 1, pageSize: 1 })
   const { data: draftCounts } = useStockCounts({ branchId, statuses: ['draft'], page: 1, pageSize: 1 })
 
-  const statuses = stock.map((r) => expiryStatus(r.lot.expDate))
-  const expired = statuses.filter((s) => s === 'expired').length
-  // 'critical' = còn 1-30 ngày; lô đã hết hạn đếm riêng ở ô bên cạnh.
-  const critical = statuses.filter((s) => s === 'critical').length
   const incomingQty = inTransit
     .filter((r) => r.direction === 'incoming')
     .reduce((sum, r) => sum + r.qtyInBase, 0)

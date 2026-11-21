@@ -104,6 +104,8 @@ export interface BeAdjustmentCtx {
 }
 
 export async function beAdjustmentCtx(): Promise<BeAdjustmentCtx> {
+  // F6: cầu nối chạy nền — chờ nạp xong mới đọc store (lỗi → reject, không đọc dữ liệu seed).
+  await (await import('@/mocks/bridge/catalog-bridge')).waitCatalogBridge()
   const { store } = await import('@/mocks/store')
   return {
     unitNameOf: (drugId) => {

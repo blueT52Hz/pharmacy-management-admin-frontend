@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AlertTriangle, Info, Loader2, Play } from 'lucide-react'
 import { toast } from 'sonner'
 import {
-  RECONCILE_MAX_DAYS, RECONCILE_STATUS_LABELS, RECONCILE_TRIGGER_LABELS, reconcileRangeIssue, useReconcileRuns,
+  RECONCILE_MAX_DAYS, RECONCILE_STATUS_LABELS, RECONCILE_TRIGGER_LABELS, previousDayIso, reconcileRangeIssue, useReconcileRuns,
   useRunReconcile, type ReconcileRun, type ReconcileStatus,
 } from '@/api/hooks/use-reconcile-runs'
 import { useUserLookup } from '@/api/hooks/use-users'
@@ -56,8 +56,10 @@ const daysAgoIso = (n: number) => {
 /** Khung "Chạy đối soát ngay": BE chạy đồng bộ, có thể vài chục giây → spinner + khoá nút (chống bấm đúp). */
 function RunNowCard() {
   const run = useRunReconcile()
-  const [fromDate, setFromDate] = useState(() => daysAgoIso(6))
-  const [toDate, setToDate] = useState(() => todayIso())
+  // BE 19/11 (L6): chỉ tới hôm qua → mặc định 7 ngày kết thúc hôm qua, không cho chọn hôm nay.
+  const yesterday = previousDayIso(todayIso())
+  const [fromDate, setFromDate] = useState(() => daysAgoIso(7))
+  const [toDate, setToDate] = useState(() => yesterday)
   const issue = reconcileRangeIssue(fromDate, toDate, todayIso())
 
   const submit = async () => {
@@ -77,19 +79,19 @@ function RunNowCard() {
       <CardHeader>
         <CardTitle>Chạy đối soát ngay</CardTitle>
         <CardDescription>
-          So sổ tổng hợp doanh thu với hoá đơn gốc trong khoảng đã chọn (tối đa {RECONCILE_MAX_DAYS} ngày, không quá
-          hôm nay). Chỗ lệch được tự sửa và ghi lại để xem.
+          So sổ tổng hợp doanh thu với hoá đơn gốc trong khoảng đã chọn (tối đa {RECONCILE_MAX_DAYS} ngày, tới hôm
+          qua). Chỗ lệch được tự sửa và ghi lại để xem.
         </CardDescription>
       </CardHeader>
       <CardContent className='flex flex-wrap items-end gap-3'>
         <label className='text-muted-foreground space-y-1 text-sm'>
           <span>Từ ngày</span>
-          <DateInput aria-label='Từ ngày đối soát' value={fromDate} onChange={setFromDate} max={todayIso()}
+          <DateInput aria-label='Từ ngày đối soát' value={fromDate} onChange={setFromDate} max={yesterday}
             disabled={run.isPending} className='h-9 w-40' />
         </label>
         <label className='text-muted-foreground space-y-1 text-sm'>
           <span>Đến ngày</span>
-          <DateInput aria-label='Đến ngày đối soát' value={toDate} onChange={setToDate} max={todayIso()}
+          <DateInput aria-label='Đến ngày đối soát' value={toDate} onChange={setToDate} max={yesterday}
             disabled={run.isPending} className='h-9 w-40' />
         </label>
         <Button onClick={submit} disabled={!!issue || run.isPending}>

@@ -14,11 +14,13 @@ type Props = {
   onBaseUnitChange: (unitId: string) => void
   errors: string[]
   disabled: boolean
+  /** Hệ số đã lưu theo đơn vị (đang sửa hàng) — để gợi ý khi đổi quy cách đơn vị đã dùng (BE D4). */
+  savedFactors?: Record<string, number>
 }
 
 /** Thẻ "Thiết lập đơn vị tính" như KiotViet: đơn vị cơ bản + các đơn vị quy đổi + lỗi gom. */
 export function DrugFormUnitsSection({
-  form, units, baseUnitId, conversions, onConversionsChange, onBaseUnitChange, errors, disabled,
+  form, units, baseUnitId, conversions, onConversionsChange, onBaseUnitChange, errors, disabled, savedFactors,
 }: Props) {
   // Đổi đơn vị cơ bản: đổi luôn đơn vị của dòng gốc cũ (giữ giá, mã vạch) thay vì để lại 2 dòng hệ số 1.
   const changeBaseUnit = (unitId: string) => {
@@ -45,6 +47,7 @@ export function DrugFormUnitsSection({
         baseUnitId={baseUnitId}
         units={units}
         disabled={disabled}
+        savedFactors={savedFactors}
         baseUnitSelect={
           <FormField
             control={form.control}

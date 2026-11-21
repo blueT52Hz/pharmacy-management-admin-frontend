@@ -13,14 +13,24 @@ async function login(username: string, password = DEMO_PASSWORD) {
 }
 
 describe('handler auth', () => {
-  it('đăng nhập đúng trả token và user', async () => {
+  // Như BE: body chỉ có access token (refresh token nằm trong "cookie"); phiên nạp riêng qua /auth/me + /permission/me.
+  it('đăng nhập đúng chỉ trả access token', async () => {
     const res = await login('duocsi1')
     expect(res.status).toBe(200)
     const body = await res.json()
-    expect(body.session.user.roleIds).toEqual(['r-pharmacist'])
-    expect(body.session.permissions).toContain('sales_order:sell')
-    expect(body.session.isSuperAdmin).toBe(false)
+    expect(Object.keys(body)).toEqual(['accessToken'])
     expect(body.accessToken.split('.')).toHaveLength(3)
+  })
+
+  it('/permission/me trả vai trò, quyền, phạm vi chi nhánh', async () => {
+    const { accessToken } = await (await login('duocsi1')).json()
+    const res = await fetch(api('/permission/me'), { headers: { Authorization: `Bearer ${accessToken}` } })
+    const body = await res.json()
+    expect(body.role).toBe('SALES_STAFF')
+    expect(body.permissions).toContain('order:create')
+    expect(body.isSuperAdmin).toBe(false)
+    expect(body.branchScope).toBe('BRANCH')
+    expect(body.branchId).toBe('b1')
   })
 
   it('sai mật khẩu trả 401 kèm code', async () => {
@@ -48,7 +58,7 @@ describe('handler auth', () => {
     const res = await fetch(api('/auth/me'), {
       headers: { Authorization: `Bearer ${accessToken}` },
     })
-    expect((await res.json()).user.username).toBe('quanly1')
+    expect((await res.json()).username).toBe('quanly1')
   })
 
   // Review Focus #5: token trỏ tới user không còn trong store sau khi seed lại

@@ -4,7 +4,7 @@ import { Ban, Copy, ExternalLink, FileDown, Undo2, Wallet } from 'lucide-react'
 import { useGoodsReceipt } from '@/api/hooks/use-goods-receipts'
 import { useReturnableReceipt } from '@/api/hooks/use-purchase-returns'
 import { isRealDomain } from '@/api/real-domains'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanSeeCost } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -36,6 +36,8 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
   const canWrite = useCan('goods-receipt:create')
   const canCancel = useCan('goods-receipt:cancel')
   const canSeeDebt = useCan('supplier-debt:read')
+  // Không có quyền xem giá nhập: BE trả tiền phiếu = null (K8) → bỏ khối tổng tiền.
+  const seeCost = useCanSeeCost()
   // Phiếu đã nhập: cập nhật thanh toán = lập phiếu chi nên BE đòi thêm supplier-debt:write.
   const canConfirm = useCan('goods-receipt:confirm')
   const canWriteDebt = useCan('supplier-debt:write')
@@ -70,6 +72,9 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
       <GoodsReceiptDetailLines doc={d} />
       <div className='ms-auto grid max-w-sm gap-1'>
         <Sum label='Số lượng mặt hàng' value={d.itemCount} />
+        {!seeCost && <Sum label='Tổng số lượng' value={d.totalQty} />}
+        {seeCost && (
+        <>
         <Sum label={`Tổng tiền hàng (${money(d.totalQty)})`} value={d.goodsAmount} />
         <Sum label='Giảm giá' value={d.discount} />
         {real && <Sum label='VAT' value={d.vatAmount ?? 0} />}
@@ -77,6 +82,8 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
         <Sum label='Cần trả NCC' value={d.totalAmount} strong />
         {d.expenses.length > 0 && <Sum label='Chi phí nhập khác' value={d.otherExpense} />}
         {canSeeDebt && d.status === 'confirmed' && <Sum label='Tiền đã trả NCC' value={d.paidAmount} />}
+        </>
+        )}
       </div>
       {d.status === 'confirmed' && <DqgStatusBlock docType='stock_in' docId={d.id} />}
     </div>
@@ -104,9 +111,11 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
             <Copy className='size-4' /> Sao chép
           </Button>
         )}
-        <Button variant='outline' size='sm' onClick={() => downloadGoodsReceiptDetailsCsv([d])}>
-          <FileDown className='size-4' /> Xuất file
-        </Button>
+        {seeCost && (
+          <Button variant='outline' size='sm' onClick={() => downloadGoodsReceiptDetailsCsv([d])}>
+            <FileDown className='size-4' /> Xuất file
+          </Button>
+        )}
         {real && d.status === 'confirmed' && canPay && canSeeDebt && (
           <Button variant='outline' size='sm' onClick={() => setPaying(true)}>
             <Wallet className='size-4' /> Cập nhật thanh toán

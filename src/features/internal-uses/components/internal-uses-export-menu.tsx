@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, FileDown, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useCanSeeCost } from '@/hooks/use-can'
 import type { InternalUseSummary } from '@/api/contract'
 import { fetchAllInternalUses, fetchInternalUseDetails, type InternalUsesParams } from '@/api/hooks/use-internal-uses'
 import { Button } from '@/components/ui/button'
@@ -14,6 +15,8 @@ import { downloadInternalUseDetailsCsv, downloadInternalUsesCsv } from './intern
 
 /** Xuất file như KiotViet: tổng quan | chi tiết. Có phiếu đang chọn → chỉ xuất các phiếu đó. */
 export function InternalUsesExportMenu({ params, selected }: { params: InternalUsesParams; selected: InternalUseSummary[] }) {
+  // Không có quyền xem giá nhập: BE trả tiền = null (K8) → file xuất sẽ toàn 0, ẩn hẳn nút.
+  const seeCost = useCanSeeCost()
   const [busy, setBusy] = useState(false)
 
   const run = async (kind: 'summary' | 'detail') => {
@@ -33,6 +36,7 @@ export function InternalUsesExportMenu({ params, selected }: { params: InternalU
     }
   }
 
+  if (!seeCost) return null
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

@@ -90,16 +90,6 @@ export async function beMovementsPage(
   return { items: res.items.map(toFeLedgerRow), nextCursor: res.nextCursor ?? null }
 }
 
-/**
- * Tồn hiện tại của MỘT hàng tại MỘT chi nhánh = tổng `quantityOnHand` mọi lô (cả lô cách ly/thu hồi — đúng tập lô mà
- * sổ kho ghi). Chưa có lô nào → 0. Dùng để dựng "Tồn thuốc sau" từ sổ kho (BE chỉ lưu tồn sau theo lô).
- */
-export async function beProductOnHand(branchId: string, productId: string): Promise<number> {
-  const res = bePageSchema(beProductStockSchema).parse(
-    (await api.get('/stock/products', { params: { branchId, productId, page: 1, limit: 1 } })).data
-  )
-  return res.hits[0]?.onHand ?? 0
-}
 
 /** Lô cận hạn (mọi trạng thái, đang còn tồn, gồm đã hết hạn). `total` từ meta phân trang. */
 export async function beNearExpiry(p: {

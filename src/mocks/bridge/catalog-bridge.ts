@@ -1,5 +1,4 @@
-import { toast } from 'sonner'
-import { z } from 'zod'
+import type { z } from 'zod'
 import {
   branchSchema, drugCategorySchema, manufacturerSchema, unitSchema, type Session,
 } from '@/api/contract'
@@ -17,12 +16,30 @@ import { loadBridgedSuppliers } from './supplier-bridge'
 /**
  * Cầu nối danh mục BE → store mock (đợt 3). Khi domain `product` chạy thật, các màn còn mock (POS, tồn kho,
  * nhập hàng, chuyển kho, kiểm kho, bảng giá) phải thấy đúng thuốc/đơn vị/nhóm/chi nhánh của BE thay vì seed.
- * Chạy 1 lần mỗi lần tải trang (store mock cũng seed lại mỗi lần tải trang); `fetchSession` chờ xong rồi
- * mới vào app. Lỗi/quá hạn → giữ seed cũ, báo toast, KHÔNG chặn đăng nhập.
+ *
+ * F6 (20/11): KHÔNG chặn đăng nhập / F5 nữa — chạy nền; request tới handler mock bị giữ lại ở cổng
+ * (`mocks/handlers/index.ts`) tới khi nạp xong, nên màn hiện khung chờ thay vì dữ liệu seed. Lỗi / quá hạn →
+ * trạng thái `failed`: cổng trả 503 (KHÔNG BAO GIỜ trả dữ liệu seed giả), layout hiện thanh báo + nút Thử lại.
  */
 
 const REQUIRED: MockDomain[] = ['branch', 'unit', 'drug-category', 'manufacturer']
-const TIMEOUT_MS = 15_000
+/** Quá hạn mới coi là lỗi — dữ liệu lớn vẫn nạp được (màn chờ, không dùng seed). */
+const TIMEOUT_MS = 60_000
+
+export type CatalogBridgeStatus = 'idle' | 'loading' | 'ready' | 'failed'
+let status: CatalogBridgeStatus = 'idle'
+const listeners = new Set<(s: CatalogBridgeStatus) => void>()
+function setStatus(next: CatalogBridgeStatus) {
+  status = next
+  listeners.forEach((l) => l(next))
+}
+/** Trạng thái nạp hiện tại (cổng MSW + thanh báo lỗi đọc). */
+export const catalogBridgeStatus = () => status
+/** Nghe đổi trạng thái; trả hàm huỷ. Cũng gọi khi phần nạp nền (bán 30 ngày) xong — xem `recentSalesLoaded`. */
+export function onCatalogBridgeChange(listener: (s: CatalogBridgeStatus) => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
 
 let loading: Promise<void> | null = null
 /** User đã nạp cầu nối trong tab này. */
@@ -37,8 +54,9 @@ const listAll = <T extends z.ZodTypeAny>(path: string, schema: T): Promise<z.inf
  * 1. Chi nhánh — áp NGAY, kể cả khi bước 2 lỗi: ô chọn chi nhánh đã là UUID BE (đợt 2), seed mock phải
  *    được ghép sang chi nhánh thật thì POS/tồn kho mới còn hàng.
  * 2. Đơn vị, nhóm, nhà sản xuất, thuốc — áp một lần; quá hạn/lỗi thì giữ seed.
- * 3. NCC (đợt 4, khi `supplier` thật) — lỗi chỉ giữ NCC seed + cờ toast, danh mục ở bước 2 vẫn giữ.
- * 4. Kho (đợt 4, khi `goods-receipt` thật) — lỗi chỉ giữ tồn minh hoạ + cờ toast.
+ * 3. NCC (đợt 4, khi `supplier` thật).
+ * 4. Kho (đợt 4, khi `goods-receipt` thật).
+ * Bước nào lỗi cũng là lỗi cả cầu nối (F6: không giữ NCC seed / tồn minh hoạ).
  */
 async function loadCatalog(isAbandoned: () => boolean): Promise<void> {
   const branches = await listAll('/branch', branchSchema)
@@ -72,29 +90,34 @@ async function loadCatalog(isAbandoned: () => boolean): Promise<void> {
       await loadBridgedSuppliers(isAbandoned)
     } catch (error) {
       if (isAbandoned()) return
-      console.warn('[catalog-bridge] không nạp được NCC BE, dùng NCC seed mock', error)
-      failureNotice = true
+      // Không giữ NCC seed giả: báo lỗi cả cầu nối để người dùng thử lại.
+      throw error
     }
   }
 
-  // 4. Kho (đợt 4): tồn/lô BE thay tồn minh hoạ. Cần NCC thật (R22); lỗi → giữ tồn minh hoạ + cờ toast.
+  // 4. Kho (đợt 4): tồn/lô BE thay tồn minh hoạ. Cần NCC thật (R22).
   if (isRealDomain('goods-receipt') && isRealDomain('supplier') && !isAbandoned()) {
     try {
       await loadBeStockIntoStore(isAbandoned)
     } catch (error) {
       if (isAbandoned()) return
-      console.warn('[catalog-bridge] không nạp được tồn kho BE, dùng tồn minh hoạ', error)
-      failureNotice = true
-      return
+      // Không giữ tồn minh hoạ: báo lỗi cả cầu nối.
+      throw error
     }
-    // 5. Bán 30 ngày (đợt 7 thật) cho cột "Dự kiến hết hàng" — lỗi chỉ cảnh báo, cột hiện trống.
-    if (isRealDomain('sales-order') && !isAbandoned()) {
-      try {
-        await loadBeRecentSalesIntoStore(isAbandoned)
-      } catch (error) {
-        console.warn('[catalog-bridge] không nạp được lượng bán gần đây từ sổ kho BE', error)
-      }
-    }
+  }
+}
+
+/**
+ * 5. Bán 30 ngày (đợt 7 thật) chỉ cho cột "Dự kiến hết hàng" — nạp NỀN sau khi danh mục sẵn sàng, không bắt màn
+ * chờ (sổ kho có thể hàng nghìn dòng). Xong thì báo listener để danh sách hàng hoá tải lại. Lỗi chỉ cảnh báo.
+ */
+async function loadRecentSalesInBackground(isAbandoned: () => boolean): Promise<void> {
+  if (!isRealDomain('goods-receipt') || !isRealDomain('supplier') || !isRealDomain('sales-order')) return
+  try {
+    await loadBeRecentSalesIntoStore(isAbandoned)
+    if (!isAbandoned()) listeners.forEach((l) => l(status))
+  } catch (error) {
+    console.warn('[catalog-bridge] không nạp được lượng bán gần đây từ sổ kho BE', error)
   }
 }
 
@@ -126,30 +149,46 @@ export function ensureCatalogBridge(session: Session): Promise<void> {
     loading = null
   }
   loadedFor = session.user.id
+  lastSession = session
   loading ??= (async () => {
     let abandoned = false
+    setStatus('loading')
     const timeout = new Promise<never>((_, reject) =>
       setTimeout(() => reject(new Error('quá hạn')), TIMEOUT_MS)
     )
     try {
       await Promise.race([loadCatalog(() => abandoned), timeout])
+      pinSessionBranch(session)
+      setStatus('ready')
+      void loadRecentSalesInBackground(() => abandoned || loadedFor !== session.user.id)
     } catch (error) {
       abandoned = true
-      console.warn('[catalog-bridge] không nạp được danh mục BE, dùng seed mock', error)
-      // Cầu nối chạy trong beforeLoad (F5) — lúc đó <Toaster> chưa mount nên không toast ở đây.
-      failureNotice = true
+      console.warn('[catalog-bridge] không nạp được dữ liệu từ BE', error)
+      // Bỏ dữ liệu nạp dở / seed: cổng MSW trả 503 cho tới khi Thử lại thành công.
+      resetStore()
+      setStatus('failed')
     }
   })()
-  return loading.then(() => pinSessionBranch(session))
+  return loading
 }
 
-let failureNotice = false
+let lastSession: Session | null = null
 
-/** Layout đã mount gọi để hiện toast lỗi cầu nối đúng một lần (xem AuthenticatedLayout). */
-export function showCatalogBridgeFailure(): void {
-  if (!failureNotice) return
-  failureNotice = false
-  toast.warning('Không nạp được danh mục BE cho các màn mock')
+/**
+ * Chờ cầu nối nạp xong (đọc store mock trực tiếp, vd tra đơn vị / giá vốn). Chưa từng chạy (domain `product`
+ * mock) → xong ngay. Lỗi → reject để caller báo lỗi thay vì dùng dữ liệu seed.
+ */
+export async function waitCatalogBridge(): Promise<void> {
+  if (loading) await loading
+  if (status === 'failed') throw new Error('Không tải được dữ liệu từ máy chủ — bấm Thử lại ở đầu trang')
+}
+
+/** Nút "Thử lại" ở thanh báo lỗi: nạp lại từ đầu cho phiên hiện tại. */
+export function retryCatalogBridge(): Promise<void> {
+  if (!lastSession || status === 'loading') return loading ?? Promise.resolve()
+  loading = null
+  loadedFor = null
+  return ensureCatalogBridge(lastSession)
 }
 
 /**

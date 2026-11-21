@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
+import { useCanSeeCost } from '@/hooks/use-can'
 import { DOSAGE_FORM_LABELS, MAX_STOCK_DEFAULT, type DrugListItem } from '@/api/contract'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useLocations } from '@/api/hooks/use-locations'
@@ -52,6 +53,8 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
   const { data: units } = useUnits()
   const { data: routes } = useRoutes()
   const { data: locations } = useLocations()
+  // Giá vốn từ giá nhập lô — ẩn với người không có quyền xem giá nhập (K8).
+  const seeCost = useCanSeeCost()
   const routeName = routes?.find((r) => r.id === drug.routeId)?.name
   const locationNames = drug.locationIds
     .map((id) => locations?.find((l) => l.id === id)?.name ?? '?')
@@ -78,7 +81,7 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
                 {drug.maxStock >= MAX_STOCK_DEFAULT ? 'Không giới hạn' : drug.maxStock.toLocaleString('vi-VN')}
               </BeMissingIf>
             </Stat>
-            <Stat label='Giá vốn' beField='avgCost'>{formatMoney(drug.avgCost)}</Stat>
+            {seeCost && <Stat label='Giá vốn' beField='avgCost'>{formatMoney(drug.avgCost)}</Stat>}
             <Stat label='Giá bán'>{basePrice === undefined ? undefined : formatMoney(basePrice)}</Stat>
             <Stat label='Vị trí' beField='locationIds'>{locationNames}</Stat>
             <Stat label='Trọng lượng' beField='weight'>

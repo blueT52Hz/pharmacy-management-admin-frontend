@@ -21,6 +21,8 @@ export const beCatalogDrugSchema = z.object({
   /** Tên đường dùng (vd "Uống") — form ghép sang danh mục đường dùng theo tên. */
   route: z.string().nullish(),
   isPrescription: z.boolean(),
+  /** Loại kiểm soát đặc biệt (gây nghiện, hướng thần…); có giá trị → hàng liên kết luôn bật cờ kiểm soát (D3). */
+  controlType: z.string().nullish(),
   indications: z.string().nullish(),
   dosage: z.string().nullish(),
   storage: z.string().nullish(),

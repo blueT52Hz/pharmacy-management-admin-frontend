@@ -4,6 +4,7 @@ import {
 } from '@/api/contract'
 import { beUserSchema, toUser } from '@/api/adapters/be-user-adapter'
 import { api } from '@/api/client'
+import { can } from '@/lib/authz'
 import { useAuthStore } from '@/stores/auth-store'
 import { handledByCaller, useRbacInvalidate } from './use-rbac-invalidate'
 
@@ -31,9 +32,12 @@ export function useUsersPage(query: UserListQuery) {
  */
 export function useUserLookup() {
   const hasSession = useAuthStore((s) => s.auth.session !== null)
+  // F18: chỉ gọi khi có `user:read` — nhân viên bán hàng không có quyền này, gọi là nhận 403 mỗi lần vào POS.
+  // Không quyền → không có danh sách, caller tự dùng người đang đăng nhập.
+  const canRead = useAuthStore((s) => can(s.auth.session, 'user:read'))
   return useQuery<User[]>({
     queryKey: ['users', 'lookup'],
-    enabled: hasSession,
+    enabled: hasSession && canRead,
     queryFn: async () => (await fetchUsers({ limit: 100, excludeCustomer: true })).hits,
   })
 }
@@ -78,6 +82,50 @@ export function useDeleteUser() {
     mutationFn: async ({ id, reason }: { id: string; reason?: string }) => {
       await api.delete(`/user/${id}`, { params: reason?.trim() ? { reason: reason.trim() } : undefined })
     },
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+/**
+ * Đặt lại mật khẩu nhân viên (BE 19/11, L10): `POST /user/:id/reset-password`, quyền `user:update`. Thành công → BE
+ * đăng xuất người đó khỏi mọi phiên. Lỗi: 1200 ngoài phạm vi, 1605 tự đặt cho mình, 1508 cùng cấp/cao hơn, 1604 SUPER_ADMIN.
+ */
+export function useResetUserPassword() {
+  return useMutation({
+    mutationFn: async ({ id, newPassword }: { id: string; newPassword: string }) => {
+      await api.post(`/user/${id}/reset-password`, { newPassword })
+    },
+    onError: handledByCaller,
+  })
+}
+
+/**
+ * Nhân viên đã xoá (BE 19/11, A9): `GET /user/deleted`, quyền `user:delete`, query như `GET /user` (chỉ tìm theo tên
+ * vì SĐT/email đã bị xoá trắng). Người xoá gần nhất lên đầu.
+ */
+export function useDeletedUsersPage(query: { page: number; limit: number; search?: string }, enabled = true) {
+  const hasSession = useAuthStore((s) => s.auth.session !== null)
+  return useQuery({
+    queryKey: ['users', 'deleted', query],
+    enabled: hasSession && enabled,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const page = pageSchema.parse((await api.get('/user/deleted', { params: query })).data)
+      return { ...page, hits: page.hits.map(toUser) }
+    },
+  })
+}
+
+/**
+ * Khôi phục nhân viên đã xoá (`POST /user/:id/restore`, quyền `user:delete`). Tài khoản về INACTIVE, username như cũ,
+ * SĐT/email theo body (không gửi = để trống), mọi phiên cũ đã bị thu hồi.
+ */
+export function useRestoreUser() {
+  const invalidate = useRbacInvalidate()
+  return useMutation({
+    mutationFn: async ({ id, phoneNumber, email }: { id: string; phoneNumber?: string; email?: string }) =>
+      toUser((await api.post(`/user/${id}/restore`, { phoneNumber, email })).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })

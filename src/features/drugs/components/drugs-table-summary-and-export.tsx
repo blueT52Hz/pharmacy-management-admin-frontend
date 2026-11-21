@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Column } from '@tanstack/react-table'
 import { FileDown, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useCanSeeCost } from '@/hooks/use-can'
 import type { DrugListItem, DrugListSummary } from '@/api/contract'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { fetchAllDrugs, type UseDrugsParams } from '@/api/hooks/use-drugs'
@@ -38,6 +39,7 @@ export function DrugsSummaryRow({ columns, summary }: { columns: Column<DrugList
 export function DrugsExportAllButton({ params }: { params: Omit<UseDrugsParams, 'page' | 'pageSize'> }) {
   const { data: categories } = useDrugCategories()
   const { data: units } = useUnits()
+  const seeCost = useCanSeeCost()
   const [busy, setBusy] = useState(false)
   const run = async () => {
     setBusy(true)
@@ -47,7 +49,7 @@ export function DrugsExportAllButton({ params }: { params: Omit<UseDrugsParams, 
         toast.info('Không có hàng hóa nào để xuất')
         return
       }
-      downloadDrugsCsv(items, categories, units)
+      downloadDrugsCsv(items, categories, units, seeCost)
     } catch {
       toast.error('Xuất file thất bại, vui lòng thử lại')
     } finally {

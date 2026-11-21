@@ -24,7 +24,10 @@ export function UserRowActions({ user }: { user: User }) {
   const manageable = !!session && canManageUser(session, user, myRoleLevel(session, roles))
   if (!manageable || (!canUpdate && !canDelete)) return null
 
-  const open = (type: 'update' | 'status' | 'delete') => {
+  // BE L10: không ai đặt lại mật khẩu cho SUPER_ADMIN (tự mình / cùng cấp đã bị canManageUser loại).
+  const canResetPassword = canUpdate && user.roleCode !== 'SUPER_ADMIN'
+
+  const open = (type: 'update' | 'status' | 'delete' | 'reset-password') => {
     setCurrentRow(user)
     setOpen(type)
   }
@@ -44,6 +47,9 @@ export function UserRowActions({ user }: { user: User }) {
             <DropdownMenuItem onClick={() => open('status')}>
               {user.status === 'ACTIVE' ? 'Khoá tài khoản' : 'Mở khoá'}
             </DropdownMenuItem>
+            {canResetPassword && (
+              <DropdownMenuItem onClick={() => open('reset-password')}>Đặt lại mật khẩu</DropdownMenuItem>
+            )}
           </>
         )}
         {canDelete && (

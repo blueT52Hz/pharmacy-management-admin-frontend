@@ -14,7 +14,13 @@ export const SUPPLIERS_DEFAULT_HIDDEN = {
 }
 
 /** showDebt: có quyền supplier-debt:read — không có thì bỏ hẳn cột nợ. */
-type Opts = { sort: string; onSort: (key: SupplierSort) => void; showDebt: boolean }
+type Opts = {
+  sort: string
+  onSort: (key: SupplierSort) => void
+  showDebt: boolean
+  /** Không có quyền xem giá nhập: BE trả totalPurchase = null và bỏ qua sắp/lọc theo nó (K8) → ẩn cột. */
+  showPurchase?: boolean
+}
 type TextKey = 'phone' | 'email' | 'groupName' | 'contactPerson' | 'taxCode' | 'address'
 
 const text = (key: TextKey, label: string): ColumnDef<SupplierListItem> => ({
@@ -33,7 +39,7 @@ const debtColumn = (sort: string, onSort: Opts['onSort']): ColumnDef<SupplierLis
 })
 
 /** Cột như KiotViet: Mã NCC · Tên NCC · Điện thoại · Email · Nợ cần trả hiện tại · Tổng mua (+ cột bật thêm). */
-export function buildSuppliersColumns({ sort, onSort, showDebt }: Opts): ColumnDef<SupplierListItem>[] {
+export function buildSuppliersColumns({ sort, onSort, showDebt, showPurchase = true }: Opts): ColumnDef<SupplierListItem>[] {
   return [
     {
       // Chọn nhiều để thao tác hàng loạt (KiotViet). Bấm ô không mở/đóng chi tiết dòng.
@@ -77,13 +83,17 @@ export function buildSuppliersColumns({ sort, onSort, showDebt }: Opts): ColumnD
     text('taxCode', 'Mã số thuế'),
     text('address', 'Địa chỉ'),
     ...(showDebt ? [debtColumn(sort, onSort)] : []),
-    {
-      accessorKey: 'totalPurchase',
-      enableHiding: false,
-      meta: { label: 'Tổng mua', className: 'text-end' },
-      header: () => <DocSortHeader title='Tổng mua' field='totalPurchase' sort={sort} onSort={onSort} />,
-      cell: ({ row }) => <span className='tabular-nums'>{money(row.original.totalPurchase)}</span>,
-    },
+    ...(showPurchase
+      ? [
+          {
+            accessorKey: 'totalPurchase',
+            enableHiding: false,
+            meta: { label: 'Tổng mua', className: 'text-end' },
+            header: () => <DocSortHeader title='Tổng mua' field='totalPurchase' sort={sort} onSort={onSort} />,
+            cell: ({ row }) => <span className='tabular-nums'>{money(row.original.totalPurchase)}</span>,
+          } satisfies ColumnDef<SupplierListItem>,
+        ]
+      : []),
     {
       accessorKey: 'isActive',
       header: 'Trạng thái',

@@ -1,3 +1,4 @@
+import { AxiosError } from 'axios'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -51,7 +52,10 @@ export function ChangePasswordForm() {
         },
         onError: (error) => {
           const apiError = getApiError(error)
-          if (apiError?.code === 'INVALID_CREDENTIALS') {
+          // BE 19/11 (L5): tối đa 5 lần / phút mỗi người → 429.
+          if (error instanceof AxiosError && error.response?.status === 429) {
+            toast.error('Bạn thử đổi mật khẩu quá nhiều lần. Thử lại sau 1 phút.')
+          } else if (apiError?.code === 'INVALID_CREDENTIALS') {
             form.setError('currentPassword', {
               message: 'Mật khẩu hiện tại không đúng',
             })

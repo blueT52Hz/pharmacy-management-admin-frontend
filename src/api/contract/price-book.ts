@@ -20,10 +20,17 @@ export const PRICE_BASE_LABELS = {
   general: 'Bảng giá chung',
 } as const
 
+/**
+ * Công thức tính theo giá vốn / giá nhập cuối: giá gốc tuỳ chi nhánh → BE (D1) bắt buộc gửi `branchId` khi áp công
+ * thức (thiếu → 1002 "… phải chọn chi nhánh").
+ */
+export const formulaNeedsBranch = (formula?: { base: string } | null) =>
+  formula?.base === 'avgCost' || formula?.base === 'lastPurchaseCost'
+
 export const priceBookFormulaSchema = z.object({
   base: z.string().min(1, 'Chưa chọn giá gốc'),
   op: z.enum(['+', '-']),
-  amount: z.number().nonnegative('Giá trị công thức không được âm'),
+  amount: z.number().nonnegative('Giá trị công thức không được âm').max(1_000_000_000, 'Giá trị công thức tối đa 1.000.000.000'),
   unit: z.enum(['vnd', '%']),
 })
 export type PriceBookFormula = z.infer<typeof priceBookFormulaSchema>
@@ -66,7 +73,9 @@ export const priceBookItemSchema = z.object({
 })
 export type PriceBookItem = z.infer<typeof priceBookItemSchema>
 
+// BE 20/11 (K7): giá tối đa 1.000.000.000 (vượt → 400).
 const priceValueSchema = z.number().int('Giá phải là số nguyên').nonnegative('Giá không được âm')
+  .max(1_000_000_000, 'Giá tối đa 1.000.000.000')
 export const setGeneralPriceSchema = z.object({ drugId: idSchema, unitId: idSchema, price: priceValueSchema })
 /** price = null → bỏ hàng khỏi bảng. */
 export const setBookItemSchema = z.object({ drugId: idSchema, unitId: idSchema, price: priceValueSchema.nullable() })
@@ -79,8 +88,12 @@ export const priceRowSchema = z.object({
   name: z.string(),
   unitName: z.string(),
   factor: z.number().int().positive(),
-  avgCost: z.number().nonnegative(),
-  lastPurchaseCost: z.number().nonnegative(),
+  /**
+   * `null` = chưa biết (BE 19/11, D1: không chọn chi nhánh, hàng hết lô, chưa có phiếu nhập) hoặc người xem không có
+   * quyền xem giá vốn (D5). Không coi là 0.
+   */
+  avgCost: z.number().nonnegative().nullable(),
+  lastPurchaseCost: z.number().nonnegative().nullable(),
   generalPrice: z.number().nonnegative(),
   /** bookId → giá; null = hàng chưa có trong bảng đó. */
   prices: z.record(z.string(), z.number().nullable()),

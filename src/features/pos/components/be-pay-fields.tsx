@@ -1,9 +1,9 @@
-import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '@/api/contract'
+import { BE_PAYMENT_METHODS, PAYMENT_METHOD_LABELS, type PaymentMethod } from '@/api/contract'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
-const METHODS: PaymentMethod[] = ['cash', 'transfer', 'card']
+const METHODS: readonly PaymentMethod[] = BE_PAYMENT_METHODS
 
 type Props = {
   method: PaymentMethod

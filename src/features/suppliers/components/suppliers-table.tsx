@@ -3,7 +3,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import type { SupplierListItem, SupplierSort } from '@/api/contract'
 import { useSupplierList } from '@/api/hooks/use-suppliers'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanSeeCost } from '@/hooks/use-can'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -53,15 +53,17 @@ export function SuppliersTable() {
 
   const sort = search.sort ?? '-createdAt'
   const showDebt = useCan('supplier-debt:read')
+  const showPurchase = useCanSeeCost()
   const columns = useMemo(
     () =>
       buildSuppliersColumns({
         sort,
         showDebt,
+        showPurchase,
         // Bấm cột đang sắp → đảo chiều; cột khác → tăng dần trước (A→Z).
         onSort: (key: SupplierSort) => patch({ sort: sort === key ? `-${key}` : key }),
       }),
-    [sort, showDebt] // eslint-disable-line react-hooks/exhaustive-deps
+    [sort, showDebt, showPurchase] // eslint-disable-line react-hooks/exhaustive-deps
   )
   // Dòng tổng: tổng trên MỌI NCC khớp lọc (BE/mock đều trả sẵn trong `summary`).
   const summaryOf: Record<string, number | undefined> = {

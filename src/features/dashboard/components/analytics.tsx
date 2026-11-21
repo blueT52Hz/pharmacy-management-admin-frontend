@@ -1,3 +1,4 @@
+import { useCanSeeCost } from '@/hooks/use-can'
 import { useInventoryReport, useSalesReport } from '@/api/hooks/use-reports'
 import { lastDaysRange } from '@/lib/date-range'
 import { formatMoney } from '@/lib/format-display'
@@ -23,6 +24,8 @@ export function Analytics() {
   const range = lastDaysRange(30)
   const { data: sales, isLoading } = useSalesReport(range)
   const { data: inventory } = useInventoryReport()
+  // Giá trị tồn tính theo giá nhập lô — người không có quyền xem giá nhập (K8) nhận 0 → ẩn thẻ.
+  const seeCost = useCanSeeCost()
 
   if (isLoading || !sales) return <Skeleton className='h-80 w-full' />
 
@@ -35,11 +38,13 @@ export function Analytics() {
           note='Chỉ tính hoá đơn đã hoàn tất'
         />
         <KpiCard label='Số hoá đơn' value={sales.orderCount} />
-        <KpiCard
-          label='Giá trị tồn ước tính'
-          value={inventory ? formatMoney(inventory.estimatedValue) : '...'}
-          note='Theo giá nhập gần nhất của từng lô'
-        />
+        {seeCost && (
+          <KpiCard
+            label='Giá trị tồn ước tính'
+            value={inventory ? formatMoney(inventory.estimatedValue) : '...'}
+            note='Theo giá nhập gần nhất của từng lô'
+          />
+        )}
       </div>
       <div className='grid grid-cols-1 gap-4 lg:grid-cols-7'>
         <Card className='col-span-1 lg:col-span-4'>

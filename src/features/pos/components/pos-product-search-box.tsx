@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ImageIcon, Search } from 'lucide-react'
+import { useLiveStockByDrug } from '@/api/hooks/use-live-stock'
 import { useDrugs } from '@/api/hooks/use-drugs'
 import { usePosProducts } from '@/api/hooks/use-pos-products'
-import { useStock } from '@/api/hooks/use-stock'
 import { isRealDomain } from '@/api/real-domains'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useDrugCatalog } from '@/hooks/use-drug-catalog'
@@ -19,7 +19,6 @@ import {
   type PosSearchRow,
 } from '../lib/pos-add-drug'
 import { posMoney } from '../lib/pos-format'
-import { sellableQtyByDrug } from '../lib/sellable-stock'
 import { usePosBarcodeScan } from '../lib/use-pos-barcode-scan'
 import { useSelectedPriceBook } from '../lib/use-selected-price-book'
 
@@ -44,8 +43,9 @@ export function PosProductSearchBox({ disabled }: { disabled?: boolean }) {
 
   const { drugById } = useDrugCatalog()
   const { data: page } = useDrugs({ q, statuses: ['active'], page: 1, pageSize: 10 })
-  const { data: stockRows } = useStock({ branchId })
-  const sellable = useMemo(() => sellableQtyByDrug(stockRows ?? []), [stockRows])
+  // F8: tồn đọc thẳng BE (tự làm mới 30 giây / khi quay lại tab), không dùng bản chụp lúc đăng nhập.
+  const { data: live } = useLiveStockByDrug(branchId)
+  const sellable = useMemo(() => live?.sellable ?? new Map<string, number>(), [live])
   const { data: posProducts } = usePosProducts({
     branchId,
     search: q,

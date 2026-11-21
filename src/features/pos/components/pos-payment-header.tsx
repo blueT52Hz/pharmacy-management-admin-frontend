@@ -19,7 +19,9 @@ export function PosPaymentHeader({ disabled }: { disabled?: boolean }) {
   const channel = useCartStore((s) => s.channel)
   const patch = useCartStore((s) => s.patch)
   const now = useNow()
-  const sellers = users.filter((u) => u.status === 'ACTIVE')
+  // Không có quyền xem danh sách người dùng (F18) → chỉ có chính mình để chọn.
+  const active = users.filter((u) => u.status === 'ACTIVE')
+  const sellers = active.length > 0 ? active : me ? [{ id: me.id, fullName: me.fullName }] : []
   const seller = sellers.find((u) => u.id === (sellerId ?? me?.id)) ?? me
 
   return (

@@ -41,11 +41,12 @@ export async function fetchSession(): Promise<Session> {
   const [me, perm] = await Promise.all([api.get('/auth/me'), api.get('/permission/me')])
   const session = toSession(me.data, perm.data)
   if (session.branchScope === 'NONE') throw new NoAdminAccessError()
-  // Domain `product` thật: nạp danh mục BE vào store mock trước khi vào app (các màn còn mock dùng chung).
-  // Import lười để bundle không kéo mocks/ khi tắt; cầu nối tự nuốt lỗi/quá hạn, không chặn đăng nhập.
+  // Domain `product` thật: nạp danh mục BE vào store mock cho các màn còn mock. F6: KHÔNG chờ — vào app ngay,
+  // request tới handler mock tự chờ ở cổng MSW tới khi nạp xong (màn hiện khung chờ, không dùng dữ liệu seed).
+  // Import lười để bundle không kéo mocks/ khi tắt.
   if (isRealDomain('product')) {
     const { ensureCatalogBridge } = await import('@/mocks/bridge/catalog-bridge')
-    await ensureCatalogBridge(session)
+    void ensureCatalogBridge(session)
   }
   return session
 }

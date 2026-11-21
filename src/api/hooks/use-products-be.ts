@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { bePageSchema } from '@/api/contract'
 import type { BeProductPayload } from '@/api/adapters/be-product-payload'
@@ -140,4 +140,43 @@ export const beProductApi = {
   setStatus: (id: string, status: 'ACTIVE' | 'INACTIVE') => api.patch(`/product/${id}`, { status }),
   setCategory: (id: string, categoryId: string) => api.patch(`/product/${id}`, { categoryId }),
   remove: (id: string) => api.delete(`/product/${id}`),
+}
+
+/** Dòng "Hàng hoá đã xoá" (`GET /product?deleted=true`) — dòng không có đơn vị bán, mã vạch đã nhả. */
+const beDeletedProductSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  type: z.enum(['DRUG', 'GOODS']).optional(),
+  updatedAt: z.string().nullish(),
+  category: z.object({ name: z.string() }).nullish(),
+})
+export type BeDeletedProduct = z.infer<typeof beDeletedProductSchema>
+
+/** Hàng hoá đã xoá (BE 19/11): cần `product:delete` (thiếu → 403 code 1500). */
+export function useDeletedProductsPage(query: { page: number; limit: number; search?: string }, enabled = true) {
+  return useQuery({
+    queryKey: ['drugs', 'deleted', query],
+    enabled,
+    placeholderData: keepPreviousData,
+    queryFn: async () =>
+      bePageSchema(beDeletedProductSchema).parse((await api.get('/product', { params: { ...query, deleted: true } })).data),
+  })
+}
+
+/**
+ * Khôi phục hàng đã xoá (`POST /product/:id/restore`, quyền `product:delete`): mã giữ nguyên, MÃ VẠCH TRỐNG (đã nhả
+ * khi xoá) → nhắc nhập lại. Lỗi: 1600 chưa xoá, 1701 không xác định đơn vị bán, 1601 trùng thuốc + quy cách, 1602 thuốc
+ * liên kết đã ngừng / bị xoá.
+ */
+export function useRestoreProduct() {
+  const afterWrite = useAfterWrite()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.post(`/product/${id}/restore`)
+      return id
+    },
+    onSuccess: (id) => afterWrite(id),
+    onError: handledByCaller,
+  })
 }

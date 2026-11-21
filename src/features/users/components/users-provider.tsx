@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import type { User } from '@/api/contract'
 import useDialogState from '@/hooks/use-dialog-state'
 
-type UsersDialogType = 'create' | 'update' | 'delete' | 'status'
+type UsersDialogType = 'create' | 'update' | 'delete' | 'status' | 'reset-password'
 
 type UsersContextType = {
   open: UsersDialogType | null

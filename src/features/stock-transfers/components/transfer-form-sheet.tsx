@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { useCan } from '@/hooks/use-can'
 import type { CreateStockTransferInput, StockTransferDetail } from '@/api/contract'
 import { useBranches } from '@/api/hooks/use-branches'
 import { useDrugs } from '@/api/hooks/use-drugs'
@@ -57,7 +58,10 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
 
   const { data: branches = [] } = useBranches()
   // Chế độ BE: `GET /branch` bị ép theo phạm vi (PM chỉ thấy chi nhánh mình) → nơi nhận lấy từ `/transfer/destinations`.
-  const { data: destinations } = useTransferDestinations(be)
+  // F19: chỉ gọi khi form đang mở và có quyền lập phiếu — sheet luôn mount nên trước đây nhân viên (không có
+  // transfer:create) vào màn Điều chuyển là nhận 403.
+  const canCreate = useCan('transfer:create')
+  const { data: destinations } = useTransferDestinations(be && open && canCreate)
   const { data: drugPage } = useDrugs({ page: 1, pageSize: 200 })
   const createTransfer = useCreateStockTransfer()
   const updateTransfer = useUpdateStockTransfer()

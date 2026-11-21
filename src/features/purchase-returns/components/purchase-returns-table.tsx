@@ -3,10 +3,11 @@ import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import type { PurchaseReturnSummary } from '@/api/contract'
 import { usePurchaseReturns, useTogglePurchaseReturnFavourite } from '@/api/hooks/use-purchase-returns'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanSeeCost } from '@/hooks/use-can'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
+import { TableLoadError } from '@/components/table-load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
@@ -52,7 +53,7 @@ export function PurchaseReturnsTable() {
   // Đổi chi nhánh / bộ lọc / trang → bỏ chọn để "Đã chọn n" và xuất file khớp danh sách đang thấy.
   const paramsKey = JSON.stringify(params)
   useEffect(() => setRowSelection({}), [paramsKey, pagination.pageIndex, pagination.pageSize])
-  const { data, isLoading } = usePurchaseReturns({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
+  const { data, isLoading, error, refetch } = usePurchaseReturns({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {
     ensurePageInRange(pageCount)
@@ -60,12 +61,13 @@ export function PurchaseReturnsTable() {
 
   const sort = search.sort ?? '-returnedAt'
   const toggleFav = useTogglePurchaseReturnFavourite().mutate
+  const seeCost = useCanSeeCost()
   const columns = useMemo(
     () => buildPurchaseReturnsColumns({
-      sort, showPaid, onToggleFavourite: toggleFav,
+      sort, showPaid, seeCost, onToggleFavourite: toggleFav,
       onSort: (key) => patch({ sort: sort === `-${key}` ? key : `-${key}` }),
     }),
-    [sort, showPaid] // eslint-disable-line react-hooks/exhaustive-deps
+    [sort, showPaid, seeCost] // eslint-disable-line react-hooks/exhaustive-deps
   )
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -136,7 +138,11 @@ export function PurchaseReturnsTable() {
             ) : (
               <TableRow className='hover:bg-transparent'>
                 <TableCell colSpan={visible.length} className='whitespace-normal'>
-                  <DocListEmptyState value={search} onWiden={(period) => patch({ period })} />
+                  {error ? (
+                    <TableLoadError what='danh sách phiếu trả hàng nhập' error={error} onRetry={() => void refetch()} />
+                  ) : (
+                    <DocListEmptyState value={search} onWiden={(period) => patch({ period })} />
+                  )}
                 </TableCell>
               </TableRow>
             )}

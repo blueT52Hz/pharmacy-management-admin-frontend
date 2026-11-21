@@ -23,7 +23,8 @@ export const stockBatchExtraSchema = z.object({
   reservedQty: z.number(),
   availableQty: z.number(),
   isSellable: z.boolean(),
-  importPrice: z.number(),
+  /** `null`: người xem không có quyền xem giá nhập (K8). */
+  importPrice: z.number().nullable(),
   supplierName: z.string().nullable(),
   blockedReason: z.string().nullable(),
   blockedAt: z.string().nullable(),
@@ -69,6 +70,8 @@ export const stockLedgerRowSchema = z.object({
   lotNumber: z.string(),
   qtyDelta: z.number(),
   balanceAfter: z.number(),
+  /** Tồn thuốc (mọi lô) của chi nhánh sau bút toán — BE tính (B5). null = BE cũ không trả. */
+  productBalanceAfter: z.number().nullable(),
   unitCost: z.number().nullable(),
   createdByName: z.string(),
   note: z.string(),

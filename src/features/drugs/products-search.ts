@@ -39,5 +39,7 @@ export const productsSearchSchema = z.object({
   lots: z.enum(['true', 'false']).optional(),
   /** nationalDrugId từ màn Danh sách thuốc: tự mở drawer tạo thuốc điền sẵn từ DQG. */
   addNational: z.string().optional(),
+  /** Tab "Đã xoá" (BE 19/11, cần product:delete). */
+  view: z.enum(['deleted']).optional(),
 })
 export type ProductsSearch = z.infer<typeof productsSearchSchema>

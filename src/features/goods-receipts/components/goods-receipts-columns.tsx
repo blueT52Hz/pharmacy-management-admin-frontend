@@ -1,4 +1,5 @@
 import type { ColumnDef } from '@tanstack/react-table'
+import { withoutCostColumns } from '@/lib/cost-columns'
 import type { GoodsReceiptSort, GoodsReceiptSummary } from '@/api/contract'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { isRealDomain } from '@/api/real-domains'
@@ -22,7 +23,16 @@ export const PAYMENT_STATUS_LABELS = { UNPAID: 'Chưa thanh toán', PARTIAL: 'Th
 /** Cột có ô ở dòng tổng (khoá = field trong page.summary). */
 export const SUMMARY_KEYS = ['totalQty', 'goodsAmount', 'discount', 'totalAmount', 'paidAmount'] as const
 
-type Opts = { sort: string; onSort: (key: GoodsReceiptSort) => void; showPaid: boolean }
+type Opts = {
+  sort: string
+  onSort: (key: GoodsReceiptSort) => void
+  showPaid: boolean
+  /** Không có quyền xem giá nhập: BE trả các trường tiền = null (K8) → bỏ hết cột tiền. */
+  seeCost?: boolean
+}
+
+/** Cột tiền của phiếu — ẩn khi người xem không có quyền xem giá nhập. */
+const MONEY_COLUMN_IDS = ['goodsAmount', 'discount', 'totalAmount', 'paidAmount', 'vatAmount']
 
 const text = (key: 'branchName' | 'receiverName' | 'createdByName' | 'invoiceNo', label: string): ColumnDef<GoodsReceiptSummary> => ({
   accessorKey: key, header: label, meta: { label },
@@ -34,8 +44,8 @@ const num = (key: (typeof SUMMARY_KEYS)[number] | 'itemCount', label: string): C
 })
 
 /** Cột như KiotViet: ☐ Mã nhập hàng · Thời gian · Mã NCC · Nhà cung cấp · Cần trả NCC · Trạng thái (+ tùy chọn). */
-export function buildGoodsReceiptsColumns({ sort, onSort, showPaid }: Opts): ColumnDef<GoodsReceiptSummary>[] {
-  return [
+export function buildGoodsReceiptsColumns({ sort, onSort, showPaid, seeCost = true }: Opts): ColumnDef<GoodsReceiptSummary>[] {
+  const cols: ColumnDef<GoodsReceiptSummary>[] = [
     {
       id: 'select', enableHiding: false, meta: { className: 'w-9 pe-0' },
       header: ({ table }) => (
@@ -98,4 +108,5 @@ export function buildGoodsReceiptsColumns({ sort, onSort, showPaid }: Opts): Col
       cell: ({ row }) => <GoodsReceiptStatusBadge status={row.original.status} />,
     },
   ]
+  return withoutCostColumns(cols, seeCost, MONEY_COLUMN_IDS)
 }

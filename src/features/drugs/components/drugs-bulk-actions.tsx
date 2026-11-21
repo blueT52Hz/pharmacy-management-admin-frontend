@@ -4,7 +4,7 @@ import { Ellipsis, FileDown, PackagePlus, X } from 'lucide-react'
 import type { DrugListItem } from '@/api/contract'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useUnits } from '@/api/hooks/use-units'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanSeeCost } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -23,6 +23,7 @@ export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem
   const canReceive = useCan('goods-receipt:create')
   const { data: categories } = useDrugCategories()
   const { data: units } = useUnits()
+  const seeCost = useCanSeeCost()
   const [kind, setKind] = useState<BulkKind | null>(null)
   const ids = selected.map((d) => d.id)
   // Phiếu nhập chỉ nhận hàng đang kinh doanh.
@@ -34,7 +35,7 @@ export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem
       <Button variant='ghost' size='icon' className='size-7 rounded-full' aria-label='Bỏ chọn tất cả' onClick={onClear}>
         <X className='size-4' />
       </Button>
-      <Button variant='outline' size='sm' onClick={() => downloadDrugsCsv(selected, categories, units)}>
+      <Button variant='outline' size='sm' onClick={() => downloadDrugsCsv(selected, categories, units, seeCost)}>
         <FileDown className='size-4' /> Xuất file
       </Button>
       {canReceive && receivable.length > 0 && (

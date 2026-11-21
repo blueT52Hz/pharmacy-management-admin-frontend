@@ -1,5 +1,7 @@
 import { create } from 'zustand'
-import type { PaymentMethod, SalePayment, SalePrescription, SalesChannel } from '@/api/contract'
+import type {
+  InteractionOverrideInput, PaymentMethod, SalePayment, SalePrescription, SalesChannel,
+} from '@/api/contract'
 
 export interface CartLine {
   drugId: string
@@ -9,6 +11,19 @@ export interface CartLine {
   salePrice?: number
   /** Ghi chú dòng (menu ⋮ → Ghi chú). */
   note?: string
+}
+
+/**
+ * Chỉ chế độ BE: đơn PENDING (đang giữ hàng) gắn với tab này + giỏ lúc tạo/sửa đơn để biết lần bấm sau còn khớp
+ * không (R7). Nằm theo tab: đổi tab không lẫn đơn; "Mở vào giỏ" từ Đơn chờ thu nạp đơn cũ vào đây.
+ */
+export interface BePendingOrder {
+  id: string
+  code: string
+  snap: {
+    branchId: string; lines: CartLine[]; customerId?: string; note?: string; rxCode?: string; rxDoctor?: string
+    discount: number; override?: InteractionOverrideInput; priceBookId?: string
+  }
 }
 
 /** Dữ liệu của MỘT hoá đơn đang soạn (một tab "Hóa đơn N" giống KiotViet). */
@@ -32,6 +47,7 @@ export interface CartData {
   channel: SalesChannel
   /** Chỉ chế độ BE: mã giao dịch khi chuyển khoản / thẻ (gửi lúc thu tiền). */
   transactionCode?: string
+  bePending?: BePendingOrder
 }
 
 /** Một tab hoá đơn. `data` của tab đang mở có thể cũ — bản đúng nằm ở gốc store. */
@@ -81,6 +97,7 @@ const emptyData = (): CartData => ({
   sellerId: undefined,
   channel: 'direct',
   transactionCode: undefined,
+  bePending: undefined,
 })
 
 const DATA_KEYS = Object.keys(emptyData()) as (keyof CartData)[]

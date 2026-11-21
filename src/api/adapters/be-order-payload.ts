@@ -1,8 +1,8 @@
-import type { CreateSalesOrderInput, PaymentMethod } from '@/api/contract'
+import type { BePaymentMethod, CreateSalesOrderInput } from '@/api/contract'
 
 /**
  * Payload đơn bán gửi BE. Chỉ trường DTO (`forbidNonWhitelisted` → 400). KHÔNG gửi giảm giá: BE bỏ
- * `discountAmount` ở bán tại quầy (lỗi bảo mật #6, 2026-11-05) → gửi là 400. `interactionOverride` gửi nguyên; gửi `priceBookId` (nếu có); KHÔNG gửi `paymentMethod, customerId, lines, drugId, unitId, qty`.
+ * `discountAmount` ở bán tại quầy (lỗi bảo mật #6, 2026-11-05) → gửi là 400. ghi đè tương tác gửi dạng `interactionApprovalToken` (phiếu duyệt dược sĩ); gửi `priceBookId` (nếu có); KHÔNG gửi `paymentMethod, customerId, lines, drugId, unitId, qty`.
  * Lỗi nhập liệu ném `Error` tiếng Việt để caller hiện nguyên câu.
  */
 const MAX_LINES = 100
@@ -28,11 +28,12 @@ export interface BeOrderCreateBody {
   customerName?: string
   note?: string
   prescription?: { code: string; prescriberName: string }
-  interactionOverride?: { reason: string; warningIds: string[]; warningSummaries: string[] }
+  /** Phiếu duyệt của dược sĩ (`POST /sales/interaction-approvals`) khi giỏ có cảnh báo tương tác nghiêm trọng. */
+  interactionApprovalToken?: string
 }
 
 /** Body `PUT /order/:id/items` — DTO chỉ nhận dòng, đơn thuốc, ghi đè tương tác. */
-export type BeOrderReplaceBody = Pick<BeOrderCreateBody, 'items' | 'prescription' | 'interactionOverride'>
+export type BeOrderReplaceBody = Pick<BeOrderCreateBody, 'items' | 'prescription' | 'interactionApprovalToken'>
 
 export type BeOrderLinesInput = Pick<CreateSalesOrderInput, 'lines' | 'prescription' | 'interactionOverride'>
 
@@ -58,9 +59,9 @@ export function toBeOrderReplace(input: BeOrderLinesInput, ctx: BeOrderPayloadCo
     if (!code) throw new Error('Bán thuốc theo đơn: nhập mã đơn thuốc')
     body.prescription = { code, prescriberName: input.prescription.doctorName.trim() }
   }
-  if (input.interactionOverride) {
-    const o = input.interactionOverride
-    body.interactionOverride = { reason: o.reason.trim(), warningIds: o.warningIds, warningSummaries: o.warningSummaries }
+  // BE không nhận nội dung ghi đè do client tự khai: chỉ nhận phiếu duyệt có chữ ký (BE ký theo đúng giỏ, người bán).
+  if (input.interactionOverride?.approvalToken) {
+    body.interactionApprovalToken = input.interactionOverride.approvalToken
   }
   return body
 }
@@ -82,10 +83,10 @@ export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloa
 const BE_METHOD = { cash: 'CASH', transfer: 'BANK_TRANSFER', card: 'CARD' } as const
 
 /** Mã giao dịch chỉ gửi cho chuyển khoản / thẻ (BE unique theo (hình thức, mã)). */
-export function toBePayBody(arg: { paymentMethod: PaymentMethod; transactionCode?: string }) {
+export function toBePayBody(arg: { paymentMethod: BePaymentMethod; transactionCode?: string }) {
   const code = arg.transactionCode?.trim()
   return {
     method: BE_METHOD[arg.paymentMethod],
     ...(arg.paymentMethod !== 'cash' && code ? { transactionCode: code } : {}),
-  } as { method: (typeof BE_METHOD)[PaymentMethod]; transactionCode?: string }
+  } as { method: (typeof BE_METHOD)[BePaymentMethod]; transactionCode?: string }
 }

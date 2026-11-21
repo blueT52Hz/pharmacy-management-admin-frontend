@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, FileDown, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useCanSeeCost } from '@/hooks/use-can'
 import type { StockCountSummary } from '@/api/contract'
 import { fetchAllStockCounts, fetchStockCountDetails, type StockCountsParams } from '@/api/hooks/use-stock-counts'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,8 @@ import { downloadStockCountDetailsCsv, downloadStockCountsCsv } from './stock-co
  * Có phiếu đang chọn → chỉ xuất các phiếu đó; không thì xuất toàn bộ phiếu đang lọc.
  */
 export function StockCountsExportMenu({ params, selected }: { params: StockCountsParams; selected: StockCountSummary[] }) {
+  // Không có quyền xem giá nhập: BE trả tiền = null (K8) → file xuất sẽ toàn 0, ẩn hẳn nút.
+  const seeCost = useCanSeeCost()
   const [busy, setBusy] = useState(false)
 
   const run = async (kind: 'summary' | 'detail') => {
@@ -36,6 +39,7 @@ export function StockCountsExportMenu({ params, selected }: { params: StockCount
     }
   }
 
+  if (!seeCost) return null
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

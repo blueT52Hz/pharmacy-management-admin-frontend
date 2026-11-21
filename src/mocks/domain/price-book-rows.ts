@@ -63,7 +63,11 @@ export function buildPriceRows(f: PriceRowFilter): PriceRow[] {
         factor: c.factor, avgCost: (cost?.avgCost ?? 0) * c.factor,
         lastPurchaseCost: (cost?.lastPurchaseCost ?? 0) * c.factor, generalPrice: c.sellPrice, prices,
       }
-      if (f.priceOp && f.priceCompare && !compare(row.generalPrice, f.priceOp, row[f.priceCompare])) continue
+      if (f.priceOp && f.priceCompare) {
+        // Như BE (D1): dòng chưa biết giá vốn không khớp bộ lọc so với giá vốn.
+        const base = row[f.priceCompare]
+        if (base === null || !compare(row.generalPrice, f.priceOp, base)) continue
+      }
       rows.push(row)
     }
   }

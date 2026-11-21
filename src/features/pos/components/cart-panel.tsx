@@ -79,6 +79,7 @@ export function CartPanel({ sale, layout, onOpenOverride }: Props) {
           onOpenOverride={onOpenOverride}
           manualConfirmed={gate.manualConfirmed}
           onManualConfirmedChange={gate.setManualConfirmed}
+          realMode={gate.realMode}
         />
       </div>
 

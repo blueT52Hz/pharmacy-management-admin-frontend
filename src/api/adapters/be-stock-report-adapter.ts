@@ -34,7 +34,7 @@ export function toFeExpiringLotRow(b: BeNearExpiryBatch): ExpiringLotRow {
     expDate: b.expiryDate,
     daysLeft: b.daysToExpiry ?? daysUntil(b.expiryDate),
     qtyOnHand: b.quantityOnHand,
-    estimatedValue: b.importPrice * b.quantityOnHand,
+    estimatedValue: b.importPrice === null ? null : b.importPrice * b.quantityOnHand,
     status: b.status,
   }
 }
@@ -87,6 +87,7 @@ export const beMovementSummaryRowSchema = z.object({
   inQuantity: num,
   outQuantity: num,
   closing: num,
+  // null (không có quyền xem giá nhập, K8) → 0; màn ẩn công tắc "Giá trị" với người này.
   openingValue: num.default(0),
   inValue: num.default(0),
   outValue: num.default(0),

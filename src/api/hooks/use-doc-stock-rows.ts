@@ -55,7 +55,8 @@ function toDocRows(rows: StockBatchRow[], p: Pick<UseDocStockRowsParams, 'basis'
     if (qty <= 0) continue
     const { be: _be, ...row } = r
     data.push({ ...row, qtyOnHand: qty })
-    if (r.be) {
+    // Giá nhập null (không có quyền xem giá) → không tính giá vốn; màn lập phiếu vốn chỉ dành cho người có quyền.
+    if (r.be && r.be.importPrice !== null) {
       const acc = cost.get(r.drugId) ?? { value: 0, qty: 0 }
       acc.value += r.be.importPrice * r.qtyOnHand
       acc.qty += r.qtyOnHand

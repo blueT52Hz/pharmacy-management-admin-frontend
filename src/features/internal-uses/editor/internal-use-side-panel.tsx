@@ -10,6 +10,8 @@ import { InternalUseTypeSelect } from '../components/internal-use-type-select'
 import { money } from '../components/internal-uses-columns'
 import { StaffSelect } from '../components/staff-select'
 import { REASON_MAX, type InternalUseEditor } from './use-internal-use-editor'
+import { docDateBounds } from '@/lib/doc-date-window'
+import { DocDateIssue } from '@/components/stock-doc/doc-date-issue'
 
 type Props = {
   doc: InternalUseDetail | undefined
@@ -72,8 +74,13 @@ export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions 
           </Field>
           <Field label='Thời gian'>
             {readOnly ? <Value>{formatDocDateTime(doc?.usedAt)}</Value> : (
-              <Input type='datetime-local' aria-label='Thời gian xuất' className='h-8 w-full min-w-0 px-2 text-sm'
-                value={h.usedAt} onChange={(e) => e.target.value && editor.setHeader({ usedAt: e.target.value })} />
+              <>
+                {/* BE 19/11 (L9): ngày chứng từ lùi tối đa 7 ngày, không ở tương lai. */}
+                <Input type='datetime-local' aria-label='Thời gian xuất' className='h-8 w-full min-w-0 px-2 text-sm'
+                  {...docDateBounds()}
+                  value={h.usedAt} onChange={(e) => e.target.value && editor.setHeader({ usedAt: e.target.value })} />
+                <DocDateIssue value={h.usedAt} />
+              </>
             )}
           </Field>
         </div>

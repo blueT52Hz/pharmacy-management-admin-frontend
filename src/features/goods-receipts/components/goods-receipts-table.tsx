@@ -3,10 +3,11 @@ import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import type { GoodsReceiptSort, GoodsReceiptSummary } from '@/api/contract'
 import { useGoodsReceipts } from '@/api/hooks/use-goods-receipts'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanSeeCost } from '@/hooks/use-can'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
+import { TableLoadError } from '@/components/table-load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
@@ -28,6 +29,7 @@ export function GoodsReceiptsTable() {
   const navigate = route.useNavigate()
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const showPaid = useCan('supplier-debt:read')
+  const seeCost = useCanSeeCost()
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('goods-receipts-columns', GOODS_RECEIPTS_DEFAULT_HIDDEN)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   // ?expand= (sau Hoàn thành) chỉ mở sẵn dòng lúc vào trang; sau đó state cục bộ quyết định.
@@ -52,7 +54,7 @@ export function GoodsReceiptsTable() {
   // Đổi chi nhánh / bộ lọc / trang → bỏ chọn để "Đã chọn n" và xuất file khớp danh sách đang thấy.
   const paramsKey = JSON.stringify(params)
   useEffect(() => setRowSelection({}), [paramsKey, pagination.pageIndex, pagination.pageSize])
-  const { data, isLoading } = useGoodsReceipts({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
+  const { data, isLoading, error, refetch } = useGoodsReceipts({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {
     ensurePageInRange(pageCount)
@@ -61,10 +63,10 @@ export function GoodsReceiptsTable() {
   const sort = search.sort ?? '-receiptDate'
   const columns = useMemo(
     () => buildGoodsReceiptsColumns({
-      sort, showPaid,
+      sort, showPaid, seeCost,
       onSort: (key: GoodsReceiptSort) => patch({ sort: sort === `-${key}` ? key : `-${key}` }),
     }),
-    [sort, showPaid] // eslint-disable-line react-hooks/exhaustive-deps
+    [sort, showPaid, seeCost] // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -136,7 +138,11 @@ export function GoodsReceiptsTable() {
             ) : (
               <TableRow className='hover:bg-transparent'>
                 <TableCell colSpan={visible.length} className='whitespace-normal'>
-                  <DocListEmptyState value={search} onWiden={(period) => patch({ period })} />
+                  {error ? (
+                    <TableLoadError what='danh sách phiếu nhập hàng' error={error} onRetry={() => void refetch()} />
+                  ) : (
+                    <DocListEmptyState value={search} onWiden={(period) => patch({ period })} />
+                  )}
                 </TableCell>
               </TableRow>
             )}

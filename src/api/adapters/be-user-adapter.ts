@@ -16,6 +16,7 @@ export const beUserSchema = z.object({
   gender: genderSchema.nullish(),
   status: userStatusSchema,
   createdAt: z.string(),
+  updatedAt: z.string().nullish(),
   roleId: z.string().optional(),
   branchId: z.string().nullish(),
   role: z.object({ id: z.string(), code: z.string(), name: z.string(), level: z.number().int() }),
@@ -44,5 +45,6 @@ export function toUser(raw: unknown): User {
     branchId: u.branch?.id ?? u.branchId ?? null,
     branchName: u.branch?.name ?? null,
     createdAt: u.createdAt,
+    updatedAt: u.updatedAt ?? undefined,
   }
 }

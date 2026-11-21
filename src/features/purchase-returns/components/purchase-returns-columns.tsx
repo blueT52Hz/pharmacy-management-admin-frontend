@@ -1,5 +1,6 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import { Star } from 'lucide-react'
+import { withoutCostColumns } from '@/lib/cost-columns'
 import type { PurchaseReturnSummary } from '@/api/contract'
 import { cn } from '@/lib/utils'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -21,7 +22,16 @@ export const PURCHASE_RETURNS_DEFAULT_HIDDEN = {
 /** Cột có ô ở dòng tổng (khoá = field trong page.summary). */
 export const SUMMARY_KEYS = ['totalQty', 'goodsAmount', 'discount', 'refundExpense', 'totalAmount', 'supplierPaid'] as const
 
-type Opts = { sort: string; onSort: (key: SortKey) => void; showPaid: boolean; onToggleFavourite: (id: string) => void }
+type Opts = {
+  sort: string
+  onSort: (key: SortKey) => void
+  showPaid: boolean
+  onToggleFavourite: (id: string) => void
+  /** Không có quyền xem giá nhập: BE trả tiền phiếu = null (K8) → bỏ hết cột tiền. */
+  seeCost?: boolean
+}
+
+const MONEY_COLUMN_IDS = ['goodsAmount', 'discount', 'refundExpense', 'totalAmount', 'supplierPaid']
 
 const text = (key: 'goodsReceiptCode' | 'branchName' | 'returnerName' | 'createdByName', label: string): ColumnDef<PurchaseReturnSummary> => ({
   accessorKey: key, header: label, meta: { label }, cell: ({ row }) => row.original[key] || dash,
@@ -32,8 +42,8 @@ const num = (key: (typeof SUMMARY_KEYS)[number] | 'itemCount', label: string): C
 })
 
 /** Cột như KiotViet: ☐ ☆ Mã trả hàng nhập · Thời gian · NCC · Tổng tiền hàng · Giảm giá · NCC cần trả · NCC đã trả · Trạng thái (+ tùy chọn). */
-export function buildPurchaseReturnsColumns({ sort, onSort, showPaid, onToggleFavourite }: Opts): ColumnDef<PurchaseReturnSummary>[] {
-  return [
+export function buildPurchaseReturnsColumns({ sort, onSort, showPaid, onToggleFavourite, seeCost = true }: Opts): ColumnDef<PurchaseReturnSummary>[] {
+  const cols: ColumnDef<PurchaseReturnSummary>[] = [
     {
       id: 'select', enableHiding: false, meta: { className: 'w-9 pe-0' },
       header: ({ table }) => (
@@ -91,4 +101,5 @@ export function buildPurchaseReturnsColumns({ sort, onSort, showPaid, onToggleFa
       cell: ({ row }) => <PurchaseReturnStatusBadge status={row.original.status} />,
     },
   ]
+  return withoutCostColumns(cols, seeCost, MONEY_COLUMN_IDS)
 }

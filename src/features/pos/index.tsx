@@ -10,14 +10,17 @@ import { CartPanel } from './components/cart-panel'
 import { CheckoutDialog } from './components/checkout-dialog'
 import { DrugSearchPanel } from './components/drug-search-panel'
 import { InteractionOverrideDialog } from './components/interaction-override-dialog'
+import { PharmacistApprovalDialog } from './components/pharmacist-approval-dialog'
 import { PosBranchMenu } from './components/pos-branch-menu'
 import { PosInvoiceTabs } from './components/pos-invoice-tabs'
 import { PosModeBar } from './components/pos-mode-bar'
 import { PosNormalSalePanel } from './components/pos-normal-sale-panel'
+import { PosPendingOrders } from './components/pos-pending-orders'
 import { PosPaymentPanel } from './components/pos-payment-panel'
 import { POS_PRODUCT_SEARCH_ID, PosProductSearchBox } from './components/pos-product-search-box'
 import { ReceiptPrint } from './components/receipt-print'
 import { useCheckout } from './lib/use-checkout'
+import { useControlledDrugAlert } from './lib/use-controlled-drug-alert'
 import { cn } from '@/lib/utils'
 import { POS_CUSTOMER_SEARCH_ID } from './components/customer-combobox'
 import { POS_FONT, POS_THEME, usePosTheme } from './lib/pos-theme'
@@ -30,6 +33,7 @@ export function Pos() {
   usePosTheme()
   const [mode, setMode] = useSaleMode()
   const sale = usePosSale()
+  useControlledDrugAlert()
   const resetPatient = usePatientContextStore((s) => s.reset)
   // Hoá đơn vừa bán xong, mở ra để in. Giỏ đã được xoá nên cần giữ riêng ở đây.
   const [printed, setPrinted] = useState<SalesOrderDetail | null>(null)
@@ -39,6 +43,8 @@ export function Pos() {
   const [overrideOpen, setOverrideOpen] = useState(false)
   const [nluOpen, setNluOpen] = useState(false)
   const [assistantOpen, setAssistantOpen] = useState(false)
+  // F15: màn hẹp (< md) không đủ chỗ cho hai cột → xem từng phần bằng tab. Bán thường mặc định mở lưới hàng.
+  const [mobilePane, setMobilePane] = useState<'cart' | 'panel'>(mode === 'quick' ? 'cart' : 'panel')
 
   const checkout = useCheckout({
     interactionOverride: sale.gate.override,
@@ -85,8 +91,8 @@ export function Pos() {
   return (
     // Màu xanh KiotViet chỉ áp cho màn bán (biến CSS cục bộ), không đổi theme các trang quản trị.
     <div className='bg-muted/50 flex h-svh flex-col text-sm' style={{ ...POS_THEME, fontFamily: POS_FONT }}>
-      <header className='bg-primary text-primary-foreground flex h-14 shrink-0 items-end gap-4 ps-[7px] pe-4'>
-        <div className='flex shrink items-center gap-2 self-center'>
+      <header className='bg-primary text-primary-foreground flex h-14 shrink-0 items-end gap-4 ps-[7px] pe-4 max-md:h-auto max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-1 max-md:px-2 max-md:pt-2'>
+        <div className='flex shrink items-center gap-2 self-center max-md:order-first max-md:w-full max-md:min-w-0'>
           <PosProductSearchBox disabled={!sale.canSell} />
           <Button
             variant='ghost'
@@ -111,6 +117,7 @@ export function Pos() {
           >
             <Bot className='size-5' />
           </Button>
+          <PosPendingOrders />
           <PosBranchMenu />
         </div>
       </header>
@@ -121,12 +128,44 @@ export function Pos() {
         </p>
       )}
 
-      <main className='flex min-h-0 flex-1 gap-3 p-3'>
-        <section className='min-w-0 flex-1'>
+      {/* F15: điện thoại — chọn xem Hoá đơn hoặc Hàng hoá / Thanh toán. */}
+      <div role='tablist' className='bg-card grid shrink-0 grid-cols-2 border-b md:hidden'>
+        {(
+          [
+            ['cart', `Hoá đơn (${sale.lines.length})`],
+            ['panel', mode === 'quick' ? 'Thanh toán' : 'Hàng hoá & thanh toán'],
+          ] as const
+        ).map(([pane, label]) => (
+          <button
+            key={pane}
+            type='button'
+            role='tab'
+            aria-selected={mobilePane === pane}
+            onClick={() => setMobilePane(pane)}
+            className={cn(
+              'border-b-2 py-2.5 text-sm font-medium',
+              mobilePane === pane ? 'border-primary text-primary' : 'text-muted-foreground border-transparent'
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <main className='flex min-h-0 flex-1 gap-3 p-3 max-md:p-2'>
+        <section className={cn('min-w-0 flex-1', mobilePane !== 'cart' && 'max-md:hidden')}>
           <CartPanel sale={sale} layout={mode} onOpenOverride={() => setOverrideOpen(true)} />
         </section>
         {/* Bán nhanh: cột phải hẹp chỉ có khung thanh toán; Bán thường: rộng hơn cho lưới hàng. */}
-        <aside className={cn('bg-card flex shrink-0 flex-col rounded-lg p-5 shadow-sm', mode === 'quick' ? 'w-[27%] min-w-[24rem]' : 'w-[38%] min-w-[26rem]')}>
+        <aside
+          className={cn(
+            'bg-card flex shrink-0 flex-col rounded-lg p-5 shadow-sm',
+            mode === 'quick' ? 'w-[27%] min-w-[24rem]' : 'w-[38%] min-w-[26rem]',
+            // Điện thoại: chiếm cả chiều ngang, chỉ hiện khi chọn tab.
+            'max-md:w-full max-md:min-w-0 max-md:p-3',
+            mobilePane !== 'panel' && 'max-md:hidden'
+          )}
+        >
           {mode === 'quick' ? (
             <PosPaymentPanel sale={sale} checkout={checkout} onPay={pay} variant='panel' />
           ) : (
@@ -144,7 +183,17 @@ export function Pos() {
       <PosModeBar mode={mode} onChange={setMode} />
 
       <CheckoutDialog open={confirmOpen} onOpenChange={setConfirmOpen} sale={sale} checkout={checkout} />
-      {sale.canSell && (
+      {sale.canSell && sale.gate.realMode && (
+        <PharmacistApprovalDialog
+          key={sale.gate.saleNo}
+          open={overrideOpen}
+          onOpenChange={setOverrideOpen}
+          drugIds={sale.lines.map((l) => l.drugId)}
+          majors={sale.gate.check.majors}
+          onConfirm={sale.gate.setOverride}
+        />
+      )}
+      {sale.canSell && !sale.gate.realMode && (
         <InteractionOverrideDialog
           key={sale.gate.saleNo}
           open={overrideOpen}

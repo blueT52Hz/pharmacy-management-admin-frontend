@@ -12,12 +12,18 @@ import { formatDateTime } from './sales-orders-columns'
 export function SalesOrderOverrideNotice({ override }: { override: InteractionOverride }) {
   const { data: users } = useUserLookup()
   // Vai không phải owner/manager chỉ thấy chính mình trong danh sách người dùng.
-  const who = users?.find((u) => u.id === override.byUserId)?.fullName ?? 'Người dùng khác'
+  const who = override.byUserName ?? users?.find((u) => u.id === override.byUserId)?.fullName ?? 'Người dùng khác'
 
   return (
     <Alert variant='destructive'>
       <ShieldAlert className='size-4' />
-      <AlertTitle>Đã ghi đè cảnh báo tương tác nghiêm trọng</AlertTitle>
+      <AlertTitle>
+        {override.manual
+          ? 'Dược sĩ xác nhận đã kiểm tra tương tác thủ công'
+          : override.byUserName
+            ? 'Dược sĩ đã duyệt cảnh báo tương tác nghiêm trọng'
+            : 'Đã ghi đè cảnh báo tương tác nghiêm trọng'}
+      </AlertTitle>
       <AlertDescription className='space-y-2'>
         <p>
           <strong>{who}</strong> · {formatDateTime(override.at)}

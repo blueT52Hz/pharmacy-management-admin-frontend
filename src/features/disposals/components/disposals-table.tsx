@@ -1,11 +1,14 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
+import { useCanSeeCost } from '@/hooks/use-can'
+import { withoutCostColumns } from '@/lib/cost-columns'
 import type { DisposalSort, DisposalSummary } from '@/api/contract'
 import { useDisposals, useToggleDisposalFavourite } from '@/api/hooks/use-disposals'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
+import { TableLoadError } from '@/components/table-load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
@@ -39,7 +42,7 @@ export function DisposalsTable() {
     globalFilter: { enabled: false },
   })
   const params = disposalsParams(search, branchId)
-  const { data, isLoading } = useDisposals({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
+  const { data, isLoading, error, refetch } = useDisposals({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {
     ensurePageInRange(pageCount)
@@ -47,15 +50,21 @@ export function DisposalsTable() {
 
   const sort = search.sort ?? '-disposedAt'
   const toggleFav = favourite.mutate
+  // Không có quyền xem giá nhập: BE trả giá trị = null (K8) → bỏ cột giá trị.
+  const seeCost = useCanSeeCost()
   const columns = useMemo(
     () =>
-      buildDisposalsColumns({
+      withoutCostColumns(
+        buildDisposalsColumns({
         sort,
         // Bấm cột đang sắp → đảo chiều; cột khác → giảm dần trước (mới nhất lên đầu).
         onSort: (key: DisposalSort) => patch({ sort: sort === `-${key}` ? key : `-${key}` }),
         onToggleFavourite: toggleFav,
       }),
-    [sort, toggleFav] // eslint-disable-line react-hooks/exhaustive-deps
+        seeCost,
+        ['totalValue']
+      ),
+    [sort, toggleFav, seeCost] // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -130,7 +139,11 @@ export function DisposalsTable() {
             ) : (
               <TableRow className='hover:bg-transparent'>
                 <TableCell colSpan={visibleCount} className='whitespace-normal'>
-                  <DocListEmptyState value={search} onWiden={(period) => patch({ period })} />
+                  {error ? (
+                    <TableLoadError what='danh sách phiếu xuất huỷ' error={error} onRetry={() => void refetch()} />
+                  ) : (
+                    <DocListEmptyState value={search} onWiden={(period) => patch({ period })} />
+                  )}
                 </TableCell>
               </TableRow>
             )}

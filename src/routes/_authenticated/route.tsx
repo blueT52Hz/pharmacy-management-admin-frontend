@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { NoAdminAccessError, fetchSession, logoutOnServer } from '@/api/hooks/use-auth'
-import { hasAccessToken, refreshAccessToken } from '@/api/client'
+import { hasAccessToken, isTransientAuthError, refreshAccessToken } from '@/api/client'
 import { useAuthStore } from '@/stores/auth-store'
 import { AuthenticatedLayout } from '@/components/layout/authenticated-layout'
 
@@ -18,6 +18,9 @@ export const Route = createFileRoute('/_authenticated')({
       if (!hasAccessToken()) await refreshAccessToken()
       setSession(await fetchSession())
     } catch (e) {
+      // F7: lỗi tạm thời (BE giới hạn tần suất / mất mạng / máy chủ lỗi) KHÔNG phải hết phiên — giữ cookie, hiện trang
+      // lỗi có nút tải lại thay vì đá về đăng nhập.
+      if (isTransientAuthError(e)) throw e
       if (e instanceof NoAdminAccessError) {
         toast.error(e.message)
         await logoutOnServer()

@@ -4,7 +4,7 @@ import { FileDown, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import type { SupplierListItem } from '@/api/contract'
 import { fetchAllSuppliers, type SupplierListParams } from '@/api/hooks/use-suppliers'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanSeeCost } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { DataTableViewOptions } from '@/components/data-table/view-options'
 import { SupplierFormDialog } from './supplier-form-dialog'
@@ -16,6 +16,7 @@ import { SuppliersSearchBox } from './suppliers-search-box'
 export function SuppliersToolbar({ table, params }: { table: Table<SupplierListItem>; params: SupplierListParams }) {
   const canCreate = useCan('supplier:create')
   const canSeeDebt = useCan('supplier-debt:read')
+  const seeCost = useCanSeeCost()
   const [creating, setCreating] = useState(false)
   const [exporting, setExporting] = useState(false)
 
@@ -24,7 +25,7 @@ export function SuppliersToolbar({ table, params }: { table: Table<SupplierListI
   const exportFile = async () => {
     setExporting(true)
     try {
-      downloadSuppliersCsv(await fetchAllSuppliers(params), canSeeDebt)
+      downloadSuppliersCsv(await fetchAllSuppliers(params), canSeeDebt, seeCost)
     } catch {
       toast.error('Không xuất được file, thử lại sau')
     } finally {

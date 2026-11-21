@@ -17,6 +17,11 @@ export const SALES_ORDER_STATUS_LABELS: Record<SalesOrderStatus, string> = {
 export const paymentMethodSchema = z.enum(['cash', 'transfer', 'card', 'wallet'])
 export type PaymentMethod = z.infer<typeof paymentMethodSchema>
 
+/** BE chỉ nhận tiền mặt / chuyển khoản / thẻ — "Ví" chỉ có ở chế độ mock, ẩn khi chạy BE thật. */
+export const BE_PAYMENT_METHODS = ['cash', 'transfer', 'card'] as const satisfies readonly PaymentMethod[]
+export type BePaymentMethod = (typeof BE_PAYMENT_METHODS)[number]
+export const isBePaymentMethod = (m: PaymentMethod): m is BePaymentMethod => m !== 'wallet'
+
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: 'Tiền mặt',
   transfer: 'Chuyển khoản',
@@ -53,6 +58,9 @@ export const paymentEntrySchema = z.object({
   amount: z.number().nonnegative(),
   at: z.string().optional(),
   transactionCode: z.string().optional(),
+  /** BE 20/11: người thu / hoàn lượt này (khác người lập = thu hộ). */
+  byId: z.string().optional(),
+  byName: z.string().optional(),
 })
 export type PaymentEntry = z.infer<typeof paymentEntrySchema>
 
@@ -134,6 +142,9 @@ export const salesOrderSchema = z.object({
   staffName: z.string().optional(),
   cancelReason: z.string().optional(),
   cancelledAt: z.string().optional(),
+  /** BE 20/11: người huỷ (đơn tự huỷ do quá hạn = tài khoản hệ thống). */
+  cancelledById: z.string().optional(),
+  cancelledByName: z.string().optional(),
   prescriptionCode: z.string().optional(),
   prescriberName: z.string().optional(),
   transactionCode: z.string().optional(),

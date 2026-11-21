@@ -1,11 +1,14 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
+import { useCanSeeCost } from '@/hooks/use-can'
+import { withoutCostColumns } from '@/lib/cost-columns'
 import type { StockCountSort, StockCountSummary } from '@/api/contract'
 import { useStockCounts, useToggleStockCountFavourite } from '@/api/hooks/use-stock-counts'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
 import { useBranchStore } from '@/stores/branch-store'
+import { TableLoadError } from '@/components/table-load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
@@ -40,7 +43,7 @@ export function StockCountsTable() {
     globalFilter: { enabled: false },
   })
   const params = stockCountsParams(search, branchId)
-  const { data, isLoading } = useStockCounts({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
+  const { data, isLoading, error, refetch } = useStockCounts({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {
     ensurePageInRange(pageCount)
@@ -48,15 +51,21 @@ export function StockCountsTable() {
 
   const sort = search.sort ?? '-countDate'
   const toggleFav = favourite.mutate
+  // Không có quyền xem giá nhập: BE trả giá trị = null (K8) → bỏ cột giá trị.
+  const seeCost = useCanSeeCost()
   const columns = useMemo(
     () =>
-      buildStockCountsColumns({
+      withoutCostColumns(
+        buildStockCountsColumns({
         sort,
         // Bấm cột đang sắp → đảo chiều; cột khác → giảm dần trước (mới nhất lên đầu).
         onSort: (key: StockCountSort) => patch({ sort: sort === `-${key}` ? key : `-${key}` }),
         onToggleFavourite: toggleFav,
       }),
-    [sort, toggleFav] // eslint-disable-line react-hooks/exhaustive-deps
+        seeCost,
+        ['totalDiffValue', 'diffUpValue', 'diffDownValue']
+      ),
+    [sort, toggleFav, seeCost] // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -131,7 +140,11 @@ export function StockCountsTable() {
             ) : (
               <TableRow className='hover:bg-transparent'>
                 <TableCell colSpan={visibleCount} className='whitespace-normal'>
-                  <StockCountsEmptyState />
+                  {error ? (
+                    <TableLoadError what='danh sách phiếu kiểm kho' error={error} onRetry={() => void refetch()} />
+                  ) : (
+                    <StockCountsEmptyState />
+                  )}
                 </TableCell>
               </TableRow>
             )}

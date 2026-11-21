@@ -2,7 +2,7 @@ import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { type Row } from '@tanstack/react-table'
 import type { SalesOrderDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -11,6 +11,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useCanHandleOrder } from '../order-ownership'
+import { VOID_TOO_OLD_HINT, voidAccess } from '../void-eligibility'
 import { useSalesOrdersContext } from './sales-orders-provider'
 
 type Props = { row: Row<SalesOrderDetail> }
@@ -21,7 +23,13 @@ export function DataTableRowActions({ row }: Props) {
   const be = isRealDomain('sales-order')
   // BE: "Hoàn tất" = thu tiền → quyền order:pay (R16); mock giữ order:create.
   const canSell = useCan(be ? 'order:pay' : 'order:create')
+  // BE 19/11 (M3): huỷ đơn chờ thu = order:cancel; huỷ hoá đơn đã thu (hoàn tiền) = order:void (ADMIN + PM).
   const canCancel = useCan('order:cancel')
+  // BE 20/11: đơn chờ của người khác chỉ quản lý (order:handle-others) mới thu / huỷ được.
+  const mine = useCanHandleOrder()(order)
+  const canVoid = useCan(be ? 'order:void' : 'order:cancel')
+  const allBranches = useCanAccessAllBranches()
+  const voidState = voidAccess({ canVoid, allBranches, soldAt: order.soldAt })
 
   const run = (type: 'view' | 'void' | 'complete' | 'cancel-draft') => {
     setCurrentRow(order)
@@ -44,12 +52,12 @@ export function DataTableRowActions({ row }: Props) {
           Xem chi tiết
         </DropdownMenuItem>
         {/* Nháp: hoá đơn bị bỏ lại do lỗi lúc checkout, hoàn tất lại ở đây. */}
-        {canSell && order.status === 'draft' && (
+        {canSell && mine && order.status === 'draft' && (
           <DropdownMenuItem onClick={() => run('complete')}>
             Hoàn tất
           </DropdownMenuItem>
         )}
-        {canCancel && order.status === 'draft' && (
+        {canCancel && mine && order.status === 'draft' && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant='destructive' onClick={() => run('cancel-draft')}>
@@ -57,12 +65,19 @@ export function DataTableRowActions({ row }: Props) {
             </DropdownMenuItem>
           </>
         )}
-        {canCancel && order.status === 'completed' && (
+        {voidState !== 'hidden' && order.status === 'completed' && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant='destructive' onClick={() => run('void')}>
-              Huỷ hoá đơn
-            </DropdownMenuItem>
+            {voidState === 'too-old' ? (
+              <DropdownMenuItem disabled className='flex-col items-start gap-0.5' title={VOID_TOO_OLD_HINT}>
+                <span>Huỷ hoá đơn</span>
+                <span className='text-muted-foreground text-xs'>{VOID_TOO_OLD_HINT}</span>
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem variant='destructive' onClick={() => run('void')}>
+                Huỷ hoá đơn
+              </DropdownMenuItem>
+            )}
           </>
         )}
       </DropdownMenuContent>

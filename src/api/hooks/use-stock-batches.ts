@@ -6,7 +6,7 @@ import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
 import { useAuthStore } from '@/stores/auth-store'
 import {
-  beFetchBranchBatches, beGetBatchRaw, beMovementsPage, beNearExpiry, beProductOnHand,
+  beFetchBranchBatches, beGetBatchRaw, beMovementsPage, beNearExpiry,
   beRecallBatch, beSetBatchStatus, type BeMovementsFilter,
 } from './stock-be-api'
 
@@ -81,38 +81,16 @@ export function useBatchesPage(q: BatchesPageQuery) {
 
 /**
  * Sổ kho cursor ("Xem thêm"). Đổi bộ lọc/chi nhánh nằm trong key → danh sách tự reset về trang đầu.
- * `withOnHand` (cần `branchId` + `productId`): trang đầu lấy kèm tồn hiện tại của hàng (`onHand`), cùng lúc với sổ
- * → refetch/invalidate luôn làm mới cả hai, để dựng "Tồn thuốc sau" (`withProductBalance`).
+ * F23 (20/11): "Tồn thuốc sau" lấy thẳng `productBalanceAfter` của BE (B5) — trước FE suy ngược từ tồn hiện tại đọc ở
+ * request riêng nên có thể lệch nếu có giao dịch đúng lúc tải, và phải tắt khi lọc lô / loại / chứng từ / đến ngày.
  */
-export function useStockLedger(filter: BeMovementsFilter, opts: { withOnHand?: boolean } = {}) {
-  const withOnHand = !!opts.withOnHand && !!filter.branchId && !!filter.productId
+export function useStockLedger(filter: BeMovementsFilter) {
   return useInfiniteQuery({
-    queryKey: ['stock', 'be', 'movements', filter, withOnHand],
+    queryKey: ['stock', 'be', 'movements', filter],
     enabled: isRealDomain('stock'),
     initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) => {
-      if (!withOnHand || pageParam) return { ...(await beMovementsPage(filter, pageParam)), onHand: undefined }
-      const [page, onHand] = await Promise.all([
-        beMovementsPage(filter),
-        beProductOnHand(filter.branchId!, filter.productId!),
-      ])
-      return { ...page, onHand }
-    },
+    queryFn: ({ pageParam }) => beMovementsPage(filter, pageParam),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
-  })
-}
-
-/**
- * "Tồn thuốc sau" từng dòng sổ kho của MỘT hàng tại MỘT chi nhánh, suy ngược từ tồn hiện tại: dòng mới nhất = tồn
- * hiện tại, dòng cũ hơn = tồn sau dòng kế mới hơn − SL của dòng đó. Chỉ đúng khi danh sách là dãy LIỀN từ bút toán mới
- * nhất (không lọc loại/chứng từ/đến ngày, không lọc lô) — nơi gọi tự đảm bảo.
- */
-export function withProductBalance<T extends { qtyDelta: number }>(rows: T[], onHand: number): (T & { productBalanceAfter: number })[] {
-  let running = onHand
-  return rows.map((r) => {
-    const productBalanceAfter = running
-    running -= r.qtyDelta
-    return { ...r, productBalanceAfter }
   })
 }
 

@@ -83,6 +83,11 @@ export function SupplierPaymentDetailDialog({ id, onClose }: { id: string | null
     >
       {p && (
         <div className='space-y-3'>
+          {p.partial && (
+            <p className='bg-muted/50 text-muted-foreground rounded-md border px-3 py-2 text-sm'>
+              Phiếu chi gồm cả phần của chi nhánh khác — chỉ hiện phần của chi nhánh bạn.
+            </p>
+          )}
           <dl>
             <Row label='Trạng thái'><StatusBadge cancelled={p.status === 'cancelled'} /></Row>
             <Row label='Thời gian'>{formatDocDateTime(p.paidAt)}</Row>

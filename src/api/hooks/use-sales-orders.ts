@@ -8,8 +8,7 @@ import {
   type PaymentMethod,
   type PreviewAllocationRequest,
   type SalesOrderDetail,
-  type SalesOrderStatus,
-} from '@/api/contract'
+  type SalesOrderStatus, isBePaymentMethod } from '@/api/contract'
 import type { BeOrderDetail } from '@/api/adapters/be-order-adapter'
 import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
@@ -190,6 +189,8 @@ export function useCompleteSalesOrder() {
       const { id, paymentMethod = 'cash', transactionCode, customerId } =
         typeof arg === 'string' ? { id: arg } : arg
       if (!isBe()) return salesOrderDetailSchema.parse((await api.post(`/sales-orders/${id}/complete`)).data)
+      // UI ẩn "Ví" khi chạy BE thật; chặn thêm ở đây cho chắc (BE chỉ nhận tiền mặt / chuyển khoản / thẻ).
+      if (!isBePaymentMethod(paymentMethod)) throw new Error('BE chưa hỗ trợ thanh toán bằng Ví')
       let raw: BeOrderDetail
       try {
         raw = await bePayOrder(id, { paymentMethod, transactionCode })

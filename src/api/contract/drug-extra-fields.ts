@@ -23,7 +23,7 @@ export const drugExtraFields = {
   barcode: z.string().max(50, 'Mã vạch tối đa 50 ký tự'),
   shortName: z.string().max(100, 'Tên viết tắt tối đa 100 ký tự'),
   images: z.array(drugImageSchema).max(MAX_DRUG_IMAGES, `Tối đa ${MAX_DRUG_IMAGES} ảnh`),
-  weight: z.number().nonnegative('Trọng lượng không được âm').optional(),
+  weight: z.number().nonnegative('Trọng lượng không được âm').max(999_999_999, 'Trọng lượng tối đa 999.999.999').optional(),
   weightUnit: weightUnitSchema,
   locationIds: z.array(idSchema),
   description: z.string().max(5000, 'Mô tả tối đa 5000 ký tự'),

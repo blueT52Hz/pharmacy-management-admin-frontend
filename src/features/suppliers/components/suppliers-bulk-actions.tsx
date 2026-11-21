@@ -5,9 +5,8 @@ import type { SupplierListItem } from '@/api/contract'
 import { useSupplierGroups } from '@/api/hooks/use-supplier-groups'
 import { useActivateSupplier, useDeactivateSupplier, useDeleteSupplier, useUpdateSupplier } from '@/api/hooks/use-suppliers'
 import { isRealDomain } from '@/api/real-domains'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanSeeCost } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
-import { BeMissing } from '@/components/be-missing'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -24,6 +23,7 @@ export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierL
   const canUpdate = useCan('supplier:update')
   const canDelete = useCan('supplier:delete')
   const canSeeDebt = useCan('supplier-debt:read')
+  const seeCost = useCanSeeCost()
   const beMode = isRealDomain('supplier')
   const { data: groups = [] } = useSupplierGroups()
   const update = useUpdateSupplier()
@@ -102,7 +102,7 @@ export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierL
   return (
     <div className='bg-primary/10 text-primary flex h-8 items-center gap-1 rounded-md ps-3 pe-1 text-sm font-medium'>
       <span className='me-1'>Đã chọn {selected.length} nhà cung cấp</span>
-      <Button variant='ghost' size='sm' className='h-6 px-2' onClick={() => downloadSuppliersCsv(selected, canSeeDebt)}>
+      <Button variant='ghost' size='sm' className='h-6 px-2' onClick={() => downloadSuppliersCsv(selected, canSeeDebt, seeCost)}>
         <FileDown className='size-3.5' /> Xuất file
       </Button>
       {canUpdate && (
