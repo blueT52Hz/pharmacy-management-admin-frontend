@@ -84,6 +84,9 @@ export const beOrderDetailSchema = beOrderSummarySchema.extend({
     warningIds: z.array(z.string()),
     warningSummaries: z.array(z.string()),
     byUserId: z.string(),
+    // Dược sĩ duyệt (BE từ đợt tương tác thuốc); đơn cũ không có.
+    byUserName: z.string().optional(),
+    manual: z.boolean().optional(),
     at: z.string(),
   }).nullish(),
   note: z.string().nullish(),

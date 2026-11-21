@@ -1,13 +1,15 @@
 import { z } from 'zod'
 import { idSchema } from './common'
 
-export const interactionSeveritySchema = z.enum(['major', 'moderate', 'minor'])
+// `unknown`: CSDL tương tác (DDInter) có ghi nhận cặp này nhưng chưa rõ mức độ — chỉ hiện nhãn, không chặn bán.
+export const interactionSeveritySchema = z.enum(['major', 'moderate', 'minor', 'unknown'])
 export type InteractionSeverity = z.infer<typeof interactionSeveritySchema>
 
 export const INTERACTION_SEVERITY_LABELS: Record<InteractionSeverity, string> = {
   major: 'Nghiêm trọng',
   moderate: 'Trung bình',
   minor: 'Nhẹ',
+  unknown: 'Chưa rõ mức độ',
 }
 
 export const interactionKindSchema = z.enum([
@@ -68,25 +70,37 @@ export const checkInteractionsResponseSchema = z.object({
   /** true khi có ít nhất một cảnh báo major → chặn thanh toán. */
   blocking: z.boolean(),
   checkedAt: z.string().min(1),
+  /** Thuốc KHÔNG kiểm tra được đầy đủ (BE thật) — không có cảnh báo không có nghĩa là an toàn. */
+  unchecked: z
+    .array(z.object({ drugId: idSchema, drugName: z.string(), reason: z.string() }))
+    .optional(),
 })
 export type CheckInteractionsResponse = z.infer<typeof checkInteractionsResponseSchema>
 
 /** Ghi đè cảnh báo major, lưu vào hoá đơn. */
 export const interactionOverrideSchema = z.object({
   reason: z.string().min(20, 'Lý do phải có ít nhất 20 ký tự'),
-  warningIds: z.array(z.string()).min(1),
+  /** Rỗng khi dược sĩ duyệt "kiểm tra thủ công" lúc service tương tác không chạy (BE thật). */
+  warningIds: z.array(z.string()),
   /** Mô tả ngắn các cảnh báo bị ghi đè, lưu lại để không mất khi KB đổi. */
   warningSummaries: z.array(z.string()).min(1),
   byUserId: idSchema,
+  /** BE thật: tên dược sĩ duyệt (người duyệt có thể khác người bán). */
+  byUserName: z.string().optional(),
+  /** BE thật: true = duyệt thủ công vì không kiểm tra được tương tác. */
+  manual: z.boolean().optional(),
   at: z.string().min(1),
 })
 export type InteractionOverride = z.infer<typeof interactionOverrideSchema>
 
 /** Dạng client gửi lên: server tự điền byUserId và at, client không được tự khai. */
-export const interactionOverrideInputSchema = interactionOverrideSchema.omit({
-  byUserId: true,
-  at: true,
-})
+export const interactionOverrideInputSchema = interactionOverrideSchema
+  .omit({ byUserId: true, at: true, byUserName: true })
+  .extend({
+    /** BE thật: phiếu duyệt có chữ ký do `POST /sales/interaction-approvals` cấp — gửi kèm khi lập/sửa đơn. */
+    approvalToken: z.string().optional(),
+    approverName: z.string().optional(),
+  })
 export type InteractionOverrideInput = z.infer<typeof interactionOverrideInputSchema>
 
 export const verifyPasswordSchema = z.object({
