@@ -94,7 +94,7 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
 
   return (
     <div onClick={onActivate} className={cn('space-y-1.5 px-4 py-2.5', sub && 'border-t border-dashed')}>
-      {layout === 'quick' || sub ? (
+      {layout === 'quick' ? (
         <div className='flex items-center gap-4'>
           <span className='w-5 shrink-0 text-sm'>{stt}</span>
           {trash}
@@ -103,12 +103,13 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
           {unit}{qty}{price}{amount}{actions}
         </div>
       ) : (
+        // Dòng con (＋) cùng bố cục 2 hàng với dòng chính: đơn vị ở hàng trên, SL · giá · thành tiền ở hàng dưới.
         <>
           <div className='flex items-center gap-4'>
             <span className='w-5 shrink-0 text-sm'>{stt}</span>
             {trash}
-            <span className='w-[140px] shrink-0 text-sm'>{drug?.code}</span>
-            {name}{unit}{actions}
+            <span className='w-[140px] shrink-0 text-sm'>{!sub && drug?.code}</span>
+            {name || <div className='flex-1' />}{unit}{actions}
           </div>
           <div className='flex items-center gap-4 ps-[4.75rem]'>
             {qty}<div className='flex-1' />{price}{amount}<div className='w-16 shrink-0' />
