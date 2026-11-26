@@ -1,7 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  bePageSchema, manufacturerSchema, type BePage, type CreateManufacturerInput, type Manufacturer,
-  type ManufacturerListQuery, type UpdateManufacturerInput,
+  bePageSchema, manufacturerCountriesSchema, manufacturerSchema, resolveManufacturerResultSchema,
+  type BePage, type CreateManufacturerInput, type Manufacturer, type ManufacturerListQuery,
+  type ResolveManufacturerInput, type UpdateManufacturerInput,
 } from '@/api/contract'
 import { api } from '@/api/client'
 import { refreshMockCatalog } from './refresh-mock-catalog'
@@ -67,6 +68,30 @@ export function useDeleteManufacturer() {
       await api.delete(`/manufacturer/${id}`)
     },
     onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+/** Quốc gia gợi ý cho ô chọn (Việt Nam đứng đầu); đổi rất ít nên giữ lâu. */
+export function useManufacturerCountries() {
+  return useQuery<string[]>({
+    queryKey: ['manufacturers', 'countries'],
+    staleTime: 60 * 60 * 1000,
+    queryFn: async () => manufacturerCountriesSchema.parse((await api.get('/manufacturer/countries')).data),
+  })
+}
+
+/**
+ * Tìm hãng theo tên chuẩn hoá hoặc tạo mới nguyên tử (mã tự sinh). Dùng khi điền hàng hoá từ danh mục thuốc.
+ * Lỗi do caller xử lý (thiếu quyền, mạng…).
+ */
+export function useResolveManufacturer() {
+  const invalidate = useInvalidateManufacturers()
+  return useMutation({
+    mutationFn: async (input: ResolveManufacturerInput) =>
+      resolveManufacturerResultSchema.parse((await api.post('/manufacturer/resolve', input)).data),
+    // Chỉ làm mới danh sách khi thực sự có hãng mới.
+    onSuccess: (result) => (result.created ? invalidate() : undefined),
     onError: handledByCaller,
   })
 }
