@@ -1,5 +1,6 @@
+import { useEffect } from 'react'
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { BeMissingNote } from '@/components/be-missing'
 import {
   FormControl,
@@ -21,11 +22,17 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
   isUpdate: boolean
   lotsLocked: boolean
 }) {
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Toàn chuỗi → null: ẩn Tồn đầu, không ghi tồn vào chi nhánh làm việc ngầm.
+  const branchId = useBranchViewScope().branchId
   const lotsEnabled = useStoreSettings().settings.trackLotsEnabled
   const trackLots = form.watch('trackLots')
   const opening = form.watch('openingStock')
   const opts = { shouldDirty: true, shouldValidate: form.formState.isSubmitted }
+  // Tồn đầu đã nhập gắn chi nhánh lúc nhập; đổi chi nhánh / sang Toàn chuỗi → bỏ, tránh ghi vào chi nhánh không còn thấy.
+  const openingBranch = opening?.branchId
+  useEffect(() => {
+    if (openingBranch && openingBranch !== branchId) form.setValue('openingStock', undefined, { shouldDirty: true })
+  }, [openingBranch, branchId, form])
   // Chế độ BE: tồn đầu gửi `POST /stock/opening` sau khi tạo hàng; cờ theo lô là `trackBatches`.
   const openingMissing = isBeMissingName('openingStock')
   const lotsMissing = isBeMissingName('trackLots')

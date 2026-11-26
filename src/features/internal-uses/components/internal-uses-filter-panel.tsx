@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { INTERNAL_USE_STATUS_LABELS, internalUseStatusSchema } from '@/api/contract'
 import { useCanManageInternalUseTypes, useInternalUseTypes } from '@/api/hooks/use-internal-use-types'
 import { useInternalUseStaff } from '@/api/hooks/use-internal-uses'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -21,7 +21,8 @@ const ids = (v?: string[]) => (v?.length ? v : undefined)
 /** Thứ tự giống Kiểm kho: Thời gian, Trạng thái, Người tạo, Người xuất, Loại xuất (+ Tạo mới), Người nhận. */
 function FilterContent() {
   const { search, patch, reset, activeCount } = useInternalUsesSearch()
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Toàn chuỗi → null: danh sách người tạo/nhập của mọi chi nhánh, không ngầm theo chi nhánh làm việc.
+  const { branchId } = useBranchViewScope()
   const { data: staff = [] } = useInternalUseStaff(branchId)
   const { data: types = [] } = useInternalUseTypes()
   const canManage = useCanManageInternalUseTypes()

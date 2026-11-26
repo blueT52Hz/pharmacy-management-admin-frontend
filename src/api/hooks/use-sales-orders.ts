@@ -12,6 +12,7 @@ import {
 import type { BeOrderDetail } from '@/api/adapters/be-order-adapter'
 import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
+import type { ListScopeOpts } from './list-scope'
 import { getApiError } from '@/lib/get-api-error'
 import { useAuthStore } from '@/stores/auth-store'
 import {
@@ -57,12 +58,13 @@ export interface UseBeSalesOrdersPageParams {
 }
 
 /** Chỉ chế độ BE: một trang hoá đơn (phân trang server) + chi tiết từng đơn (1+N, R9). */
-export function useBeSalesOrdersPage(params: UseBeSalesOrdersPageParams) {
+export function useBeSalesOrdersPage(params: UseBeSalesOrdersPageParams, opts?: ListScopeOpts) {
   return useQuery({
+    // branchId (null = Toàn chuỗi) nằm trong params → trong key.
     queryKey: [...KEY, 'be', params],
-    enabled: Boolean(params.branchId) && isBe(),
+    enabled: (opts?.enabled ?? Boolean(params.branchId)) && isBe(),
     placeholderData: (prev) => prev,
-    queryFn: () => beListOrders({ ...params, branchId: params.branchId! }),
+    queryFn: () => beListOrders({ ...params, branchId: params.branchId ?? null }),
   })
 }
 

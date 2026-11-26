@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBlocker } from '@tanstack/react-router'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { useRegisterUnsaved } from '@/components/chain-view/unsaved-changes'
 
 /** F5, Ctrl+R, Cmd+R (kể cả Shift = tải lại bỏ cache). */
 const isReloadKey = (e: KeyboardEvent) =>
@@ -14,9 +15,11 @@ const isReloadKey = (e: KeyboardEvent) =>
  *   của trình duyệt theo yêu cầu) — dữ liệu được giữ bằng bản nháp tự lưu (useDocDraft).
  * `allowNextLeave()`: gọi ngay trước navigate sau khi lưu/huỷ thành công — lúc đó state `dirty`
  * trong closure còn là bản cũ (setState chưa áp) nên cần cờ ref để không chặn nhầm.
+ * - Đổi chi nhánh / Toàn chuỗi ở bộ chọn chi nhánh: đăng ký `dirty` vào sổ chung để bộ chọn hỏi xác nhận.
  */
 export function useLeaveGuard(dirty: boolean, desc: string, onReload?: () => void) {
   const allow = useRef(false)
+  useRegisterUnsaved(dirty)
   const [askReload, setAskReload] = useState(false)
   const blocker = useBlocker({
     shouldBlockFn: () => {

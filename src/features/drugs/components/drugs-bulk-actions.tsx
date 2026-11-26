@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { DrugsBulkConfirmDialog, type BulkKind } from './drugs-bulk-confirm-dialog'
 import { downloadDrugsCsv } from './drugs-export-csv'
+import { useProductsScreen } from './products-screen'
 
 /**
  * Thanh thao tác khi đã tick checkbox (như KiotViet): "Đã chọn N ✕", Xuất file, Nhập hàng,
@@ -24,6 +25,7 @@ export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem
   const { data: categories } = useDrugCategories()
   const { data: units } = useUnits()
   const seeCost = useCanSeeCost()
+  const screen = useProductsScreen()
   const [kind, setKind] = useState<BulkKind | null>(null)
   const ids = selected.map((d) => d.id)
   // Phiếu nhập chỉ nhận hàng đang kinh doanh.
@@ -35,7 +37,7 @@ export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem
       <Button variant='ghost' size='icon' className='size-7 rounded-full' aria-label='Bỏ chọn tất cả' onClick={onClear}>
         <X className='size-4' />
       </Button>
-      <Button variant='outline' size='sm' onClick={() => downloadDrugsCsv(selected, categories, units, seeCost)}>
+      <Button variant='outline' size='sm' onClick={() => downloadDrugsCsv(selected, categories, units, seeCost, { stock: screen === 'branch' })}>
         <FileDown className='size-4' /> Xuất file
       </Button>
       {canReceive && receivable.length > 0 && (

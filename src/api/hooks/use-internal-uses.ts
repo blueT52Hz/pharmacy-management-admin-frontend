@@ -11,6 +11,7 @@ import {
 } from '@/api/contract'
 import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
+import type { ListScopeOpts } from './list-scope'
 import { beAdjustmentCtx, toBeDocStatus, type BeAdjustmentDetail } from '@/api/adapters/be-adjustment-adapter'
 import { toBeInternalUseCreate } from '@/api/adapters/be-adjustment-payload'
 import { toFeInternalUseDetail } from '@/api/adapters/be-adjustment-to-fe'
@@ -84,11 +85,11 @@ function toInternalUseListItem(row: BeAdjustmentListRow): InternalUseSummary {
   return { ...head, ...listRowTotals(row) }
 }
 
-export function useInternalUses(params: InternalUsesParams) {
+export function useInternalUses(params: InternalUsesParams, opts?: ListScopeOpts) {
   return useQuery({
     // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
     queryKey: [...KEY, 'list', params],
-    enabled: Boolean(params.branchId),
+    enabled: opts?.enabled ?? Boolean(params.branchId),
     // Giữ dữ liệu cũ khi chuyển trang/lọc; KHÔNG giữ khi đổi chi nhánh (tránh hiện phiếu chi nhánh cũ).
     placeholderData: (prev, prevQuery) =>
       (prevQuery?.queryKey[2] as { branchId?: string } | undefined)?.branchId === params.branchId ? prev : undefined,

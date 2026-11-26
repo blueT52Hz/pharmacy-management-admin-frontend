@@ -1,6 +1,7 @@
 export * from './common'
 export * from './branch'
 export * from './branch-product'
+export * from './branch-product-list'
 export * from './permission'
 export * from './role'
 export * from './user'

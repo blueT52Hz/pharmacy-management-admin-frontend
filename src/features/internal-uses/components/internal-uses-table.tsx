@@ -8,11 +8,12 @@ import { useInternalUses, useToggleInternalUseFavourite } from '@/api/hooks/use-
 import { isRealDomain } from '@/api/real-domains'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { TableLoadError } from '@/components/table-load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
+import { withChainBranchColumn } from '@/components/chain-view/branch-column'
 import { DocListEmptyState } from '@/components/stock-doc/doc-list-empty-state'
 import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
 import { InternalUseRowDetail } from './internal-use-row-detail'
@@ -27,7 +28,9 @@ const EMPTY: InternalUseSummary[] = []
 export function InternalUsesTable() {
   const { search, patch } = useInternalUsesSearch()
   const navigate = route.useNavigate()
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Phạm vi qua useBranchViewScope: Toàn chuỗi → branchId null (không gửi), thêm cột Chi nhánh đầu bảng.
+  const { branchId, ready } = useBranchViewScope()
+  const chain = ready && branchId === null
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility(
     'internal-uses-columns',
     INTERNAL_USES_DEFAULT_HIDDEN
@@ -50,7 +53,7 @@ export function InternalUsesTable() {
     setRowSelection({})
     setExpandedId(null)
   }, [paramsKey, pagination.pageIndex, pagination.pageSize])
-  const { data, isLoading, error, refetch } = useInternalUses({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
+  const { data, isLoading, error, refetch } = useInternalUses({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize }, { enabled: ready })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {
     ensurePageInRange(pageCount)
@@ -75,10 +78,11 @@ export function InternalUsesTable() {
     [sort, toggleFav, seeCost] // eslint-disable-line react-hooks/exhaustive-deps
   )
 
+  const tableColumns = useMemo(() => withChainBranchColumn(columns, chain), [columns, chain])
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: data?.items ?? EMPTY,
-    columns,
+    columns: tableColumns,
     pageCount,
     getRowId: (r) => r.id,
     manualPagination: true,
@@ -112,7 +116,7 @@ export function InternalUsesTable() {
             ))}
           </TableHeader>
           <TableBody>
-            {isLoading || !branchId ? (
+            {isLoading || !ready ? (
               Array.from({ length: 6 }).map((_, i) => (
                 <TableRow key={`skeleton-${i}`}>
                   <TableCell colSpan={visibleCount}><Skeleton className='h-8 w-full' /></TableCell>

@@ -11,6 +11,9 @@ const VALUE: Record<DrugSortKey, (d: DrugListItem) => string | number> = {
   avgCost: (d) => d.avgCost,
   qtyOnHand: (d) => d.qtyOnHand,
   createdAt: (d) => d.createdAt,
+  lastPurchaseCost: (d) => d.lastPurchaseCost,
+  // Không ước lượng được (null) → xếp sau mọi ngày khi tăng dần (BE: null luôn cuối).
+  stockoutDate: (d) => d.stockoutDate ?? '9999-12-31',
 }
 
 /**

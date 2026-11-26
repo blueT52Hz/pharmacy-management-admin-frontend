@@ -5,10 +5,12 @@ import {
 } from '@/api/contract'
 import { useRoutes } from '@/api/hooks/use-routes'
 import { useUnits } from '@/api/hooks/use-units'
-import { formatMoney } from '@/lib/format-display'
+import { formatMoney, formatMoneyOrDash } from '@/lib/format-display'
 import { Badge } from '@/components/ui/badge'
 import { DataTableColumnHeader } from '@/components/data-table'
 import { BeMissingIf } from './be-missing-if'
+import { branchSortLocked, stockLimitsOf } from './branch-stock-format'
+import { SortHeader } from './drugs-control-columns'
 
 /** Tên đơn vị gốc — tra từ useUnits trong cell (giống CategoryCell). */
 function BaseUnitCell({ unitId }: { unitId: string }) {
@@ -88,12 +90,14 @@ export const drugsOptionalColumns: ColumnDef<DrugListItem>[] = [
     id: 'stockLimits',
     header: ({ column }) => <DataTableColumnHeader column={column} title='Định mức tồn' />,
     cell: ({ row }) => {
-      const { minStock, maxStock } = row.original
+      // Màn chi nhánh (BE): định mức chi nhánh; Toàn chuỗi = của từng chi nhánh — xem dòng con ▸.
+      const limits = stockLimitsOf(row.original)
+      if (!limits) return <span className='text-muted-foreground'>—</span>
       return (
         <span className='tabular-nums'>
-          {minStock.toLocaleString('vi-VN')} –{' '}
-          <BeMissingIf field='maxStock'>
-            {maxStock === MAX_STOCK_DEFAULT ? '∞' : maxStock.toLocaleString('vi-VN')}
+          {limits.min.toLocaleString('vi-VN')} –{' '}
+          <BeMissingIf field='maxStock' real={!!row.original.branchStock}>
+            {limits.max === MAX_STOCK_DEFAULT ? '∞' : limits.max.toLocaleString('vi-VN')}
           </BeMissingIf>
         </span>
       )
@@ -103,12 +107,18 @@ export const drugsOptionalColumns: ColumnDef<DrugListItem>[] = [
   },
   {
     accessorKey: 'lastPurchaseCost',
-    header: ({ column }) => <DataTableColumnHeader column={column} title='Giá nhập cuối' />,
-    cell: ({ row }) => (
-      <BeMissingIf field='lastPurchaseCost'>
-        <span className='tabular-nums'>{formatMoney(row.original.lastPurchaseCost)}</span>
-      </BeMissingIf>
-    ),
+    header: () => <SortHeader title='Giá nhập cuối' sortKey='lastPurchaseCost' align='end' beLocked={branchSortLocked('lastPurchaseCost')} />,
+    cell: ({ row }) => {
+      // Dòng BE: null = chưa có phiếu nhập CONFIRMED → "—".
+      const be = row.original.branchStock
+      return (
+        <BeMissingIf field='lastPurchaseCost' real={!!be}>
+          <span className='tabular-nums'>
+            {be ? formatMoneyOrDash(be.lastPurchaseCost) : formatMoney(row.original.lastPurchaseCost)}
+          </span>
+        </BeMissingIf>
+      )
+    },
     enableSorting: false,
     meta: { label: 'Giá nhập cuối', className: 'text-end' },
   },

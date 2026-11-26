@@ -1,6 +1,6 @@
 import { DISPOSAL_STATUS_LABELS, disposalStatusSchema } from '@/api/contract'
 import { useDisposalStaff } from '@/api/hooks/use-disposals'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -18,7 +18,8 @@ const ids = (v?: string[]) => (v?.length ? v : undefined)
 /** Thứ tự giống Kiểm kho / Xuất dùng nội bộ: Thời gian, Trạng thái, Người tạo, Người xuất huỷ. */
 function FilterContent() {
   const { search, patch, reset, activeCount } = useDisposalsSearch()
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Toàn chuỗi → null: danh sách người tạo/nhập của mọi chi nhánh, không ngầm theo chi nhánh làm việc.
+  const { branchId } = useBranchViewScope()
   const { data: staff = [] } = useDisposalStaff(branchId)
   const statuses = statusesOf(search)
   const people = staff.map((u) => ({ value: u.id, label: u.fullName }))

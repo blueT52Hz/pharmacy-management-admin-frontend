@@ -4,7 +4,7 @@ import { usePurchaseExpenseTypes } from '@/api/hooks/use-purchase-expense-types'
 import { usePurchaseReturnStaff } from '@/api/hooks/use-purchase-returns'
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { isRealDomain } from '@/api/real-domains'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -22,7 +22,8 @@ const ids = (v?: string[]) => (v?.length ? v : undefined)
 /** Thứ tự như KiotViet: Trạng thái, Thời gian, Người tạo, Người trả, Chi phí nhập hoàn lại (khi bật). */
 function FilterContent() {
   const { search, patch, reset, activeCount } = usePurchaseReturnsSearch()
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Toàn chuỗi → null: danh sách người tạo/nhập của mọi chi nhánh, không ngầm theo chi nhánh làm việc.
+  const { branchId } = useBranchViewScope()
   const { data: staff = [] } = usePurchaseReturnStaff(branchId)
   const { data: expenseTypes = [] } = usePurchaseExpenseTypes()
   const expensesOn = useStoreSettings().settings.purchaseExpenseEnabled

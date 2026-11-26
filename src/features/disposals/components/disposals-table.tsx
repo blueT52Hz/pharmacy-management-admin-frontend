@@ -7,11 +7,12 @@ import type { DisposalSort, DisposalSummary } from '@/api/contract'
 import { useDisposals, useToggleDisposalFavourite } from '@/api/hooks/use-disposals'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { TableLoadError } from '@/components/table-load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
+import { withChainBranchColumn } from '@/components/chain-view/branch-column'
 import { DocListEmptyState } from '@/components/stock-doc/doc-list-empty-state'
 import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
 import { DisposalRowDetail } from './disposal-row-detail'
@@ -26,7 +27,9 @@ const EMPTY: DisposalSummary[] = []
 export function DisposalsTable() {
   const { search, patch } = useDisposalsSearch()
   const navigate = route.useNavigate()
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Phạm vi qua useBranchViewScope: Toàn chuỗi → branchId null (không gửi), thêm cột Chi nhánh đầu bảng.
+  const { branchId, ready } = useBranchViewScope()
+  const chain = ready && branchId === null
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility(
     'disposals-columns',
     DISPOSALS_DEFAULT_HIDDEN
@@ -42,7 +45,7 @@ export function DisposalsTable() {
     globalFilter: { enabled: false },
   })
   const params = disposalsParams(search, branchId)
-  const { data, isLoading, error, refetch } = useDisposals({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
+  const { data, isLoading, error, refetch } = useDisposals({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize }, { enabled: ready })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {
     ensurePageInRange(pageCount)
@@ -67,10 +70,11 @@ export function DisposalsTable() {
     [sort, toggleFav, seeCost] // eslint-disable-line react-hooks/exhaustive-deps
   )
 
+  const tableColumns = useMemo(() => withChainBranchColumn(columns, chain), [columns, chain])
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: data?.items ?? EMPTY,
-    columns,
+    columns: tableColumns,
     pageCount,
     getRowId: (r) => r.id,
     manualPagination: true,
@@ -104,7 +108,7 @@ export function DisposalsTable() {
             ))}
           </TableHeader>
           <TableBody>
-            {isLoading || !branchId ? (
+            {isLoading || !ready ? (
               Array.from({ length: 6 }).map((_, i) => (
                 <TableRow key={`skeleton-${i}`}>
                   <TableCell colSpan={visibleCount}><Skeleton className='h-8 w-full' /></TableCell>

@@ -6,6 +6,7 @@ import { formatDateTime } from '@/lib/format-display'
 import { DataTableColumnHeader } from '@/components/data-table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { BeMissingIf } from './be-missing-if'
+import { branchSortLocked, formatStockoutDate } from './branch-stock-format'
 import { SortHeader } from './drugs-control-columns'
 
 function LocationsCell({ ids }: { ids: string[] }) {
@@ -88,17 +89,18 @@ export const drugsExtraColumns: ColumnDef<DrugListItem>[] = [
   },
   {
     id: 'stockoutDate',
-    header: ({ column }) => <DataTableColumnHeader column={column} title='Dự kiến hết hàng' />,
+    header: () => <SortHeader title='Dự kiến hết hàng' sortKey='stockoutDate' beLocked={branchSortLocked('stockoutDate')} />,
     cell: ({ row }) => {
-      const { stockoutDate, qtyOnHand } = row.original
-      // Chế độ BE: cả "Đã hết" lẫn ngày dự kiến đều suy từ tồn minh hoạ → đỏ gạch ngang.
+      const { stockoutDate, qtyOnHand, branchStock } = row.original
+      // Dòng BE (`/stock/branch-products`) là số thật; còn lại chế độ BE suy từ tồn minh hoạ → đỏ gạch ngang.
+      const real = !!branchStock
       if (qtyOnHand <= 0) {
-        return <BeMissingIf field='stockoutDate'><span className='text-destructive text-sm'>Đã hết</span></BeMissingIf>
+        return <BeMissingIf field='stockoutDate' real={real}><span className='text-destructive text-sm'>Đã hết</span></BeMissingIf>
       }
       // Chỉ lấy phần ngày "dd/MM/yyyy"; không có lượng bán trong 30 ngày → không ước lượng được.
       return (
         <span className='tabular-nums text-sm'>
-          {stockoutDate ? <BeMissingIf field='stockoutDate'>{formatDateTime(stockoutDate).slice(0, 10)}</BeMissingIf> : '—'}
+          {stockoutDate ? <BeMissingIf field='stockoutDate' real={real}>{formatStockoutDate(stockoutDate)}</BeMissingIf> : '—'}
         </span>
       )
     },

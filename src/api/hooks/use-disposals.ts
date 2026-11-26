@@ -14,6 +14,7 @@ import { beAdjustmentCtx, toBeDocStatus, type BeAdjustmentDetail } from '@/api/a
 import { toBeDisposalCreate, type BeLotDrugResolver } from '@/api/adapters/be-adjustment-payload'
 import { toFeDisposalDetail } from '@/api/adapters/be-adjustment-to-fe'
 import { isRealDomain } from '@/api/real-domains'
+import type { ListScopeOpts } from './list-scope'
 import { useAuthStore } from '@/stores/auth-store'
 import {
   beAdjustmentDetail, beAdjustmentStaff, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment,
@@ -67,11 +68,11 @@ function toDisposalListItem(row: BeAdjustmentListRow): DisposalSummary {
   return { ...head, ...listRowTotals(row) }
 }
 
-export function useDisposals(params: DisposalsParams) {
+export function useDisposals(params: DisposalsParams, opts?: ListScopeOpts) {
   return useQuery({
     // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
     queryKey: [...KEY, 'list', params],
-    enabled: Boolean(params.branchId),
+    enabled: opts?.enabled ?? Boolean(params.branchId),
     // Giữ dữ liệu cũ khi chuyển trang/lọc; KHÔNG giữ khi đổi chi nhánh (tránh hiện phiếu chi nhánh cũ).
     placeholderData: (prev, prevQuery) =>
       (prevQuery?.queryKey[2] as { branchId?: string } | undefined)?.branchId === params.branchId ? prev : undefined,

@@ -48,7 +48,8 @@ export async function beOrderDetail(id: string): Promise<SalesOrderDetail> {
 }
 
 export interface BeListOrdersParams {
-  branchId: string
+  /** null = Toàn chuỗi (không gửi branchId; BE trả mọi chi nhánh cho ADMIN). */
+  branchId: string | null
   /** Chọn 1 trạng thái; nhiều/không → bỏ lọc (BE chỉ nhận 1). */
   status?: SalesOrderStatus
   /** Mã đơn hoặc SĐT khách. */
@@ -63,7 +64,7 @@ export async function beListOrders(p: BeListOrdersParams) {
     (
       await api.get('/order', {
         params: {
-          branchId: p.branchId,
+          branchId: p.branchId ?? undefined,
           status: p.status ? toBeOrderStatus(p.status) : undefined,
           search: p.search?.trim() || undefined,
           page: p.page,

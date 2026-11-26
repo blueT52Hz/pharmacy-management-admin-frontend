@@ -4,6 +4,7 @@ import { formatLotNumber } from '@/lib/default-lot'
 import { formatDateTime, formatMoney } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { BranchCodeName } from '@/components/chain-view/branch-column'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -46,12 +47,15 @@ export function StockMovementsList(props: StockMovementsListProps) {
   const rows = data?.pages.flatMap((p) => p.items) ?? []
   // BE cũ không trả số này → ẩn cột thay vì hiện ô trống.
   const showBalance = !!productBalance && rows.some((r) => r.productBalanceAfter !== null)
+  // Không lọc chi nhánh (Tất cả / Toàn chuỗi) → cột Chi nhánh đứng đầu; lọc theo lô thì lô đã gắn một chi nhánh.
+  const showBranch = !filter.branchId && !filter.batchId
   if (rows.length === 0) return <p className='text-muted-foreground p-2 text-sm'>{emptyText ?? 'Chưa có giao dịch kho'}</p>
   return (
     <div className='space-y-2'>
       <Table>
         <TableHeader>
           <TableRow>
+            {showBranch && <TableHead>Chi nhánh</TableHead>}
             <TableHead>Thời gian</TableHead>
             <TableHead>Loại</TableHead>
             <TableHead>Chứng từ</TableHead>
@@ -77,6 +81,7 @@ export function StockMovementsList(props: StockMovementsListProps) {
         <TableBody>
           {rows.map((m) => (
             <TableRow key={m.id}>
+              {showBranch && <TableCell><BranchCodeName branchId={m.branchId} /></TableCell>}
               <TableCell className='whitespace-nowrap'>{formatDateTime(m.occurredAt)}</TableCell>
               <TableCell>{STOCK_MOVEMENT_LABELS[m.type]}</TableCell>
               <TableCell className='text-xs whitespace-nowrap'>

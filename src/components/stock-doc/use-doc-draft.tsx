@@ -3,6 +3,7 @@ import {
   AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { shouldPreserveDrafts } from '@/components/chain-view/unsaved-changes'
 import { formatDocDateTime } from './format-doc-date-time'
 
 const PREFIX = 'doc-draft:'
@@ -141,10 +142,16 @@ export function useDocDraft<T>({ key, disabled = false, dirty, snapshot, restore
 
   // Unmount do điều hướng trong app (đã xác nhận bỏ / đã lưu) → bỏ nháp.
   // StrictMode unmount giả lúc mount: chưa settled nên không xoá nhầm.
+  // Riêng unmount do chuyển sang Toàn chuỗi (người dùng đã xác nhận ở bộ chọn chi nhánh) → GIỮ nháp, ghi ngay.
   useEffect(() => () => {
     cancelTimer()
     const c = live.current
-    if (c.active && c.key) removeDraft(c.key)
+    if (!c.active || !c.key) return
+    if (shouldPreserveDrafts()) {
+      if (c.dirty && !suppressed.current) writeDraft(c.key, JSON.parse(c.json))
+      return
+    }
+    removeDraft(c.key)
   }, [])
 
   const clear = () => {

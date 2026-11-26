@@ -4,7 +4,7 @@ import { useDrugMovements } from '@/api/hooks/use-drug-detail'
 import { formatLotNumber } from '@/lib/default-lot'
 import { formatIsoDate } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { isRealDomain } from '@/api/real-domains'
 import { StockMovementsList } from '@/components/stock-ledger/stock-movements-list'
 import { Button } from '@/components/ui/button'
@@ -15,7 +15,8 @@ import {
 
 /** Tab Thẻ kho: lịch sử biến động của hàng tại chi nhánh đang chọn. */
 export function DrugDetailMovementsTab({ drugId }: { drugId: string }) {
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Toàn chuỗi → null: hiện "Chọn chi nhánh để xem thẻ kho", không ngầm dùng chi nhánh làm việc.
+  const branchId = useBranchViewScope().branchId
   const [page, setPage] = useState(1)
   // Đổi chi nhánh → về trang 1 (chi nhánh mới có thể ít trang hơn).
   useEffect(() => setPage(1), [branchId])
