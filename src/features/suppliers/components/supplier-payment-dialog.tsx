@@ -9,7 +9,7 @@ import { fifoAllocate } from '@/lib/fifo-allocate'
 import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { DateTimeInput } from '@/components/date-time-input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
@@ -106,7 +106,7 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
           <div className='space-y-1.5'>
             <Label htmlFor='pay-at'>Thời gian</Label>
             {/* BE 19/11 (L9): lùi tối đa 7 ngày, không ở tương lai. */}
-            <Input id='pay-at' type='datetime-local' {...docDateBounds()} value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />
+            <DateTimeInput id='pay-at' className='w-full' {...docDateBounds()} value={paidAt} onChange={setPaidAt} />
             {dateIssue && <p className='text-destructive text-xs'>{dateIssue}</p>}
           </div>
           <div className='space-y-1.5'>
@@ -126,11 +126,11 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
           </div>
           <div className='space-y-1.5'>
             <Label htmlFor='pay-amount'>Số tiền</Label>
-            <MoneyInput className='h-9' aria-label='Số tiền' placeholder='0' value={total || undefined} onChange={spread} />
+            <MoneyInput id='pay-amount' className='h-9' aria-label='Số tiền' placeholder='0' value={total || undefined} onChange={spread} />
             {capped && <p className='text-amber-600 text-xs'>Chỉ còn nợ {money(maxPay)} — đã điền tối đa</p>}
             {!capped && overDebt && <p className='text-destructive text-xs'>Tổng trả vượt mức tối đa {money(maxPay)}</p>}
           </div>
-          <div className='space-y-1.5'>
+          <div className='space-y-1.5 sm:col-span-2'>
             <Label htmlFor='pay-note'>Ghi chú</Label>
             <Textarea id='pay-note' rows={1} placeholder='Nhập ghi chú' value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
@@ -146,7 +146,7 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
             Tổng trả: <span className='text-foreground font-semibold tabular-nums'>{money(total)}</span> · Nợ còn lại:{' '}
             <span className='text-foreground font-semibold tabular-nums'>{money(Math.max(0, supplier.currentDebt - total))}</span>
           </span>
-          <Button variant='outline' onClick={() => onOpenChange(false)}>Bỏ qua</Button>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>Huỷ</Button>
           <Button disabled={total <= 0 || overRow || overDebt || !paidAt || !!dateIssue || !branchId || create.isPending} onClick={submit}>
             Tạo phiếu chi
           </Button>

@@ -33,7 +33,7 @@ export function SidebarNav({ className, items, ...props }: SidebarNavProps) {
     <>
       <div className='p-1 md:hidden'>
         <Select value={val} onValueChange={handleSelect}>
-          <SelectTrigger className='h-12 sm:w-48'>
+          <SelectTrigger className='data-[size=default]:h-12 sm:w-48'>
             <SelectValue placeholder='Chọn mục cài đặt' />
           </SelectTrigger>
           <SelectContent>

@@ -249,7 +249,7 @@ function RestoreUserDialog({
               onClick={onClose}
               disabled={restore.isPending}
             >
-              Bỏ qua
+              Huỷ
             </Button>
             <Button type='submit' disabled={restore.isPending}>
               {restore.isPending ? 'Đang khôi phục…' : 'Khôi phục'}

@@ -28,5 +28,5 @@ export const goodsReceiptsSearchSchema = z.object({
 })
 export type GoodsReceiptsSearch = z.infer<typeof goodsReceiptsSearchSchema>
 
-/** Mặc định như KiotViet: Phiếu tạm + Đã nhập hàng, ẩn phiếu hủy. */
+/** Mặc định như KiotViet: Phiếu tạm + Đã nhập hàng, ẩn phiếu huỷ. */
 export const DEFAULT_GR_STATUSES: GoodsReceiptStatus[] = ['draft', 'confirmed']

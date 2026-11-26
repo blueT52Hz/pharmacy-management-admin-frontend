@@ -26,7 +26,7 @@ const Stat = ({ label, value }: { label: string; value: number }) => (
   </div>
 )
 
-/** Tab "Thông tin" theo bố cục KiotViet; thao tác (Xóa/Chỉnh sửa/Ngừng) ở footer CustomerRowDetail. */
+/** Tab "Thông tin" theo bố cục KiotViet; thao tác (Xoá/Chỉnh sửa/Ngừng) ở footer CustomerRowDetail. */
 export function CustomerInfoTab({ customer: c }: { customer: CustomerListItem }) {
   const canSeeDebt = useCan('customer-debt:read')
   const byBranch = useStoreSettings().settings.customerByBranch

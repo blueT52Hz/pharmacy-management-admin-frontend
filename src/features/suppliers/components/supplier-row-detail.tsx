@@ -13,7 +13,7 @@ import { useSupplierStatusActions } from './use-supplier-status-actions'
 
 /**
  * Chi tiết mở ngay dưới dòng — cùng khuôn chi tiết Hàng hóa: tab gạch chân (KiotViet),
- * footer cố định: trái nút chữ Xóa, phải Chỉnh sửa + Ngừng/Cho phép hoạt động. Tab Nợ cần supplier-debt:read.
+ * footer cố định: trái nút chữ Xoá, phải Chỉnh sửa + Ngừng/Cho phép hoạt động. Tab Nợ cần supplier-debt:read.
  */
 export function SupplierRowDetail({ supplier: s }: { supplier: SupplierListItem }) {
   const canSeeReceipts = useCan('goods-receipt:read')
@@ -45,7 +45,7 @@ export function SupplierRowDetail({ supplier: s }: { supplier: SupplierListItem 
           <div>
             {canDelete && (
               <Button variant='ghost' size='sm' className='text-muted-foreground' onClick={() => actions.requestDelete(s)}>
-                <Trash2 className='size-4' /> Xóa
+                <Trash2 className='size-4' /> Xoá
               </Button>
             )}
           </div>

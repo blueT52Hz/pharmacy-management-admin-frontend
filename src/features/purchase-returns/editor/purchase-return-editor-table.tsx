@@ -34,7 +34,7 @@ function Qty({ lot, readOnly, label, onChange }: { lot: ReturnLot; readOnly: boo
   if (readOnly) return <span className='font-medium tabular-nums'>{money(lot.qty)}</span>
   return (
     <div className='flex flex-col items-end'>
-      <DocQtyInput inputKey={lot.key} ariaLabel={label} emptyHint={false} placeholder='0' value={String(lot.qty)}
+      <DocQtyInput inputKey={lot.key} ariaLabel={label} emptyHint={false} placeholder='0' size='sm' value={String(lot.qty)}
         invalid={lot.over} title={overTitle(lot)} onChange={onChange} />
       {lot.max !== null && <span className='text-muted-foreground text-xs tabular-nums'>/{money(lot.max)}</span>}
     </div>

@@ -98,7 +98,7 @@ function Body({ total, paid, onClose }: { total: number; paid: number; onClose: 
         Khách thanh toán <span className='text-lg'>{posMoney(sum)}</span>
       </div>
       <DialogFooter>
-        <Button variant='outline' className='text-primary border-primary w-28' onClick={onClose}>Bỏ qua</Button>
+        <Button variant='outline' className='text-primary border-primary w-28' onClick={onClose}>Huỷ</Button>
         <Button className='w-28' onClick={done}>Xong</Button>
       </DialogFooter>
     </DialogContent>

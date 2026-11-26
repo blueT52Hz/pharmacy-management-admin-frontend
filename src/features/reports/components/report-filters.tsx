@@ -48,18 +48,21 @@ export function DateRangeFilter({
           {n} ngày
         </Button>
       ))}
+      <span className='text-muted-foreground text-sm'>Từ</span>
       <DateInput
         aria-label='Từ ngày'
-        className='h-8 w-36'
+        size='sm'
+        className='w-36'
         value={range.from}
         max={range.to}
         // Bỏ qua giá trị rỗng/đảo ngược: người dùng đang gõ dở thì không gọi API.
         onChange={(v) => v && onChange({ ...range, from: v })}
       />
-      <span className='text-muted-foreground text-sm'>đến</span>
+      <span className='text-muted-foreground text-sm'>Đến</span>
       <DateInput
         aria-label='Đến ngày'
-        className='h-8 w-36'
+        size='sm'
+        className='w-36'
         value={range.to}
         min={range.from}
         onChange={(v) => v && onChange({ ...range, to: v })}

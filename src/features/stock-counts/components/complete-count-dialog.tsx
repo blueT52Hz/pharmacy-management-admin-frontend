@@ -20,7 +20,7 @@ type Props = {
   onOpenChange: (open: boolean) => void
   /** Phiếu ĐÃ LƯU — hoàn thành tính trên số đã lưu, caller lưu trước khi mở. */
   count: StockCountDetail
-  /** Lỗi INVALID_STATUS (người khác đã hủy/hoàn thành) → caller tải lại phiếu. */
+  /** Lỗi INVALID_STATUS (người khác đã huỷ/hoàn thành) → caller tải lại phiếu. */
   onStale: () => void
 }
 

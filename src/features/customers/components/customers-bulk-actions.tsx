@@ -16,7 +16,7 @@ import { downloadCustomersCsv } from './customers-export'
 type Pending = 'deactivate' | 'activate' | 'delete' | null
 
 /**
- * Thanh "Đã chọn n khách hàng" (KiotViet): Xuất file đã chọn · Đổi nhóm · Ngừng / Cho phép hoạt động · Xóa.
+ * Thanh "Đã chọn n khách hàng" (KiotViet): Xuất file đã chọn · Đổi nhóm · Ngừng / Cho phép hoạt động · Xoá.
  * Gọi lần lượt API từng KH (không thêm API hàng loạt), báo "x/n" thành công rồi bỏ chọn.
  */
 export function CustomersBulkActions({ selected, onDone }: { selected: CustomerListItem[]; onDone: () => void }) {
@@ -84,7 +84,7 @@ export function CustomersBulkActions({ selected, onDone }: { selected: CustomerL
         })
       )
       const note = inUse === selected.length - ok ? 'đã có hoá đơn, chỉ có thể ngừng hoạt động' : 'không thành công'
-      return report(ok, selected.length, 'xóa', note)
+      return report(ok, selected.length, 'xoá', note)
     }
     const items = targets(kind)
     const fn = kind === 'deactivate' ? deactivate : activate
@@ -120,7 +120,7 @@ export function CustomersBulkActions({ selected, onDone }: { selected: CustomerL
       )}
       {canDelete && (
         <Button variant='ghost' size='sm' className='text-destructive h-6 px-2' disabled={busy} onClick={() => setPending('delete')}>
-          <Trash2 className='size-3.5' /> Xóa
+          <Trash2 className='size-3.5' /> Xoá
         </Button>
       )}
       <Button variant='ghost' size='icon' className='size-6' aria-label='Bỏ chọn' onClick={onDone}><X className='size-3.5' /></Button>
@@ -129,16 +129,16 @@ export function CustomersBulkActions({ selected, onDone }: { selected: CustomerL
         onOpenChange={(o) => !o && setPending(null)}
         destructive={pending === 'deactivate' || pending === 'delete'}
         title={pending === 'delete'
-          ? `Xóa ${selected.length} khách hàng?`
+          ? `Xoá ${selected.length} khách hàng?`
           : pending === 'deactivate'
             ? `Ngừng hoạt động ${targets('deactivate').length} khách hàng?`
             : `Cho phép hoạt động ${targets('activate').length} khách hàng?`}
         desc={pending === 'delete'
-          ? 'Khách hàng sẽ bị xóa khỏi danh mục. Khách hàng đã có hoá đơn sẽ được bỏ qua (chỉ có thể ngừng hoạt động).'
+          ? 'Khách hàng sẽ bị xoá khỏi danh mục. Khách hàng đã có hoá đơn sẽ được bỏ qua (chỉ có thể ngừng hoạt động).'
           : pending === 'deactivate'
             ? 'Các khách hàng này sẽ không còn trong ô chọn khi bán hàng. Có thể cho phép hoạt động lại sau.'
             : 'Các khách hàng này sẽ chọn được lại khi bán hàng.'}
-        confirmText={pending === 'delete' ? 'Xóa' : pending === 'deactivate' ? 'Ngừng hoạt động' : 'Cho phép hoạt động'}
+        confirmText={pending === 'delete' ? 'Xoá' : pending === 'deactivate' ? 'Ngừng hoạt động' : 'Cho phép hoạt động'}
         handleConfirm={confirm}
       />
     </div>

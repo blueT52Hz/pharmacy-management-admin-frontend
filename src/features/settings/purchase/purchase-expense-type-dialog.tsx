@@ -118,7 +118,7 @@ export function PurchaseExpenseTypeDialog({ open, onOpenChange, row }: {
         </Tabs>
         {err && <p className='text-destructive text-sm'>{err}</p>}
         <DialogFooter>
-          <Button variant='outline' onClick={() => onOpenChange(false)}>Bỏ qua</Button>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>Huỷ</Button>
           <Button disabled={save.isPending} onClick={() => void submit()}>Lưu</Button>
         </DialogFooter>
       </DialogContent>

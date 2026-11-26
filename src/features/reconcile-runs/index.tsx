@@ -87,12 +87,12 @@ function RunNowCard() {
         <label className='text-muted-foreground space-y-1 text-sm'>
           <span>Từ ngày</span>
           <DateInput aria-label='Từ ngày đối soát' value={fromDate} onChange={setFromDate} max={yesterday}
-            disabled={run.isPending} className='h-9 w-40' />
+            disabled={run.isPending} className='w-40' />
         </label>
         <label className='text-muted-foreground space-y-1 text-sm'>
           <span>Đến ngày</span>
           <DateInput aria-label='Đến ngày đối soát' value={toDate} onChange={setToDate} max={yesterday}
-            disabled={run.isPending} className='h-9 w-40' />
+            disabled={run.isPending} className='w-40' />
         </label>
         <Button onClick={submit} disabled={!!issue || run.isPending}>
           {run.isPending ? <Loader2 className='size-4 animate-spin' /> : <Play className='size-4' />}
@@ -234,7 +234,7 @@ export function ReconcileRuns() {
                             <Badge variant='outline' className={STATUS_CLASS[r.status]}>
                               {RECONCILE_STATUS_LABELS[r.status as ReconcileStatus] ?? r.status}
                             </Badge>
-                            {r.errorMessage && <div className='text-destructive mt-1 max-w-xs text-xs'>{r.errorMessage}</div>}
+                            {r.errorMessage && <div className='text-destructive mt-1 max-w-xs text-xs whitespace-normal'>{r.errorMessage}</div>}
                           </TableCell>
                           <TableCell className='text-end tabular-nums'>
                             {r.mismatchCount > 0 ? (

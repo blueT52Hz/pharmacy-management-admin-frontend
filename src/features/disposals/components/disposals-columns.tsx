@@ -22,7 +22,7 @@ const text = (key: 'createdByName' | 'issuerName', label: string): ColumnDef<Dis
   cell: ({ row }) => row.original[key] || dash,
 })
 
-/** Cột như KiotViet: ☐ ★ Mã xuất hủy · Tổng giá trị hủy · Thời gian · Chi nhánh · Ghi chú · Trạng thái. */
+/** Cột như KiotViet: ☐ ★ Mã xuất huỷ · Tổng giá trị huỷ · Thời gian · Chi nhánh · Ghi chú · Trạng thái. */
 export function buildDisposalsColumns({ sort, onSort, onToggleFavourite }: Opts): ColumnDef<DisposalSummary>[] {
   return [
     {
@@ -63,8 +63,8 @@ export function buildDisposalsColumns({ sort, onSort, onToggleFavourite }: Opts)
     {
       accessorKey: 'code',
       enableHiding: false,
-      meta: { label: 'Mã xuất hủy' },
-      header: () => <DocSortHeader title='Mã xuất hủy' field='code' sort={sort} onSort={onSort} />,
+      meta: { label: 'Mã xuất huỷ' },
+      header: () => <DocSortHeader title='Mã xuất huỷ' field='code' sort={sort} onSort={onSort} />,
       cell: ({ row }) => <span className='text-primary font-medium'>{row.original.code}</span>,
     },
     {
@@ -75,8 +75,8 @@ export function buildDisposalsColumns({ sort, onSort, onToggleFavourite }: Opts)
     },
     {
       accessorKey: 'totalValue',
-      header: 'Tổng giá trị hủy',
-      meta: { label: 'Tổng giá trị hủy', className: 'text-end' },
+      header: 'Tổng giá trị huỷ',
+      meta: { label: 'Tổng giá trị huỷ', className: 'text-end' },
       cell: ({ row }) => <span className='tabular-nums'>{money(row.original.totalValue)}</span>,
     },
     {
@@ -86,7 +86,7 @@ export function buildDisposalsColumns({ sort, onSort, onToggleFavourite }: Opts)
       cell: ({ row }) => formatDocDateTime(row.original.disposedAt),
     },
     text('createdByName', 'Người tạo'),
-    text('issuerName', 'Người xuất hủy'),
+    text('issuerName', 'Người xuất huỷ'),
     { accessorKey: 'branchName', header: 'Chi nhánh', meta: { label: 'Chi nhánh' } },
     {
       accessorKey: 'note',

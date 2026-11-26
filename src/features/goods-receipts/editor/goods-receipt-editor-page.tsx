@@ -54,7 +54,7 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
   const me = useAuthStore((s) => s.auth.user)
   const canWrite = useCan('goods-receipt:create')
   const selectedBranch = useBranchStore((s) => s.selectedBranchId)
-  // Phiếu mới GHIM chi nhánh lúc mở trang (như Xuất hủy).
+  // Phiếu mới GHIM chi nhánh lúc mở trang (như Xuất huỷ).
   const [pinnedBranch, setPinnedBranch] = useState(selectedBranch)
   useEffect(() => { if (!pinnedBranch && selectedBranch) setPinnedBranch(selectedBranch) }, [pinnedBranch, selectedBranch])
   const branchId = doc?.branchId ?? pinnedBranch
@@ -80,7 +80,7 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
     // Phiếu đã được sửa trên server sau lần ghi nháp cuối → nháp lỗi thời, bỏ.
     isStale: (savedAt) => !!doc?.updatedAt && doc.updatedAt > savedAt,
   })
-  /** Lưu/hoàn thành/hủy xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
+  /** Lưu/hoàn thành/huỷ xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
   const leaveAfterSave = () => {
     draft.clear()
     allowNextLeave()
@@ -92,7 +92,7 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
     if (!doc && pinnedBranch && selectedBranch && selectedBranch !== pinnedBranch) navigate({ to: '/goods-receipts' })
   }, [doc, pinnedBranch, selectedBranch, navigate])
 
-  // Phiếu vừa bị hoàn thành/hủy ở nơi khác: bỏ số chưa lưu để hiện đúng server.
+  // Phiếu vừa bị hoàn thành/huỷ ở nơi khác: bỏ số chưa lưu để hiện đúng server.
   const { dirty, resetLocal } = editor
   useEffect(() => { if (doc && doc.status !== 'draft' && dirty) resetLocal() }, [doc, dirty, resetLocal])
 

@@ -109,22 +109,22 @@ export const supplierPaymentHandlers = [
     return HttpResponse.json(toDetail(p, a.session))
   }),
 
-  // Hủy: không xoá — phần phân bổ không còn tính, phiếu nhập trở lại còn nợ.
+  // Huỷ: không xoá — phần phân bổ không còn tính, phiếu nhập trở lại còn nợ.
   http.post('/api/supplier-payments/:id/cancel', ({ request, params }) => {
     const a = auth(request, 'supplier-debt:write')
     if (a instanceof Response) return a
     const p = store.supplierPayments.find((x) => x.id === params.id)
     if (!p) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu thanh toán')
-    // Hủy làm nợ tăng lại ở mọi phiếu được phân bổ → phải có quyền với TẤT CẢ chi nhánh liên quan.
+    // Huỷ làm nợ tăng lại ở mọi phiếu được phân bổ → phải có quyền với TẤT CẢ chi nhánh liên quan.
     if (!branchesOf(p).every((b) => canAccessBranch(a.session, b)))
-      return apiError(403, 'FORBIDDEN', 'Phiếu chi phân bổ vào chi nhánh bạn không quản lý — không hủy được')
-    if (p.status === 'cancelled') return apiError(409, 'ALREADY_CANCELLED', 'Phiếu thanh toán đã hủy trước đó')
+      return apiError(403, 'FORBIDDEN', 'Phiếu chi phân bổ vào chi nhánh bạn không quản lý — không huỷ được')
+    if (p.status === 'cancelled') return apiError(409, 'ALREADY_CANCELLED', 'Phiếu thanh toán đã huỷ trước đó')
     p.status = 'cancelled'
     p.cancelledBy = a.user.id
     p.cancelledAt = new Date().toISOString()
     recordAudit({
       actor: a.user, action: 'status_change', entityType: 'supplier_payment', entityId: p.id,
-      entityLabel: `Phiếu thanh toán ${p.code}`, summary: 'Hoàn thành → Đã hủy', branchId: p.branchId,
+      entityLabel: `Phiếu thanh toán ${p.code}`, summary: 'Hoàn thành → Đã huỷ', branchId: p.branchId,
     })
     return HttpResponse.json(toDetail(p, a.session))
   }),

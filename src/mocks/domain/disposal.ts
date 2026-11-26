@@ -17,17 +17,17 @@ let lineSeq = 14000
 
 export type DisposalFail = { code: string; error: string; details?: unknown }
 
-/** Người xuất hủy phải tồn tại và còn hoạt động. */
+/** Người xuất huỷ phải tồn tại và còn hoạt động. */
 export function validateDisposalRefs(input: { issuerId: string }): DisposalFail | null {
   if (!store.users.some((u) => u.id === input.issuerId && isUserActive(u))) {
-    return { code: 'ISSUER_NOT_FOUND', error: 'Người xuất hủy không tồn tại hoặc đã bị khoá' }
+    return { code: 'ISSUER_NOT_FOUND', error: 'Người xuất huỷ không tồn tại hoặc đã bị khoá' }
   }
   return null
 }
 
 /**
  * Dựng dòng phiếu từ input: gộp lô trùng, lô phải có ở chi nhánh, SL ≤ tồn HIỆN TẠI.
- * KHÁC phiếu nội bộ: KHÔNG chặn lô hết hạn — hủy thuốc hết hạn là việc chính của phiếu này.
+ * KHÁC phiếu nội bộ: KHÔNG chặn lô hết hạn — huỷ thuốc hết hạn là việc chính của phiếu này.
  * Thuần: chỉ trả dòng, caller quyết định ghi. Thiếu tồn → gom MỌI lô thiếu vào một lỗi.
  */
 export function buildDisposalLines(
@@ -96,31 +96,31 @@ export const dqgTxOfDisposal = (docId: string) =>
   store.dqgTransactions.find((t) => t.docType === 'stock_out' && t.docId === docId)
 
 /**
- * Hủy. Phiếu tạm: chỉ đổi trạng thái. Phiếu Hoàn thành: chỉ khi DQG chưa ghi nhận
+ * Huỷ. Phiếu tạm: chỉ đổi trạng thái. Phiếu Hoàn thành: chỉ khi DQG chưa ghi nhận
  * → hoàn tồn đúng lô, giao dịch → `skipped`. Không xoá giao dịch: id `dqgtx-N` sinh theo độ dài mảng.
  */
 export function cancelDisposal(doc: Disposal, userId: string): { ok: true; from: DisposalStatus } | DisposalFail {
   const from = doc.status
-  if (from === 'cancelled') return { code: 'INVALID_STATUS', error: 'Phiếu đã hủy' }
+  if (from === 'cancelled') return { code: 'INVALID_STATUS', error: 'Phiếu đã huỷ' }
   if (from === 'completed') {
     const tx = dqgTxOfDisposal(doc.id)
     if (tx && !DISPOSAL_CANCELLABLE_DQG.includes(tx.status)) {
       return {
         code: 'DQG_ALREADY_SENT',
-        error: `Phiếu đã gửi CSDL Dược Quốc gia (${DQG_TX_STATUS_LABELS[tx.status]}). Hãy hủy phiếu trên cổng DQG; phần mềm không hủy được.`,
+        error: `Phiếu đã gửi CSDL Dược Quốc gia (${DQG_TX_STATUS_LABELS[tx.status]}). Hãy huỷ phiếu trên cổng DQG; phần mềm không huỷ được.`,
       }
     }
     for (const l of store.disposalLines.filter((x) => x.disposalId === doc.id)) {
       const mv = recordMovement({
         branchId: doc.branchId, drugId: l.drugId, lotId: l.lotId, type: 'disposal',
-        // DƯƠNG: hoàn đúng lô đã hủy.
+        // DƯƠNG: hoàn đúng lô đã huỷ.
         qtyDelta: l.qty, refType: 'disposal_cancel', refId: doc.id, createdBy: userId,
       })
       if ('error' in mv) return { code: 'MOVEMENT_FAILED', error: mv.error }
     }
     if (tx) {
       tx.status = 'skipped'
-      tx.messages = ['Phiếu đã hủy trên phần mềm — không gửi lên CSDL Dược Quốc gia']
+      tx.messages = ['Phiếu đã huỷ trên phần mềm — không gửi lên CSDL Dược Quốc gia']
     }
   }
   doc.status = 'cancelled'

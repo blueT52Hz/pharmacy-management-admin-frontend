@@ -106,21 +106,21 @@ export const dqgTxOfPurchaseReturn = (id: string) =>
   store.dqgTransactions.find((t) => t.docType === 'stock_out' && t.docId === id)
 
 /**
- * Hủy. Phiếu tạm: đổi trạng thái. Phiếu đã trả: chỉ khi DQG chưa ghi nhận → hoàn tồn đúng lô,
- * giao dịch DQG → `skipped`. Dòng sổ nợ tự thành "Đã hủy" vì sổ nợ tính lại từ trạng thái phiếu.
+ * Huỷ. Phiếu tạm: đổi trạng thái. Phiếu đã trả: chỉ khi DQG chưa ghi nhận → hoàn tồn đúng lô,
+ * giao dịch DQG → `skipped`. Dòng sổ nợ tự thành "Đã huỷ" vì sổ nợ tính lại từ trạng thái phiếu.
  */
 export function cancelPurchaseReturn(
   doc: PurchaseReturn,
   userId: string
 ): { ok: true; from: PurchaseReturnStatus } | PurchaseReturnFail {
   const from = doc.status
-  if (from === 'cancelled') return { code: 'INVALID_STATUS', error: 'Phiếu đã hủy' }
+  if (from === 'cancelled') return { code: 'INVALID_STATUS', error: 'Phiếu đã huỷ' }
   if (from === 'completed') {
     const tx = dqgTxOfPurchaseReturn(doc.id)
     if (tx && !DISPOSAL_CANCELLABLE_DQG.includes(tx.status)) {
       return {
         code: 'DQG_ALREADY_SENT',
-        error: `Phiếu đã gửi CSDL Dược Quốc gia (${DQG_TX_STATUS_LABELS[tx.status]}). Hãy hủy phiếu trên cổng DQG; phần mềm không hủy được.`,
+        error: `Phiếu đã gửi CSDL Dược Quốc gia (${DQG_TX_STATUS_LABELS[tx.status]}). Hãy huỷ phiếu trên cổng DQG; phần mềm không huỷ được.`,
       }
     }
     for (const l of store.purchaseReturnLines.filter((x) => x.returnId === doc.id)) {
@@ -133,7 +133,7 @@ export function cancelPurchaseReturn(
     }
     if (tx) {
       tx.status = 'skipped'
-      tx.messages = ['Phiếu đã hủy trên phần mềm — không gửi lên CSDL Dược Quốc gia']
+      tx.messages = ['Phiếu đã huỷ trên phần mềm — không gửi lên CSDL Dược Quốc gia']
     }
   }
   const now = new Date().toISOString()

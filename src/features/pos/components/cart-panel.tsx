@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { useCartStore } from '@/stores/cart-store'
 import type { PosSale } from '../lib/use-pos-sale'
 import { CartLineRow } from './cart-line-row'
+import { CartLinesHeader } from './pos-line-parts'
 import { InteractionPanel } from './interaction-panel'
 
 type Props = {
@@ -43,7 +44,9 @@ export function CartPanel({ sale, layout, onOpenOverride }: Props) {
             Chưa có hàng trong hoá đơn. Gõ tên, mã hoặc quét mã vạch ở ô tìm hàng (F3).
           </div>
         ) : (
-          groupLines(lines).map((g) => (
+          <>
+            <CartLinesHeader layout={layout} />
+            {groupLines(lines).map((g) => (
             <div
               key={g.drugId}
               className={cn(
@@ -70,7 +73,8 @@ export function CartPanel({ sale, layout, onOpenOverride }: Props) {
                 />
               ))}
             </div>
-          ))
+            ))}
+          </>
         )}
         <InteractionPanel
           check={gate.check}
@@ -97,9 +101,10 @@ export function CartPanel({ sale, layout, onOpenOverride }: Props) {
         {/* Bán nhanh: tổng tiền đã ở khung thanh toán bên phải, KiotViet không lặp lại ở đây. */}
         {layout === 'normal' && (
           <>
-            <span className='text-sm'>
-              Tổng tiền hàng <span className='ms-3'>{sale.totalQty}</span>
+            <span className='text-muted-foreground text-sm whitespace-nowrap'>
+              Tổng SL: <span className='text-foreground font-medium tabular-nums'>{sale.totalQty}</span>
             </span>
+            <span className='text-sm'>Tổng tiền hàng</span>
             <span className='w-32 text-end text-lg font-bold'>{posMoney(sale.subtotal)}</span>
           </>
         )}

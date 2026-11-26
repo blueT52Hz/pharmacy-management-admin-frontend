@@ -14,11 +14,11 @@ export function disposalErrorMessage(error: unknown, fallback: string): string {
   return getApiError(error)?.message ?? (error instanceof Error && error.message ? error.message : fallback)
 }
 
-/** Tooltip thay cho nút Hủy ở phiếu đã xác nhận (chế độ BE). */
+/** Tooltip thay cho nút Huỷ ở phiếu đã xác nhận (chế độ BE). */
 export const CONFIRMED_NO_CANCEL_HINT = 'Phiếu đã xác nhận không huỷ được — lập phiếu bù'
 
 /**
- * Có hiện nút Hủy không — cùng luật với handler: phiếu tạm cần quyền tạo;
+ * Có hiện nút Huỷ không — cùng luật với handler: phiếu tạm cần quyền tạo;
  * phiếu Hoàn thành cần quyền hoàn thành VÀ DQG chưa ghi nhận.
  * Chế độ BE: quyền `stock-adjustment:cancel`; phiếu đã xác nhận huỷ được (BE đảo bút toán, hoàn tồn về lô).
  */
@@ -29,7 +29,7 @@ export function canCancelDisposal(s: Session | null, d: DisposalSummary): boolea
   return canCompleteDisposal(s, d) && (!d.dqgStatus || DISPOSAL_CANCELLABLE_DQG.includes(d.dqgStatus))
 }
 
-/** Hộp xác nhận hủy dùng chung cho danh sách và trang phiếu. BE: dialog nhập lý do (R10). */
+/** Hộp xác nhận huỷ dùng chung cho danh sách và trang phiếu. BE: dialog nhập lý do (R10). */
 export function useCancelDisposalDialog(onDone?: () => void) {
   const cancel = useCancelDisposal()
   const [doc, setDoc] = useState<DisposalSummary | null>(null)
@@ -40,19 +40,19 @@ export function useCancelDisposalDialog(onDone?: () => void) {
       <DocCancelReasonDialog
         open={doc !== null}
         onOpenChange={(o) => !o && setDoc(null)}
-        title={`Hủy phiếu ${doc?.code ?? ''}?`}
+        title={`Huỷ phiếu ${doc?.code ?? ''}?`}
         description={doc?.status === 'completed'
-          ? 'Tồn kho được hoàn lại đúng các lô đã hủy.'
-          : 'Phiếu đã hủy không sửa và không hoàn thành được nữa.'}
+          ? 'Tồn kho được hoàn lại đúng các lô đã huỷ.'
+          : 'Phiếu đã huỷ không sửa và không hoàn thành được nữa.'}
         isLoading={cancel.isPending}
         onConfirm={async (reason) => {
           if (!doc) return
           try {
             await cancel.mutateAsync({ id: doc.id, reason })
-            toast.success(`Đã hủy phiếu ${doc.code}`)
+            toast.success(`Đã huỷ phiếu ${doc.code}`)
             onDone?.()
           } catch (error) {
-            toast.error(disposalErrorMessage(error, 'Hủy phiếu thất bại'))
+            toast.error(disposalErrorMessage(error, 'Huỷ phiếu thất bại'))
             throw error // giữ dialog mở để thử lại
           }
         }}
@@ -66,24 +66,24 @@ export function useCancelDisposalDialog(onDone?: () => void) {
       open={doc !== null}
       onOpenChange={(o) => !o && setDoc(null)}
       destructive
-      title={`Hủy phiếu ${doc?.code ?? ''}?`}
+      title={`Huỷ phiếu ${doc?.code ?? ''}?`}
       desc={
         doc?.status === 'completed'
-          ? 'Tồn kho được hoàn lại đúng các lô đã hủy. Phiếu chưa gửi CSDL Dược Quốc gia sẽ không được gửi nữa.'
-          : 'Phiếu đã hủy không sửa và không hoàn thành được nữa.'
+          ? 'Tồn kho được hoàn lại đúng các lô đã huỷ. Phiếu chưa gửi CSDL Dược Quốc gia sẽ không được gửi nữa.'
+          : 'Phiếu đã huỷ không sửa và không hoàn thành được nữa.'
       }
-      confirmText='Hủy phiếu'
+      confirmText='Huỷ phiếu'
       cancelBtnText='Không'
       isLoading={cancel.isPending}
       handleConfirm={async () => {
         if (!doc) return
         try {
           await cancel.mutateAsync(doc.id)
-          toast.success(`Đã hủy phiếu ${doc.code}`)
+          toast.success(`Đã huỷ phiếu ${doc.code}`)
           setDoc(null)
           onDone?.()
         } catch (error) {
-          toast.error(disposalErrorMessage(error, 'Hủy phiếu thất bại'))
+          toast.error(disposalErrorMessage(error, 'Huỷ phiếu thất bại'))
         }
       }}
     />

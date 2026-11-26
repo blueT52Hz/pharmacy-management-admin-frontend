@@ -93,8 +93,8 @@ export function StockCountRowDetail({ id }: { id: string }) {
         {c.reason && <Info label='Lý do'>{c.reason}</Info>}
         {c.status === 'cancelled' && (
           <>
-            <Info label='Người hủy'>{c.cancelledByName ?? '—'}</Info>
-            <Info label='Lý do hủy'>{c.cancelReason ?? '—'}</Info>
+            <Info label='Người huỷ'>{c.cancelledByName ?? '—'}</Info>
+            <Info label='Lý do huỷ'>{c.cancelReason ?? '—'}</Info>
           </>
         )}
       </div>
@@ -145,7 +145,7 @@ export function StockCountRowDetail({ id }: { id: string }) {
         </p>
         {mayCancel && (
           <Button variant='outline' size='sm' className='text-destructive' onClick={() => setConfirm(true)}>
-            <Ban className='size-4' /> Hủy
+            <Ban className='size-4' /> Huỷ
           </Button>
         )}
         {seeCost && (
@@ -163,15 +163,15 @@ export function StockCountRowDetail({ id }: { id: string }) {
         <DocCancelReasonDialog
           open={confirm}
           onOpenChange={setConfirm}
-          title={`Hủy phiếu ${c.code}?`}
-          description='Phiếu đã hủy không hoàn thành được nữa. Nhập lý do hủy.'
+          title={`Huỷ phiếu ${c.code}?`}
+          description='Phiếu đã huỷ không hoàn thành được nữa. Nhập lý do huỷ.'
           isLoading={cancel.isPending}
           onConfirm={async (reason) => {
             try {
               await cancel.mutateAsync({ id: c.id, reason })
-              toast.success(`Đã hủy phiếu ${c.code}`)
+              toast.success(`Đã huỷ phiếu ${c.code}`)
             } catch (error) {
-              toast.error(getApiError(error)?.message ?? (error instanceof Error && error.message ? error.message : 'Hủy phiếu thất bại'))
+              toast.error(getApiError(error)?.message ?? (error instanceof Error && error.message ? error.message : 'Huỷ phiếu thất bại'))
               throw error
             }
           }}
@@ -181,18 +181,18 @@ export function StockCountRowDetail({ id }: { id: string }) {
           open={confirm}
           onOpenChange={setConfirm}
           destructive
-          title={`Hủy phiếu ${c.code}?`}
-          desc='Phiếu đã hủy không sửa và không cân bằng kho được nữa.'
-          confirmText='Hủy phiếu'
+          title={`Huỷ phiếu ${c.code}?`}
+          desc='Phiếu đã huỷ không sửa và không cân bằng kho được nữa.'
+          confirmText='Huỷ phiếu'
           cancelBtnText='Không'
           isLoading={cancel.isPending}
           handleConfirm={async () => {
             try {
               await cancel.mutateAsync(c.id)
-              toast.success(`Đã hủy phiếu ${c.code}`)
+              toast.success(`Đã huỷ phiếu ${c.code}`)
               setConfirm(false)
             } catch (error) {
-              toast.error(getApiError(error)?.message ?? 'Hủy phiếu thất bại')
+              toast.error(getApiError(error)?.message ?? 'Huỷ phiếu thất bại')
             }
           }}
         />

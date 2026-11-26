@@ -3,23 +3,23 @@ import { idSchema } from './common'
 import { dqgTxStatusSchema, type DqgTxStatus } from './dqg'
 import { paginatedSchema } from './pagination'
 
-/** 3 trạng thái như KiotViet: Phiếu tạm (sửa được) → Hoàn thành (đã trừ tồn) | Đã hủy. */
+/** 3 trạng thái như KiotViet: Phiếu tạm (sửa được) → Hoàn thành (đã trừ tồn) | Đã huỷ. */
 export const disposalStatusSchema = z.enum(['draft', 'completed', 'cancelled'])
 export type DisposalStatus = z.infer<typeof disposalStatusSchema>
 
 export const DISPOSAL_STATUS_LABELS: Record<DisposalStatus, string> = {
   draft: 'Phiếu tạm',
   completed: 'Hoàn thành',
-  cancelled: 'Đã hủy',
+  cancelled: 'Đã huỷ',
 }
 
 /**
- * Giao dịch DQG ở các trạng thái này coi như DQG CHƯA ghi nhận → phiếu Hoàn thành còn hủy được.
- * Còn lại (accepted/processing/completed/error) phải hủy trên cổng DQG.
+ * Giao dịch DQG ở các trạng thái này coi như DQG CHƯA ghi nhận → phiếu Hoàn thành còn huỷ được.
+ * Còn lại (accepted/processing/completed/error) phải huỷ trên cổng DQG.
  */
 export const DISPOSAL_CANCELLABLE_DQG: DqgTxStatus[] = ['not_sent', 'skipped', 'rejected']
 
-/** Một dòng = một LÔ của một thuốc; SL theo đơn vị gốc. Lô hết hạn được phép (mục đích chính của xuất hủy). */
+/** Một dòng = một LÔ của một thuốc; SL theo đơn vị gốc. Lô hết hạn được phép (mục đích chính của xuất huỷ). */
 export const disposalLineSchema = z.object({
   id: idSchema,
   disposalId: idSchema,
@@ -47,8 +47,8 @@ export const disposalSchema = z.object({
   id: idSchema,
   code: z.string().min(1),
   branchId: idSchema,
-  /** Thời gian xuất hủy (ISO ngày giờ). */
-  disposedAt: z.string().min(1, 'Thiếu thời gian xuất hủy'),
+  /** Thời gian xuất huỷ (ISO ngày giờ). */
+  disposedAt: z.string().min(1, 'Thiếu thời gian xuất huỷ'),
   status: disposalStatusSchema,
   issuerId: idSchema,
   note: z.string().optional(),
@@ -90,7 +90,7 @@ export type DisposalDetail = z.infer<typeof disposalDetailSchema>
 export const disposalPageSchema = paginatedSchema(disposalSummarySchema)
 export type DisposalPage = z.infer<typeof disposalPageSchema>
 
-/** Cột sắp xếp được (KiotViet: Mã xuất hủy, Thời gian). */
+/** Cột sắp xếp được (KiotViet: Mã xuất huỷ, Thời gian). */
 export const disposalSortSchema = z.enum(['code', 'disposedAt'])
 export type DisposalSort = z.infer<typeof disposalSortSchema>
 
@@ -106,7 +106,7 @@ const codeSchema = z.string().trim().max(40, 'Mã phiếu tối đa 40 ký tự'
 export const createDisposalSchema = z.object({
   code: codeSchema,
   branchId: idSchema,
-  disposedAt: z.string().min(1, 'Thiếu thời gian xuất hủy'),
+  disposedAt: z.string().min(1, 'Thiếu thời gian xuất huỷ'),
   issuerId: idSchema,
   note: z.string().max(500, 'Ghi chú tối đa 500 ký tự').optional(),
   /** Chế độ BE: lý do xuất huỷ (bắt buộc ở BE). */

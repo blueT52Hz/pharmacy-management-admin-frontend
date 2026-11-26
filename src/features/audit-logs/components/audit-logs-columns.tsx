@@ -92,7 +92,7 @@ export const auditLogsColumns: ColumnDef<AuditLog>[] = [
       </div>
     ),
   },
-  { accessorKey: 'summary', header: 'Thay đổi' },
+  { accessorKey: 'summary', header: 'Thay đổi', meta: { className: 'min-w-64 whitespace-normal' } },
   {
     // id 'branchId' để bộ lọc chi nhánh trên toolbar gắn vào cột này.
     id: 'branchId',

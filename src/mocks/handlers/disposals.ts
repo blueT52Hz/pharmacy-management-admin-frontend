@@ -10,14 +10,14 @@ import { requireAuth } from './auth'
 import { disposalWriteHandlers } from './disposals-write'
 
 const FORBIDDEN = (msg: string) => apiError(403, 'FORBIDDEN', msg)
-const NO_VIEW = () => FORBIDDEN('Bạn không có quyền xem phiếu xuất hủy')
+const NO_VIEW = () => FORBIDDEN('Bạn không có quyền xem phiếu xuất huỷ')
 
 /** User làm được ở chi nhánh: đúng chi nhánh của user, hoặc vai trò phạm vi ALL (không gắn chi nhánh). */
 export function worksAt(userId: string, branchId: string | null) {
   return worksAtBranch(store.users.find((x) => x.id === userId)!, branchId)
 }
 
-/** Đọc phiếu xuất hủy. Ghi ở disposals-write.ts. Path tĩnh (staff, costs) khai báo TRƯỚC /:id. */
+/** Đọc phiếu xuất huỷ. Ghi ở disposals-write.ts. Path tĩnh (staff, costs) khai báo TRƯỚC /:id. */
 export const disposalHandlers = [
   http.get('/api/disposals', ({ request }) => {
     const auth = requireAuth(request)
@@ -32,7 +32,7 @@ export const disposalHandlers = [
     return HttpResponse.json(paginate(items, Number(q('page') ?? 1), Number(q('pageSize') ?? 15)))
   }),
 
-  // Ô Người xuất hủy / Người tạo: chỉ {id, fullName}, không đòi user:read.
+  // Ô Người xuất huỷ / Người tạo: chỉ {id, fullName}, không đòi user:read.
   http.get('/api/disposals/staff', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
@@ -63,7 +63,7 @@ export const disposalHandlers = [
     if (auth instanceof Response) return auth
     if (!can(auth.session, 'stock-adjustment:read')) return NO_VIEW()
     const d = store.disposals.find((x) => x.id === params.id)
-    if (!d) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu xuất hủy')
+    if (!d) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu xuất huỷ')
     if (!canAccessBranch(auth.session, d.branchId)) return FORBIDDEN('Bạn không có quyền xem phiếu này')
     return HttpResponse.json(toDisposalDetail(d))
   }),

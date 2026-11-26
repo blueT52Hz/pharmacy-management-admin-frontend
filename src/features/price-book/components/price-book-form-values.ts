@@ -1,3 +1,4 @@
+import { toLocalInput } from '@/lib/local-datetime-input'
 import { priceBookInputSchema, type OutOfBookPolicy, type PriceBook, type PriceBookInput } from '@/api/contract'
 
 export type PriceBookFormValues = {
@@ -16,12 +17,6 @@ export type PriceBookFormValues = {
   reapplyFormula: boolean
 }
 
-/** ISO → giá trị ô datetime-local (giờ máy). */
-export const toLocalInput = (iso: string) => {
-  const d = new Date(iso)
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
-}
 const fromLocalInput = (v: string) => new Date(v).toISOString()
 
 export function emptyFormValues(): PriceBookFormValues {

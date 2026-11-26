@@ -94,7 +94,7 @@ export function ManufacturerMutateDialog({ open, onOpenChange, currentRow }: Pro
           </form>
         </Form>
         <DialogFooter className='gap-2'>
-          <Button variant='outline' onClick={() => onOpenChange(false)}>
+          <Button variant='outline' onClick={close}>
             Đóng
           </Button>
           <Button

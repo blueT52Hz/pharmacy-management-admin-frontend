@@ -53,7 +53,7 @@ export function BranchesToolbar() {
         value={search.status ?? ALL}
         onValueChange={(v) => patch({ status: v === ALL ? undefined : (v as BranchStatus) })}
       >
-        <SelectTrigger className='h-8 w-44'>
+        <SelectTrigger size='sm' className='w-44'>
           <SelectValue placeholder='Trạng thái' />
         </SelectTrigger>
         <SelectContent>

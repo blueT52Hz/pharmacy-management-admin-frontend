@@ -28,7 +28,7 @@ export function GoodsReceiptPaymentsTab({ id }: { id: string }) {
               <td>{formatDocDateTime(p.paidAt)}</td>
               <td>{p.createdByName}</td>
               <td>{SUPPLIER_PAYMENT_METHOD_LABELS[p.method]}</td>
-              <td>{p.status === 'completed' ? 'Đã thanh toán' : <span className='text-destructive'>Đã hủy</span>}</td>
+              <td>{p.status === 'completed' ? 'Đã thanh toán' : <span className='text-destructive'>Đã huỷ</span>}</td>
               <td className='text-end tabular-nums'>{money(p.amount)}</td>
             </tr>
           ))}
@@ -36,7 +36,7 @@ export function GoodsReceiptPaymentsTab({ id }: { id: string }) {
       </table>
     </div>
     {isRealDomain('goods-receipt') && (
-      <p className='text-muted-foreground text-xs'>Muốn giảm số đã trả: hủy phiếu chi tương ứng ở tab Công nợ của nhà cung cấp.</p>
+      <p className='text-muted-foreground text-xs'>Muốn giảm số đã trả: huỷ phiếu chi tương ứng ở tab Công nợ của nhà cung cấp.</p>
     )}
     </div>
   )

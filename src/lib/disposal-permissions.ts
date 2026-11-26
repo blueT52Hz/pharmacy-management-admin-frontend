@@ -6,10 +6,10 @@ import { can, canAccessBranch } from '@/lib/authz'
  * Handler (403) và UI (ẩn nút) cùng đọc file này.
  */
 
-/** Tạo / sửa / hủy phiếu tạm. */
+/** Tạo / sửa / huỷ phiếu tạm. */
 export const canCreateDisposal = (s: Session, d: Pick<Disposal, 'branchId'>) =>
   can(s, 'stock-adjustment:create') && canAccessBranch(s, d.branchId)
 
-/** Hoàn thành (trừ tồn) và hủy phiếu đã hoàn thành (hoàn tồn). */
+/** Hoàn thành (trừ tồn) và huỷ phiếu đã hoàn thành (hoàn tồn). */
 export const canCompleteDisposal = (s: Session, d: Pick<Disposal, 'branchId'>) =>
   can(s, 'stock-adjustment:confirm') && canAccessBranch(s, d.branchId)

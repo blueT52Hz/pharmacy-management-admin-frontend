@@ -22,7 +22,7 @@ import { disposalsParams, useDisposalsSearch } from './use-disposals-search'
 const route = getRouteApi('/_authenticated/disposals/')
 const EMPTY: DisposalSummary[] = []
 
-/** Bảng phiếu xuất hủy: phân trang + lọc + sắp xếp ở server; bấm dòng mở chi tiết ngay dưới (KiotViet). */
+/** Bảng phiếu xuất huỷ: phân trang + lọc + sắp xếp ở server; bấm dòng mở chi tiết ngay dưới (KiotViet). */
 export function DisposalsTable() {
   const { search, patch } = useDisposalsSearch()
   const navigate = route.useNavigate()

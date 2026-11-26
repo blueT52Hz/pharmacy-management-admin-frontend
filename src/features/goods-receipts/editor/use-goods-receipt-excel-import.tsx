@@ -6,7 +6,7 @@ import type { GoodsReceiptEditor } from './use-goods-receipt-editor'
 
 export const downloadGrTemplate = () => void downloadReceiptTemplate().catch(() => toast.error('Tải file mẫu thất bại'))
 
-/** Ô chọn file + hộp kết quả ở cấp trang (như Xuất hủy). Dòng trùng mã CỘNG SL vào dòng hàng không lô. */
+/** Ô chọn file + hộp kết quả ở cấp trang (như Xuất huỷ). Dòng trùng mã CỘNG SL vào dòng hàng không lô. */
 export function useGoodsReceiptExcelImport(editor: GoodsReceiptEditor) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)

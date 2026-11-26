@@ -48,7 +48,7 @@ export function ProductsAdvancedSearchPopover() {
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant='outline' size='sm' className='h-9'>
+        <Button variant='outline' size='sm'>
           <ListFilter className='size-4' /> Tìm nâng cao
           {advancedCount > 0 && <Badge className='ms-1 px-1.5'>{advancedCount}</Badge>}
         </Button>

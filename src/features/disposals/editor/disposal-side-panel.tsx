@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { DisposalDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
+import { DateTimeInput } from '@/components/date-time-input'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
@@ -20,11 +21,11 @@ type Props = {
   actions: ReactNode
 }
 
-/** Một dòng nhãn | ô: cùng lưới, cùng chiều cao để mọi ô thẳng hàng. Nhãn rộng hơn bản nội bộ vì "Người xuất hủy". */
+/** Một dòng nhãn | ô: cùng lưới, cùng chiều cao để mọi ô thẳng hàng. Nhãn rộng hơn bản nội bộ vì "Người xuất huỷ". */
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className='grid min-h-8 grid-cols-[6.5rem_1fr] items-center gap-2 text-sm'>
-      <span className='text-muted-foreground'>{label}</span>
+    <div className='grid min-h-8 grid-cols-[6.5rem_1fr] items-start gap-2 text-sm'>
+      <span className='text-muted-foreground leading-8'>{label}</span>
       <div className='min-w-0'>{children}</div>
     </div>
   )
@@ -60,9 +61,9 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
 
       <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4'>
         <div className='space-y-2.5'>
-          <Field label='Người xuất hủy'>
+          <Field label='Người xuất huỷ'>
             {readOnly ? <Value>{doc?.issuerName || '—'}</Value> : (
-              <DisposalStaffSelect branchId={branchId} ariaLabel='Người xuất hủy' placeholder='Chọn người xuất hủy'
+              <DisposalStaffSelect branchId={branchId} ariaLabel='Người xuất huỷ' placeholder='Chọn người xuất huỷ'
                 value={h.issuerId} onChange={(issuerId) => editor.setHeader({ issuerId })} />
             )}
           </Field>
@@ -70,9 +71,9 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
             {readOnly ? <Value>{formatDocDateTime(doc?.disposedAt)}</Value> : (
               <>
                 {/* BE 19/11 (L9): ngày chứng từ lùi tối đa 7 ngày, không ở tương lai. */}
-                <Input type='datetime-local' aria-label='Thời gian xuất hủy' className='h-8 w-full min-w-0 px-2 text-sm'
+                <DateTimeInput size='sm' className='w-full' aria-label='Thời gian xuất huỷ'
                   {...docDateBounds()}
-                  value={h.disposedAt} onChange={(e) => e.target.value && editor.setHeader({ disposedAt: e.target.value })} />
+                  value={h.disposedAt} onChange={(v) => v && editor.setHeader({ disposedAt: v })} />
                 <DocDateIssue value={h.disposedAt} />
               </>
             )}
@@ -83,7 +84,7 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
           <Field label='Mã phiếu'>
             {/* Tự gõ được như KiotViet; để trống = hệ thống tự sinh mã XH…. */}
             {readOnly ? <Value>{doc?.code}</Value> : (
-              <Input className='h-8' aria-label='Mã xuất hủy' value={h.code} placeholder='Mã phiếu tự động'
+              <Input className='h-8' aria-label='Mã xuất huỷ' value={h.code} placeholder='Mã phiếu tự động'
                 onChange={(e) => editor.setHeader({ code: e.target.value })} />
             )}
           </Field>
@@ -95,9 +96,9 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
         {/* Tổng kết tách khối riêng — con số người dùng nhìn trước khi bấm Hoàn thành. */}
         <div className='bg-muted/40 space-y-1.5 rounded-md border px-3 py-2.5'>
           <Total label='Số mặt hàng' value={money(editor.groups.length)} />
-          <Total label='Tổng SL hủy' value={money(totalQty)} />
+          <Total label='Tổng SL huỷ' value={money(totalQty)} />
           <div className='border-t pt-1.5'>
-            <Total label={real && doc?.status !== 'completed' ? 'Giá trị hủy (tạm tính)' : 'Tổng giá trị hủy'} value={money(editor.totalValue)} strong />
+            <Total label={real && doc?.status !== 'completed' ? 'Giá trị huỷ (tạm tính)' : 'Tổng giá trị huỷ'} value={money(editor.totalValue)} strong />
           </div>
         </div>
 
@@ -110,7 +111,7 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
               <Textarea rows={2} aria-label='Lý do xuất huỷ' maxLength={1000} className='resize-none' placeholder='Lý do xuất huỷ (bắt buộc)'
                 value={h.reason} onChange={(e) => editor.setHeader({ reason: e.target.value })} />
             )}
-            {doc?.cancelReason && <p className='text-destructive text-xs'>Lý do hủy phiếu: {doc.cancelReason}</p>}
+            {doc?.cancelReason && <p className='text-destructive text-xs'>Lý do huỷ phiếu: {doc.cancelReason}</p>}
           </div>
         )}
 
@@ -118,7 +119,7 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
           // Chỉ xem: ghi chú là chữ thường; không có thì thôi.
           h.note && <p className='bg-muted/40 rounded-md px-3 py-2 text-sm whitespace-pre-wrap'>{h.note}</p>
         ) : (
-          <Textarea rows={3} placeholder='Ghi chú (lý do hủy…)' aria-label='Ghi chú' maxLength={500} className='resize-none'
+          <Textarea rows={3} placeholder='Ghi chú (lý do huỷ…)' aria-label='Ghi chú' maxLength={500} className='resize-none'
             value={h.note} onChange={(e) => editor.setHeader({ note: e.target.value })} />
         )}
 

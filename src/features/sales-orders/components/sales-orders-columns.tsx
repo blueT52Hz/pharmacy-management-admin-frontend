@@ -14,9 +14,9 @@ import { DataTableColumnHeader } from '@/components/data-table'
 import { DataTableRowActions } from './data-table-row-actions'
 
 const header =
-  (title: string) =>
+  (title: string, className?: string) =>
   ({ column }: { column: Column<SalesOrderDetail, unknown> }) => (
-    <DataTableColumnHeader column={column} title={title} />
+    <DataTableColumnHeader column={column} title={title} className={className} />
   )
 
 export const SALES_ORDER_STATUS_CLASS: Record<SalesOrderStatus, string> = {
@@ -87,12 +87,14 @@ function buildColumns(
     {
       id: 'lineCount',
       accessorFn: (o) => o.lineCount ?? o.lines.length,
-      header: header('Số mặt hàng'),
+      header: header('Số mặt hàng', 'text-end'),
       enableSorting: false,
+      meta: { label: 'Số mặt hàng', className: 'text-end tabular-nums' },
     },
     {
       accessorKey: 'total',
-      header: header('Tổng tiền'),
+      header: header('Tổng tiền', 'justify-end'),
+      meta: { label: 'Tổng tiền', className: 'text-end tabular-nums' },
       cell: ({ row }) => (
         <span className='font-medium'>{formatMoney(row.original.total)}</span>
       ),

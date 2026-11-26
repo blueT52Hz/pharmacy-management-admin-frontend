@@ -3,8 +3,8 @@ import { isDefaultLotNumber } from '@/lib/default-lot'
 import { isExpired } from '@/lib/expiry'
 
 /**
- * Gom lô theo thuốc cho các phiếu xuất theo lô (Xuất dùng nội bộ, Xuất hủy).
- * Khác nhau duy nhất ở `allowExpired`: phiếu nội bộ không được xuất lô hết hạn; phiếu hủy thì được.
+ * Gom lô theo thuốc cho các phiếu xuất theo lô (Xuất dùng nội bộ, Xuất huỷ).
+ * Khác nhau duy nhất ở `allowExpired`: phiếu nội bộ không được xuất lô hết hạn; phiếu huỷ thì được.
  */
 export type LotRules = { allowExpired: boolean }
 
@@ -51,7 +51,7 @@ export const toQty = (s: string | undefined) => (s && /^\d+$/.test(s) ? Number(s
 
 /**
  * HSD sớm trước; cùng HSD theo số lô (client không biết giờ nhập kho — server mới FIFO đủ).
- * Phiếu hủy dùng cùng thứ tự: lô hết hạn có HSD nhỏ nhất nên tự lên đầu và được rải trước.
+ * Phiếu huỷ dùng cùng thứ tự: lô hết hạn có HSD nhỏ nhất nên tự lên đầu và được rải trước.
  */
 const byFefo = (a: EditorLot, b: EditorLot) =>
   a.expDate.localeCompare(b.expDate) || a.lotNumber.localeCompare(b.lotNumber)

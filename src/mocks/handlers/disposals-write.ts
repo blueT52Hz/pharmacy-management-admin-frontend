@@ -38,14 +38,14 @@ function nextCode(): string {
 const audit = (actor: User, d: Disposal, summary: string) =>
   recordAudit({
     actor, action: 'status_change', entityType: 'disposal', entityId: d.id,
-    entityLabel: `Phiếu xuất hủy ${d.code}`, summary, branchId: d.branchId,
+    entityLabel: `Phiếu xuất huỷ ${d.code}`, summary, branchId: d.branchId,
   })
 
 const CONFLICT = new Set(['INVALID_STATUS', 'DQG_ALREADY_SENT', 'INSUFFICIENT_STOCK'])
 const fail = (r: DisposalFail) => apiError(CONFLICT.has(r.code) ? 409 : 400, r.code, r.error, r.details)
 const FORBIDDEN = (msg: string) => apiError(403, 'FORBIDDEN', msg)
-const NOT_FOUND = () => apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu xuất hủy')
-const NOT_DRAFT = () => apiError(409, 'INVALID_STATUS', 'Phiếu đã hoàn thành hoặc đã hủy, không sửa được nữa')
+const NOT_FOUND = () => apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu xuất huỷ')
+const NOT_DRAFT = () => apiError(409, 'INVALID_STATUS', 'Phiếu đã hoàn thành hoặc đã huỷ, không sửa được nữa')
 const codeTaken = (code: string, exceptId?: string) =>
   store.disposals.some((x) => x.id !== exceptId && x.code.toLowerCase() === code.toLowerCase())
 const DUPLICATE_CODE = (code: string) => apiError(409, 'DUPLICATE_CODE', `Mã phiếu ${code} đã tồn tại`)
@@ -66,7 +66,7 @@ export const disposalWriteHandlers = [
     const parsed = createDisposalSchema.safeParse(await request.json())
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
     const input = parsed.data
-    if (!canCreateDisposal(auth.session, input)) return FORBIDDEN('Bạn không có quyền tạo phiếu xuất hủy')
+    if (!canCreateDisposal(auth.session, input)) return FORBIDDEN('Bạn không có quyền tạo phiếu xuất huỷ')
     if (!store.branches.some((b) => b.id === input.branchId)) return apiError(400, 'BRANCH_NOT_FOUND', 'Chi nhánh không tồn tại')
     if (input.code && codeTaken(input.code)) return DUPLICATE_CODE(input.code)
     const refErr = validateDisposalRefs(input)
@@ -119,7 +119,7 @@ export const disposalWriteHandlers = [
     if (auth instanceof Response) return auth
     const doc = find(params.id)
     if (!doc) return NOT_FOUND()
-    if (!canCompleteDisposal(auth.session, doc)) return FORBIDDEN('Bạn không có quyền hoàn thành phiếu xuất hủy')
+    if (!canCompleteDisposal(auth.session, doc)) return FORBIDDEN('Bạn không có quyền hoàn thành phiếu xuất huỷ')
     const r = completeDisposal(doc, auth.user.id)
     if (!('ok' in r)) return fail(r)
     audit(auth.user, doc, `${DISPOSAL_STATUS_LABELS.draft} → ${DISPOSAL_STATUS_LABELS.completed}`)
@@ -127,7 +127,7 @@ export const disposalWriteHandlers = [
     return HttpResponse.json(toDisposalDetail(doc))
   }),
 
-  // Hủy phiếu tạm cần quyền tạo; hủy phiếu Hoàn thành (hoàn tồn) cần quyền hoàn thành.
+  // Huỷ phiếu tạm cần quyền tạo; huỷ phiếu Hoàn thành (hoàn tồn) cần quyền hoàn thành.
   http.post('/api/disposals/:id/cancel', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
@@ -136,7 +136,7 @@ export const disposalWriteHandlers = [
     const allowed = doc.status === 'completed'
       ? canCompleteDisposal(auth.session, doc)
       : canCreateDisposal(auth.session, doc)
-    if (!allowed) return FORBIDDEN('Bạn không có quyền hủy phiếu này')
+    if (!allowed) return FORBIDDEN('Bạn không có quyền huỷ phiếu này')
     const r = cancelDisposal(doc, auth.user.id)
     if (!('ok' in r)) return fail(r)
     audit(auth.user, doc, `${DISPOSAL_STATUS_LABELS[r.from]} → ${DISPOSAL_STATUS_LABELS.cancelled}`)

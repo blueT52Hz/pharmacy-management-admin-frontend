@@ -32,7 +32,7 @@ export function SupplierGroupFilterSection({ value, onChange }: { value?: string
     >
       <div className='flex items-center gap-1'>
         <Select value={value ?? ALL} onValueChange={(v) => onChange(v === ALL ? undefined : v)}>
-          <SelectTrigger aria-label='Lọc theo nhóm nhà cung cấp' className='h-8 min-w-0 flex-1'><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label='Lọc theo nhóm nhà cung cấp' size='sm' className='min-w-0 flex-1'><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>Tất cả các nhóm</SelectItem>
             {groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}

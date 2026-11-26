@@ -194,7 +194,7 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
 
         <SheetFooter className='gap-2'>
           <SheetClose asChild>
-            <Button variant='outline'>Đóng</Button>
+            <Button variant='outline'>Huỷ</Button>
           </SheetClose>
           <Button onClick={handleSave} disabled={isPending || !fromBranchId}>
             {be ? 'Tạo phiếu' : 'Lưu nháp'}

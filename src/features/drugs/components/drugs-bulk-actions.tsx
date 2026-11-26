@@ -14,7 +14,7 @@ import { downloadDrugsCsv } from './drugs-export-csv'
 
 /**
  * Thanh thao tác khi đã tick checkbox (như KiotViet): "Đã chọn N ✕", Xuất file, Nhập hàng,
- * và menu "…" gồm Đổi nhóm hàng, Cho phép/Ngừng kinh doanh, Xóa.
+ * và menu "…" gồm Đổi nhóm hàng, Cho phép/Ngừng kinh doanh, Xoá.
  * `selected` gồm cả hàng ở trang khác (bảng giữ lại dữ liệu hàng đã chọn).
  */
 export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem[]; onClear: () => void }) {
@@ -61,7 +61,7 @@ export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem
                 <DropdownMenuItem onClick={() => setKind('activate')}>Cho phép kinh doanh</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setKind('deactivate')}>Ngừng kinh doanh</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem variant='destructive' onClick={() => setKind('delete')}>Xóa</DropdownMenuItem>
+                <DropdownMenuItem variant='destructive' onClick={() => setKind('delete')}>Xoá</DropdownMenuItem>
               </>
             )}
           </DropdownMenuContent>

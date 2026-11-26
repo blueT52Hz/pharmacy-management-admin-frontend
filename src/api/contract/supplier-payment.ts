@@ -8,7 +8,7 @@ export const SUPPLIER_PAYMENT_METHOD_LABELS: Record<SupplierPaymentMethod, strin
   transfer: 'Chuyển khoản',
 }
 
-/** Trạng thái chung của chứng từ công nợ (thanh toán, điều chỉnh): hủy = không tính nhưng vẫn giữ. */
+/** Trạng thái chung của chứng từ công nợ (thanh toán, điều chỉnh): huỷ = không tính nhưng vẫn giữ. */
 export const debtDocStatusSchema = z.enum(['completed', 'cancelled'])
 export type DebtDocStatus = z.infer<typeof debtDocStatusSchema>
 
@@ -58,7 +58,7 @@ export const supplierPaymentDetailSchema = supplierPaymentSchema.extend({
   branchName: z.string(),
   createdByName: z.string(),
   allocations: z.array(paymentAllocationSchema.extend({ receiptCode: z.string() })),
-  /** Người đang xem hủy được không (quyền + truy cập mọi chi nhánh liên quan) — server tính. */
+  /** Người đang xem huỷ được không (quyền + truy cập mọi chi nhánh liên quan) — server tính. */
   canCancel: z.boolean().default(false),
   /**
    * BE 19/11 (N7): phiếu chi nhiều chi nhánh mà người xem chỉ thấy phần chi nhánh mình — `allocations`, `amount`

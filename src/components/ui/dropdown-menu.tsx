@@ -2,11 +2,15 @@ import * as React from 'react'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 import { CheckIcon, ChevronRightIcon, CircleIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useInsideModal } from '@/components/ui/inside-modal'
 
+/** Trong Dialog/Sheet luôn `modal` (bỏ qua modal={false}) để menu dài lăn chuột được (xem inside-modal.tsx). */
 function DropdownMenu({
+  modal,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root data-slot='dropdown-menu' {...props} />
+  const insideModal = useInsideModal()
+  return <DropdownMenuPrimitive.Root data-slot='dropdown-menu' modal={insideModal || modal} {...props} />
 }
 
 function DropdownMenuPortal({

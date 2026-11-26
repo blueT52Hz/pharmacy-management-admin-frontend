@@ -27,7 +27,7 @@ export const purchaseReturnHandlers = [
     if (branchId && !canAccessBranch(auth.session, branchId)) return FORBIDDEN('Bạn không có quyền xem chi nhánh này')
     const filter = readPurchaseReturnFilter(q, (b) => (branchId ? b === branchId : canAccessBranch(auth.session, b)))
     const all = filterPurchaseReturns(filter).map((d) => toPurchaseReturnSummary(d, auth.session))
-    // Dòng tổng tính trên MỌI phiếu khớp lọc; phiếu hủy không cộng (KiotViet).
+    // Dòng tổng tính trên MỌI phiếu khớp lọc; phiếu huỷ không cộng (KiotViet).
     const counted = all.filter((r) => r.status !== 'cancelled')
     const sum = (k: 'goodsAmount' | 'discount' | 'refundExpense' | 'totalAmount' | 'supplierPaid' | 'totalQty') =>
       counted.reduce((s, r) => s + r[k], 0)

@@ -25,7 +25,7 @@ const signed = (n: number) => `${n > 0 ? '' : n < 0 ? '-' : ''}${money(Math.abs(
 export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
   const canWrite = useCan('supplier-debt:write')
   const beDebt = isRealDomain('goods-receipt')
-  // Chế độ BE: thanh toán/điều chỉnh/hủy chỉ theo quyền `supplier-debt:write` (BE chặn phạm vi chi nhánh). Mock: điều chỉnh cần xem mọi chi nhánh.
+  // Chế độ BE: thanh toán/điều chỉnh/huỷ chỉ theo quyền `supplier-debt:write` (BE chặn phạm vi chi nhánh). Mock: điều chỉnh cần xem mọi chi nhánh.
   const chainWide = useCanAccessAllBranches()
   const canAdjust = canWrite && (beDebt || chainWide)
   const [page, setPage] = useState(1)
@@ -64,7 +64,7 @@ export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
     <div className='space-y-2'>
       {/* Lọc loại giao dịch như KiotViet ("Tất cả giao dịch"). */}
       <Select value={kind ?? ALL} onValueChange={(v) => { setKind(v === ALL ? undefined : (v as SupplierLedgerRow['kind'])); setPage(1) }}>
-        <SelectTrigger aria-label='Lọc loại giao dịch' className='h-8 w-48'><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label='Lọc loại giao dịch' size='sm' className='w-48'><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>Tất cả giao dịch</SelectItem>
           {(Object.keys(SUPPLIER_LEDGER_KIND_LABELS) as SupplierLedgerRow['kind'][]).map((k) => (
@@ -94,7 +94,7 @@ export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
                     <td>{formatDocDateTime(r.at)}</td>
                     <td>
                       {SUPPLIER_LEDGER_KIND_LABELS[r.kind]}
-                      {cancelled && <Badge variant='secondary' className='text-muted-foreground ms-2'>Đã hủy</Badge>}
+                      {cancelled && <Badge variant='secondary' className='text-muted-foreground ms-2'>Đã huỷ</Badge>}
                     </td>
                     <td className={cn('text-end tabular-nums', cancelled && 'line-through')}>{signed(r.amount)}</td>
                     <td className='text-end tabular-nums'>{money(r.balanceAfter)}</td>

@@ -26,7 +26,7 @@ type Props = {
 }
 
 const HEAD = 'text-muted-foreground h-10 text-xs font-semibold'
-// Lô hết hạn KHÔNG phải lý do đỏ ở phiếu hủy — chỉ vượt tồn mới đỏ.
+// Lô hết hạn KHÔNG phải lý do đỏ ở phiếu huỷ — chỉ vượt tồn mới đỏ.
 const overTitle = (l: GroupLot) => (l.over ? `Vượt tồn: lô chỉ còn ${money(l.onHand ?? 0)}` : undefined)
 
 /** Ô SL: nhập được khi phiếu tạm, số thường khi chỉ xem. */
@@ -54,7 +54,7 @@ function Qty({ inputKey, value, readOnly, invalid, title, label, onChange }: {
   )
 }
 
-/** Bảng phiếu: STT · Mã hàng · Tên hàng · ĐVT · SL hủy · Giá vốn · Giá trị hủy (KiotViet); lô là dòng con. */
+/** Bảng phiếu: STT · Mã hàng · Tên hàng · ĐVT · SL huỷ · Giá vốn · Giá trị huỷ (KiotViet); lô là dòng con. */
 export function DisposalEditorTable({ groups, readOnly, itemNotes, onNote, highlightId, onTotal, onLot, onRemove, emptyContent }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const toggle = (id: string) =>
@@ -72,12 +72,12 @@ export function DisposalEditorTable({ groups, readOnly, itemNotes, onNote, highl
           <TableRow className='hover:bg-transparent'>
             <TableHead className={cn(HEAD, 'w-10')} />
             <TableHead className={cn(HEAD, 'w-12')}>STT</TableHead>
-            <TableHead className={cn(HEAD, 'w-28')}>Mã hàng hóa</TableHead>
-            <TableHead className={HEAD}>Tên hàng hóa</TableHead>
-            <TableHead className={cn(HEAD, 'w-24')}>Đơn vị tính</TableHead>
-            <TableHead className={cn(HEAD, 'w-44 text-end')}>SL hủy</TableHead>
+            <TableHead className={cn(HEAD, 'w-28')}>Mã hàng</TableHead>
+            <TableHead className={HEAD}>Tên hàng</TableHead>
+            <TableHead className={cn(HEAD, 'w-24')}>ĐVT</TableHead>
+            <TableHead className={cn(HEAD, 'w-44 text-end')}>SL huỷ</TableHead>
             <TableHead className={cn(HEAD, 'w-28 text-end')}>Giá vốn</TableHead>
-            <TableHead className={cn(HEAD, 'w-32 text-end')}>Giá trị hủy</TableHead>
+            <TableHead className={cn(HEAD, 'w-32 text-end')}>Giá trị huỷ</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -144,7 +144,7 @@ export function DisposalEditorTable({ groups, readOnly, itemNotes, onNote, highl
                       const qty = (
                         <Qty
                           inputKey={g.drugId}
-                          label={`SL hủy ${g.drugName}`}
+                          label={`SL huỷ ${g.drugName}`}
                           value={g.total}
                           readOnly={readOnly}
                           invalid={g.noLot ? only.over : g.over}
@@ -153,7 +153,7 @@ export function DisposalEditorTable({ groups, readOnly, itemNotes, onNote, highl
                         />
                       )
                       return readOnly ? qty : (
-                        <QtyStepper value={g.total} label={`SL hủy ${g.drugName}`} onChange={change}>{qty}</QtyStepper>
+                        <QtyStepper value={g.total} label={`SL huỷ ${g.drugName}`} onChange={change}>{qty}</QtyStepper>
                       )
                     })()}
                   </TableCell>
@@ -174,15 +174,20 @@ export function DisposalEditorTable({ groups, readOnly, itemNotes, onNote, highl
                         )}
                       </TableCell>
                       <TableCell className='py-1 text-end'>
-                        <Qty
-                          inputKey={l.lotId}
-                          label={`SL hủy lô ${formatLotNumber(l.lotNumber)}`}
-                          value={l.qty}
-                          readOnly={readOnly}
-                          invalid={l.over}
-                          title={overTitle(l)}
-                          onChange={(v) => onLot(l.lotId, v)}
-                        />
+                        {/* Hai spacer thay cho nút −/+ để ô SL của lô thẳng cột với dòng hàng. */}
+                        <div className='flex items-center justify-end gap-0.5'>
+                          {!readOnly && <span className='size-6 shrink-0' aria-hidden />}
+                          <Qty
+                            inputKey={l.lotId}
+                            label={`SL huỷ lô ${formatLotNumber(l.lotNumber)}`}
+                            value={l.qty}
+                            readOnly={readOnly}
+                            invalid={l.over}
+                            title={overTitle(l)}
+                            onChange={(v) => onLot(l.lotId, v)}
+                          />
+                          {!readOnly && <span className='size-6 shrink-0' aria-hidden />}
+                        </div>
                       </TableCell>
                       <TableCell />
                       <TableCell className='text-muted-foreground text-end tabular-nums'>{money(l.qty * g.unitCost)}</TableCell>

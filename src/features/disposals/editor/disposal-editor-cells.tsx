@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import type { LotGroup } from '@/components/stock-doc/stock-doc-lot-groups'
 import { money } from '../components/disposals-columns'
 
-/** Badge hạn dùng cho lô: chỉ hiện khi hết hạn / cận hạn (≤ 60 ngày) — lô cần hủy nổi bật. Lô ngầm (HSD 9999) bỏ qua. */
+/** Badge hạn dùng cho lô: chỉ hiện khi hết hạn / cận hạn (≤ 60 ngày) — lô cần huỷ nổi bật. Lô ngầm (HSD 9999) bỏ qua. */
 export function ExpiryBadge({ expDate }: { expDate: string }) {
   if (isNoExpiry(expDate)) return null
   const st = expiryStatus(expDate)

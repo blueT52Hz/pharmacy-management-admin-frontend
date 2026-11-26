@@ -131,7 +131,7 @@ export function UserResetPasswordDialog({
               onClick={() => close(false)}
               disabled={reset.isPending}
             >
-              Bỏ qua
+              Huỷ
             </Button>
             <Button type='submit' disabled={reset.isPending}>
               {reset.isPending ? 'Đang lưu…' : 'Đặt lại mật khẩu'}

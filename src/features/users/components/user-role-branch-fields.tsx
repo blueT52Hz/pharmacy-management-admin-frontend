@@ -73,7 +73,7 @@ export function UserRoleBranchFields({
         )}
       />
       {scope === 'ALL' ? (
-        <p className='text-muted-foreground self-end pb-2 text-sm'>
+        <p className='text-muted-foreground text-sm sm:mt-7'>
           Vai trò này làm việc ở mọi chi nhánh.
         </p>
       ) : (

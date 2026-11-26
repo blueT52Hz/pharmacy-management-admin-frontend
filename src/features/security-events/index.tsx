@@ -154,11 +154,11 @@ export function SecurityEvents() {
               />
               <label className='text-muted-foreground flex items-center gap-1 text-sm'>
                 Từ
-                <DateInput aria-label='Từ ngày' value={fromDate} onChange={setFromDate} className='h-8 w-36' />
+                <DateInput aria-label='Từ ngày' value={fromDate} onChange={setFromDate} size='sm' className='w-36' />
               </label>
               <label className='text-muted-foreground flex items-center gap-1 text-sm'>
                 Đến
-                <DateInput aria-label='Đến ngày' value={toDate} onChange={setToDate} className='h-8 w-36' />
+                <DateInput aria-label='Đến ngày' value={toDate} onChange={setToDate} size='sm' className='w-36' />
               </label>
               <Button variant='outline' size='sm' className='h-8' onClick={refresh} disabled={refreshing}>
                 <RotateCw className={cn('size-4', refreshing && 'animate-spin')} />
@@ -233,7 +233,7 @@ export function SecurityEvents() {
                               {e.actorRoleCode && <div className='text-muted-foreground text-xs'>{e.actorRoleCode}</div>}
                             </TableCell>
                             <TableCell className='font-mono text-xs'>{e.ipAddress ?? '—'}</TableCell>
-                            <TableCell className='text-muted-foreground max-w-xs text-xs break-words'>
+                            <TableCell className='text-muted-foreground max-w-xs text-xs break-words whitespace-normal'>
                               {metadataText(e.metadata) || '—'}
                             </TableCell>
                           </TableRow>

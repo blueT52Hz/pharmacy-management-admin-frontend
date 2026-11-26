@@ -84,13 +84,13 @@ export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierL
       }
       setBusy(false)
       if (beMode) {
-        reportBe('xóa', ok, errors)
+        reportBe('xoá', ok, errors)
         onDone()
         return
       }
       const blocked = selected.length - ok
-      if (blocked === 0) toast.success(`Đã xóa ${ok}/${selected.length} nhà cung cấp`)
-      else toast.warning(`Đã xóa ${ok}/${selected.length} — ${blocked} nhà cung cấp đã có giao dịch, chỉ có thể ngừng hoạt động`)
+      if (blocked === 0) toast.success(`Đã xoá ${ok}/${selected.length} nhà cung cấp`)
+      else toast.warning(`Đã xoá ${ok}/${selected.length} — ${blocked} nhà cung cấp đã có giao dịch, chỉ có thể ngừng hoạt động`)
       onDone()
       return
     }
@@ -128,7 +128,7 @@ export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierL
       )}
       {canDelete && (
         <Button variant='ghost' size='sm' className='text-destructive h-6 px-2' disabled={busy} onClick={() => setPending('delete')}>
-          <Trash2 className='size-3.5' /> Xóa
+          <Trash2 className='size-3.5' /> Xoá
         </Button>
       )}
       <Button variant='ghost' size='icon' className='size-6' aria-label='Bỏ chọn' onClick={onDone}><X className='size-3.5' /></Button>
@@ -137,16 +137,16 @@ export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierL
         onOpenChange={(o) => !o && setPending(null)}
         destructive={pending === 'deactivate' || pending === 'delete'}
         title={pending === 'delete'
-          ? `Xóa ${selected.length} nhà cung cấp?`
+          ? `Xoá ${selected.length} nhà cung cấp?`
           : pending === 'deactivate'
             ? `Ngừng hoạt động ${targets('deactivate').length} nhà cung cấp?`
             : `Cho phép hoạt động ${targets('activate').length} nhà cung cấp?`}
         desc={pending === 'delete'
-          ? 'Nhà cung cấp sẽ bị xóa khỏi danh mục. Nhà cung cấp đã có phiếu nhập hoặc chứng từ công nợ sẽ được bỏ qua (chỉ có thể ngừng hoạt động).'
+          ? 'Nhà cung cấp sẽ bị xoá khỏi danh mục. Nhà cung cấp đã có phiếu nhập hoặc chứng từ công nợ sẽ được bỏ qua (chỉ có thể ngừng hoạt động).'
           : pending === 'deactivate'
             ? 'Các nhà cung cấp này sẽ không còn trong ô chọn khi lập phiếu nhập mới. Có thể cho phép hoạt động lại sau.'
             : 'Các nhà cung cấp này sẽ chọn được lại khi lập phiếu nhập.'}
-        confirmText={pending === 'delete' ? 'Xóa' : pending === 'deactivate' ? 'Ngừng hoạt động' : 'Cho phép hoạt động'}
+        confirmText={pending === 'delete' ? 'Xoá' : pending === 'deactivate' ? 'Ngừng hoạt động' : 'Cho phép hoạt động'}
         handleConfirm={confirmStatus}
       />
     </div>

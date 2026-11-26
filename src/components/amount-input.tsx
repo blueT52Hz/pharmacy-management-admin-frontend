@@ -20,6 +20,7 @@ export function MoneyInput({ value, onChange, debounce = 0, className, ...rest }
   onChange: (v?: number) => void
   debounce?: number
   className?: string
+  id?: string
   placeholder?: string
   'aria-label'?: string
   'aria-invalid'?: boolean

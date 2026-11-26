@@ -114,8 +114,8 @@ export function PriceBookDialog({ state, onClose, onCreated }: Props) {
               ))}
           </div>
           <div className='flex gap-2'>
-            <Button variant='outline' disabled={busy} onClick={onClose}>Bỏ qua</Button>
-            <Button disabled={busy} onClick={save}>Lưu</Button>
+            <Button variant='outline' disabled={busy} onClick={onClose}>Huỷ</Button>
+            <Button disabled={busy || confirmDelete} onClick={save}>Lưu</Button>
           </div>
         </DialogFooter>
       </DialogContent>

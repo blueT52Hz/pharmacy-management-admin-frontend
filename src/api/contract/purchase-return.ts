@@ -5,14 +5,14 @@ import { paginatedSchema } from './pagination'
 import { amountValueTypeSchema } from './purchase-expense-type'
 import { supplierPaymentMethodSchema } from './supplier-payment'
 
-/** 3 trạng thái như KiotViet: Phiếu tạm → Đã trả hàng (đã trừ tồn, giảm nợ) | Đã hủy. */
+/** 3 trạng thái như KiotViet: Phiếu tạm → Đã trả hàng (đã trừ tồn, giảm nợ) | Đã huỷ. */
 export const purchaseReturnStatusSchema = z.enum(['draft', 'completed', 'cancelled'])
 export type PurchaseReturnStatus = z.infer<typeof purchaseReturnStatusSchema>
 
 export const PURCHASE_RETURN_STATUS_LABELS: Record<PurchaseReturnStatus, string> = {
   draft: 'Phiếu tạm',
   completed: 'Đã trả hàng',
-  cancelled: 'Đã hủy',
+  cancelled: 'Đã huỷ',
 }
 
 /** Một dòng = một LÔ; SL theo đơn vị gốc. goodsReceiptLineId có khi trả theo phiếu nhập. */
@@ -118,7 +118,7 @@ export const purchaseReturnDetailSchema = purchaseReturnSummarySchema.extend({
 })
 export type PurchaseReturnDetail = z.infer<typeof purchaseReturnDetailSchema>
 
-/** Trang danh sách + dòng tổng của MỌI phiếu khớp lọc (trừ phiếu hủy). */
+/** Trang danh sách + dòng tổng của MỌI phiếu khớp lọc (trừ phiếu huỷ). */
 export const purchaseReturnPageSchema = paginatedSchema(purchaseReturnSummarySchema).extend({
   summary: z.object({
     goodsAmount: z.number(),

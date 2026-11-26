@@ -65,7 +65,7 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
   const branchId = doc?.branchId ?? pinnedBranch
   const mayCreate = !!session && !!branchId && canCreateInternalUse(session, { branchId })
   const mayComplete = !!session && !!branchId && canCompleteInternalUse(session, { branchId })
-  // BE không có PUT: phiếu nháp đã lưu chỉ đọc (R6) — chỉ còn Hoàn thành / Hủy.
+  // BE không có PUT: phiếu nháp đã lưu chỉ đọc (R6) — chỉ còn Hoàn thành / Huỷ.
   const readOnly = (doc ? doc.status !== 'draft' : false) || !mayCreate
   const editor = useInternalUseEditor(doc, branchId, me?.id ?? '', readOnly)
   const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
@@ -88,7 +88,7 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
       editor.restoreDraft(s)
     },
   })
-  /** Lưu/hoàn thành/hủy xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
+  /** Lưu/hoàn thành/huỷ xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
   const leaveAfterSave = () => {
     draft.clear()
     allowNextLeave()
@@ -99,7 +99,7 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
     if (!doc && pinnedBranch && selectedBranch && selectedBranch !== pinnedBranch) navigate({ to: '/internal-uses' })
   }, [doc, pinnedBranch, selectedBranch, navigate])
 
-  // Phiếu vừa bị người khác hoàn thành / hủy: bỏ số chưa lưu để trang chỉ xem hiện đúng server.
+  // Phiếu vừa bị người khác hoàn thành / huỷ: bỏ số chưa lưu để trang chỉ xem hiện đúng server.
   const { dirty, resetLocal } = editor
   useEffect(() => {
     if (doc && doc.status !== 'draft' && dirty) resetLocal()

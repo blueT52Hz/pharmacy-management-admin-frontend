@@ -95,7 +95,7 @@ export function PurchaseReturnsTable() {
                 ))}
               </TableRow>
             ))}
-            {/* Dòng tổng KiotViet: cộng MỌI phiếu khớp lọc (server), không tính phiếu hủy (BE cũng vậy). */}
+            {/* Dòng tổng KiotViet: cộng MỌI phiếu khớp lọc (server), không tính phiếu huỷ (BE cũng vậy). */}
             {data && data.total > 0 && (
               <TableRow className='hover:bg-transparent'>
                 {visible.map((c) => (

@@ -181,7 +181,7 @@ async function replayToMockStore(raw: BeAdjustmentDetail) {
   }
 }
 
-/** Hoàn thành / hủy đổi tồn và hàng đợi DQG → làm mới cả các nơi đó. */
+/** Hoàn thành / huỷ đổi tồn và hàng đợi DQG → làm mới cả các nơi đó. */
 function useStoreDocAndStock() {
   const qc = useQueryClient()
   const storeDoc = useStoreDoc()

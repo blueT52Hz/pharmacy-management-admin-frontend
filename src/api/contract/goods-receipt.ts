@@ -11,7 +11,7 @@ export type GoodsReceiptStatus = z.infer<typeof goodsReceiptStatusSchema>
 export const GOODS_RECEIPT_STATUS_LABELS: Record<GoodsReceiptStatus, string> = {
   draft: 'Phiếu tạm',
   confirmed: 'Đã nhập hàng',
-  cancelled: 'Đã hủy',
+  cancelled: 'Đã huỷ',
 }
 
 export const goodsReceiptLineSchema = z.object({

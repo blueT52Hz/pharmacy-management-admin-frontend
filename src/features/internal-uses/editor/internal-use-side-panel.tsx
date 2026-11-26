@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { InternalUseDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
+import { DateTimeInput } from '@/components/date-time-input'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
@@ -24,8 +25,8 @@ type Props = {
 /** Một dòng nhãn | ô: cùng lưới, cùng chiều cao để mọi ô thẳng hàng. */
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className='grid min-h-8 grid-cols-[5.75rem_1fr] items-center gap-2 text-sm'>
-      <span className='text-muted-foreground'>{label}</span>
+    <div className='grid min-h-8 grid-cols-[5.75rem_1fr] items-start gap-2 text-sm'>
+      <span className='text-muted-foreground leading-8'>{label}</span>
       <div className='min-w-0'>{children}</div>
     </div>
   )
@@ -76,9 +77,9 @@ export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions 
             {readOnly ? <Value>{formatDocDateTime(doc?.usedAt)}</Value> : (
               <>
                 {/* BE 19/11 (L9): ngày chứng từ lùi tối đa 7 ngày, không ở tương lai. */}
-                <Input type='datetime-local' aria-label='Thời gian xuất' className='h-8 w-full min-w-0 px-2 text-sm'
+                <DateTimeInput size='sm' className='w-full' aria-label='Thời gian xuất'
                   {...docDateBounds()}
-                  value={h.usedAt} onChange={(e) => e.target.value && editor.setHeader({ usedAt: e.target.value })} />
+                  value={h.usedAt} onChange={(v) => v && editor.setHeader({ usedAt: v })} />
                 <DocDateIssue value={h.usedAt} />
               </>
             )}
@@ -137,7 +138,7 @@ export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions 
         )}
 
         {doc?.status === 'cancelled' && doc.cancelReason && (
-          <p className='text-destructive text-sm'>Lý do hủy: <span className='text-foreground'>{doc.cancelReason}</span></p>
+          <p className='text-destructive text-sm'>Lý do huỷ: <span className='text-foreground'>{doc.cancelReason}</span></p>
         )}
 
         {doc?.status === 'completed' && !real && <DqgStatusBlock docType='stock_out' docId={doc.id} />}

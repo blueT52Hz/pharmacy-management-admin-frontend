@@ -24,7 +24,7 @@ export const PERMISSION_MODULES = [
   { key: 'stock', label: 'Tồn kho' },
   { key: 'branch-product', label: 'Ngưỡng tồn theo chi nhánh' },
   { key: 'stock-batch', label: 'Lô hàng' },
-  { key: 'stock-adjustment', label: 'Kiểm kê, xuất hủy, xuất dùng, trả NCC' },
+  { key: 'stock-adjustment', label: 'Kiểm kê, xuất huỷ, xuất dùng, trả NCC' },
   { key: 'internal-use-type', label: 'Loại xuất dùng nội bộ' },
   { key: 'transfer', label: 'Điều chuyển' },
   { key: 'order', label: 'Bán hàng & hoá đơn' },

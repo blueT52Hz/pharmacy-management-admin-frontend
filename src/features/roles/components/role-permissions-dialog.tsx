@@ -144,7 +144,7 @@ export function RolePermissionsDialog({ open, onOpenChange, currentRow }: Props)
             <dd><code>{currentRow.code}</code></dd>
           </div>
           <div>
-            <dt className='text-muted-foreground'>Level</dt>
+            <dt className='text-muted-foreground'>Cấp độ</dt>
             <dd className='tabular-nums'>{currentRow.level}</dd>
           </div>
           <div className='sm:col-span-3'>

@@ -22,8 +22,8 @@ const COPY: Record<BulkKind, { title: string; desc: string; confirm: string; don
     desc: 'Các hàng đã chọn sẽ không còn xuất hiện khi bán hàng. Tồn kho và lịch sử vẫn được giữ.',
   },
   delete: {
-    title: 'Xóa', confirm: 'Xóa', done: 'Đã xóa', destructive: true,
-    desc: 'Các hàng đã chọn sẽ bị xóa vĩnh viễn. Hàng đã có phát sinh giao dịch sẽ được bỏ qua — hãy dùng Ngừng kinh doanh cho các hàng đó.',
+    title: 'Xoá', confirm: 'Xoá', done: 'Đã xoá', destructive: true,
+    desc: 'Các hàng đã chọn sẽ bị xoá vĩnh viễn. Hàng đã có phát sinh giao dịch sẽ được bỏ qua — hãy dùng Ngừng kinh doanh cho các hàng đó.',
   },
   change_category: {
     title: 'Đổi nhóm cho', confirm: 'Đổi nhóm', done: 'Đã đổi nhóm',
@@ -33,7 +33,7 @@ const COPY: Record<BulkKind, { title: string; desc: string; confirm: string; don
 
 /** BE xoá mềm; hàng còn tồn hoặc còn chứng từ dở bị BE từ chối từng dòng. */
 const BE_DELETE_DESC =
-  'Các hàng đã chọn sẽ bị xóa khỏi danh mục (xóa mềm). Hàng còn tồn hoặc còn chứng từ dở sẽ bị từ chối — hãy dùng Ngừng kinh doanh cho các hàng đó.'
+  'Các hàng đã chọn sẽ bị xoá khỏi danh mục (xoá mềm). Hàng còn tồn hoặc còn chứng từ dở sẽ bị từ chối — hãy dùng Ngừng kinh doanh cho các hàng đó.'
 
 /** Báo kết quả: số làm được + tối đa 3 hàng bị từ chối kèm lý do. */
 function reportResult(kind: BulkKind, r: DrugBulkResult) {

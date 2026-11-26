@@ -21,5 +21,5 @@ export const internalUsesSearchSchema = z.object({
 })
 export type InternalUsesSearch = z.infer<typeof internalUsesSearchSchema>
 
-/** Mặc định như KiotViet: Phiếu tạm + Hoàn thành, ẩn phiếu hủy. */
+/** Mặc định như KiotViet: Phiếu tạm + Hoàn thành, ẩn phiếu huỷ. */
 export const DEFAULT_IU_STATUSES: InternalUseStatus[] = ['draft', 'completed']

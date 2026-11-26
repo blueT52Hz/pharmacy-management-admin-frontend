@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { PRICE_BASE_LABELS, type PriceBook } from '@/api/contract'
+import { DateTimeInput } from '@/components/date-time-input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -39,12 +40,13 @@ export function PriceBookDialogInfoTab({ values: v, set, otherBooks, itemCount }
         <Input id='pb-name' autoFocus placeholder='Nhập tên bảng giá' value={v.name} onChange={(e) => set({ name: e.target.value })} />
       </div>
       <Section title='Hiệu lực'>
-        <div className='flex flex-wrap items-center gap-2'>
-          <Input type='datetime-local' aria-label='Hiệu lực từ' className='w-auto' value={v.startAt} onChange={(e) => set({ startAt: e.target.value })} />
+        <div className='grid grid-cols-[auto_1fr_auto_1fr] items-center gap-2'>
+          <span className='text-muted-foreground text-sm'>Từ</span>
+          <DateTimeInput aria-label='Hiệu lực từ' max={v.endAt || undefined} value={v.startAt} onChange={(startAt) => set({ startAt })} />
           <span className='text-muted-foreground text-sm'>đến</span>
-          <Input type='datetime-local' aria-label='Hiệu lực đến' className='w-auto' value={v.endAt} onChange={(e) => set({ endAt: e.target.value })} />
+          <DateTimeInput aria-label='Hiệu lực đến' min={v.startAt || undefined} value={v.endAt} onChange={(endAt) => set({ endAt })} />
         </div>
-        <RadioGroup value={v.status} onValueChange={(s) => set({ status: s as 'active' | 'inactive' })} className='flex gap-6'>
+        <RadioGroup value={v.status} onValueChange={(s) => set({ status: s as 'active' | 'inactive' })} className='flex gap-6 border-t pt-3'>
           <Label className='flex items-center gap-2 font-normal'><RadioGroupItem value='active' /> Áp dụng</Label>
           <Label className='flex items-center gap-2 font-normal'><RadioGroupItem value='inactive' /> Chưa áp dụng</Label>
         </RadioGroup>

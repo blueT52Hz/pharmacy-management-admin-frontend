@@ -137,7 +137,7 @@ export function completeStockCount(
   if (count.status !== 'draft') {
     return {
       code: 'INVALID_STATUS',
-      error: 'Chỉ hoàn thành được phiếu tạm (phiếu đã cân bằng kho hoặc đã hủy)',
+      error: 'Chỉ hoàn thành được phiếu tạm (phiếu đã cân bằng kho hoặc đã huỷ)',
     }
   }
 

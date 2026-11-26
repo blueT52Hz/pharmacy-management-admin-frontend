@@ -3,19 +3,19 @@ import { idSchema } from './common'
 import { dqgTxStatusSchema, type DqgTxStatus } from './dqg'
 import { paginatedSchema } from './pagination'
 
-/** 3 trạng thái như KiotViet: Phiếu tạm (sửa được) → Hoàn thành (đã trừ tồn) | Đã hủy. */
+/** 3 trạng thái như KiotViet: Phiếu tạm (sửa được) → Hoàn thành (đã trừ tồn) | Đã huỷ. */
 export const internalUseStatusSchema = z.enum(['draft', 'completed', 'cancelled'])
 export type InternalUseStatus = z.infer<typeof internalUseStatusSchema>
 
 export const INTERNAL_USE_STATUS_LABELS: Record<InternalUseStatus, string> = {
   draft: 'Phiếu tạm',
   completed: 'Hoàn thành',
-  cancelled: 'Đã hủy',
+  cancelled: 'Đã huỷ',
 }
 
 /**
- * Giao dịch DQG ở các trạng thái này coi như DQG CHƯA ghi nhận → phiếu Hoàn thành còn hủy được.
- * `rejected`: DQG từ chối, không ghi sổ. Còn lại (accepted/processing/completed/error) phải hủy trên cổng.
+ * Giao dịch DQG ở các trạng thái này coi như DQG CHƯA ghi nhận → phiếu Hoàn thành còn huỷ được.
+ * `rejected`: DQG từ chối, không ghi sổ. Còn lại (accepted/processing/completed/error) phải huỷ trên cổng.
  */
 export const INTERNAL_USE_CANCELLABLE_DQG: DqgTxStatus[] = ['not_sent', 'skipped', 'rejected']
 

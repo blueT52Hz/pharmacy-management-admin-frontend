@@ -1,11 +1,15 @@
 import * as React from 'react'
 import * as PopoverPrimitive from '@radix-ui/react-popover'
 import { cn } from '@/lib/utils'
+import { useInsideModal } from '@/components/ui/inside-modal'
 
+/** Trong Dialog/Sheet tự bật `modal` để danh sách trong popover lăn chuột được (xem inside-modal.tsx). */
 function Popover({
+  modal,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot='popover' {...props} />
+  const insideModal = useInsideModal()
+  return <PopoverPrimitive.Root data-slot='popover' modal={modal ?? insideModal} {...props} />
 }
 
 function PopoverTrigger({

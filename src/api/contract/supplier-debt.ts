@@ -16,7 +16,7 @@ export const supplierLedgerRowSchema = z.object({
   code: z.string(),
   at: z.string(),
   amount: z.number(),
-  /** Nợ còn lại sau giao dịch (dòng đã hủy: giữ nguyên số dư trước đó). */
+  /** Nợ còn lại sau giao dịch (dòng đã huỷ: giữ nguyên số dư trước đó). */
   balanceAfter: z.number(),
   status: debtDocStatusSchema,
 })

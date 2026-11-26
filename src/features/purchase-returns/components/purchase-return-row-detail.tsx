@@ -89,7 +89,7 @@ export function PurchaseReturnRowDetail({ id }: { id: string }) {
       <div className='flex flex-wrap items-center justify-end gap-2'>
         {canCancelPurchaseReturn(session, d) && (
           <Button variant='outline' size='sm' className='text-destructive' onClick={() => requestCancel(d)}>
-            <Ban className='size-4' /> Hủy
+            <Ban className='size-4' /> Huỷ
           </Button>
         )}
         {d.status !== 'draft' && canWrite && (

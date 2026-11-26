@@ -129,9 +129,10 @@ export function StockLedger() {
                   ))}
                 </SelectContent>
               </Select>
-              <DateInput value={fromDate} onChange={setFromDate} max={toDate || today} className='h-8 w-36' aria-label='Từ ngày' placeholder='Từ ngày' />
-              <span className='text-muted-foreground text-sm'>–</span>
-              <DateInput value={toDate} onChange={setToDate} min={fromDate || undefined} max={today} className='h-8 w-36' aria-label='Đến ngày' placeholder='Đến ngày' />
+              <span className='text-muted-foreground text-sm'>Từ</span>
+              <DateInput value={fromDate} onChange={setFromDate} max={toDate || today} size='sm' className='w-36' aria-label='Từ ngày' />
+              <span className='text-muted-foreground text-sm'>Đến</span>
+              <DateInput value={toDate} onChange={setToDate} min={fromDate || undefined} max={today} size='sm' className='w-36' aria-label='Đến ngày' />
               {filtered && (
                 <Button variant='ghost' className='h-8 px-2' onClick={reset}>
                   Bỏ lọc

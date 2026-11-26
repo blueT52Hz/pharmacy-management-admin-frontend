@@ -3,7 +3,7 @@ import { useCreateLocation, useLocations } from '@/api/hooks/use-locations'
 import { BeMissingNote } from '@/components/be-missing'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { SelectDropdown } from '@/components/select-dropdown'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { isBeMissingName } from './be-missing-field'
 import { CatalogPickerWithCreate } from './catalog-picker-with-create'
 import { reportCatalogCreateError } from './drug-form-errors'
@@ -33,7 +33,7 @@ function WeightField({ form }: { form: DrugForm }) {
                 min={0}
                 step='any'
                 disabled={beMissing}
-                className='rounded-e-none! text-end'
+                className='relative rounded-e-none! text-end focus-visible:z-10'
                 value={field.value ?? ''}
                 onChange={(e) => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
               />
@@ -42,14 +42,17 @@ function WeightField({ form }: { form: DrugForm }) {
               control={form.control}
               name='weightUnit'
               render={({ field: unit }) => (
-                <SelectDropdown
-                  isControlled
-                  defaultValue={unit.value}
-                  onValueChange={unit.onChange}
-                  items={weightUnitItems}
-                  disabled={beMissing}
-                  className='w-24 rounded-s-none! border-s-0'
-                />
+                // Select thô có aria-label, không bọc FormControl: nằm trong FormItem của ô `weight` → tránh trùng id.
+                <Select value={unit.value} onValueChange={unit.onChange} disabled={beMissing}>
+                  <SelectTrigger aria-label='Đơn vị trọng lượng' className='w-24 rounded-s-none! border-s-0'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {weightUnitItems.map((u) => (
+                      <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               )}
             />
           </div>
@@ -84,7 +87,7 @@ export function DrugFormExtraFields({ form }: { form: DrugForm }) {
       title='Vị trí, trọng lượng'
       description='Quản lý việc sắp xếp kho, vị trí bán hàng hoặc trọng lượng hàng hóa'
     >
-      <div className='grid gap-x-6 gap-y-3 sm:grid-cols-2'>
+      <div className='grid items-start gap-x-6 gap-y-3 sm:grid-cols-2'>
         <FormField
           control={form.control}
           name='locationIds'

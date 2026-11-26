@@ -13,8 +13,10 @@ const EMPTY: SalePrescription = { doctorName: '' }
  * Ô hẹp (lưới 2 cột ở giỏ POS) cắt mất chữ → rê chuột vào ô hiện đủ tên ô, kèm nội dung đã gõ (xem hết không phải
  * kéo con trỏ trong ô). Bấm vào gõ thì Radix tự ẩn. Bọc bằng div để dùng được cả với DateInput (không nhận ref).
  */
-function Hint({ label, value, className, children }: {
+function Hint({ label, caption, value, className, children }: {
   label: string
+  /** Nhãn hiện sẵn phía trên ô (placeholder mất khi đã gõ). */
+  caption: string
   value?: string
   className?: string
   children: ReactNode
@@ -22,7 +24,10 @@ function Hint({ label, value, className, children }: {
   return (
     <Tooltip delayDuration={200}>
       <TooltipTrigger asChild>
-        <div className={className}>{children}</div>
+        <div className={className}>
+          <span className='text-muted-foreground mb-0.5 block text-xs'>{caption}</span>
+          {children}
+        </div>
       </TooltipTrigger>
       <TooltipContent side='top' className='max-w-xs'>
         <p className={value?.trim() ? 'font-semibold' : undefined}>{label}</p>
@@ -42,7 +47,7 @@ export function PosPrescriptionFields({ disabled }: { disabled?: boolean }) {
   const text = (v: string) => (v.trim() ? v : undefined)
 
   return (
-    <div className='space-y-2'>
+    <div className='min-w-0 flex-1 space-y-2'>
       <div className='flex items-center gap-2'>
         <Checkbox
           id='pos-rx-sale'
@@ -54,7 +59,7 @@ export function PosPrescriptionFields({ disabled }: { disabled?: boolean }) {
       </div>
       {prescription && (
         <div className='grid grid-cols-2 gap-2 rounded-md border p-2'>
-          <Hint label='Mã đơn thuốc' value={prescription.code}>
+          <Hint label='Mã đơn thuốc' caption='Mã đơn thuốc' value={prescription.code}>
             <Input
               className='h-8'
               placeholder='Mã đơn thuốc'
@@ -63,17 +68,16 @@ export function PosPrescriptionFields({ disabled }: { disabled?: boolean }) {
               onChange={(e) => patch({ code: text(e.target.value) })}
             />
           </Hint>
-          <Hint label='Ngày kê đơn (dd/mm/yyyy)' value={isoToDisplay(prescription.prescribedAt ?? '')}>
+          <Hint label='Ngày kê đơn (dd/mm/yyyy)' caption='Ngày kê đơn' value={isoToDisplay(prescription.prescribedAt ?? '')}>
             <DateInput
-              className='h-8'
+              size='sm'
               aria-label='Ngày kê đơn'
-              placeholder='Ngày kê đơn'
               value={prescription.prescribedAt ?? ''}
               disabled={disabled}
               onChange={(v) => patch({ prescribedAt: text(v) })}
             />
           </Hint>
-          <Hint label='Bác sĩ kê đơn (bắt buộc)' value={prescription.doctorName}>
+          <Hint label='Bác sĩ kê đơn (bắt buộc)' caption='Bác sĩ kê đơn *' value={prescription.doctorName}>
             <Input
               className='h-8'
               placeholder='Bác sĩ kê đơn *'
@@ -82,7 +86,7 @@ export function PosPrescriptionFields({ disabled }: { disabled?: boolean }) {
               onChange={(e) => patch({ doctorName: e.target.value })}
             />
           </Hint>
-          <Hint label='Cơ sở khám bệnh' value={prescription.facility}>
+          <Hint label='Cơ sở khám bệnh' caption='Cơ sở khám bệnh' value={prescription.facility}>
             <Input
               className='h-8'
               placeholder='Cơ sở khám bệnh'
@@ -91,7 +95,7 @@ export function PosPrescriptionFields({ disabled }: { disabled?: boolean }) {
               onChange={(e) => patch({ facility: text(e.target.value) })}
             />
           </Hint>
-          <Hint label='Chẩn đoán' value={prescription.diagnosis} className='col-span-2'>
+          <Hint label='Chẩn đoán' caption='Chẩn đoán' value={prescription.diagnosis} className='col-span-2'>
             <Input
               className='h-8'
               placeholder='Chẩn đoán'

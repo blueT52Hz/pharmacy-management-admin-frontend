@@ -3,10 +3,10 @@ import { downloadXlsxTemplate, normText, parseNonNegativeInt, readSheetByHeaders
 import type { ImportRowError } from '@/components/stock-doc/doc-excel-import-ui'
 import { usableLots } from '@/components/stock-doc/stock-doc-lot-groups'
 
-/** File mẫu: Mã hàng + SL hủy (tên chỉ để tham khảo). Lô do hệ thống rải (lô hết hạn trước), sửa được trên phiếu. */
+/** File mẫu: Mã hàng + SL huỷ (tên chỉ để tham khảo). Lô do hệ thống rải (lô hết hạn trước), sửa được trên phiếu. */
 export const downloadDisposalTemplate = () =>
   downloadXlsxTemplate('MauFileXuatHuy.xlsx', 'XuatHuy', [
-    ['Mã hàng', 'Tên hàng', 'SL hủy'],
+    ['Mã hàng', 'Tên hàng', 'SL huỷ'],
     ['TH0001', 'Paracetamol 500mg (chỉ để tham khảo)', 10],
   ], [14, 40, 10])
 
@@ -14,7 +14,7 @@ const HEADER_KEYS: Record<string, 'code' | 'qty'> = { 'mã hàng': 'code', 'sl h
 
 /** Đọc file → tổng SL theo thuốc (dòng trùng mã CỘNG dồn) + dòng lỗi. Vượt tồn vẫn nhập — phiếu tô đỏ. */
 export async function readDisposalFile(file: File, stockRows: StockRow[]) {
-  const rows = await readSheetByHeaders(file, HEADER_KEYS, ['code', 'qty'], 'File thiếu cột "Mã hàng" hoặc "SL hủy". Hãy dùng file mẫu.')
+  const rows = await readSheetByHeaders(file, HEADER_KEYS, ['code', 'qty'], 'File thiếu cột "Mã hàng" hoặc "SL huỷ". Hãy dùng file mẫu.')
   const totals: Record<string, number> = {}
   const errors: ImportRowError[] = []
   let imported = 0
@@ -32,7 +32,7 @@ export async function readDisposalFile(file: File, stockRows: StockRow[]) {
     }
     const qty = parseNonNegativeInt(cells.qty)
     if (!qty) {
-      fail('SL hủy phải là số nguyên lớn hơn 0')
+      fail('SL huỷ phải là số nguyên lớn hơn 0')
       continue
     }
     totals[drugId] = (totals[drugId] ?? 0) + qty

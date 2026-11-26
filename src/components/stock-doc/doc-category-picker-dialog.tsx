@@ -102,7 +102,7 @@ export function DocCategoryPickerDialog({ open, onClose, onDone }: {
           ))}
         </ul>
         <DialogFooter>
-          <Button variant='outline' onClick={close}>Bỏ qua</Button>
+          <Button variant='outline' onClick={close}>Huỷ</Button>
           <Button onClick={done} disabled={picked.size === 0}>Xong</Button>
         </DialogFooter>
       </DialogContent>

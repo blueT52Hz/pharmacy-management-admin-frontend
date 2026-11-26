@@ -24,7 +24,7 @@ type Props = {
   allowNextLeave: () => void
 }
 
-/** Lưu tạm · Hoàn thành · Hủy phiếu (đáy panel phải, như KiotViet). */
+/** Lưu tạm · Hoàn thành · Huỷ phiếu (đáy panel phải, như KiotViet). */
 export function DisposalEditorActions({ doc, editor, branchId, canCreate, canComplete, allowNextLeave }: Props) {
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -40,10 +40,10 @@ export function DisposalEditorActions({ doc, editor, branchId, canCreate, canCom
   const saving = create.isPending || update.isPending
   const busy = saving || complete.isPending
   const draft = !doc || doc.status === 'draft'
-  // Chế độ BE: phiếu mới Lưu tạm = POST; phiếu đã lưu chỉ còn Hoàn thành (confirm) / Hủy (R6).
+  // Chế độ BE: phiếu mới Lưu tạm = POST; phiếu đã lưu chỉ còn Hoàn thành (confirm) / Huỷ (R6).
   const real = isRealDomain('disposal')
 
-  /** Người khác vừa hoàn thành / hủy → tải lại phiếu. Thiếu tồn → tải lại tồn. Người xuất hủy bị khoá → chọn lại. */
+  /** Người khác vừa hoàn thành / huỷ → tải lại phiếu. Thiếu tồn → tải lại tồn. Người xuất huỷ bị khoá → chọn lại. */
   const onError = (error: unknown, fallback: string) => {
     const err = getApiError(error)
     // Lỗi BE (1700/1701/1704/1711…) + Error payload: toast nguyên câu (R17).
@@ -111,20 +111,20 @@ export function DisposalEditorActions({ doc, editor, branchId, canCreate, canCom
       : real && !editor.header.reason.trim()
         ? 'Nhập lý do xuất huỷ'
         : !editor.header.issuerId
-          ? 'Chọn người xuất hủy'
+          ? 'Chọn người xuất huỷ'
           : undefined
   const completeBlock = block
 
   if (!draft) {
     // BE: phiếu đã xác nhận không huỷ được (1701) — nút khoá kèm lý do.
     if (real && doc?.status === 'completed') {
-      return <Button variant='outline' className='w-full' disabled title={CONFIRMED_NO_CANCEL_HINT}>Hủy phiếu</Button>
+      return <Button variant='outline' className='w-full' disabled title={CONFIRMED_NO_CANCEL_HINT}>Huỷ phiếu</Button>
     }
-    // Chỉ xem: còn mỗi nút Hủy (phiếu Hoàn thành, DQG chưa ghi nhận, có quyền).
+    // Chỉ xem: còn mỗi nút Huỷ (phiếu Hoàn thành, DQG chưa ghi nhận, có quyền).
     return doc && canCancelDisposal(session, doc) ? (
       <>
         <Button variant='outline' className='text-destructive w-full' onClick={() => requestCancel(doc)}>
-          Hủy phiếu
+          Huỷ phiếu
         </Button>
         {cancelDialog}
       </>
@@ -164,20 +164,20 @@ export function DisposalEditorActions({ doc, editor, branchId, canCreate, canCom
         </p>
       )}
       {real && doc && (
-        <p className='text-muted-foreground text-xs'>Phiếu nháp đã lưu không sửa được — sai thì hủy (có lý do) rồi lập lại.</p>
+        <p className='text-muted-foreground text-xs'>Phiếu nháp đã lưu không sửa được — sai thì huỷ (có lý do) rồi lập lại.</p>
       )}
       {doc && canCancelDisposal(session, doc) && (
         <Button variant='link' size='sm' className='text-destructive h-auto p-0' onClick={() => requestCancel(doc)}>
-          Hủy phiếu
+          Huỷ phiếu
         </Button>
       )}
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
-        title='Hoàn thành phiếu xuất hủy?'
+        title='Hoàn thành phiếu xuất huỷ?'
         desc={real
-          ? `Tồn kho sẽ bị trừ theo từng lô (giá trị tạm tính ${Math.round(editor.totalValue).toLocaleString('vi-VN')}; BE chốt theo giá lô khi xác nhận). Phiếu đã xác nhận không hủy được.`
-          : `Tồn kho sẽ bị trừ theo từng lô (tổng giá trị hủy ${Math.round(editor.totalValue).toLocaleString('vi-VN')}) và phiếu được xếp vào hàng đợi liên thông CSDL Dược Quốc gia.`}
+          ? `Tồn kho sẽ bị trừ theo từng lô (giá trị tạm tính ${Math.round(editor.totalValue).toLocaleString('vi-VN')}; BE chốt theo giá lô khi xác nhận). Phiếu đã xác nhận không huỷ được.`
+          : `Tồn kho sẽ bị trừ theo từng lô (tổng giá trị huỷ ${Math.round(editor.totalValue).toLocaleString('vi-VN')}) và phiếu được xếp vào hàng đợi liên thông CSDL Dược Quốc gia.`}
         confirmText='Hoàn thành'
         cancelBtnText='Xem lại'
         isLoading={busy}

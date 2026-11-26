@@ -127,7 +127,7 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
                 <TableHead>Số lô</TableHead>
                 <TableHead>HSD</TableHead>
                 <TableHead className='text-end'>Đã xuất</TableHead>
-                <TableHead className='w-32'>Thực nhận</TableHead>
+                <TableHead className='w-32 text-end'>Thực nhận</TableHead>
                 <TableHead className='min-w-56'>Lý do lệch</TableHead>
               </TableRow>
             </TableHeader>
@@ -137,7 +137,7 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
                 const entry = entries[l.id]
                 const variance = entry.qty.trim() !== '' && Number(entry.qty) !== l.qtyInBase
                 return (
-                  <TableRow key={l.id} className='align-top'>
+                  <TableRow key={l.id} className='align-middle'>
                     <TableCell className='font-medium'>{meta.drugName}</TableCell>
                     <TableCell>{formatLotNumber(meta.lotNumber)}</TableCell>
                     <TableCell>
@@ -160,9 +160,13 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
                         max={l.qtyInBase}
                         step={1}
                         value={entry.qty}
+                        className='text-end tabular-nums'
                         aria-invalid={!!errors[i]}
                         onChange={(e) => patch(l.id, { qty: e.target.value })}
                       />
+                      {errors[i] && (
+                        <p className='text-destructive mt-1 text-end text-xs'>{errors[i]}</p>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Input
@@ -171,9 +175,6 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
                         disabled={!variance}
                         onChange={(e) => patch(l.id, { reason: e.target.value })}
                       />
-                      {errors[i] && (
-                        <p className='text-destructive mt-1 text-xs'>{errors[i]}</p>
-                      )}
                     </TableCell>
                   </TableRow>
                 )
