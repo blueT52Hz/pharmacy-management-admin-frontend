@@ -15,17 +15,22 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
+import { DocDrugPicker, DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
+import { DocExcelMenu } from '@/components/stock-doc/doc-excel-import-ui'
 import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
 import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
 import { CountCategoryAddPopover } from './count-category-add-popover'
-import { CountExcelButton, CountExcelEmptyBlock, useCountExcelImport } from './count-excel-import'
+import { downloadCountExcelTemplate, useCountExcelImport } from './count-excel-import'
 import { CountEditorActions } from './count-editor-actions'
 import { completionBlockers, groupByDrug, tabCounts, type CountTab } from './count-editor-groups'
 import { CountEditorSidePanel } from './count-editor-side-panel'
 import { CountEditorTable } from './count-editor-table'
 import { CountEditorTabs } from './count-editor-tabs'
 import { useStockCountEditor } from './use-stock-count-editor'
+
+/** Danh sách chọn hàng: Nhóm hàng, Vị trí, Chưa có trên phiếu. */
+const PICKER: Pick<DocDrugPickerProps, 'filters'> = { filters: { category: true, location: true, notAdded: true } }
 
 /** /stock-counts/new (id undefined) và /stock-counts/$id. */
 export function StockCountEditorPage({ id }: { id?: string }) {
@@ -144,6 +149,15 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
     if (r.added) toast.success(`Đã thêm ${r.added} hàng vào phiếu`)
     else toast.info('Các hàng đã chọn đã có trong phiếu')
   }
+  // Danh sách chọn: cùng `addDrugs` của ô tìm/nhóm hàng, gọi một lần cho cả nhóm; báo riêng hàng hết tồn.
+  const pickMany = (ds: PickedDrug[]) => {
+    if (ds.length === 1) return pick(ds[0])
+    const r = editor.addDrugs(ds.map((d) => d.id))
+    const miss = ds.filter((d) => r.noStock.includes(d.id))
+    if (r.added) toast.success(`Đã thêm ${r.added} hàng vào phiếu`)
+    if (miss.length) toast.error(`${miss.map((d) => d.name).join(', ')} không còn lô tồn ở chi nhánh`)
+  }
+  const pickerProps = { branchId, addedIds: editor.lines.map((l) => l.drugId), onAdd: pickMany, ...PICKER }
 
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
@@ -160,10 +174,12 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
             <>
               <DocDrugSearch branchId={branchId} onPick={pick} />
               <CountCategoryAddPopover branchId={branchId} onAdd={addMany} />
-              {editor.lines.length > 0 && <CountExcelButton open={excel.open} busy={excel.busy} />}
+              {editor.lines.length > 0 && <DocDrugPickerButton {...pickerProps} />}
+              <DocExcelMenu open={excel.open} busy={excel.busy} onTemplate={downloadCountExcelTemplate} />
             </>
           )}
         </div>
+        {!fieldsLocked && editor.lines.length === 0 ? <DocDrugPicker className='flex-1' {...pickerProps} /> : <>
         <CountEditorTabs value={tab} counts={counts} onChange={setTab} />
         <CountEditorTable
           groups={shown}
@@ -171,9 +187,8 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
           highlightId={highlight}
           onLotChange={editor.setLot}
           onRemove={editor.removeDrug}
-          /* Chỉ khi phiếu thật sự trống — tab Lệch/Khớp trống thì hiện thông báo thường. */
-          emptyContent={editor.lines.length === 0 ? <CountExcelEmptyBlock open={excel.open} busy={excel.busy} /> : undefined}
         />
+        </>}
       </section>
       <DocCollapsiblePanel storageKey='stock-count-panel-collapsed'>
       <CountEditorSidePanel

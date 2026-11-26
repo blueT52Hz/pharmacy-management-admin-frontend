@@ -153,7 +153,7 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
   })
 
   return {
-    beMode, drugOf, header, setHeader, groups, setLotQty, setPrice, setItemNote, addDrug, removeDrug, applyCopy,
+    beMode, drugOf, header, setHeader, groups, stockRows, setLotQty, setPrice, setItemNote, addDrug, removeDrug, applyCopy,
     returnable, refundRows, amounts, lines, over: groups.some((g) => g.over), dirty, toCreateInput, toUpdateInput,
     resetLocal: () => setLocal(EMPTY_LOCAL), draftSnapshot: local, restoreDraft: (s: PrDraftSnapshot) => setLocal(s),
   }
