@@ -43,7 +43,7 @@ export type RecentItem = { drugId: string; drugName: string }
  */
 export function useStockCountEditor(count: StockCountDetail | undefined, branchId: string | null) {
   // R3: kiểm kê đếm theo tồn sổ sách, hiện cả lô khoá/thu hồi (BE: lô thật /stock/batches; mock: useStock).
-  const { data: stockRows, costs } = useDocStockRows({ branchId, domain: 'stock-count', basis: 'onHand', includeBlocked: true })
+  const { data: stockRows, costs } = useDocStockRows({ branchId, domain: 'stock-count', basis: 'onHand', includeBlocked: true, includeZero: true })
   const [added, setAdded] = useState<string[]>([])
   const [removed, setRemoved] = useState<string[]>([])
   const [drafts, setDrafts] = useState<Record<string, LotDraft>>({})
@@ -66,10 +66,10 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
     serverLines.filter((l) => !removedSet.has(l.drugId)).map((l) => [l.lotId, savedDraftOf(l)])
   )
 
-  /** Lô còn hàng của một thuốc tại chi nhánh (thuốc vừa thêm). */
+  /** Mọi lô của một thuốc tại chi nhánh, kể cả tồn 0 (thuốc vừa thêm; đếm thực tế có thể ra hàng sổ ghi 0). */
   const stockLinesOf = (drugId: string): EditorLine[] =>
     stockRows
-      .filter((r) => r.drugId === drugId && r.qtyOnHand > 0)
+      .filter((r) => r.drugId === drugId)
       .map((r) => ({
         lotId: r.lot.id, drugId, drugCode: r.drugCode, drugName: r.drugName, unitName: r.baseUnitName,
         // F20: thuốc vừa thêm chưa có giá vốn chốt — tạm tính theo giá nhập bình quân lô BE để cột "Giá trị lệch"
@@ -94,7 +94,7 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
     setRecent((r) => [{ drugId, drugName: name }, ...r.filter((x) => x.drugId !== drugId)].slice(0, 20))
   }
 
-  /** Thêm thuốc; bỏ qua thuốc đã có. Trả số đã thêm và tên thuốc hết tồn (không thêm được). */
+  /** Thêm thuốc; bỏ qua thuốc đã có. Trả số đã thêm và id thuốc chưa có lô nào ở chi nhánh (không thêm được). */
   const addDrugs = (ids: string[]) => {
     const fresh: string[] = []
     const noStock: string[] = []

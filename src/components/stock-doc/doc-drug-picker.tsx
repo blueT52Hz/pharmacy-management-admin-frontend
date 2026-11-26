@@ -11,7 +11,7 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { PickedDrug } from './doc-drug-search'
-import { categoryScopeOf, type PickerFilterConfig, type PickerFilterState } from './doc-drug-picker-filter'
+import { categoryScopeOf, pickerTotalHint, restrictDrugsToIds, type PickerFilterConfig, type PickerFilterState } from './doc-drug-picker-filter'
 import { DocDrugPickerView, type PickerAddSource } from './doc-drug-picker-view'
 
 /**
@@ -40,6 +40,8 @@ export type DocDrugPickerProps = {
   costColumn?: { label: string; of: (d: DrugListItem) => number | undefined }
   /** Lọc "hàng đã nhập từ NCC" (Trả hàng nhập). Không truyền / chưa chọn NCC → ẩn. */
   supplier?: { id: string; name: string } | null
+  /** Có truyền → chỉ liệt kê hàng có id trong tập (Kiểm kho: hàng có ≥1 lô ở chi nhánh). Không truyền = như cũ. */
+  restrictToIds?: Iterable<string>
   className?: string
   bodyClassName?: string
   footerExtra?: ReactNode
@@ -59,7 +61,11 @@ export function DocDrugPicker(p: DocDrugPickerProps) {
     page: 1,
     pageSize: MAX_ROWS,
   })
-  const drugs = useMemo(() => data?.items ?? [], [data])
+  const restrictKey = p.restrictToIds ? [...p.restrictToIds].join(',') : null
+  const drugs = useMemo(
+    () => restrictDrugsToIds(data?.items ?? [], restrictKey === null ? undefined : new Set(restrictKey ? restrictKey.split(',') : [])),
+    [data, restrictKey]
+  )
   const { data: live } = useLiveStockByDrug(p.branchId)
   const { data: cats = [] } = useDrugCategories()
   const { data: locations = [] } = useLocations()
@@ -83,7 +89,7 @@ export function DocDrugPicker(p: DocDrugPickerProps) {
   return (
     <DocDrugPickerView
       drugs={drugs}
-      totalAvailable={data?.total}
+      totalAvailable={pickerTotalHint(data, restrictKey !== null)}
       loading={isFetching}
       search={text}
       onSearchChange={setText}

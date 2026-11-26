@@ -57,15 +57,15 @@ export function resolveCountRows(rows: RawCountRow[], lines: EditorLine[], stock
       continue
     }
     const code = normText(r.code)
-    // Lô của thuốc: lấy theo phiếu nếu thuốc đã có, không thì theo tồn còn hàng ở chi nhánh.
+    // Lô của thuốc: lấy theo phiếu nếu thuốc đã có, không thì theo lô có ở chi nhánh (kể cả tồn 0).
     const inCount = lines.filter((l) => normText(l.drugCode) === code)
     const lots = inCount.length
       ? inCount.map((l) => ({ drugId: l.drugId, lotId: l.lotId, lotNumber: l.lotNumber }))
       : stockRows
-          .filter((s) => normText(s.drugCode) === code && s.qtyOnHand > 0)
+          .filter((s) => normText(s.drugCode) === code)
           .map((s) => ({ drugId: s.drugId, lotId: s.lot.id, lotNumber: s.lot.lotNumber }))
     if (lots.length === 0) {
-      fail('Mã hàng không có hoặc đã hết tồn ở chi nhánh')
+      fail('Mã hàng không có hoặc chưa có lô nào ở chi nhánh')
       continue
     }
     const lot = r.lot ? lots.find((l) => normText(l.lotNumber) === normText(r.lot)) : lots.length === 1 ? lots[0] : undefined

@@ -19,8 +19,8 @@ export function CountCategoryAddPopover({ branchId, onAdd }: {
   const [open, setOpen] = useState(false)
   const [categoryIds, setCategoryIds] = useState<string[]>([])
   const [all, setAll] = useState(false)
-  // Cùng nguồn lô với editor (BE: lô thật /stock/batches, kể cả lô khoá; mock: useStock).
-  const { data: stockRows } = useDocStockRows({ branchId, domain: 'stock-count', basis: 'onHand', includeBlocked: true })
+  // Cùng nguồn lô với editor (cùng cache; chỉ lấy hàng còn tồn > 0 khi thêm hàng loạt) (BE: lô thật /stock/batches, kể cả lô khoá; mock: useStock).
+  const { data: stockRows } = useDocStockRows({ branchId, domain: 'stock-count', basis: 'onHand', includeBlocked: true, includeZero: true })
   // Lấy nhóm của từng thuốc (hàng tồn không mang categoryId).
   const { data: drugPage } = useDrugs({ statuses: ['active'], page: 1, pageSize: 1000 })
 

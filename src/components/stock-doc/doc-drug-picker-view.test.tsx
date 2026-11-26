@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 import type { PickedDrug } from './doc-drug-search'
-import { categoryScopeOf, filterPickerDrugs, EMPTY_PICKER_FILTERS, type PickerDrug } from './doc-drug-picker-filter'
+import { categoryScopeOf, filterPickerDrugs, lotDrugIdsOf, pickerTotalHint, restrictDrugsToIds, EMPTY_PICKER_FILTERS, type PickerDrug } from './doc-drug-picker-filter'
 import { DocDrugPickerView, type DocDrugPickerViewProps, type PickerAddSource } from './doc-drug-picker-view'
 
 const isoInDays = (n: number) => {
@@ -117,5 +117,27 @@ describe('DocDrugPickerView', () => {
   it('danh sách bị cắt (total > số đã tải) thì hiện gợi ý gõ từ khoá', async () => {
     const s = await render(<Harness onAddSpy={vi.fn()} totalAvailable={1500} />)
     await expect.element(s.getByText('Chỉ tải 3/1.500 hàng', { exact: false })).toBeInTheDocument()
+  })
+})
+
+describe('lọc hàng theo lô có ở chi nhánh (Kiểm kho)', () => {
+  it('lotDrugIdsOf gồm cả lô tồn 0; restrictDrugsToIds ẩn hàng chưa có lô', () => {
+    const ids = lotDrugIdsOf([{ drugId: 'a' }, { drugId: 'a' }, { drugId: 'b' }])
+    expect([...ids].sort()).toEqual(['a', 'b'])
+    expect(restrictDrugsToIds(DRUGS, ids).map((d) => d.id)).toEqual(['a', 'b'])
+  })
+  it('không truyền tập → giữ nguyên danh sách (xuất huỷ/xuất nội bộ/trả/chuyển)', () => {
+    expect(restrictDrugsToIds(DRUGS, undefined)).toBe(DRUGS)
+  })
+})
+
+describe('pickerTotalHint', () => {
+  it('không giới hạn → tổng /drugs như cũ', () => {
+    expect(pickerTotalHint({ total: 1500, items: [1, 2] }, false)).toBe(1500)
+  })
+  it('có giới hạn: chỉ báo khi trang /drugs bị cắt', () => {
+    expect(pickerTotalHint({ total: 1500, items: [1, 2] }, true)).toBe(1500)
+    expect(pickerTotalHint({ total: 2, items: [1, 2] }, true)).toBeUndefined()
+    expect(pickerTotalHint(undefined, true)).toBeUndefined()
   })
 })
