@@ -91,7 +91,7 @@ export function ManufacturerMutateDialog({ open, onOpenChange, currentRow }: Pro
           <form
             id='manufacturer-form'
             onSubmit={form.handleSubmit(submit)}
-            className='grid max-h-[65vh] gap-4 overflow-y-auto px-1 sm:grid-cols-2'
+            className='relative grid max-h-[65vh] gap-4 overflow-y-auto px-1 sm:grid-cols-2'
           >
             <ManufacturerFormFields control={form.control} />
           </form>

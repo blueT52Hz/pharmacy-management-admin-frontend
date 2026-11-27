@@ -29,6 +29,7 @@ import { createDefaults, toFormValues, withBaseUnitRow } from './drug-form-value
 import { UNDERLINE_TAB, UNDERLINE_TAB_LIST } from './underline-tabs-classes'
 import { useApplyCatalogDrug } from './use-apply-catalog-drug'
 import { useDrugFormPersist } from './use-drug-form-persist'
+import { SCROLL_BODY, SCROLL_DIALOG_CONTENT } from '@/components/ui/scroll-layout'
 
 /**
  * Kích thước đo từ form Tạo thuốc của KiotViet: nhãn 12px chữ thường cách ô 4px,
@@ -163,7 +164,7 @@ export function DrugsMutateDrawer({
       }}
     >
       <DialogContent
-        className='flex max-h-[96svh] flex-col gap-0 rounded-xl p-0 sm:max-w-[1200px]'
+        className={`${SCROLL_DIALOG_CONTENT} rounded-xl sm:max-w-[1200px]`}
         // Bấm nhầm ra ngoài không được làm mất cả form đang nhập.
         onInteractOutside={(e) => e.preventDefault()}
       >
@@ -177,7 +178,7 @@ export function DrugsMutateDrawer({
           <form
             id='drugs-form'
             onSubmit={form.handleSubmit(onSubmit, (errors) => setTab(tabOfErrors(errors)))}
-            className={`min-h-0 flex-1 overflow-y-auto px-6 pb-4 ${KV_FORM_DENSITY}`}
+            className={`${SCROLL_BODY} px-6 pb-4 ${KV_FORM_DENSITY}`}
           >
             <Tabs value={tab} onValueChange={(v) => setTab(v as DrugFormTab)} className='gap-4'>
               {/* Dính đầu vùng cuộn để luôn chuyển tab được. */}

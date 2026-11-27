@@ -41,6 +41,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { SelectDropdown } from '@/components/select-dropdown'
+import { SCROLL_BODY, SCROLL_SHEET_CONTENT } from '@/components/ui/scroll-layout'
 
 type Props = {
   open: boolean
@@ -147,7 +148,7 @@ export function DrugCategoriesMutateDrawer({
         form.reset()
       }}
     >
-      <SheetContent className='flex flex-col'>
+      <SheetContent className={SCROLL_SHEET_CONTENT}>
         <SheetHeader className='text-start'>
           <SheetTitle>{isUpdate ? 'Sửa nhóm hàng' : 'Thêm nhóm hàng'}</SheetTitle>
           <SheetDescription>
@@ -161,7 +162,7 @@ export function DrugCategoriesMutateDrawer({
           <form
             id='drug-categories-form'
             onSubmit={form.handleSubmit(onSubmit)}
-            className='flex-1 space-y-5 overflow-y-auto px-4'
+            className={`${SCROLL_BODY} space-y-5 px-4`}
           >
             <FormField
               control={form.control}

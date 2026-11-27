@@ -87,7 +87,7 @@ export function UnitMutateDialog({ open, onOpenChange, currentRow }: Props) {
           <form
             id='unit-form'
             onSubmit={form.handleSubmit(submit)}
-            className='grid max-h-[65vh] gap-4 overflow-y-auto px-1'
+            className='relative grid max-h-[65vh] gap-4 overflow-y-auto px-1'
           >
             <UnitFormFields control={form.control} />
           </form>
