@@ -1,0 +1,7 @@
+# .env được giữ lại: Vite đọc VITE_* từ đó lúc build.
+node_modules
+dist
+coverage
+.git
+*.log
+plans

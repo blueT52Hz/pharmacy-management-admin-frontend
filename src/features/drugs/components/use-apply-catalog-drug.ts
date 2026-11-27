@@ -62,26 +62,35 @@ function applyRxCategory(form: DrugForm, drug: BeCatalogDrug, categories: DrugCa
 }
 
 /**
+ * Hãng sản xuất theo TÊN: có trong danh mục hãng thì dùng, chưa có thì tạo mới. `ready` = danh sách hãng đã tải xong
+ * hoặc lỗi (gọi `resolve` trước đó dễ tạo trùng hãng). Dùng chung cho điền theo thuốc danh mục và điền từ bản nháp tờ HDSD.
+ */
+export function useManufacturerByName() {
+  const { data: manufacturers = [], isSuccess, isError } = useManufacturers()
+  const createManufacturer = useCreateManufacturer()
+  const resolve = async (name: string, country?: string | null) => {
+    const found = manufacturers.find((m) => normalize(m.name) === normalize(name))
+    if (found) return found
+    return createManufacturer.mutateAsync({ name: name.trim(), country: country?.trim() || undefined })
+  }
+  // Lỗi tải danh sách cũng coi là xong (tạo mới theo tên, trùng thì BE báo) để caller không chờ mãi.
+  return { resolve, ready: isSuccess || isError }
+}
+
+/**
  * Điền form theo thuốc trong danh mục, kèm đường dùng và hãng sản xuất. Danh mục chỉ có TÊN hai mục này, còn sản phẩm
  * lưu khoá tới danh mục đường dùng / hãng của mình → ghép theo tên; chưa có thì tạo mới (như nút "+ tạo" của hai ô).
  * Tạo không được (thiếu quyền, mạng…) thì báo và để trống cho người dùng chọn tay — không chặn phần còn lại.
  */
 export function useApplyCatalogDrug(form: DrugForm) {
   const { data: routes = [] } = useRoutes()
-  const { data: manufacturers = [] } = useManufacturers()
   const { data: categories = [] } = useDrugCategories()
   const createRoute = useCreateRoute()
-  const createManufacturer = useCreateManufacturer()
+  const { resolve: resolveManufacturer } = useManufacturerByName()
 
   const resolveRouteId = async (name: string) => {
     const found = routes.find((route) => normalize(route.name) === normalize(name))
     return found?.id ?? (await createRoute.mutateAsync({ name: name.trim() })).id
-  }
-
-  const resolveManufacturer = async (name: string, country?: string | null) => {
-    const found = manufacturers.find((m) => normalize(m.name) === normalize(name))
-    if (found) return found
-    return createManufacturer.mutateAsync({ name: name.trim(), country: country?.trim() || undefined })
   }
 
   return async (drug: BeCatalogDrug) => {

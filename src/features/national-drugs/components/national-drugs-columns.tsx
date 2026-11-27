@@ -52,7 +52,13 @@ export const nationalDrugsColumns: ColumnDef<NationalDrugRow>[] = [
     header: 'Tên thuốc',
     // Cột định danh chính — không cho ẩn.
     enableHiding: false,
-    cell: ({ row }) => <span className='font-medium'>{row.original.name}</span>,
+    // Thuốc nhập tay (từ tờ HDSD) nằm chung danh mục với thuốc DQG - gắn nhãn để phân biệt.
+    cell: ({ row }) => (
+      <span className='inline-flex items-center gap-2'>
+        <span className='font-medium'>{row.original.name}</span>
+        {row.original.source === 'MANUAL' && <Badge variant='secondary'>Nhập tay</Badge>}
+      </span>
+    ),
   },
   { accessorKey: 'activeIngredient', header: 'Hoạt chất', meta: { label: 'Hoạt chất' } },
   { accessorKey: 'strength', header: 'Hàm lượng', meta: { label: 'Hàm lượng' } },

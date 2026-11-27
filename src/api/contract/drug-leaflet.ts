@@ -1,0 +1,116 @@
+import { z } from 'zod'
+
+/**
+ * Hợp đồng bản nháp thuốc từ ảnh tờ HDSD (BE `drug-leaflet-draft`, chỉ có ở chế độ BE thật).
+ * Hình dạng khớp `drug-leaflet-draft.response.ts`, `manual-drug.request.ts`, `ocr-field-mapping.ts` của BE.
+ */
+
+export const DRUG_LEAFLET_STATUSES = ['PROCESSING', 'READY', 'FAILED'] as const
+export const drugLeafletStatusSchema = z.enum(DRUG_LEAFLET_STATUSES)
+export type DrugLeafletStatus = z.infer<typeof drugLeafletStatusSchema>
+
+/** Giới hạn tải ảnh (khớp BE): 1-20 ảnh, mỗi ảnh tối đa 5 MB. */
+export const LEAFLET_MAX_IMAGES = 20
+export const LEAFLET_MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+export const drugLeafletDraftSummarySchema = z.object({
+  id: z.string(),
+  status: drugLeafletStatusSchema,
+  error: z.string().nullable(),
+  imageCount: z.number().int(),
+  /** ISO 8601 */
+  createdAt: z.string(),
+  createdBy: z.object({ id: z.string(), name: z.string() }),
+})
+export type DrugLeafletDraftSummary = z.infer<typeof drugLeafletDraftSummarySchema>
+
+const nullableText = z.string().nullable()
+
+/** Các trường thuốc điền từ tờ HDSD (tên cột trên `Drug` của BE). */
+export const leafletDrugFieldsSchema = z.object({
+  registrationNumber: nullableText,
+  name: nullableText,
+  ingredients: nullableText,
+  strength: nullableText,
+  dosageFormText: nullableText,
+  packagingSpec: nullableText,
+  indications: nullableText,
+  contraindications: nullableText,
+  dosage: nullableText,
+  sideEffects: nullableText,
+  warnings: nullableText,
+  storage: nullableText,
+  manufacturerName: nullableText,
+  interactions: nullableText,
+  pregnancyLactation: nullableText,
+  overdose: nullableText,
+  shelfLife: nullableText,
+})
+export type LeafletDrugFields = z.infer<typeof leafletDrugFieldsSchema>
+
+export const drugLeafletDraftDetailSchema = drugLeafletDraftSummarySchema.extend({
+  /** Chỉ có khi `status = READY`. */
+  form: z
+    .object({
+      drug: leafletDrugFieldsSchema,
+      /** Enum `DosageForm` của BE (`TABLET`...), đoán từ dạng bào chế nguyên văn; null nếu không đoán được. */
+      dosageForm: z.string().nullable(),
+      /** 16 giá trị gốc của OCR theo khoá OCR (`so_dang_ky`...). */
+      raw: z.record(z.string(), z.string()),
+    })
+    .nullable()
+    .default(null),
+})
+export type DrugLeafletDraftDetail = z.infer<typeof drugLeafletDraftDetailSchema>
+
+/** Khối thông tin thuốc MANUAL gửi lên khi lưu bản nháp hoặc sửa thuốc nhập tay (`ManualDrugInput` của BE). */
+export type ManualDrugInput = {
+  registrationNumber: string
+  name: string
+  ingredients: string
+  strength?: string | null
+  dosageFormText?: string | null
+  packagingSpec?: string | null
+  indications?: string | null
+  contraindications?: string | null
+  dosage?: string | null
+  sideEffects?: string | null
+  warnings?: string | null
+  storage?: string | null
+  manufacturerName?: string | null
+  interactions?: string | null
+  pregnancyLactation?: string | null
+  overdose?: string | null
+  shelfLife?: string | null
+  isPrescription: boolean
+  controlType?: string | null
+  drugGroup?: string | null
+  countryOfOrigin?: string | null
+  route?: string | null
+}
+
+/** Cách xử lý trùng số đăng ký, gửi lại sau lỗi 1616 (`LINK_DQG`) / 1617 (`OVERWRITE_MANUAL`). */
+export type DuplicateResolution = {
+  type: 'LINK_DQG' | 'OVERWRITE_MANUAL'
+  drugId: string
+}
+
+/** Thuốc trùng số đăng ký trong `details` của lỗi: `details.drugs[]` (1616), `details.drug` (1617, kèm `productCount`). */
+export const drugBriefSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  strength: z.string().nullish(),
+  manufacturerName: z.string().nullish(),
+})
+export type DrugBrief = z.infer<typeof drugBriefSchema>
+export const manualDrugBriefSchema = drugBriefSchema.extend({ productCount: z.number().int() })
+export type ManualDrugBrief = z.infer<typeof manualDrugBriefSchema>
+
+/** `details` của lỗi trùng số đăng ký; trả về null nếu không đúng hình. */
+export function parseDuplicateDetails(details: unknown): { drugs?: DrugBrief[]; drug?: ManualDrugBrief } | null {
+  const parsed = z
+    .object({ drugs: z.array(drugBriefSchema).optional(), drug: manualDrugBriefSchema.optional() })
+    .safeParse(details)
+  return parsed.success ? parsed.data : null
+}
