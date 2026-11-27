@@ -93,12 +93,13 @@ export async function beMovementsPage(
 
 /** Lô cận hạn (mọi trạng thái, đang còn tồn, gồm đã hết hạn). `total` từ meta phân trang. */
 export async function beNearExpiry(p: {
-  branchId: string
+  /** null = toàn chuỗi (ADMIN). */
+  branchId: string | null
   days: number
   limit: number
 }): Promise<{ items: StockBatchRow[]; total: number }> {
   const res = bePageSchema(beStockBatchViewSchema).parse(
-    (await api.get('/stock/reports/near-expiry', { params: { branchId: p.branchId, days: p.days, page: 1, limit: p.limit } })).data
+    (await api.get('/stock/reports/near-expiry', { params: { branchId: p.branchId ?? undefined, days: p.days, page: 1, limit: p.limit } })).data
   )
   return { items: res.hits.map(toFeStockBatchRow), total: res.total }
 }

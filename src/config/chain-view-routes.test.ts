@@ -15,14 +15,15 @@ describe('isChainViewRoute', () => {
   it('danh mục chung + danh sách phiếu (BE thật) dùng được Toàn chuỗi', () => {
     for (const id of ['/_authenticated/products/', '/_authenticated/manufacturers/', '/_authenticated/users/',
       '/_authenticated/branch-products/', '/_authenticated/goods-receipts/', '/_authenticated/stock-counts/',
-      '/_authenticated/sales-orders/', '/_authenticated/settings/account'])
+      '/_authenticated/sales-orders/', '/_authenticated/settings/account', '/_authenticated/',
+      '/_authenticated/reports/'])
       expect(isChainViewRoute(id, undefined, allReal), id).toBe(true)
   })
 
-  it('màn ghi / editor / POS / tổng quan / báo cáo bị chặn', () => {
-    for (const id of ['/_authenticated/', '/_authenticated/pos/', '/_authenticated/goods-receipts/new',
+  it('màn ghi / editor / POS bị chặn', () => {
+    for (const id of ['/_authenticated/pos/', '/_authenticated/goods-receipts/new',
       '/_authenticated/goods-receipts/$id', '/_authenticated/stock-counts/new', '/_authenticated/stock-transfers/',
-      '/_authenticated/price-book/', '/_authenticated/reports/', '/_authenticated/customers/'])
+      '/_authenticated/price-book/', '/_authenticated/customers/', '/_authenticated/staff-report/'])
       expect(isChainViewRoute(id, undefined, allReal), id).toBe(false)
   })
 
@@ -31,6 +32,15 @@ describe('isChainViewRoute', () => {
     expect(isChainViewRoute('/_authenticated/goods-receipts/', routes, () => false)).toBe(false)
     expect(isChainViewRoute('/_authenticated/goods-receipts/', routes, () => true)).toBe(true)
     expect(isChainViewRoute('/_authenticated/units/', routes, () => false)).toBe(true)
+  })
+
+  it('mục gắn nhiều domain chỉ bật khi TẤT CẢ đều thật (Tổng quan ở chế độ mock bị chặn)', () => {
+    const routes: ChainViewRoute[] = [{ path: '/', real: ['stock', 'stock-transfer'] }]
+    expect(isChainViewRoute('/_authenticated/', routes, (d) => d === 'stock')).toBe(false)
+    expect(isChainViewRoute('/_authenticated/', routes, () => true)).toBe(true)
+    expect(isChainViewRoute('/_authenticated/', undefined, () => false)).toBe(false)
+    // Báo cáo không gắn domain: mock cũng gộp được mọi chi nhánh.
+    expect(isChainViewRoute('/_authenticated/reports/', undefined, () => false)).toBe(true)
   })
 
   it('/* khớp route con, không khớp route cùng tiền tố', () => {

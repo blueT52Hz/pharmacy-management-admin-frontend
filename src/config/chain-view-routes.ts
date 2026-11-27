@@ -1,7 +1,7 @@
 import { isRealDomain, type MockDomain } from '@/api/real-domains'
 
-/** Một mục: đường dẫn, kèm domain phải là BE thật (màn còn chạy mock đọc store chi nhánh → không bật). */
-export type ChainViewRoute = string | { path: string; real: MockDomain }
+/** Một mục: đường dẫn, kèm domain (một hoặc nhiều — phải TẤT CẢ là BE thật; màn còn chạy mock đọc store chi nhánh → không bật). */
+export type ChainViewRoute = string | { path: string; real: MockDomain | readonly MockDomain[] }
 
 /**
  * Màn HỖ TRỢ chế độ "Toàn chuỗi" — khai báo DUY NHẤT ở đây. Màn không có trong danh sách bị `ChainViewGate` chặn
@@ -40,6 +40,12 @@ export const CHAIN_VIEW_ROUTES: readonly ChainViewRoute[] = [
   // Kho: màn có sẵn lựa chọn "Tất cả chi nhánh" + cột Chi nhánh
   { path: '/stock-ledger', real: 'stock' },
   { path: '/batches', real: 'stock' },
+  // Tổng quan: mọi thẻ đọc phạm vi qua useBranchViewScope, Toàn chuỗi thêm bảng theo chi nhánh. Thẻ kho/phiếu đọc BE
+  // không gửi branchId; mock đếm từ store một chi nhánh → chặn tới khi các domain này thật.
+  { path: '/', real: ['stock', 'stock-transfer', 'goods-receipt', 'stock-count'] },
+  // Báo cáo: mặc định gộp cả chuỗi (branchIds bỏ trống — BE và mock đều hiểu = mọi chi nhánh được xem), có bảng theo
+  // chi nhánh; Sắp hết hàng chia theo từng chi nhánh.
+  '/reports',
   // Trang phụ không đọc dữ liệu chi nhánh
   '/errors/*',
   '/coming-soon/*',
@@ -60,7 +66,7 @@ export function isChainViewRoute(
   const path = normalizeRouteId(routeId)
   return routes.some((r) => {
     const p = typeof r === 'string' ? r : r.path
-    if (typeof r !== 'string' && !isReal(r.real)) return false
+    if (typeof r !== 'string' && !(typeof r.real === 'string' ? [r.real] : r.real).every(isReal)) return false
     return p.endsWith('/*') ? path.startsWith(p.slice(0, -1)) : path === p
   })
 }
