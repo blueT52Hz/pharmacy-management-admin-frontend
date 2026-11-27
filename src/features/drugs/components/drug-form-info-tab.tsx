@@ -45,7 +45,13 @@ export function DrugFormInfoTab({
         disabled={disabled}
       />
       {isDrug ? (
-        <DrugFormNationalFields form={form} units={units} isUpdate={isUpdate} onBaseUnitChange={onBaseUnitChange} />
+        <DrugFormNationalFields
+          form={form}
+          units={units}
+          isUpdate={isUpdate}
+          onBaseUnitChange={onBaseUnitChange}
+          sharedProductCount={currentRow?.drugProductCount}
+        />
       ) : (
         <GoodsFormOriginFields form={form} />
       )}
