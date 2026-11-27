@@ -14,11 +14,14 @@ export const formatAmount = (n?: number) => (n === undefined ? '' : Math.round(n
 /**
  * Ô tiền có dấu chấm hàng nghìn. `debounce` > 0: gõ xong mới gọi onChange (bộ lọc ghi URL);
  * = 0: gọi ngay (ô trong form/dialog).
+ * `emptyValue` (vd 0): ô trống = giá trị này — hiện số mờ (placeholder) thay vì điền sẵn, xoá trắng
+ * → onChange(emptyValue). Gõ "0" vẫn hiện "0"; giá trị từ ngoài bằng emptyValue → ô trống.
  */
-export function MoneyInput({ value, onChange, debounce = 0, className, ...rest }: {
+export function MoneyInput({ value, onChange, debounce = 0, emptyValue, placeholder, className, ...rest }: {
   value?: number
   onChange: (v?: number) => void
   debounce?: number
+  emptyValue?: number
   className?: string
   id?: string
   placeholder?: string
@@ -26,25 +29,31 @@ export function MoneyInput({ value, onChange, debounce = 0, className, ...rest }
   'aria-invalid'?: boolean
   disabled?: boolean
 }) {
-  const [text, setText] = useState(formatAmount(value))
+  // Chữ trong ô → số (trống = emptyValue); số → chữ (bằng emptyValue = trống, hiện placeholder).
+  const read = (t: string) => parseAmount(t) ?? emptyValue
+  const show = (n?: number) => (emptyValue !== undefined && n === emptyValue ? '' : formatAmount(n))
+  const [text, setText] = useState(show(value))
   const debounced = useDebouncedValue(text, debounce)
   useEffect(() => {
-    if (debounce > 0 && parseAmount(debounced) !== value) onChange(parseAmount(debounced))
+    if (debounce > 0 && read(debounced) !== value) onChange(read(debounced))
   }, [debounced]) // eslint-disable-line react-hooks/exhaustive-deps
   // Giá trị đổi từ ngoài (back/forward, tự rải tiền) → ô hiện đúng.
-  useEffect(() => {
-    if (parseAmount(text) !== value) setText(formatAmount(value))
-  }, [value]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [prev, setPrev] = useState(value)
+  if (value !== prev) {
+    setPrev(value)
+    if (read(text) !== value) setText(show(value))
+  }
   return (
     <Input
       {...rest}
       inputMode='numeric'
       className={cn('h-8 tabular-nums', className)}
+      placeholder={placeholder ?? (emptyValue === undefined ? undefined : formatAmount(emptyValue))}
       value={text}
       onChange={(e) => {
         const next = formatAmount(parseAmount(e.target.value))
         setText(next)
-        if (debounce === 0) onChange(parseAmount(next))
+        if (debounce === 0) onChange(read(next))
       }}
     />
   )

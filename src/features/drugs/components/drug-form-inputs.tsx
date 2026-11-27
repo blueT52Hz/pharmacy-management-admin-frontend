@@ -1,5 +1,5 @@
 import type { UseFormReturn } from 'react-hook-form'
-import type { UpdateDrugInput } from '@/api/contract'
+import { MAX_STOCK_DEFAULT, type UpdateDrugInput } from '@/api/contract'
 import { cn } from '@/lib/utils'
 import {
   FormControl,
@@ -9,6 +9,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/number-input'
 import { Switch } from '@/components/ui/switch'
 import { SelectDropdown } from '@/components/select-dropdown'
 import { BeMissingNote } from '@/components/be-missing'
@@ -79,14 +80,17 @@ export function NumberField({ form, name, label }: {
         <FormItem>
           <FormLabel>{label}</FormLabel>
           <FormControl>
-            {/* Số canh phải như KiotViet. */}
-            <Input
-              type='number'
+            {/* Số canh phải như KiotViet. Trống = mặc định (0 / 999.999.999) hiện mờ. */}
+            <NumberInput
               min={0}
-              {...field}
+              name={field.name}
+              ref={field.ref}
+              onBlur={field.onBlur}
+              value={field.value}
+              emptyValue={name === 'maxStock' ? MAX_STOCK_DEFAULT : 0}
               disabled={beMissing}
               className='text-end'
-              onChange={(e) => field.onChange(Number(e.target.value))}
+              onValueChange={field.onChange}
             />
           </FormControl>
           <FormMessage />

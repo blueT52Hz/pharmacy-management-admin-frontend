@@ -57,7 +57,7 @@ export function DrugFormPriceCard({ baseUnitId, baseUnitName, conversions, onCon
             aria-label='Giá bán'
             className='text-end'
             disabled={disabled || !base}
-            placeholder='0'
+            emptyValue={0}
             value={base?.sellPrice}
             onChange={(v) => setPrice(v ?? 0)}
           />

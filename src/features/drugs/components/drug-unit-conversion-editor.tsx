@@ -4,6 +4,7 @@ import { INPUT_LIMITS, type DrugConversionInput, type Unit } from '@/api/contrac
 import { formatMoney } from '@/lib/format-display'
 import { validateConversions } from '@/lib/unit-conversion'
 import { MoneyInput } from '@/components/amount-input'
+import { NumberInput } from '@/components/number-input'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -96,7 +97,7 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
         <MoneyInput
           aria-label='Giá bán đơn vị nhỏ nhất'
           className='text-end'
-          placeholder='0'
+          emptyValue={0}
           value={base?.sellPrice}
           disabled={disabled || !base}
           onChange={(v) => patch(baseIndex, { sellPrice: v ?? 0 })}
@@ -153,16 +154,17 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
             <div className='space-y-1'>
               <div className='flex h-8 items-center gap-1.5'>
                 <span className='text-muted-foreground shrink-0 text-xs'>gồm</span>
-                <Input
-                  type='number'
+                {/* Trống = 1 (mặc định của dòng mới) hiện mờ — gõ thẳng hệ số, không phải xoá "1". */}
+                <NumberInput
                   inputMode='numeric'
+                  emptyValue={1}
                   min={1}
                   max={MAX_CONVERSION_FACTOR}
                   aria-label={`Số ${baseName || 'đơn vị nhỏ nhất'} trong 1 ${label}`}
                   className='min-w-0 flex-1 text-end'
                   value={row.factor}
                   disabled={disabled}
-                  onChange={(e) => patch(index, { factor: Number(e.target.value) })}
+                  onValueChange={(factor) => patch(index, { factor })}
                 />
                 <span className='text-muted-foreground w-12 shrink-0 truncate text-xs' title={baseName}>
                   {baseName}
@@ -177,7 +179,7 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
               <MoneyInput
                 aria-label={`Giá bán ${label}`}
                 className='text-end'
-                placeholder='0'
+                emptyValue={0}
                 value={row.sellPrice}
                 disabled={disabled}
                 onChange={(v) => patch(index, { sellPrice: v ?? 0 })}

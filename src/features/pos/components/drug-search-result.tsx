@@ -45,7 +45,8 @@ export function DrugSearchResult({
 }: Props) {
   const [open, setOpen] = useState(false)
   const [unitId, setUnitId] = useState(drug.baseUnitId)
-  const [qty, setQty] = useState('1')
+  // Ô trống = 1 (hiện mờ) — gõ thẳng số lượng, không phải xoá "1".
+  const [qty, setQty] = useState('')
 
   const unitOptions = drug.conversions.filter((c) => c.allowLooseSale)
   const priceOf = (u: string) => resolveBookPrice(drug.conversions, drug.id, u, book)
@@ -56,7 +57,7 @@ export function DrugSearchResult({
   const notInBook = !!book && unitOptions.every((c) => priceOf(c.unitId)?.price === null)
   const soldOut = sellableQty <= 0
   const disabled = soldOut || !canSell || notInBook
-  const qtyNumber = Number(qty)
+  const qtyNumber = qty.trim() === '' ? 1 : Number(qty)
   const qtyValid = Number.isFinite(qtyNumber) && qtyNumber > 0
 
   const submit = () => {
@@ -66,7 +67,7 @@ export function DrugSearchResult({
       toast.warning(`${drug.name} không có trong bảng giá "${book.name}", bán theo giá chung`)
     }
     setOpen(false)
-    setQty('1')
+    setQty('')
     setUnitId(drug.baseUnitId)
   }
 
@@ -124,6 +125,7 @@ export function DrugSearchResult({
             step='any'
             autoFocus
             value={qty}
+            placeholder='1'
             aria-label='Số lượng'
             className='w-20'
             onChange={(e) => setQty(e.target.value)}

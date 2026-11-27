@@ -120,8 +120,8 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
           ) : (
             <>
               <PanelRow label='Tiền nhà cung cấp trả'>
-                <MoneyInput className='bg-background h-9 w-full px-2.5 text-end' aria-label='Tiền nhà cung cấp trả' placeholder='0'
-                  value={h.supplierPaid || undefined} onChange={(v) => editor.setHeader({ supplierPaid: v ?? 0 })} />
+                <MoneyInput className='bg-background h-9 w-full px-2.5 text-end' aria-label='Tiền nhà cung cấp trả' emptyValue={0}
+                  value={h.supplierPaid} onChange={(v) => editor.setHeader({ supplierPaid: v ?? 0 })} />
               </PanelRow>
               <PanelRow label='Hình thức trả'>
                 <PayMethodSelect value={h.payMethod} onChange={(payMethod) => editor.setHeader({ payMethod })} />

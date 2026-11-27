@@ -36,6 +36,7 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
   const setCustomerId = useCartStore((s) => s.setCustomerId)
   const setPaymentMethod = useCartStore((s) => s.setPaymentMethod)
   const setCustomerPaid = useCartStore((s) => s.setCustomerPaid)
+  const customerPaid = useCartStore((s) => s.customerPaid)
   const transactionCode = useCartStore((s) => s.transactionCode)
   const patchCart = useCartStore((s) => s.patch)
   const patient = usePatientContextStore((s) => s.patient)
@@ -86,8 +87,10 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
               {posMoney(sale.paid)}
             </button>
           ) : (
+            // Ô trống = khách trả đủ (paid = customerPaid ?? total) → tổng tiền hiện mờ; gõ "0" = nợ hết.
             <PosMoneyInput id='pos-customer-paid' aria-label='Khách thanh toán' className='w-36 text-lg'
-              value={sale.paid} disabled={disabled} onValueChange={setCustomerPaid} />
+              allowEmpty placeholder={posMoney(sale.total)}
+              value={customerPaid} disabled={disabled} onValueChange={setCustomerPaid} />
           )}
         </Row>
 

@@ -76,6 +76,7 @@ export function PriceBookDialogInfoTab({ values: v, set, otherBooks, itemCount }
               inputMode='decimal'
               aria-label='Giá trị công thức'
               className='w-28 text-end'
+              placeholder='0'
               value={v.formula.amount}
               onChange={(e) => setFormula({ amount: e.target.value.replace(/[^\d.]/g, '') })}
             />

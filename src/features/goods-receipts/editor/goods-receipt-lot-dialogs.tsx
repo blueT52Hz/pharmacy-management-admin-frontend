@@ -50,7 +50,7 @@ export function LotFormDialog({ open, onOpenChange, initial, defaultQty = 1, dru
           <span className='text-muted-foreground'>Hạn sử dụng</span>
           <DateInput value={lot.expDate} onChange={(v) => set({ expDate: v })} />
           <span className='text-muted-foreground'>Số lượng</span>
-          <DocQtyInput inputKey={lot.key} ariaLabel='Số lượng lô' emptyHint={false} className='ms-0 w-full' value={String(lot.qty)}
+          <DocQtyInput inputKey={lot.key} ariaLabel='Số lượng lô' emptyHint={false} placeholder='0' zeroAsEmpty className='ms-0 w-full' value={String(lot.qty)}
             onChange={(v) => set({ qty: Number(v || 0) })} />
         </div>
         {err && <p className='text-destructive text-sm'>{err}</p>}

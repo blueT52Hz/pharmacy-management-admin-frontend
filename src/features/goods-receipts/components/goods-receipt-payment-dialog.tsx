@@ -21,9 +21,10 @@ interface Props {
  */
 export function GoodsReceiptPaymentDialog({ open, onOpenChange, receipt }: Props) {
   const update = useUpdateGoodsReceiptPayment()
-  const [text, setText] = useState(String(receipt.paidAmount))
-  const paid = Number(text)
-  const valid = text.trim() !== '' && Number.isInteger(paid) && paid >= 0 && paid <= receipt.totalAmount
+  // Chưa trả (0) → ô trống, số 0 mờ; để trống = 0.
+  const [text, setText] = useState(receipt.paidAmount ? String(receipt.paidAmount) : '')
+  const paid = text.trim() === '' ? 0 : Number(text)
+  const valid = Number.isInteger(paid) && paid >= 0 && paid <= receipt.totalAmount
 
   const submit = async () => {
     try {
@@ -44,7 +45,7 @@ export function GoodsReceiptPaymentDialog({ open, onOpenChange, receipt }: Props
         </DialogHeader>
         <div className='space-y-1.5'>
           <Label htmlFor='gr-paid-total'>Tổng đã trả NCC</Label>
-          <Input id='gr-paid-total' type='number' min={0} max={receipt.totalAmount} step={1} value={text}
+          <Input id='gr-paid-total' type='number' min={0} max={receipt.totalAmount} step={1} placeholder='0' value={text}
             onChange={(e) => setText(e.target.value)} />
           <p className={valid ? 'text-muted-foreground text-xs' : 'text-destructive text-xs'}>
             {valid ? `Còn nợ: ${money(receipt.totalAmount - paid)}` : `Nhập số nguyên từ 0 đến ${money(receipt.totalAmount)}`}

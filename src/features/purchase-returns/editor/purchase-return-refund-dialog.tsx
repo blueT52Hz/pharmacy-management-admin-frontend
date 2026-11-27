@@ -33,7 +33,7 @@ export function PurchaseReturnRefundDialog({ editor, open, onOpenChange }: {
                 <td>{e.name}</td>
                 <td className='text-end tabular-nums'>{money(e.receivedAmount)}</td>
                 <td className='text-end'>
-                  <MoneyInput className='ms-auto h-8 w-32 text-end' aria-label={`Chi trên phiếu trả ${e.name}`} value={e.amount}
+                  <MoneyInput className='ms-auto h-8 w-32 text-end' aria-label={`Chi trên phiếu trả ${e.name}`} emptyValue={0} value={e.amount}
                     onChange={(v) => set(e.expenseTypeId, v ?? 0, e.remaining)} />
                   {e.remaining < e.receivedAmount && <p className='text-muted-foreground text-xs'>Còn hoàn được {money(e.remaining)}</p>}
                 </td>

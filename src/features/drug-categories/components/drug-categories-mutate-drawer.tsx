@@ -31,6 +31,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/number-input'
 import {
   Sheet,
   SheetClose,
@@ -199,11 +200,13 @@ export function DrugCategoriesMutateDrawer({
                   <FormItem>
                     <FormLabel>Thứ tự</FormLabel>
                     <FormControl>
-                      <Input
-                        type='number'
+                      <NumberInput
                         min={0}
+                        name={field.name}
+                        ref={field.ref}
+                        onBlur={field.onBlur}
                         value={field.value}
-                        onChange={(e) => field.onChange(e.target.valueAsNumber || 0)}
+                        onValueChange={field.onChange}
                       />
                     </FormControl>
                     <FormMessage />

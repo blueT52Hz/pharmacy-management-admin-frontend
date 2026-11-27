@@ -9,7 +9,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/number-input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { isBeMissingName } from './be-missing-field'
@@ -53,16 +53,14 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
           <div className='space-y-1'>
             {/* F21: gắn nhãn với ô nhập (bấm nhãn focus ô, trình đọc màn hình đọc đúng tên). */}
             <Label htmlFor='opening-qty' className='text-xs font-normal'>Tồn kho đầu (đơn vị nhỏ nhất)</Label>
-            <Input
+            <NumberInput
               id='opening-qty'
-              type='number'
               min={0}
               max={1_000_000_000}
               className='text-end'
-              value={opening?.qtyInBase ?? ''}
+              value={opening?.qtyInBase}
               disabled={openingMissing}
-              onChange={(e) => {
-                const qty = Number(e.target.value)
+              onValueChange={(qty) => {
                 form.setValue(
                   'openingStock',
                   qty > 0 ? { branchId, qtyInBase: qty, unitCost: opening?.unitCost ?? 0 } : undefined,
@@ -74,16 +72,15 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
           </div>
           <div className='space-y-1'>
             <Label htmlFor='opening-cost' className='text-xs font-normal'>Giá vốn đầu (/đơn vị nhỏ nhất)</Label>
-            <Input
+            <NumberInput
               id='opening-cost'
-              type='number'
               min={0}
               max={1_000_000_000}
               className='text-end'
               disabled={!opening || openingMissing}
-              value={opening?.unitCost ?? ''}
-              onChange={(e) =>
-                opening && form.setValue('openingStock', { ...opening, unitCost: Number(e.target.value) }, opts)
+              value={opening?.unitCost}
+              onValueChange={(unitCost) =>
+                opening && form.setValue('openingStock', { ...opening, unitCost }, opts)
               }
             />
           </div>

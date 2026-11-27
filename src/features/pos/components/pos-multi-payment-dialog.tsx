@@ -62,7 +62,9 @@ function Body({ total, paid, onClose }: { total: number; paid: number; onClose: 
       </DialogHeader>
       <div className='flex items-center justify-between text-sm font-semibold'>
         Số tiền
-        <PosMoneyInput autoFocus aria-label='Số tiền' className='w-40 text-lg' value={amount} onValueChange={setAmount} />
+        {/* Trống = số còn lại (add() dùng `amount || remaining`) → hiện số đó mờ. */}
+        <PosMoneyInput autoFocus aria-label='Số tiền' className='w-40 text-lg' value={amount} onValueChange={setAmount}
+          placeholder={posMoney(remaining)} />
       </div>
       <div className='bg-muted/60 rounded-md p-3'>
         <button type='button' onClick={() => setAmount(remaining)} className='bg-background rounded-full border px-6 py-1.5 text-sm'>
