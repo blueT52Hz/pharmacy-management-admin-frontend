@@ -97,6 +97,21 @@ const drugFields = {
    * (gửi false → 1002). Chỉ để hiển thị, không gửi lên.
    */
   catalogControlType: z.string().optional(),
+  /**
+   * Nguồn thuốc liên kết (BE `drug.source`): 'MANUAL' = nhập tay từ tờ HDSD, sửa được trong form; 'DQG' = đồng bộ
+   * quốc gia, chỉ đọc. Mock không có. Chỉ để hiển thị/chọn chế độ form, không gửi lên.
+   */
+  drugSource: z.enum(['DQG', 'MANUAL']).optional(),
+  /** Dạng bào chế nguyên văn trên tờ HDSD và 4 trường chỉ thuốc nhập tay có (BE `drug.*`). Mock không có. */
+  dosageFormText: z.string().optional(),
+  interactions: z.string().optional(),
+  pregnancyLactation: z.string().optional(),
+  overdose: z.string().optional(),
+  shelfLife: z.string().optional(),
+  /** Ba trường thuốc khác chỉ form thuốc nhập tay gửi lên (khối `drug`): chống chỉ định, tác dụng phụ, thận trọng. */
+  contraindications: z.string().optional(),
+  sideEffects: z.string().optional(),
+  warnings: z.string().optional(),
 }
 
 export const drugSchema = z.object({
@@ -105,6 +120,15 @@ export const drugSchema = z.object({
   status: drugStatusSchema,
   /** Mã thuốc quốc gia. Ghi khi tạo từ DQG hoặc qua màn Ghép mã. */
   nationalDrugId: z.string().optional(),
+  /** Ảnh tờ HDSD của thuốc nhập tay: đường dẫn tĩnh của BE đã qua `toImageSrc`, dùng thẳng làm `src`; chỉ đọc. */
+  leafletImageUrls: z.array(z.string()).optional(),
+  /**
+   * Tên của thuốc liên kết (BE `drug.name`, có thể khác tên sản phẩm). Sửa thuốc nhập tay gửi lại đúng tên này trong
+   * khối `drug` để đổi tên sản phẩm không đổi tên thuốc dùng chung. Mock không có.
+   */
+  drugName: z.string().optional(),
+  /** Số sản phẩm chưa xoá gắn cùng thuốc (BE `drugProductCount`): >1 thì sửa thuốc nhập tay ảnh hưởng nhiều sản phẩm. */
+  drugProductCount: z.number().int().optional(),
   /** Đánh dấu sao ở Danh sách hàng hóa; chỉ đổi qua POST /drugs/:id/favourite. */
   isFavourite: z.boolean().optional(),
   /** ISO, server ghi lúc tạo; PUT không đổi. */
@@ -135,6 +159,11 @@ const drugInputBase = z.object({
   conversions: z.array(drugConversionInputSchema).min(1, 'Phải có ít nhất một đơn vị'),
   nationalDrugId: z.string().optional(),
   openingStock: openingStockInputSchema.optional(),
+  /**
+   * Form "thuốc nhập tay" (chế độ BE): trường thuốc mở khoá, không chọn thuốc danh mục, lưu gửi khối `drug`. Bật khi
+   * tạo từ bản nháp tờ HDSD hoặc sửa sản phẩm gắn thuốc `MANUAL`. Chỉ điều khiển form, không gửi lên.
+   */
+  manualDrug: z.boolean().optional(),
 })
 
 type DrugInputShape = z.infer<typeof drugInputBase>
