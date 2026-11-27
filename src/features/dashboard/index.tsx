@@ -45,9 +45,9 @@ export function Dashboard() {
           <Skeleton className='h-80 w-full' />
         ) : (
           <>
-            <Overview scope={scope} label={label} />
-            {chain && <BranchBreakdown branches={branches} allBranches={allBranches} label={label} />}
-            <ExpiryAlerts scope={scope} label={label} branches={allBranches} />
+            <Overview scope={scope} />
+            {chain && <BranchBreakdown branches={branches} allBranches={allBranches} />}
+            <ExpiryAlerts scope={scope} branches={allBranches} />
             {/* Doanh thu cần report:read, không có thì không gọi /reports. */}
             {canViewReports && <Analytics scope={scope} label={label} />}
           </>

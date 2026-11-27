@@ -7,7 +7,7 @@ type BranchRef = { id: string; name: string }
 /** Đang ở Toàn chuỗi (đã xác định phạm vi). */
 export const isChainScope = (scope: BranchViewScope) => scope.ready && scope.branchId === null
 
-/** Nhãn phạm vi dùng chung cho mọi thẻ Tổng quan: "Toàn chuỗi (3 chi nhánh)" hoặc tên chi nhánh. */
+/** Nhãn phạm vi ("Toàn chuỗi (3 chi nhánh)" hoặc tên chi nhánh) — nay chỉ dùng trong mô tả các thẻ Analytics. */
 export function scopeLabel(scope: BranchViewScope, branches: readonly BranchRef[]): string {
   if (!scope.ready) return 'Đang xác định chi nhánh'
   if (scope.branchId === null) return `Toàn chuỗi (${branches.length} chi nhánh)`

@@ -6,14 +6,13 @@ import { usePendingTransferCount } from '@/api/hooks/use-transfer-counts'
 import type { BranchViewScope } from '@/hooks/use-branch-view-scope'
 import { KpiCard } from '@/components/kpi-card'
 import { isChainScope } from '../lib/dashboard-scope'
-import { ScopeHeading } from './scope-heading'
 
 /**
  * KPI vận hành theo phạm vi đang xem (chi nhánh hoặc Toàn chuỗi). Lấy từ tồn kho và phiếu, KHÔNG gọi /reports:
  * dược sĩ và thủ kho không có quyền xem báo cáo (handler trả 403), nhưng họ cần biết hôm nay có lô nào sắp hết hạn,
  * hàng nào đang tới. Toàn chuỗi: không gửi branchId (BE gộp mọi chi nhánh với ADMIN).
  */
-export function Overview({ scope, label }: { scope: BranchViewScope; label: string }) {
+export function Overview({ scope }: { scope: BranchViewScope }) {
   const { branchId } = scope
   const chain = isChainScope(scope)
   const opts = { enabled: scope.ready }
@@ -38,7 +37,7 @@ export function Overview({ scope, label }: { scope: BranchViewScope; label: stri
 
   return (
     <section className='space-y-2'>
-      <ScopeHeading title='Vận hành' label={label} chain={chain} />
+      <h2 className='text-base font-semibold'>Vận hành</h2>
       <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
         <KpiCard
           label='Lô cận hạn dưới 30 ngày'

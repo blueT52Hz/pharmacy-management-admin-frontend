@@ -9,36 +9,34 @@ import { cn } from '@/lib/utils'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { buildBranchBreakdown } from '../lib/dashboard-scope'
-import { ScopeTag } from './scope-heading'
 
 type BranchRef = { id: string; name: string }
 /** `branches`: chi nhánh đang hoạt động (mỗi chi nhánh một dòng); `allBranches`: kể cả đã ngừng (lấy tên). */
-type BreakdownProps = { branches: readonly BranchRef[]; allBranches: readonly BranchRef[]; label: string }
+type BreakdownProps = { branches: readonly BranchRef[]; allBranches: readonly BranchRef[] }
 
 /**
  * Toàn chuỗi: số theo từng chi nhánh. Dùng lại đúng các query của thẻ phía trên (cùng queryKey → không gọi thêm):
  * cận hạn (`/stock/reports/expiry-summary` có byBranch), hàng đi đường, doanh thu 30 ngày + giá trị tồn (`/reports`,
  * bảng rollup — chỉ khi có report:read).
  */
-export function BranchBreakdown({ branches, allBranches, label }: BreakdownProps) {
+export function BranchBreakdown({ branches, allBranches }: BreakdownProps) {
   const canViewReports = useCan('report:read')
   return canViewReports ? (
-    <BranchBreakdownWithReports branches={branches} allBranches={allBranches} label={label} />
+    <BranchBreakdownWithReports branches={branches} allBranches={allBranches} />
   ) : (
-    <BranchBreakdownTable branches={branches} allBranches={allBranches} label={label} />
+    <BranchBreakdownTable branches={branches} allBranches={allBranches} />
   )
 }
 
-function BranchBreakdownWithReports({ branches, allBranches, label }: BreakdownProps) {
+function BranchBreakdownWithReports({ branches, allBranches }: BreakdownProps) {
   const { data: sales } = useSalesReport(lastDaysRange(30))
   const { data: inventory } = useInventoryReport()
-  return <BranchBreakdownTable branches={branches} allBranches={allBranches} label={label} sales={sales} inventory={inventory} />
+  return <BranchBreakdownTable branches={branches} allBranches={allBranches} sales={sales} inventory={inventory} />
 }
 
 function BranchBreakdownTable({
   branches,
   allBranches,
-  label,
   sales,
   inventory,
 }: BreakdownProps & { sales?: SalesReport; inventory?: InventoryReport }) {
@@ -53,10 +51,7 @@ function BranchBreakdownTable({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className='flex flex-wrap items-center gap-2'>
-          Theo chi nhánh
-          <ScopeTag label={label} chain />
-        </CardTitle>
+        <CardTitle>Theo chi nhánh</CardTitle>
         <CardDescription>
           Lô cận hạn/hết hạn và hàng đang chuyển tới từng chi nhánh
           {hasSales && '; doanh thu và số hoá đơn 30 ngày gần nhất'}

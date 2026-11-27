@@ -14,7 +14,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import type { BranchViewScope } from '@/hooks/use-branch-view-scope'
 import { isChainScope, scopeBranchIds } from '../lib/dashboard-scope'
 import { RevenueAreaChart } from './analytics-chart'
-import { ScopeHeading } from './scope-heading'
 
 /**
  * Phần dành cho manager/owner: doanh thu 30 ngày, giá trị tồn, top thuốc.
@@ -36,7 +35,7 @@ export function Analytics({ scope, label }: { scope: BranchViewScope; label: str
 
   return (
     <section className='space-y-3'>
-      <ScopeHeading title='Doanh thu & tồn kho' label={label} chain={chain} />
+      <h2 className='text-base font-semibold'>Doanh thu & tồn kho</h2>
       <div className={seeCost ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3 sm:grid-cols-2'}>
         <KpiCard
           label='Doanh thu 30 ngày'

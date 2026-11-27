@@ -21,7 +21,6 @@ import {
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { isChainScope } from '../lib/dashboard-scope'
-import { ScopeTag } from './scope-heading'
 
 /** Cùng ngưỡng 'info' của expiry.ts: chỉ liệt kê lô trong 90 ngày tới (gồm đã quá hạn). */
 const WINDOW_DAYS = 90
@@ -33,11 +32,9 @@ const MAX_ROWS = 10
  */
 export function ExpiryAlerts({
   scope,
-  label,
   branches,
 }: {
   scope: BranchViewScope
-  label: string
   /** Mọi chi nhánh, kể cả đã ngừng (lô còn tồn ở chi nhánh ngừng vẫn hiện). */
   branches: readonly { id: string; name: string }[]
 }) {
@@ -65,10 +62,7 @@ export function ExpiryAlerts({
     <Card>
       <CardHeader className='flex flex-row items-start justify-between gap-2'>
         <div>
-          <CardTitle className='flex flex-wrap items-center gap-2'>
-            Lô cận hạn cần xử lý
-            <ScopeTag label={label} chain={chain} />
-          </CardTitle>
+          <CardTitle>Lô cận hạn cần xử lý</CardTitle>
           <CardDescription>
             {totalCount > MAX_ROWS
               ? `${MAX_ROWS} lô gần hạn nhất trong ${totalCount} lô dưới ${WINDOW_DAYS} ngày`
