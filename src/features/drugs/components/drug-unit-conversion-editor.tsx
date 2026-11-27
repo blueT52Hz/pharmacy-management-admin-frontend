@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { BASE_UNIT_LABEL_ID, changedSavedUnits, describeConversion, suggestedSellPrice } from './drug-unit-conversion-utils'
 
 interface Props {
   value: DrugConversionInput[]
@@ -21,7 +22,7 @@ interface Props {
   baseUnitId: string
   units: Unit[]
   disabled?: boolean
-  /** Ô chọn đơn vị cơ bản (gắn với form để hiện lỗi) — đặt ở cột đầu dòng đơn vị gốc. */
+  /** Ô chọn đơn vị nhỏ nhất (gắn với form để hiện lỗi) — đặt ở cột đầu dòng đơn vị gốc. */
   baseUnitSelect: ReactNode
   /** Hệ số đã lưu theo đơn vị (đang sửa hàng). Đổi hệ số đơn vị đã có lịch sử kho / bán bị BE chặn (D4). */
   savedFactors?: Record<string, number>
@@ -29,12 +30,6 @@ interface Props {
 
 /** BE 20/11 (K7): giới hạn ô nhập — vượt trả 400. */
 const MAX_CONVERSION_FACTOR = INPUT_LIMITS.factor
-
-/** Đơn vị đã lưu mà đang bị đổi hệ số quy đổi. Hàm thuần để test. */
-export function changedSavedUnits(rows: DrugConversionInput[], saved?: Record<string, number>): DrugConversionInput[] {
-  if (!saved) return []
-  return rows.filter((r) => r.unitId && saved[r.unitId] !== undefined && saved[r.unitId] !== r.factor)
-}
 
 const emptyRow = (): DrugConversionInput => ({
   unitId: '',
@@ -44,12 +39,13 @@ const emptyRow = (): DrugConversionInput => ({
 })
 
 /** Cột: Đơn vị | Quy đổi | Giá bán | Mã vạch | Bán trực tiếp | xoá. `items-start`: lỗi dưới 1 ô không kéo lệch ô khác. */
-const ROW = 'grid grid-cols-[minmax(9rem,1.2fr)_10rem_8rem_minmax(8rem,1fr)_5.5rem_2rem] items-start gap-x-3'
-/** Ô chỉ xem cùng dáng với ô nhập (h-8, viền, bo 8px). */
-const READONLY_BOX = 'bg-muted text-muted-foreground flex h-8 items-center rounded-[8px] border px-3 text-sm'
+const ROW = 'grid grid-cols-[minmax(9rem,1.2fr)_11rem_9rem_minmax(8rem,1fr)_5.5rem_2rem] items-start gap-x-3'
+/** Tiêu đề nhóm dòng (đơn vị nhỏ nhất / đơn vị lớn hơn). */
+const GROUP_TITLE = 'text-xs font-medium'
 
 /**
- * Bảng đơn vị như KiotViet: dòng đơn vị cơ bản ở trên, các đơn vị quy đổi bên dưới, "+ Thêm đơn vị".
+ * Bảng đơn vị: dòng đơn vị nhỏ nhất (tính tồn kho) ở trên — nhập giá bán ngay tại đây, đồng bộ với thẻ
+ * "Giá vốn, giá bán" (cùng state conversions); bên dưới các đơn vị lớn hơn dạng "1 hộp gồm 100 viên".
  * Lỗi tính lại mỗi lần đổi → thấy ngay lúc gõ, không đợi server trả 400.
  */
 export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, disabled, baseUnitSelect, savedFactors }: Props) {
@@ -73,32 +69,40 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
     .map((row, index) => ({ row, index }))
     .filter(({ index }) => index !== baseIndex)
     .sort((a, b) => a.row.factor - b.row.factor)
+  const named = others
+    .filter(({ row }) => row.unitId)
+    .map(({ row }) => ({ name: unitName(row.unitId).toLowerCase(), factor: row.factor }))
 
   return (
     <div className='space-y-2'>
       <div className={`${ROW} text-muted-foreground text-xs font-medium`}>
         <span className='px-3'>Đơn vị</span>
-        {/* Số quy đổi căn phải, chừa chỗ hậu tố đơn vị cơ bản (w-14 + gap) + padding ô. */}
-        <span className='pe-[4.625rem] text-end'>Quy đổi</span>
+        <span className='px-3'>Quy đổi</span>
         <span className='pe-3 text-end'>Giá bán</span>
         <span className='px-3'>Mã vạch theo đơn vị</span>
         <span className='text-center'>Bán trực tiếp</span>
         <span className='sr-only'>Xoá</span>
       </div>
 
+      <p id={BASE_UNIT_LABEL_ID} className={GROUP_TITLE}>
+        Đơn vị nhỏ nhất <span className='text-muted-foreground font-normal'>(dùng để tính tồn kho)</span>
+      </p>
       <div className={ROW}>
         {baseUnitSelect}
-        <div className={`${READONLY_BOX} justify-end text-xs`}>Đơn vị cơ bản</div>
-        {/* Giá bán đơn vị cơ bản nhập ở thẻ "Giá vốn, giá bán" — ở đây chỉ xem. */}
-        <div
-          aria-label='Giá bán đơn vị cơ bản'
-          title='Sửa ở thẻ "Giá vốn, giá bán"'
-          className={`${READONLY_BOX} justify-end tabular-nums`}
-        >
-          {base ? formatMoney(base.sellPrice) : ''}
-        </div>
+        <p className='text-muted-foreground flex min-h-8 items-center px-3 text-xs'>
+          {baseName ? `Tồn kho tính theo ${baseName}` : 'Chọn đơn vị trước'}
+        </p>
+        {/* Cùng giá với ô "Giá bán" ở thẻ "Giá vốn, giá bán" — sửa chỗ nào cũng đổi cả hai. */}
+        <MoneyInput
+          aria-label='Giá bán đơn vị nhỏ nhất'
+          className='text-end'
+          placeholder='0'
+          value={base?.sellPrice}
+          disabled={disabled || !base}
+          onChange={(v) => patch(baseIndex, { sellPrice: v ?? 0 })}
+        />
         <Input
-          aria-label='Mã vạch đơn vị cơ bản'
+          aria-label='Mã vạch đơn vị nhỏ nhất'
           placeholder='Tự động'
           value={base?.barcode ?? ''}
           disabled={disabled || !base}
@@ -106,7 +110,7 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
         />
         <div className='flex h-8 items-center justify-center'>
           <Checkbox
-            aria-label='Bán trực tiếp đơn vị cơ bản'
+            aria-label='Bán trực tiếp đơn vị nhỏ nhất'
             className='rounded-[3px]'
             checked={base?.allowLooseSale ?? true}
             disabled={disabled || !base}
@@ -116,84 +120,111 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
         <span />
       </div>
 
-      {others.map(({ row, index }) => (
-        <div key={index} className={ROW}>
-          <Select
-            value={row.unitId}
-            disabled={disabled}
-            onValueChange={(unitId) => patch(index, { unitId })}
-          >
-            <SelectTrigger className='w-full' aria-label='Tên đơn vị'>
-              <SelectValue placeholder='Chọn đơn vị' />
-            </SelectTrigger>
-            <SelectContent>
-              {/* Giữ đơn vị của chính dòng này, ẩn đơn vị dòng khác đã dùng → chặn trùng tại nguồn. */}
-              {[...availableUnits, ...units.filter((u) => u.id === row.unitId)].map((u) => (
-                <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <div className='space-y-1'>
-            <div className='flex h-8 items-center gap-1.5'>
-              <span className='text-muted-foreground w-3 shrink-0 text-center text-xs'>=</span>
-              <Input
-                type='number'
-                inputMode='numeric'
-                min={1}
-                max={MAX_CONVERSION_FACTOR}
-                aria-label={`Số ${baseName || 'đơn vị cơ bản'} trong 1 ${unitName(row.unitId).toLowerCase() || 'đơn vị này'}`}
-                className='min-w-0 flex-1 text-end'
-                value={row.factor}
+      {others.length > 0 && (
+        <p className={`${GROUP_TITLE} pt-1`}>
+          Đơn vị lớn hơn <span className='text-muted-foreground font-normal'>(vỉ, hộp... gồm nhiều {baseName || 'đơn vị nhỏ nhất'})</span>
+        </p>
+      )}
+      {others.map(({ row, index }, i) => {
+        const name = unitName(row.unitId).toLowerCase()
+        // Chưa chọn đơn vị → gọi theo thứ tự dòng để các ô không trùng nhãn.
+        const label = name || `đơn vị lớn thứ ${i + 1}`
+        const suggested = suggestedSellPrice(row.factor, base?.sellPrice)
+        return (
+          <div key={index} className={ROW}>
+            <div className='flex items-center gap-1.5'>
+              <span className='text-muted-foreground w-3 shrink-0 text-center text-sm'>1</span>
+              <Select
+                value={row.unitId}
                 disabled={disabled}
-                onChange={(e) => patch(index, { factor: Number(e.target.value) })}
-              />
-              <span className='text-muted-foreground w-14 shrink-0 truncate text-xs' title={baseName}>
-                {baseName}
-              </span>
+                onValueChange={(unitId) => patch(index, { unitId })}
+              >
+                <SelectTrigger className='min-w-0 flex-1' aria-label={`Tên đơn vị lớn thứ ${i + 1}`}>
+                  <SelectValue placeholder='Chọn đơn vị' />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* Giữ đơn vị của chính dòng này, ẩn đơn vị dòng khác đã dùng → chặn trùng tại nguồn. */}
+                  {[...availableUnits, ...units.filter((u) => u.id === row.unitId)].map((u) => (
+                    <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            {/* Đọc thành câu: 1 hộp = 10 viên. */}
-            {row.unitId && baseName && (
-              <p className='text-muted-foreground ps-[1.125rem] text-xs'>
-                1 {unitName(row.unitId).toLowerCase()} = {row.factor} {baseName}
-              </p>
-            )}
-          </div>
-          <MoneyInput
-            aria-label='Giá bán'
-            className='text-end'
-            value={row.sellPrice}
-            disabled={disabled}
-            onChange={(v) => patch(index, { sellPrice: v ?? 0 })}
-          />
-          <Input
-            aria-label='Mã vạch'
-            placeholder='Tự động'
-            value={row.barcode ?? ''}
-            disabled={disabled}
-            onChange={(e) => patch(index, { barcode: e.target.value || undefined })}
-          />
-          <div className='flex h-8 items-center justify-center'>
-            <Checkbox
-              aria-label='Bán trực tiếp'
-              className='rounded-[3px]'
-              checked={row.allowLooseSale}
+            <div className='space-y-1'>
+              <div className='flex h-8 items-center gap-1.5'>
+                <span className='text-muted-foreground shrink-0 text-xs'>gồm</span>
+                <Input
+                  type='number'
+                  inputMode='numeric'
+                  min={1}
+                  max={MAX_CONVERSION_FACTOR}
+                  aria-label={`Số ${baseName || 'đơn vị nhỏ nhất'} trong 1 ${label}`}
+                  className='min-w-0 flex-1 text-end'
+                  value={row.factor}
+                  disabled={disabled}
+                  onChange={(e) => patch(index, { factor: Number(e.target.value) })}
+                />
+                <span className='text-muted-foreground w-12 shrink-0 truncate text-xs' title={baseName}>
+                  {baseName}
+                </span>
+              </div>
+              {/* Đọc thành câu: 1 hộp gồm 100 viên (= 10 vỉ). */}
+              {name && baseName && row.factor > 1 && (
+                <p className='text-muted-foreground text-xs'>{describeConversion(name, row.factor, baseName, named)}</p>
+              )}
+            </div>
+            <div className='space-y-1'>
+              <MoneyInput
+                aria-label={`Giá bán ${label}`}
+                className='text-end'
+                placeholder='0'
+                value={row.sellPrice}
+                disabled={disabled}
+                onChange={(v) => patch(index, { sellPrice: v ?? 0 })}
+              />
+              {/* Chỉ gợi ý, không tự ghi đè giá đã nhập (bán theo hộp thường rẻ hơn lẻ). */}
+              {suggested > 0 && suggested !== row.sellPrice && (
+                <button
+                  type='button'
+                  disabled={disabled}
+                  className='text-muted-foreground hover:text-foreground block w-full text-end text-xs underline-offset-2 hover:underline disabled:pointer-events-none'
+                  title={`${row.factor} × ${formatMoney(base?.sellPrice ?? 0)} — bấm để dùng giá này`}
+                  onClick={() => patch(index, { sellPrice: suggested })}
+                >
+                  Gợi ý {formatMoney(suggested)}
+                </button>
+              )}
+            </div>
+            <Input
+              aria-label={`Mã vạch ${label}`}
+              placeholder='Tự động'
+              value={row.barcode ?? ''}
               disabled={disabled}
-              onCheckedChange={(v) => patch(index, { allowLooseSale: !!v })}
+              onChange={(e) => patch(index, { barcode: e.target.value || undefined })}
             />
+            <div className='flex h-8 items-center justify-center'>
+              <Checkbox
+                aria-label={`Bán trực tiếp ${label}`}
+                className='rounded-[3px]'
+                checked={row.allowLooseSale}
+                disabled={disabled}
+                onCheckedChange={(v) => patch(index, { allowLooseSale: !!v })}
+              />
+            </div>
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon'
+              className='size-8'
+              disabled={disabled}
+              onClick={() => remove(index)}
+              aria-label='Xoá đơn vị'
+            >
+              <Trash2 className='size-4' />
+            </Button>
           </div>
-          <Button
-            type='button'
-            variant='ghost'
-            size='icon'
-            className='size-8'
-            disabled={disabled}
-            onClick={() => remove(index)}
-            aria-label='Xoá đơn vị'
-          >
-            <Trash2 className='size-4' />
-          </Button>
-        </div>
-      ))}
+        )
+      })}
 
       <Button
         type='button'
@@ -203,12 +234,12 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
         disabled={disabled || !baseUnitId || availableUnits.length === 0}
         onClick={() => onChange([...value, emptyRow()])}
       >
-        <Plus className='size-4' /> Thêm đơn vị
+        <Plus className='size-4' /> Thêm đơn vị lớn hơn
       </Button>
 
       {changedSavedUnits(value, savedFactors).map((r) => (
         <p key={r.unitId} className='text-amber-700 dark:text-amber-400 text-sm'>
-          {unitName(r.unitId)} đã lưu với quy cách 1 = {savedFactors![r.unitId]} {baseName}. Hàng đã có tồn kho, lịch
+          {unitName(r.unitId)} đã lưu với quy cách 1 {unitName(r.unitId).toLowerCase()} gồm {savedFactors![r.unitId]} {baseName}. Hàng đã có tồn kho, lịch
           sử nhập, bảng giá hoặc đã bán thì không đổi được quy cách — muốn đổi, hãy thêm đơn vị mới (vd. "
           {unitName(r.unitId)} {r.factor}") thay vì sửa.
         </p>

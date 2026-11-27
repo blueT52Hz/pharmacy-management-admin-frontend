@@ -92,10 +92,6 @@ export function DrugsMutateDrawer({
     form.setValue('conversions', rows, { shouldValidate: form.formState.isSubmitted })
   }
 
-  // Đổi đơn vị gốc: dòng của đơn vị đó phải có hệ số 1.
-  const handleBaseUnitChange = (unitId: string) =>
-    setConversions(withBaseUnitRow(form.getValues('conversions'), unitId))
-
   // Điền từ DQG (màn tra cứu) khi mở — chờ danh sách đơn vị để ghép đơn vị gốc theo tên.
   const appliedNationalId = useRef<string | null>(null)
   useEffect(() => {
@@ -200,7 +196,6 @@ export function DrugsMutateDrawer({
                   conversions={conversions}
                   baseUnitId={baseUnitId}
                   onConversionsChange={setConversions}
-                  onBaseUnitChange={handleBaseUnitChange}
                   conversionErrors={shownErrors}
                   disabled={isPending}
                 />

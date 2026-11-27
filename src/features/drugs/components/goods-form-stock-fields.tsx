@@ -52,7 +52,7 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
         <>
           <div className='space-y-1'>
             {/* F21: gắn nhãn với ô nhập (bấm nhãn focus ô, trình đọc màn hình đọc đúng tên). */}
-            <Label htmlFor='opening-qty' className='text-xs font-normal'>Tồn kho đầu (đơn vị cơ bản)</Label>
+            <Label htmlFor='opening-qty' className='text-xs font-normal'>Tồn kho đầu (đơn vị nhỏ nhất)</Label>
             <Input
               id='opening-qty'
               type='number'
@@ -73,7 +73,7 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
             {openingMissing && <BeMissingNote />}
           </div>
           <div className='space-y-1'>
-            <Label htmlFor='opening-cost' className='text-xs font-normal'>Giá vốn đầu (/đơn vị cơ bản)</Label>
+            <Label htmlFor='opening-cost' className='text-xs font-normal'>Giá vốn đầu (/đơn vị nhỏ nhất)</Label>
             <Input
               id='opening-cost'
               type='number'

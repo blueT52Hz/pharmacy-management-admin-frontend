@@ -4,6 +4,7 @@ import { SelectDropdown } from '@/components/select-dropdown'
 import type { DrugForm } from './drug-form-inputs'
 import { DrugFormSectionCard } from './drug-form-section-card'
 import { DrugUnitConversionEditor } from './drug-unit-conversion-editor'
+import { BASE_UNIT_FIELD_ID, BASE_UNIT_LABEL_ID, rowsAfterBaseUnitChange } from './drug-unit-conversion-utils'
 
 type Props = {
   form: DrugForm
@@ -11,35 +12,29 @@ type Props = {
   baseUnitId: string
   conversions: DrugConversionInput[]
   onConversionsChange: (rows: DrugConversionInput[]) => void
-  onBaseUnitChange: (unitId: string) => void
   errors: string[]
   disabled: boolean
   /** Hệ số đã lưu theo đơn vị (đang sửa hàng) — để gợi ý khi đổi quy cách đơn vị đã dùng (BE D4). */
   savedFactors?: Record<string, number>
 }
 
-/** Thẻ "Thiết lập đơn vị tính" như KiotViet: đơn vị cơ bản + các đơn vị quy đổi + lỗi gom. */
+/** Thẻ "Thiết lập đơn vị tính" như KiotViet: đơn vị nhỏ nhất + các đơn vị lớn hơn + lỗi gom. */
 export function DrugFormUnitsSection({
-  form, units, baseUnitId, conversions, onConversionsChange, onBaseUnitChange, errors, disabled, savedFactors,
+  form, units, baseUnitId, conversions, onConversionsChange, errors, disabled, savedFactors,
 }: Props) {
-  // Đổi đơn vị cơ bản: đổi luôn đơn vị của dòng gốc cũ (giữ giá, mã vạch) thay vì để lại 2 dòng hệ số 1.
+  // Đổi đơn vị nhỏ nhất: đổi luôn đơn vị của dòng gốc cũ (giữ giá, mã vạch) thay vì để lại 2 dòng hệ số 1.
   const changeBaseUnit = (unitId: string) => {
     const old = form.getValues('baseUnitId')
     form.setValue('baseUnitId', unitId, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
-    const rows = form.getValues('conversions')
-    if (old && rows.some((r) => r.unitId === old) && !rows.some((r) => r.unitId === unitId)) {
-      onConversionsChange(rows.map((r) => (r.unitId === old ? { ...r, unitId, factor: 1 } : r)))
-    } else {
-      onBaseUnitChange(unitId)
-    }
+    onConversionsChange(rowsAfterBaseUnitChange(form.getValues('conversions'), old, unitId))
   }
-  // Đơn vị đã dùng ở dòng quy đổi khác không được chọn làm đơn vị cơ bản.
+  // Đơn vị đã dùng ở dòng quy đổi khác không được chọn làm đơn vị nhỏ nhất.
   const taken = new Set(conversions.filter((c) => c.unitId && c.unitId !== baseUnitId).map((c) => c.unitId))
 
   return (
     <DrugFormSectionCard
       title='Thiết lập đơn vị tính'
-      description='Thêm đơn vị bán hoặc nhập như vỉ, hộp. Đặt công thức quy đổi để tính nhanh giá và tồn kho. Ví dụ: 1 vỉ = 10 viên, 1 hộp = 10 vỉ.'
+      description='Chọn đơn vị nhỏ nhất (vd. viên) để tính tồn kho và nhập giá bán lẻ, rồi thêm đơn vị lớn hơn nếu bán hoặc nhập theo vỉ, hộp. Ví dụ: 1 vỉ gồm 10 viên, 1 hộp gồm 100 viên.'
     >
       <DrugUnitConversionEditor
         value={conversions}
@@ -53,18 +48,19 @@ export function DrugFormUnitsSection({
             control={form.control}
             name='baseUnitId'
             render={({ field, fieldState }) => (
-              <FormItem className='gap-1'>
+              <FormItem id={BASE_UNIT_FIELD_ID} className='gap-1'>
                 <SelectDropdown
                   isControlled
                   defaultValue={field.value ?? ''}
                   onValueChange={changeBaseUnit}
-                  placeholder='Chọn đơn vị cơ bản'
+                  placeholder='Chọn đơn vị nhỏ nhất'
+                  aria-labelledby={BASE_UNIT_LABEL_ID}
                   items={units.filter((u) => !taken.has(u.id)).map((u) => ({ value: u.id, label: u.name }))}
                   className='w-full'
                 />
                 {fieldState.error && (
                   <p className='text-destructive text-xs'>
-                    {field.value ? fieldState.error.message : 'Chưa chọn đơn vị cơ bản'}
+                    {field.value ? fieldState.error.message : 'Chưa chọn đơn vị nhỏ nhất'}
                   </p>
                 )}
               </FormItem>

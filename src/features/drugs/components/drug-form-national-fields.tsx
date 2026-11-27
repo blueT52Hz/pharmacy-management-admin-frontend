@@ -102,7 +102,8 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
   form: DrugForm
   units: Unit[]
   isUpdate: boolean
-  onBaseUnitChange: (unitId: string) => void
+  /** Đơn vị nhỏ nhất vừa đổi (`oldId` = đơn vị trước đó) → cập nhật bộ quy đổi giữ giá dòng gốc cũ. */
+  onBaseUnitChange: (unitId: string, oldId?: string) => void
 }) {
   const beMode = isProductFromBe()
   const applyCatalogDrug = useApplyCatalogDrug(form)
@@ -136,9 +137,11 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
               label='Tìm thuốc trong danh mục Dược quốc gia để điền sẵn...'
               selectedLabel={pickedName || undefined}
               onPick={(n) => {
+                const oldId = form.getValues('baseUnitId')
                 applyNationalDrug(form, n, units)
                 const unitId = form.getValues('baseUnitId')
-                if (unitId) onBaseUnitChange(unitId)
+                // Đi cùng đường với ô chọn đơn vị: dòng gốc cũ đổi đơn vị (giữ giá, mã vạch), không bị đẩy xuống.
+                if (unitId) onBaseUnitChange(unitId, oldId)
               }}
             />
             {pickerError && <p className='text-destructive text-sm'>{pickerError}</p>}
