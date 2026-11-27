@@ -109,6 +109,8 @@ export function EndOfDayContent({ report, onToday }: { report: EndOfDayReport; o
             </CardContent>
           </Card>
 
+          {report.byBranch.length > 1 && <EndOfDayByBranch report={report} />}
+
           <div className='grid gap-4 lg:grid-cols-2'>
             <Card>
               <CardHeader>
@@ -179,5 +181,63 @@ export function EndOfDayContent({ report, onToday }: { report: EndOfDayReport; o
         </>
       )}
     </div>
+  )
+}
+
+/** Toàn chuỗi / nhiều chi nhánh: mỗi chi nhánh một dòng, dòng Tổng lấy từ tổng báo cáo (= tổng các dòng). */
+function EndOfDayByBranch({ report }: { report: EndOfDayReport }) {
+  const { sales, supplier } = report
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Theo chi nhánh</CardTitle>
+        <CardDescription>
+          Thu, hoàn, nhập hàng và chi nhà cung cấp trong ngày của từng chi nhánh. Chi NCC tính theo chi nhánh lập phiếu chi
+          — có thể khác báo cáo nhà cung cấp (tính theo chi nhánh của phiếu nhập được thanh toán).
+        </CardDescription>
+      </CardHeader>
+      <CardContent className='overflow-x-auto'>
+        <Table className='min-w-3xl'>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Chi nhánh</TableHead>
+              <TableHead className='text-end'>Số HĐ</TableHead>
+              <TableHead className='text-end'>Huỷ</TableHead>
+              <TableHead className='text-end'>Thu bán hàng</TableHead>
+              <TableHead className='text-end'>Hoàn khách</TableHead>
+              <TableHead className='text-end'>Thực thu</TableHead>
+              <TableHead className='text-end'>Nhập hàng</TableHead>
+              <TableHead className='text-end'>Chi NCC</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {report.byBranch.map((b) => (
+              <TableRow key={b.branchId}>
+                <TableCell className='max-w-56 truncate font-medium' title={b.branchName}>{b.branchName}</TableCell>
+                <TableCell className='text-end tabular-nums'>{qty(b.orderCount)}</TableCell>
+                <TableCell className='text-end tabular-nums'>{qty(b.cancelledCount)}</TableCell>
+                <TableCell className='text-end tabular-nums'>{formatMoney(b.grossAmount)}</TableCell>
+                <TableCell className='text-end tabular-nums'>{b.refundAmount ? `−${formatMoney(b.refundAmount)}` : formatMoney(0)}</TableCell>
+                <TableCell className={cn('text-end font-medium tabular-nums', neg(b.netAmount))}>{formatMoney(b.netAmount)}</TableCell>
+                <TableCell className='text-end tabular-nums'>{formatMoney(b.receiptAmount)}</TableCell>
+                <TableCell className='text-end tabular-nums'>{formatMoney(b.paymentAmount)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+          <TableFooter>
+            <TableRow>
+              <TableCell>Tổng</TableCell>
+              <TableCell className='text-end tabular-nums'>{qty(sales.orderCount)}</TableCell>
+              <TableCell className='text-end tabular-nums'>{qty(sales.cancelledCount)}</TableCell>
+              <TableCell className='text-end tabular-nums'>{formatMoney(sales.grossAmount)}</TableCell>
+              <TableCell className='text-end tabular-nums'>{sales.refundAmount ? `−${formatMoney(sales.refundAmount)}` : formatMoney(0)}</TableCell>
+              <TableCell className={cn('text-end tabular-nums', neg(sales.netAmount))}>{formatMoney(sales.netAmount)}</TableCell>
+              <TableCell className='text-end tabular-nums'>{formatMoney(supplier.receiptAmount)}</TableCell>
+              <TableCell className='text-end tabular-nums'>{formatMoney(supplier.paymentAmount)}</TableCell>
+            </TableRow>
+          </TableFooter>
+        </Table>
+      </CardContent>
+    </Card>
   )
 }

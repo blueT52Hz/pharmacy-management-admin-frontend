@@ -46,6 +46,11 @@ export const CHAIN_VIEW_ROUTES: readonly ChainViewRoute[] = [
   // Báo cáo: mặc định gộp cả chuỗi (branchIds bỏ trống — BE và mock đều hiểu = mọi chi nhánh được xem), có bảng theo
   // chi nhánh; Sắp hết hàng chia theo từng chi nhánh.
   '/reports',
+  // Báo cáo cuối ngày / nhân viên / NCC: chỉ có BE (không mock). Toàn chuỗi mặc định gộp cả chuỗi (branchIds bỏ trống —
+  // ADMIN = mọi chi nhánh, PM = chi nhánh mình); cuối ngày + NCC thêm bảng theo chi nhánh, nhân viên có cột Chi nhánh.
+  { path: '/end-of-day-report', real: 'report' },
+  { path: '/staff-report', real: 'report' },
+  { path: '/supplier-report', real: 'report' },
   // Trang phụ không đọc dữ liệu chi nhánh
   '/errors/*',
   '/coming-soon/*',

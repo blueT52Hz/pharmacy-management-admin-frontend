@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
-import { useBranches } from '@/api/hooks/use-branches'
 import { isRealDomain } from '@/api/real-domains'
 import { lastDaysRange } from '@/lib/date-range'
 import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
@@ -26,6 +25,7 @@ import {
   type DateRange,
 } from './components/report-filters'
 import { SalesTab } from './components/sales-tab'
+import { useReportBranchFilter } from './report-branch-filter'
 import { reportsDescription } from './reports-scope'
 
 const route = getRouteApi('/_authenticated/reports/')
@@ -79,27 +79,13 @@ function ReportsContent() {
     !isBe && (requested === 'low-stock' || requested === 'movement') ? 'sales' : requested
   const stockMode = isBe && (tab === 'expiring' || tab === 'low-stock' || tab === 'movement')
 
-  const { data: branches = [] } = useBranches()
   const [range, setRange] = useState<DateRange>(() => lastDaysRange(30))
-  // null = chưa chọn tay → mặc định theo phạm vi. Rỗng = tất cả. Giao với danh sách hiện có để không giữ id cũ.
-  const [picked, setPicked] = useState<string[] | null>(null)
+  // Lọc chi nhánh theo phạm vi (dùng chung với Cuối ngày / Nhân viên / NCC): chưa chọn tay → Toàn chuỗi gộp cả chuỗi,
+  // chế độ chi nhánh gửi ngay chi nhánh đang xem.
+  const { branches, effective, branchIds, setPicked } = useReportBranchFilter(scopeBranchId)
   // Chi nhánh các tab kho: null = chưa chọn tay, theo phạm vi đang xem.
   const [stockPick, setStockPick] = useState<string | null>(null)
-
   const allIds = branches.map((b) => b.id)
-  const defaultPicked = !chain && scopeBranchId && allIds.includes(scopeBranchId) ? [scopeBranchId] : []
-  const validPicked = (picked ?? defaultPicked).filter((id) => allIds.includes(id))
-  const effective = validPicked.length > 0 ? validPicked : allIds
-  // Chọn đủ mọi chi nhánh = không gửi branchIds, để server tự gộp theo quyền. Chưa chọn tay ở chế độ chi nhánh: gửi
-  // ngay chi nhánh đang xem (không chờ tải danh sách chi nhánh → không ngầm gọi một lượt toàn chuỗi).
-  const branchIds =
-    picked === null
-      ? chain || !scopeBranchId
-        ? undefined
-        : [scopeBranchId]
-      : effective.length === allIds.length
-        ? undefined
-        : effective
 
   // Chỉ 1 chi nhánh (PM) thì cố định, ẩn Select. Ngược lại: chọn tay > phạm vi đang xem (Toàn chuỗi → 'all').
   const onlyBranch = branches.length === 1 ? branches[0].id : null

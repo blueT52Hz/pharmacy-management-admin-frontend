@@ -90,8 +90,27 @@ export const endOfDayReportSchema = z.object({
   byStaff: z.array(
     z.object({ staffId: idSchema, staffName: z.string(), orderCount: z.number().int(), netAmount: z.number() })
   ),
+  /** Mỗi chi nhánh trong phạm vi một dòng (kể cả 0đ); tổng các dòng = `sales` / `supplier`. BE cũ không trả → rỗng. */
+  byBranch: z
+    .array(
+      z.object({
+        branchId: idSchema,
+        branchName: z.string(),
+        orderCount: z.number().int(),
+        cancelledCount: z.number().int(),
+        grossAmount: z.number(),
+        refundAmount: z.number(),
+        netAmount: z.number(),
+        receiptCount: z.number().int(),
+        receiptAmount: z.number(),
+        paymentCount: z.number().int(),
+        paymentAmount: z.number(),
+      })
+    )
+    .default([]),
 })
 export type EndOfDayReport = z.infer<typeof endOfDayReportSchema>
+export type EndOfDayBranchRow = EndOfDayReport['byBranch'][number]
 
 /**
  * Báo cáo nhân viên (BE Đợt 4, `GET /reports/staff`, ≤ 92 ngày): gộp theo người lập đơn. Doanh thu = tiền thực giữ lại,
@@ -155,12 +174,33 @@ export const supplierReportSchema = z.object({
       closingDebt: debtField,
     })
   ),
+  /**
+   * Mỗi chi nhánh trong phạm vi một dòng (kể cả 0đ), cùng cột như `totals`; phiếu chi tính vào chi nhánh của phiếu nhập
+   * được phân bổ; tổng các dòng = `totals`. BE cũ không trả → rỗng.
+   */
+  byBranch: z
+    .array(
+      z.object({
+        branchId: idSchema,
+        branchName: z.string(),
+        receiptCount: z.number().int(),
+        purchaseAmount: z.number(),
+        returnCount: z.number().int(),
+        returnAmount: z.number(),
+        paidAmount: debtField,
+        adjustmentAmount: debtField,
+        openingDebt: debtField,
+        closingDebt: debtField,
+      })
+    )
+    .default([]),
   topProducts: z.array(
     z.object({ productId: idSchema, productName: z.string(), qtyBase: z.number(), amount: z.number() })
   ),
 })
 export type SupplierReport = z.infer<typeof supplierReportSchema>
 export type SupplierReportRow = SupplierReport['bySupplier'][number]
+export type SupplierReportBranchRow = SupplierReport['byBranch'][number]
 
 export const inventoryReportSchema = z.object({
   lotCount: z.number().int(),
