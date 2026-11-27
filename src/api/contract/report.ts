@@ -246,12 +246,29 @@ export const movementSummaryRowSchema = z.object({
 })
 export type MovementSummaryRow = z.infer<typeof movementSummaryRowSchema>
 
-/** `branchId` null = toàn chuỗi. */
+/** Xuất nhập tồn gộp theo chi nhánh (đơn vị gốc cộng mọi thuốc; giá trị theo giá vốn bút toán). */
+export const movementSummaryBranchRowSchema = z.object({
+  branchId: idSchema,
+  branchCode: z.string(),
+  branchName: z.string(),
+  opening: z.number(),
+  inQty: z.number(),
+  outQty: z.number(),
+  closing: z.number(),
+  openingValue: z.number(),
+  inValue: z.number(),
+  outValue: z.number(),
+  closingValue: z.number(),
+})
+export type MovementSummaryBranchRow = z.infer<typeof movementSummaryBranchRowSchema>
+
+/** `branchId` null = toàn chuỗi. `byBranch`: tổng từng chi nhánh trong phạm vi (BE cũ không có → rỗng). */
 export const movementSummarySchema = z.object({
   branchId: z.string().nullable(),
   fromDate: z.string(),
   toDate: z.string(),
   rows: z.array(movementSummaryRowSchema),
+  byBranch: z.array(movementSummaryBranchRowSchema),
 })
 export type MovementSummary = z.infer<typeof movementSummarySchema>
 

@@ -102,11 +102,28 @@ export const beMovementSummaryRowSchema = z.object({
   returnOutQty: num,
 })
 
+/** Dòng `byBranch` BE: tổng theo chi nhánh, giá trị null khi không xem được giá vốn → 0. */
+export const beMovementSummaryBranchRowSchema = z.object({
+  branchId: z.string(),
+  branchCode: z.string().default(''),
+  branchName: z.string(),
+  opening: num,
+  inQuantity: num,
+  outQuantity: num,
+  closing: num,
+  openingValue: num.default(0),
+  inValue: num.default(0),
+  outValue: num.default(0),
+  closingValue: num.default(0),
+})
+
 export const beMovementSummarySchema = z.object({
   branchId: z.string().nullish(),
   fromDate: z.string(),
   toDate: z.string(),
   rows: z.array(beMovementSummaryRowSchema),
+  // BE trước T8 không trả byBranch → mảng rỗng.
+  byBranch: z.array(beMovementSummaryBranchRowSchema).default([]),
 })
 export type BeMovementSummary = z.infer<typeof beMovementSummarySchema>
 
@@ -119,6 +136,11 @@ export function toFeMovementSummary(s: BeMovementSummary): MovementSummary {
       drugId: productId,
       drugCode: productCode,
       drugName: productName,
+      inQty: inQuantity,
+      outQty: outQuantity,
+      ...rest,
+    })),
+    byBranch: s.byBranch.map(({ inQuantity, outQuantity, ...rest }) => ({
       inQty: inQuantity,
       outQty: outQuantity,
       ...rest,
