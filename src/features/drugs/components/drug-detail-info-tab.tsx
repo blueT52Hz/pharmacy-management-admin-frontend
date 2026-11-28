@@ -9,6 +9,7 @@ import { useUnits } from '@/api/hooks/use-units'
 import { formatDateTime, formatMoney } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
+import { LeafletImageViewer } from '../leaflet/leaflet-image-viewer'
 import { BeMissingIf } from './be-missing-if'
 import { DrugImageGallery, DrugTitleBlock } from './drug-detail-info-header'
 
@@ -113,7 +114,10 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
               <Row label='Dạng bào chế'>{drug.dosageForm && DOSAGE_FORM_LABELS[drug.dosageForm]}</Row>
               <Row label='Đường dùng' beField='routeId'>{routeName}</Row>
               <Row label='Mã DQG'>
-                {drug.nationalDrugId ? (
+                {drug.drugSource === 'MANUAL' ? (
+                  // Thuốc nhập tay từ tờ HDSD: mã MANUAL-xxxxxx không phải mã liên thông quốc gia.
+                  <Badge variant='secondary'>Nhập tay</Badge>
+                ) : drug.nationalDrugId ? (
                   <BeMissingIf field='nationalDrugId'>
                     <Badge variant='outline' className='border-emerald-600 text-emerald-600'>Đã liên thông</Badge>
                   </BeMissingIf>
@@ -157,6 +161,12 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
           </table>
         </InfoCard>
       </div>
+      {/* Ảnh tờ HDSD của thuốc nhập tay: ảnh nhỏ, bấm phóng to. */}
+      {isDrug && drug.leafletImageUrls && drug.leafletImageUrls.length > 0 && (
+        <InfoCard title='Tờ HDSD' className='max-w-md'>
+          <LeafletImageViewer source={{ urls: drug.leafletImageUrls }} variant='thumbnails' className='pt-1' />
+        </InfoCard>
+      )}
     </div>
   )
 }
