@@ -33,6 +33,7 @@ export function toNationalDrugRow(drug: BeCatalogDrug): NationalDrugRow {
     packaging: drug.packagingSpec ?? undefined,
     countryOfOrigin: drug.countryOfOrigin ?? undefined,
     linkedDrugId: drug.products[0]?.id,
+    source: drug.source ?? undefined,
   }
 }
 
