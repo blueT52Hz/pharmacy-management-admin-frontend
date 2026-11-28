@@ -24,7 +24,7 @@ export function Manufacturers() {
           <div>
             <h2 className='text-2xl font-bold tracking-tight'>Nhà sản xuất</h2>
             <p className='text-muted-foreground'>
-              Hãng sản xuất / nhà phân phối của hàng hoá, kèm quốc gia và trạng thái sử dụng
+              Hãng sản xuất hàng hoá, kèm quốc gia và trạng thái sử dụng
             </p>
           </div>
           <ManufacturersPrimaryButtons />

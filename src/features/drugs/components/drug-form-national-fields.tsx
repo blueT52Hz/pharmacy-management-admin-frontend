@@ -105,7 +105,8 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
   form: DrugForm
   units: Unit[]
   isUpdate: boolean
-  onBaseUnitChange: (unitId: string) => void
+  /** Đơn vị nhỏ nhất vừa đổi (`oldId` = đơn vị trước đó) → cập nhật bộ quy đổi giữ giá dòng gốc cũ. */
+  onBaseUnitChange: (unitId: string, oldId?: string) => void
   /** Sửa thuốc nhập tay: số sản phẩm đang gắn cùng thuốc (BE `drugProductCount`). */
   sharedProductCount?: number
 }) {
@@ -143,9 +144,11 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
               label='Tìm thuốc trong danh mục Dược quốc gia để điền sẵn...'
               selectedLabel={pickedName || undefined}
               onPick={(n) => {
+                const oldId = form.getValues('baseUnitId')
                 applyNationalDrug(form, n, units)
                 const unitId = form.getValues('baseUnitId')
-                if (unitId) onBaseUnitChange(unitId)
+                // Đi cùng đường với ô chọn đơn vị: dòng gốc cũ đổi đơn vị (giữ giá, mã vạch), không bị đẩy xuống.
+                if (unitId) onBaseUnitChange(unitId, oldId)
               }}
             />
             {pickerError && <p className='text-destructive text-sm'>{pickerError}</p>}
@@ -155,9 +158,10 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
           ? <ManualDrugStatus isUpdate={isUpdate} sharedProductCount={sharedProductCount} />
           : <NationalLinkStatus form={form} isUpdate={isUpdate} />}
         <div className={cardGrid}>
-          <TextField form={form} name='registrationNumber' label='Số đăng ký' required={required} locked={locked} placeholder={lockedPlaceholder} />
-          <TextField form={form} name='genericName' label='Hoạt chất' required={required} locked={locked} placeholder={lockedPlaceholder} />
+          <TextField hint form={form} name='registrationNumber' label='Số đăng ký' required={required} locked={locked} placeholder={lockedPlaceholder} />
+          <TextField hint form={form} name='genericName' label='Hoạt chất' required={required} locked={locked} placeholder={lockedPlaceholder} />
           <TextField
+            hint
             form={form}
             name='strength'
             label='Hàm lượng'
@@ -165,7 +169,7 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
             locked={locked}
             placeholder={manual ? 'VD: 500 mg' : lockedPlaceholder}
           />
-          <TextField form={form} name='packaging' label='Quy cách đóng gói' required={!beMode} placeholder='Bắt buộc' />
+          <TextField hint form={form} name='packaging' label='Quy cách đóng gói' required={!beMode} placeholder='Bắt buộc' />
           <RequiredSelectField
             form={form}
             name='dosageForm'
@@ -178,6 +182,7 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
           <DrugFormRouteField form={form} />
           <DrugFormManufacturerField form={form} locked={locked} />
           <TextField
+            hint
             form={form}
             name='countryOfOrigin'
             label='Nước sản xuất'
@@ -203,9 +208,9 @@ export function GoodsFormOriginFields({ form }: { form: DrugForm }) {
       <div className={cardGrid}>
         <DrugFormManufacturerField form={form} />
         {!isProductFromBe() && (
-          <TextField form={form} name='countryOfOrigin' label='Nước sản xuất' placeholder='Nhập nước sản xuất' />
+          <TextField hint form={form} name='countryOfOrigin' label='Nước sản xuất' placeholder='Nhập nước sản xuất' />
         )}
-        <TextField form={form} name='packaging' label='Quy cách' placeholder='VD: Hộp 50 cái' />
+        <TextField hint form={form} name='packaging' label='Quy cách' placeholder='VD: Hộp 50 cái' />
       </div>
     </DrugFormSectionCard>
   )

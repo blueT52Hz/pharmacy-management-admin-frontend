@@ -62,11 +62,11 @@ export function DiscountPopover({ title = 'Giảm giá', valueType, value, base,
         <p className='text-sm font-medium'>{title}</p>
         <div className='flex gap-2'>
           {type === 'vnd' ? (
-            <MoneyInput className='h-8 flex-1 text-end' aria-label={ariaLabel} value={num || undefined}
+            <MoneyInput className='h-8 flex-1 text-end' aria-label={ariaLabel} value={num} emptyValue={0}
               onChange={(v) => apply('vnd', v ?? 0)} />
           ) : (
             <Input type='number' inputMode='decimal' step='0.01' min={0} max={100} className='h-8 flex-1 text-end'
-              aria-label={ariaLabel} value={pctText}
+              aria-label={ariaLabel} placeholder='0' value={pctText}
               onChange={(e) => {
                 const n = Number(e.target.value || 0)
                 const next = apply('pct', Number.isFinite(n) ? n : 0)

@@ -108,6 +108,8 @@ export const goodsReceiptSummarySchema = goodsReceiptSchema.extend({
 export type GoodsReceiptSummary = z.infer<typeof goodsReceiptSummarySchema>
 
 export const goodsReceiptWithLinesSchema = goodsReceiptSummarySchema.extend({
+  /** Σ tiền phiếu trả NCC đã bù vào nợ phiếu này (nợ thật = totalAmount − returnedAmount). BE cũ không trả → 0. */
+  returnedAmount: z.number().default(0),
   lines: z.array(goodsReceiptLineViewSchema),
 })
 export type GoodsReceiptWithLines = z.infer<typeof goodsReceiptWithLinesSchema>

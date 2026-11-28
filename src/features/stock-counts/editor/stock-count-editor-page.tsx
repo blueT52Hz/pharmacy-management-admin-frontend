@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
@@ -16,6 +16,7 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
 import { DocDrugPicker, DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
+import { lotDrugIdsOf } from '@/components/stock-doc/doc-drug-picker-filter'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
 import { DocExcelMenu } from '@/components/stock-doc/doc-excel-import-ui'
 import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
@@ -140,7 +141,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
   const pick = (d: PickedDrug) => {
     if (editor.hasDrug(d.id)) return focusDrug(d.id, true)
     const r = editor.addDrugs([d.id])
-    if (r.noStock.length) toast.error(`${d.name} không còn lô tồn ở chi nhánh`)
+    if (r.noStock.length) toast.error(`${d.name} chưa có lô nào ở chi nhánh`)
     else focusDrug(d.id, false)
   }
 
@@ -149,15 +150,17 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
     if (r.added) toast.success(`Đã thêm ${r.added} hàng vào phiếu`)
     else toast.info('Các hàng đã chọn đã có trong phiếu')
   }
-  // Danh sách chọn: cùng `addDrugs` của ô tìm/nhóm hàng, gọi một lần cho cả nhóm; báo riêng hàng hết tồn.
+  // Danh sách chọn: cùng `addDrugs` của ô tìm/nhóm hàng, gọi một lần cho cả nhóm; báo riêng hàng chưa có lô.
   const pickMany = (ds: PickedDrug[]) => {
     if (ds.length === 1) return pick(ds[0])
     const r = editor.addDrugs(ds.map((d) => d.id))
     const miss = ds.filter((d) => r.noStock.includes(d.id))
     if (r.added) toast.success(`Đã thêm ${r.added} hàng vào phiếu`)
-    if (miss.length) toast.error(`${miss.map((d) => d.name).join(', ')} không còn lô tồn ở chi nhánh`)
+    if (miss.length) toast.error(`${miss.map((d) => d.name).join(', ')} chưa có lô nào ở chi nhánh`)
   }
-  const pickerProps = { branchId, addedIds: editor.lines.map((l) => l.drugId), onAdd: pickMany, ...PICKER }
+  // Chỉ hàng có ít nhất 1 lô ở chi nhánh (kể cả tồn 0); đang tải lô → rỗng (không nháy cả danh mục).
+  const lotDrugIds = useMemo(() => lotDrugIdsOf(editor.stockRows), [editor.stockRows])
+  const pickerProps = { branchId, addedIds: editor.lines.map((l) => l.drugId), onAdd: pickMany, restrictToIds: lotDrugIds, ...PICKER }
 
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
@@ -172,7 +175,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
           <h2 className='me-2 text-xl font-bold tracking-tight'>Kiểm kho</h2>
           {!fieldsLocked && (
             <>
-              <DocDrugSearch branchId={branchId} onPick={pick} />
+              <DocDrugSearch branchId={branchId} onPick={pick} restrictToIds={lotDrugIds} />
               <CountCategoryAddPopover branchId={branchId} onAdd={addMany} />
               {editor.lines.length > 0 && <DocDrugPickerButton {...pickerProps} />}
               <DocExcelMenu open={excel.open} busy={excel.busy} onTemplate={downloadCountExcelTemplate} />

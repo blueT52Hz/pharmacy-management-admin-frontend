@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Filter, Image as ImageOn, ImageOff, LayoutGrid, List } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Filter, Maximize2, Minimize2, Image as ImageOn, ImageOff, LayoutGrid, List } from 'lucide-react'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useDrugs } from '@/api/hooks/use-drugs'
 import { cn } from '@/lib/utils'
@@ -15,6 +15,27 @@ import { PosPaymentPanel } from './pos-payment-panel'
 import { PosProductGrid } from './pos-product-grid'
 
 const PAGE_SIZE = 18
+const WIDE_KEY = 'pos-payment-wide'
+
+/** Nhớ lựa chọn mở rộng khung thanh toán; localStorage lỗi/bị chặn thì coi như thu nhỏ. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useWidePayment() {
+  const [wide, setWide] = useState(() => {
+    try {
+      return localStorage.getItem(WIDE_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggle = () => {
+    const next = !wide
+    setWide(next)
+    try {
+      localStorage.setItem(WIDE_KEY, next ? '1' : '0')
+    } catch { /* bỏ qua: không lưu được vẫn dùng được */ }
+  }
+  return [wide, toggle] as const
+}
 
 type Props = {
   sale: PosSale
@@ -35,6 +56,7 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [showImages, setShowImages] = useState(true)
+  const [wide, toggleWide] = useWidePayment()
   const { data: categories = [] } = useDrugCategories()
   const { data, isLoading } = useDrugs({
     statuses: ['active'],
@@ -101,10 +123,18 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
       </div>
 
       <Sheet open={payOpen} onOpenChange={(o) => !checkout.busy && onPayOpenChange(o)}>
-        <SheetContent className='w-full gap-0 p-6 pt-4 sm:max-w-lg' style={POS_THEME}>
+        <SheetContent
+          className={cn('w-full gap-0 p-6 pt-4 sm:max-w-lg', wide && 'md:w-1/2 md:min-w-lg md:max-w-none')}
+          style={POS_THEME}
+        >
           <SheetTitle className='sr-only'>Thanh toán</SheetTitle>
           <SheetDescription className='sr-only'>Thông tin thanh toán hoá đơn đang mở</SheetDescription>
-          <PosPaymentPanel sale={sale} checkout={checkout} onPay={onPay} variant='drawer' className='pe-8' />
+          {/* Chỉ từ md: điện thoại giữ full width. Nằm cạnh nút đóng (X) của Sheet. */}
+          <Button variant='ghost' size='icon' className='absolute end-10 top-2.5 hidden size-7 md:inline-flex'
+            title={wide ? 'Thu nhỏ' : 'Mở rộng'} aria-label={wide ? 'Thu nhỏ' : 'Mở rộng'} onClick={toggleWide}>
+            {wide ? <Minimize2 className='size-4' /> : <Maximize2 className='size-4' />}
+          </Button>
+          <PosPaymentPanel sale={sale} checkout={checkout} onPay={onPay} variant='drawer' className='pe-8 md:[&>div:first-child]:pe-8' />
         </SheetContent>
       </Sheet>
     </div>

@@ -10,8 +10,8 @@ export function BeVatRow({ editor, savedVat }: { editor: GoodsReceiptEditor; sav
   return (
     <PanelRow label='VAT'>
       {savedVat !== undefined ? <PanelValue>{money(savedVat)}</PanelValue> : (
-        <MoneyInput className='bg-background h-9 w-full px-2.5 text-end' aria-label='VAT' placeholder='0'
-          value={editor.header.vatAmount || undefined} onChange={(v) => editor.setHeader({ vatAmount: v ?? 0 })} />
+        <MoneyInput className='bg-background h-9 w-full px-2.5 text-end' aria-label='VAT' emptyValue={0}
+          value={editor.header.vatAmount} onChange={(v) => editor.setHeader({ vatAmount: v ?? 0 })} />
       )}
     </PanelRow>
   )

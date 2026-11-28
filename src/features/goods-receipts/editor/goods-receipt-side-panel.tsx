@@ -119,8 +119,8 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
             <>
               <PanelRow label='Tiền trả nhà cung cấp (F8)'>
                 <div ref={payRef} className='w-full'>
-                  <MoneyInput className='bg-background h-9 w-full px-2.5 text-end' aria-label='Tiền trả nhà cung cấp' placeholder='0'
-                    value={editor.payNow || undefined}
+                  <MoneyInput className='bg-background h-9 w-full px-2.5 text-end' aria-label='Tiền trả nhà cung cấp' emptyValue={0}
+                    value={editor.payNow}
                     onChange={(v) => editor.setHeader({ payNow: be ? Math.min(v ?? 0, a.payable) : v ?? 0 })} />
                 </div>
               </PanelRow>

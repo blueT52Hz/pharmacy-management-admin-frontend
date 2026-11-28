@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useWorkingBranches } from '@/api/hooks/use-branches'
 import { useAuthStore } from '@/stores/auth-store'
-import { resolveSelectedBranch, useBranchStore } from '@/stores/branch-store'
+import { isChainViewActive, resolveSelectedBranch, useBranchStore } from '@/stores/branch-store'
 
 /**
  * Tự chọn chi nhánh đầu tiên khi chưa chọn, hoặc khi chi nhánh đang chọn không còn nằm trong danh sách
@@ -11,6 +11,9 @@ import { resolveSelectedBranch, useBranchStore } from '@/stores/branch-store'
  * Gọi ở `AuthenticatedLayout` (luôn render) — KHÔNG đặt trong sidebar: trên điện thoại sidebar nằm trong ngăn kéo,
  * chỉ render khi mở, nên lần đầu đăng nhập không có chi nhánh nào được chọn và mọi bảng theo chi nhánh treo ở
  * khung chờ.
+ *
+ * Đồng thời dọn cờ Toàn chuỗi không còn hiệu lực (đổi sang tài khoản khác / vai trò phạm vi chi nhánh) để lần sau
+ * đăng nhập lại bằng tài khoản toàn chuỗi không tự rơi vào Toàn chuỗi của người trước.
  */
 export function useSyncWorkingBranch() {
   const { data, isError, branches } = useWorkingBranches()
@@ -30,4 +33,12 @@ export function useSyncWorkingBranch() {
     if (next) selectBranch(next)
     else clearBranch()
   }, [settled, branches, ownBranchId, selectedBranchId, selectBranch, clearBranch])
+
+  const viewAll = useBranchStore((s) => s.viewAll)
+  const viewAllUserId = useBranchStore((s) => s.viewAllUserId)
+  const exitChainView = useBranchStore((s) => s.exitChainView)
+  useEffect(() => {
+    if (!session || !viewAll) return
+    if (!isChainViewActive({ viewAll, viewAllUserId }, session)) exitChainView()
+  }, [session, viewAll, viewAllUserId, exitChainView])
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { branchStockSchema } from './branch-product-list'
 import { idSchema } from './common'
 import { drugExtraFields } from './drug-extra-fields'
 import {
@@ -244,5 +245,7 @@ export const drugListItemSchema = drugWithUnitsSchema.extend({
    * null khi đã hết tồn hoặc không bán được gì trong kỳ (không ước lượng được).
    */
   stockoutDate: z.string().nullable(),
+  /** Số liệu kho BE (`GET /stock/branch-products`) — chỉ màn Hàng hoá chi nhánh khi đọc thẳng BE; mock = không có. */
+  branchStock: branchStockSchema.optional(),
 })
 export type DrugListItem = z.infer<typeof drugListItemSchema>

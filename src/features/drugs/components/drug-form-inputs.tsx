@@ -1,5 +1,5 @@
 import type { UseFormReturn } from 'react-hook-form'
-import type { UpdateDrugInput } from '@/api/contract'
+import { MAX_STOCK_DEFAULT, type UpdateDrugInput } from '@/api/contract'
 import { cn } from '@/lib/utils'
 import {
   FormControl,
@@ -8,7 +8,9 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
+import { FieldHint } from '@/components/field-hint'
 import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/number-input'
 import { Switch } from '@/components/ui/switch'
 import { SelectDropdown } from '@/components/select-dropdown'
 import { BeMissingNote } from '@/components/be-missing'
@@ -32,22 +34,23 @@ type TextFieldName =
  * Ô chữ. `locked` = điền từ DQG, chỉ đọc. Trường BE chưa có (chế độ BE) tự bị khoá `disabled`
  * + ghi chú "BE chưa hỗ trợ" — giá trị không được gửi lên BE.
  */
-export function TextField({ form, name, label, required, locked, placeholder }: {
+export function TextField({ form, name, label, required, locked, placeholder, hint }: {
   form: DrugForm
   name: TextFieldName
   label: string
   required?: boolean
   locked?: boolean
   placeholder?: string
+  /** Rê chuột vào ô (kể cả ô khoá) hiện đủ nội dung — cho ô chữ dài bị cắt. */
+  hint?: boolean
 }) {
   const beMissing = isBeMissingName(name)
   return (
     <FormField
       control={form.control}
       name={name}
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>{label}{required && !beMissing && ' *'}</FormLabel>
+      render={({ field }) => {
+        const input = (
           <FormControl>
             <Input
               {...field}
@@ -57,10 +60,16 @@ export function TextField({ form, name, label, required, locked, placeholder }: 
               className={cn(locked && 'bg-muted')}
             />
           </FormControl>
+        )
+        return (
+        <FormItem>
+          <FormLabel>{label}{required && !beMissing && ' *'}</FormLabel>
+          {hint ? <FieldHint label={label} value={field.value ?? ''} onlyWithValue>{input}</FieldHint> : input}
           <FormMessage />
           {beMissing && <BeMissingNote />}
         </FormItem>
-      )}
+        )
+      }}
     />
   )
 }
@@ -79,14 +88,17 @@ export function NumberField({ form, name, label }: {
         <FormItem>
           <FormLabel>{label}</FormLabel>
           <FormControl>
-            {/* Số canh phải như KiotViet. */}
-            <Input
-              type='number'
+            {/* Số canh phải như KiotViet. Trống = mặc định (0 / 999.999.999) hiện mờ. */}
+            <NumberInput
               min={0}
-              {...field}
+              name={field.name}
+              ref={field.ref}
+              onBlur={field.onBlur}
+              value={field.value}
+              emptyValue={name === 'maxStock' ? MAX_STOCK_DEFAULT : 0}
               disabled={beMissing}
               className='text-end'
-              onChange={(e) => field.onChange(Number(e.target.value))}
+              onValueChange={field.onChange}
             />
           </FormControl>
           <FormMessage />

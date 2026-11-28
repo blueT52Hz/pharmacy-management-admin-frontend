@@ -102,3 +102,23 @@ export function stockRowsIndex(rows: { drugId: string; qtyOnHand: number; lot: {
   }
   return { inStockIds, expiryOf: (drugId: string) => nearest.get(drugId) }
 }
+
+/** Id hàng có ít nhất 1 lô trong `rows` (kể cả tồn 0) — Kiểm kho: hàng chưa từng có lô ở chi nhánh thì ẩn. */
+export function lotDrugIdsOf(rows: { drugId: string }[]): Set<string> {
+  return new Set(rows.map((r) => r.drugId))
+}
+
+/** `ids` undefined = không giới hạn; có = chỉ giữ hàng nằm trong tập. */
+export function restrictDrugsToIds<T extends { id: string }>(drugs: T[], ids: ReadonlySet<string> | undefined): T[] {
+  return ids ? drugs.filter((d) => ids.has(d.id)) : drugs
+}
+
+/**
+ * Tổng để hiện cảnh báo "Chỉ tải x/y". Không giới hạn tập → tổng `/drugs` như cũ. Có giới hạn (Kiểm kho) → chỉ báo khi
+ * chính trang `/drugs` đã bị cắt (hàng có lô có thể nằm ngoài phần đã tải); trang đủ thì không báo.
+ */
+export function pickerTotalHint(page: { total: number; items: unknown[] } | undefined, restricted: boolean): number | undefined {
+  if (!page) return undefined
+  if (!restricted) return page.total
+  return page.total > page.items.length ? page.total : undefined
+}

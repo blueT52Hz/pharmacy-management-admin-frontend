@@ -30,6 +30,7 @@ import { DrugsMutateDrawerFooter } from './drugs-mutate-drawer-footer'
 import { DrugsMutateDrawerFormBody } from './drugs-mutate-drawer-form-body'
 import { useApplyCatalogDrug } from './use-apply-catalog-drug'
 import { useDrugFormPersist } from './use-drug-form-persist'
+import { SCROLL_DIALOG_CONTENT } from '@/components/ui/scroll-layout'
 
 type Props = {
   open: boolean
@@ -82,10 +83,6 @@ export function DrugsMutateDrawer({
     form.setValue('conversions', rows, { shouldValidate: form.formState.isSubmitted })
   }
 
-  // Đổi đơn vị gốc: dòng của đơn vị đó phải có hệ số 1.
-  const handleBaseUnitChange = (unitId: string) =>
-    setConversions(withBaseUnitRow(form.getValues('conversions'), unitId))
-
   // Điền từ DQG (màn tra cứu) khi mở — chờ danh sách đơn vị để ghép đơn vị gốc theo tên.
   // Nguồn bản nháp đang mở thì bỏ qua: form do bản nháp điền, không trộn thuốc DQG vào.
   const appliedNationalId = useRef<string | null>(null)
@@ -113,15 +110,21 @@ export function DrugsMutateDrawer({
     // Mọi ô nhận lỗi server đều ở tab Thông tin. Chế độ BE chỉ dùng bộ ánh xạ của BE: rơi sang bộ của mock
     // thì DUPLICATE_CODE (trùng mã vạch) lại bị gắn vào ô Mã hàng.
     const mapped = beMode
-      ? mapBeProductError(form, apiError)
+      ? mapBeProductError(form, apiError, !currentRow)
       : mapDrugApiError(form, apiError, setServerConvErrors)
     if (mapped) setTab('info')
     else toast.error(apiError?.message ?? 'Đã có lỗi xảy ra!')
   }
 
-  /** Lưu xong (không phải bản nháp): báo, đóng form. saved=false: sửa mà không đổi gì → đóng, không toast. */
-  const finishSave = (saved: boolean, data: UpdateDrugInput) => {
-    if (saved) toast.success(data.type === 'drug' ? 'Đã lưu thuốc' : 'Đã lưu hàng hóa')
+  /**
+   * Lưu xong (không phải bản nháp): báo, đóng form. saved=false: sửa mà không đổi gì → đóng, không toast.
+   * Tạo mới: báo kèm mã hàng hệ thống vừa sinh (`saved.code`).
+   */
+  const finishSave = (saved: false | { code?: string }, data: UpdateDrugInput) => {
+    if (saved) {
+      const noun = data.type === 'drug' ? 'thuốc' : 'hàng hóa'
+      toast.success(saved.code && !currentRow ? `Đã tạo ${noun} mã ${saved.code}` : `Đã lưu ${noun}`)
+    }
     setTab('info') // đóng sau khi lưu không đi qua onOpenChange của Dialog → tự đưa tab về Thông tin
     if (saveAndNew.current) {
       // "Lưu & Tạo thêm": giữ modal mở, form trống cùng loại hàng.
@@ -149,7 +152,7 @@ export function DrugsMutateDrawer({
     currentRow: isManualEdit ? currentRow : undefined,
     buildPatch: buildUpdatePatch,
     savePatch,
-    onSaved: (saved) => finishSave(saved, form.getValues()),
+    onSaved: (saved) => finishSave(saved && {}, form.getValues()),
     onSaveError: handleSaveError,
   })
 
@@ -159,7 +162,7 @@ export function DrugsMutateDrawer({
     if (isLeaflet) return leaflet.submit(data)
     if (isManualEdit) return manualEdit.submit(data)
     try {
-      // saved=false: chế độ BE, sửa mà không đổi gì → đóng form, không gọi API, không toast.
+      // saved=false: chế độ BE, sửa mà không đổi gì → đóng form, không gọi API, không toast. Tạo mới: báo mã vừa sinh.
       finishSave(await persist(data, currentRow), data)
     } catch (error) {
       handleSaveError(error)
@@ -195,7 +198,6 @@ export function DrugsMutateDrawer({
           conversions={conversions}
           baseUnitId={baseUnitId}
           onConversionsChange={setConversions}
-          onBaseUnitChange={handleBaseUnitChange}
           conversionErrors={shownErrors}
           disabled={busy}
         />
@@ -216,7 +218,7 @@ export function DrugsMutateDrawer({
     >
       <DialogContent
         // Nguồn bản nháp rộng hơn để đặt khung ảnh tờ HDSD cạnh form.
-        className={`flex max-h-[96svh] flex-col gap-0 rounded-xl p-0 ${isLeaflet ? 'sm:max-w-[1560px]' : 'sm:max-w-[1200px]'}`}
+        className={`${SCROLL_DIALOG_CONTENT} rounded-xl ${isLeaflet ? 'sm:max-w-[1560px]' : 'sm:max-w-[1200px]'}`}
         // Bấm nhầm ra ngoài không được làm mất cả form đang nhập.
         onInteractOutside={(e) => e.preventDefault()}
       >

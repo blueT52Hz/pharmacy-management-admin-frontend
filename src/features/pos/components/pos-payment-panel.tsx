@@ -36,6 +36,7 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
   const setCustomerId = useCartStore((s) => s.setCustomerId)
   const setPaymentMethod = useCartStore((s) => s.setPaymentMethod)
   const setCustomerPaid = useCartStore((s) => s.setCustomerPaid)
+  const customerPaid = useCartStore((s) => s.customerPaid)
   const transactionCode = useCartStore((s) => s.transactionCode)
   const patchCart = useCartStore((s) => s.patch)
   const patient = usePatientContextStore((s) => s.patient)
@@ -59,10 +60,11 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
         <p className='text-lg font-bold'>{sale.compliance.customer?.name ?? 'Khách lẻ'}</p>
       )}
 
-      <div className='flex items-start justify-between gap-2'>
-        <PosPrescriptionFields disabled={disabled} />
-        <PatientContextPopover patient={patient} onChange={setPatient} onReset={resetPatient} />
-      </div>
+      {/* Hàng 1: ô tích + nút bệnh nhân; khung đơn thuốc xuống dòng riêng, rộng hết khung. */}
+      <PosPrescriptionFields
+        disabled={disabled}
+        action={<PatientContextPopover patient={patient} onChange={setPatient} onReset={resetPatient} />}
+      />
 
       <div className='min-h-0 flex-1 space-y-4 overflow-y-auto border-t border-dashed pt-4 text-sm'>
         <Row label='Tổng SL'>
@@ -86,8 +88,10 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
               {posMoney(sale.paid)}
             </button>
           ) : (
+            // Ô trống = khách trả đủ (paid = customerPaid ?? total) → tổng tiền hiện mờ; gõ "0" = nợ hết.
             <PosMoneyInput id='pos-customer-paid' aria-label='Khách thanh toán' className='w-36 text-lg'
-              value={sale.paid} disabled={disabled} onValueChange={setCustomerPaid} />
+              allowEmpty placeholder={posMoney(sale.total)}
+              value={customerPaid} disabled={disabled} onValueChange={setCustomerPaid} />
           )}
         </Row>
 

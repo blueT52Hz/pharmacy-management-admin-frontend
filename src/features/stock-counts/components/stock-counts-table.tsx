@@ -7,11 +7,12 @@ import type { StockCountSort, StockCountSummary } from '@/api/contract'
 import { useStockCounts, useToggleStockCountFavourite } from '@/api/hooks/use-stock-counts'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { TableLoadError } from '@/components/table-load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
+import { withChainBranchColumn } from '@/components/chain-view/branch-column'
 import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
 import { StockCountRowDetail } from './stock-count-row-detail'
 import { STOCK_COUNTS_DEFAULT_HIDDEN, buildStockCountsColumns } from './stock-counts-columns'
@@ -26,7 +27,9 @@ const EMPTY: StockCountSummary[] = []
 export function StockCountsTable() {
   const { search, patch } = useStockCountsSearch()
   const navigate = route.useNavigate()
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Phạm vi qua useBranchViewScope: Toàn chuỗi → branchId null (không gửi), thêm cột Chi nhánh đầu bảng.
+  const { branchId, ready } = useBranchViewScope()
+  const chain = ready && branchId === null
   // v2: bộ cột mới (Ghi chú hiện mặc định) — bỏ lựa chọn ẩn/hiện đã lưu của bộ cột cũ.
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility(
     'stock-counts-columns-v2',
@@ -43,7 +46,7 @@ export function StockCountsTable() {
     globalFilter: { enabled: false },
   })
   const params = stockCountsParams(search, branchId)
-  const { data, isLoading, error, refetch } = useStockCounts({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
+  const { data, isLoading, error, refetch } = useStockCounts({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize }, { enabled: ready })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {
     ensurePageInRange(pageCount)
@@ -68,10 +71,11 @@ export function StockCountsTable() {
     [sort, toggleFav, seeCost] // eslint-disable-line react-hooks/exhaustive-deps
   )
 
+  const tableColumns = useMemo(() => withChainBranchColumn(columns, chain), [columns, chain])
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: data?.items ?? EMPTY,
-    columns,
+    columns: tableColumns,
     pageCount,
     getRowId: (r) => r.id,
     manualPagination: true,
@@ -105,7 +109,7 @@ export function StockCountsTable() {
             ))}
           </TableHeader>
           <TableBody>
-            {isLoading || !branchId ? (
+            {isLoading || !ready ? (
               Array.from({ length: 6 }).map((_, i) => (
                 <TableRow key={`skeleton-${i}`}>
                   <TableCell colSpan={visibleCount}><Skeleton className='h-8 w-full' /></TableCell>

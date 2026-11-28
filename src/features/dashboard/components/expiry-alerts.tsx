@@ -7,7 +7,7 @@ import { daysUntilExpiry } from '@/lib/expiry'
 import { formatIsoDate } from '@/lib/format-display'
 import { formatLotNumber } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
-import { useBranchStore } from '@/stores/branch-store'
+import type { BranchViewScope } from '@/hooks/use-branch-view-scope'
 import { useCan } from '@/hooks/use-can'
 import { BatchStatusBadge } from '@/components/stock-ledger/batch-status-badge'
 import { ExpiryBadge } from '@/components/expiry-badge'
@@ -20,22 +20,33 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { isChainScope } from '../lib/dashboard-scope'
 
 /** Cùng ngưỡng 'info' của expiry.ts: chỉ liệt kê lô trong 90 ngày tới (gồm đã quá hạn). */
 const WINDOW_DAYS = 90
 const MAX_ROWS = 10
 
 /**
- * 10 lô cận hạn nhất của chi nhánh đang chọn, lô đã hết hạn lên đầu (tô nền
- * destructive). Đặt ở trang tổng quan vì đây là thứ cần thấy mỗi ngày.
+ * 10 lô cận hạn nhất trong phạm vi đang xem (chi nhánh / Toàn chuỗi), lô đã hết hạn lên đầu (tô nền destructive).
+ * Toàn chuỗi: mỗi dòng ghi tên chi nhánh. Đặt ở trang tổng quan vì đây là thứ cần thấy mỗi ngày.
  */
-export function ExpiryAlerts() {
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+export function ExpiryAlerts({
+  scope,
+  branches,
+}: {
+  scope: BranchViewScope
+  /** Mọi chi nhánh, kể cả đã ngừng (lô còn tồn ở chi nhánh ngừng vẫn hiện). */
+  branches: readonly { id: string; name: string }[]
+}) {
+  const { branchId } = scope
+  const chain = isChainScope(scope)
   const canViewReports = useCan('report:read')
   const be = isRealDomain('stock')
   // Hai hook luôn gọi (đúng quy tắc hook); hook không dùng sẽ tự tắt (BE) hoặc bị bỏ qua (mock).
+  // Mock chỉ có một chi nhánh (Tổng quan ở Toàn chuỗi bị chặn khi `stock` mock — chain-view-routes).
   const mockQ = useStock({ branchId: be ? null : branchId })
-  const beQ = useNearExpiryAlerts(branchId, WINDOW_DAYS, MAX_ROWS)
+  const beQ = useNearExpiryAlerts(branchId, WINDOW_DAYS, MAX_ROWS, { enabled: scope.ready })
+  const branchName = (id: string) => branches.find((b) => b.id === id)?.name ?? 'Chi nhánh khác'
   const isLoading = be ? beQ.isLoading : mockQ.isLoading
 
   // BE: server đã lọc/sắp HSD + trả tổng. Mock: HSD tăng dần, ngày âm (đã quá hạn) đứng đầu.
@@ -89,7 +100,7 @@ export function ExpiryAlerts() {
                   <div className='min-w-0'>
                     <div className='truncate font-medium'>{r.drugName}</div>
                     <div className='text-muted-foreground text-xs'>
-                      Lô {formatLotNumber(r.lot.lotNumber)} · HSD {formatIsoDate(r.lot.expDate)} ·
+                      {chain && `${branchName(r.branchId)} · `}Lô {formatLotNumber(r.lot.lotNumber)} · HSD {formatIsoDate(r.lot.expDate)} ·
                       tồn {r.qtyOnHand.toLocaleString('vi-VN')}{' '}
                       {r.baseUnitName.toLowerCase()}
                     </div>

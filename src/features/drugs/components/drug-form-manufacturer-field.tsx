@@ -1,5 +1,6 @@
 import { isProductFromBe } from '@/api/contract/be-missing-fields'
 import { useManufacturers } from '@/api/hooks/use-manufacturers'
+import { FieldHint } from '@/components/field-hint'
 import { FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { TextField, type DrugForm } from './drug-form-inputs'
@@ -38,9 +39,11 @@ function BeManufacturerSelect({ form }: { form: DrugForm }) {
                 form.setValue('manufacturer', picked?.name ?? '', { shouldDirty: true })
               }}
             >
-              <SelectTrigger className='w-full' aria-label='Hãng sản xuất'>
-                <SelectValue placeholder='Chọn hãng sản xuất' />
-              </SelectTrigger>
+              <FieldHint label='Hãng sản xuất' value={options.find((m) => m.id === current)?.name} onlyWithValue>
+                <SelectTrigger className='w-full' aria-label='Hãng sản xuất'>
+                  <SelectValue placeholder='Chọn hãng sản xuất' />
+                </SelectTrigger>
+              </FieldHint>
               <SelectContent>
                 <SelectItem value={NONE}>Không chọn</SelectItem>
                 {options.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
@@ -58,5 +61,5 @@ function BeManufacturerSelect({ form }: { form: DrugForm }) {
 export function DrugFormManufacturerField({ form, locked }: { form: DrugForm; locked?: boolean }) {
   return isProductFromBe()
     ? <BeManufacturerSelect form={form} />
-    : <TextField form={form} name='manufacturer' label='Hãng sản xuất' locked={locked} placeholder='Nhập hãng sản xuất' />
+    : <TextField hint form={form} name='manufacturer' label='Hãng sản xuất' locked={locked} placeholder='Nhập hãng sản xuất' />
 }

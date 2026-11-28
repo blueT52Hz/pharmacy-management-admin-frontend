@@ -44,6 +44,7 @@ function Qty({ inputKey, value, readOnly, invalid, title, label, onChange }: {
       ariaLabel={label}
       emptyHint={false}
       placeholder='0'
+      zeroAsEmpty
       value={String(value)}
       invalid={invalid}
       title={title}

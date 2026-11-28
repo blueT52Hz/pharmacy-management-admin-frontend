@@ -9,6 +9,7 @@ import { useAssistantChat } from '../lib/use-assistant-chat'
 import { AssistantComposer } from './assistant-composer'
 import { AssistantMessageItem } from './assistant-message-item'
 import { AssistantSuggestions } from './assistant-suggestions'
+import { SCROLL_BODY, SCROLL_SHEET_CONTENT } from '@/components/ui/scroll-layout'
 
 /** Cách đáy bao nhiêu px thì vẫn coi là "đang ở cuối" và tự cuộn theo chữ mới. */
 const STICK_TO_BOTTOM_PX = 80
@@ -43,7 +44,7 @@ export function AssistantSheet({ open, onOpenChange }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className='w-full gap-0 p-0 sm:max-w-[460px]'>
+      <SheetContent className={`${SCROLL_SHEET_CONTENT} w-full gap-0 p-0 sm:max-w-[460px]`}>
         <SheetHeader className='border-b pe-12'>
           <div className='flex items-center gap-2'>
             <Bot className='text-primary size-5' />
@@ -73,7 +74,7 @@ export function AssistantSheet({ open, onOpenChange }: Props) {
 
         <div
           ref={scrollRef}
-          className='flex-1 space-y-4 overflow-y-auto p-4 text-sm'
+          className={`${SCROLL_BODY} space-y-4 p-4 text-sm`}
           onScroll={(e) => {
             const el = e.currentTarget
             stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_TO_BOTTOM_PX

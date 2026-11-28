@@ -101,7 +101,11 @@ export async function beCancelTransfer(id: string, reason: string): Promise<BeTr
 }
 
 /** Hàng đi đường của chi nhánh: phiếu IN_TRANSIT gửi đi + gửi đến, một request `GET /transfer/in-transit`. */
-export async function beInTransitRows(branchId: string): Promise<InTransitRow[]> {
-  const res = await api.get('/transfer/in-transit', { params: { branchId } })
-  return z.array(beTransferDetailSchema).parse(res.data).flatMap((d) => toFeInTransitRows(d, branchId))
+/** `branchId` null = toàn chuỗi (ADMIN): mỗi phiếu tính một lần, nhìn từ phía nhận (`incoming`, theo `toBranchId`). */
+export async function beInTransitRows(branchId: string | null): Promise<InTransitRow[]> {
+  const res = await api.get('/transfer/in-transit', { params: { branchId: branchId ?? undefined } })
+  return z
+    .array(beTransferDetailSchema)
+    .parse(res.data)
+    .flatMap((d) => toFeInTransitRows(d, branchId ?? d.toBranchId))
 }

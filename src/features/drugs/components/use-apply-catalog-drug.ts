@@ -3,11 +3,15 @@ import {
   NON_PRESCRIPTION_CATEGORY_CODE,
   PRESCRIPTION_CATEGORY_CODE,
   type DrugCategory,
+  type Manufacturer,
+  type ResolveManufacturerInput,
+  type ResolveManufacturerResult,
 } from '@/api/contract'
 import type { BeCatalogDrug } from '@/api/hooks/use-catalog-drugs-be'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
-import { useCreateManufacturer, useManufacturers } from '@/api/hooks/use-manufacturers'
+import { useCreateManufacturer, useManufacturers, useResolveManufacturer } from '@/api/hooks/use-manufacturers'
 import { useCreateRoute, useRoutes } from '@/api/hooks/use-routes'
+import { normalizeVi } from '@/lib/text'
 import type { DrugForm } from './drug-form-inputs'
 
 /** So tên danh mục: không phân biệt hoa thường, bỏ khoảng trắng thừa. */
@@ -61,6 +65,49 @@ function applyRxCategory(form: DrugForm, drug: BeCatalogDrug, categories: DrugCa
   form.setValue('categoryId', target.id, { shouldValidate: form.formState.isSubmitted, shouldDirty: true })
 }
 
+/** Người dùng đã chọn thuốc khác (hoặc bỏ chọn) trong lúc chờ mạng → kết quả của thuốc cũ không được ghi đè. */
+const isStillSelected = (form: DrugForm, drugId: string) => form.getValues('catalogDrugId') === drugId
+
+/** So tên hãng ở FE (dự phòng khi không gọi được resolve): bỏ dấu, hoa/thường, khoảng trắng thừa. */
+const manufacturerKey = (name: string) => normalizeVi(name).replace(/\s+/g, ' ').trim()
+
+/**
+ * Gán hãng cho form qua `resolve` của BE (khớp tên chuẩn hoá hoặc tạo mới nguyên tử, mã tự sinh). Hãng đang ngừng hoạt động
+ * thì không gán — báo để người dùng chọn tay. Resolve lỗi (thiếu quyền tạo hãng, mạng…) → thử ghép với hãng ACTIVE đã tải
+ * (`known`) theo tên; không có thì chỉ báo, không chặn phần còn lại.
+ */
+export async function applyManufacturer(
+  form: DrugForm,
+  drug: Pick<BeCatalogDrug, 'id' | 'manufacturerName' | 'countryOfOrigin'>,
+  resolve: (input: ResolveManufacturerInput) => Promise<ResolveManufacturerResult>,
+  known: Manufacturer[] = []
+) {
+  const name = drug.manufacturerName?.trim()
+  if (!name) return
+  let result: ResolveManufacturerResult | undefined
+  try {
+    result = await resolve({ name, country: drug.countryOfOrigin?.trim() || undefined })
+  } catch {
+    const found = known.find((m) => m.status === 'ACTIVE' && manufacturerKey(m.name) === manufacturerKey(name))
+    if (found) result = { created: false, manufacturer: found }
+  }
+  if (!isStillSelected(form, drug.id)) return
+  if (!result) {
+    toast.warning(`Không thêm được hãng "${name}" — chọn tay`)
+    return
+  }
+  const { created, manufacturer } = result
+  if (manufacturer.status !== 'ACTIVE') {
+    toast.warning(`Hãng ${manufacturer.name} đang ngừng hoạt động — chọn tay`)
+    return
+  }
+  const opts = { shouldValidate: form.formState.isSubmitted, shouldDirty: true }
+  form.setValue('manufacturerId', manufacturer.id, opts)
+  // Tên chuỗi giữ cho các chỗ hiển thị còn đọc `manufacturer` (như ô chọn hãng làm).
+  form.setValue('manufacturer', manufacturer.name, opts)
+  if (created) toast.info(`Đã thêm hãng mới ${manufacturer.name} (${manufacturer.code ?? '—'})`)
+}
+
 /**
  * Hãng sản xuất theo TÊN: có trong danh mục hãng thì dùng, chưa có thì tạo mới. `ready` = danh sách hãng đã tải xong
  * hoặc lỗi (gọi `resolve` trước đó dễ tạo trùng hãng). Dùng chung cho điền theo thuốc danh mục và điền từ bản nháp tờ HDSD.
@@ -79,14 +126,15 @@ export function useManufacturerByName() {
 
 /**
  * Điền form theo thuốc trong danh mục, kèm đường dùng và hãng sản xuất. Danh mục chỉ có TÊN hai mục này, còn sản phẩm
- * lưu khoá tới danh mục đường dùng / hãng của mình → ghép theo tên; chưa có thì tạo mới (như nút "+ tạo" của hai ô).
- * Tạo không được (thiếu quyền, mạng…) thì báo và để trống cho người dùng chọn tay — không chặn phần còn lại.
+ * lưu khoá tới danh mục đường dùng / hãng của mình → đường dùng ghép theo tên (chưa có thì tạo mới), hãng đi qua
+ * `applyManufacturer`. Không được thì báo và để trống cho người dùng chọn tay — không chặn phần còn lại.
  */
 export function useApplyCatalogDrug(form: DrugForm) {
   const { data: routes = [] } = useRoutes()
   const { data: categories = [] } = useDrugCategories()
   const createRoute = useCreateRoute()
-  const { resolve: resolveManufacturer } = useManufacturerByName()
+  const { data: manufacturers = [] } = useManufacturers()
+  const resolveManufacturerMutation = useResolveManufacturer()
 
   const resolveRouteId = async (name: string) => {
     const found = routes.find((route) => normalize(route.name) === normalize(name))
@@ -98,24 +146,15 @@ export function useApplyCatalogDrug(form: DrugForm) {
     applyRxCategory(form, drug, categories)
     const opts = { shouldValidate: form.formState.isSubmitted, shouldDirty: true }
     const routeName = drug.route?.trim()
-    const manufacturerName = drug.manufacturerName?.trim()
 
     if (routeName) {
       try {
-        form.setValue('routeId', await resolveRouteId(routeName), opts)
+        const routeId = await resolveRouteId(routeName)
+        if (isStillSelected(form, drug.id)) form.setValue('routeId', routeId, opts)
       } catch {
-        toast.warning(`Không thêm được đường dùng "${routeName}" — chọn tay`)
+        if (isStillSelected(form, drug.id)) toast.warning(`Không thêm được đường dùng "${routeName}" — chọn tay`)
       }
     }
-    if (manufacturerName) {
-      try {
-        const manufacturer = await resolveManufacturer(manufacturerName, drug.countryOfOrigin)
-        form.setValue('manufacturerId', manufacturer.id, opts)
-        // Tên chuỗi giữ cho các chỗ hiển thị còn đọc `manufacturer` (như ô chọn hãng làm).
-        form.setValue('manufacturer', manufacturer.name, opts)
-      } catch {
-        toast.warning(`Không thêm được hãng "${manufacturerName}" — chọn tay`)
-      }
-    }
+    await applyManufacturer(form, drug, resolveManufacturerMutation.mutateAsync, manufacturers)
   }
 }

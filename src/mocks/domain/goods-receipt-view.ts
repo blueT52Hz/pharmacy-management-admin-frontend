@@ -27,6 +27,7 @@ export function toReceiptSummary(r: GoodsReceipt, s: Session): GoodsReceiptSumma
 export function toReceiptDetail(r: GoodsReceipt, s: Session): GoodsReceiptWithLines {
   return {
     ...toReceiptSummary(r, s),
+    returnedAmount: 0,
     lines: store.goodsReceiptLines
       .filter((l) => l.receiptId === r.id)
       .map((l) => {

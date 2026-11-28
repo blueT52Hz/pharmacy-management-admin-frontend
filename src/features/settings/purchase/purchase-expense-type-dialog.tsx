@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/number-input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -66,11 +67,11 @@ export function PurchaseExpenseTypeDialog({ open, onOpenChange, row }: {
               <span className='text-muted-foreground' title='% của giá trị nhập hàng đã trừ giảm giá'>Giá trị ⓘ</span>
               <div className='flex gap-2'>
                 {v.valueType === 'pct' ? (
-                  <Input type='number' inputMode='decimal' step='0.01' min={0} max={100} className='h-9 flex-1 text-end'
-                    aria-label='Giá trị chi phí' value={v.value || ''}
-                    onChange={(e) => set({ value: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })} />
+                  <NumberInput decimal step='0.01' min={0} max={100} className='h-9 flex-1 text-end'
+                    aria-label='Giá trị chi phí' value={v.value}
+                    onValueChange={(n) => set({ value: Math.min(100, Math.max(0, n)) })} />
                 ) : (
-                  <MoneyInput className='h-9 flex-1 text-end' aria-label='Giá trị chi phí' value={v.value || undefined}
+                  <MoneyInput className='h-9 flex-1 text-end' aria-label='Giá trị chi phí' emptyValue={0} value={v.value}
                     onChange={(n) => set({ value: n ?? 0 })} />
                 )}
                 <Select value={v.valueType} onValueChange={(t) => set({ valueType: t as 'vnd' | 'pct' })}>

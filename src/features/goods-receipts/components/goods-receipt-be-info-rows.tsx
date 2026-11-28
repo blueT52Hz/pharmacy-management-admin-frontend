@@ -16,12 +16,14 @@ export function Info({ label, children }: { label: string; children: ReactNode }
 
 /** Các dòng thông tin chỉ có ở chế độ BE: VAT, HĐ NCC, ngày nhận, thanh toán, người xác nhận, thông tin huỷ. */
 export function GoodsReceiptBeInfoRows({ d }: { d: GoodsReceiptWithLines }) {
+  // Chỉ suy ra khi hiển thị (không đổi paymentStatus đã lưu): đã trả đủ phần nợ còn lại sau khi trừ trả hàng NCC.
+  const settledNet = d.returnedAmount > 0 && d.paidAmount >= d.totalAmount - d.returnedAmount
   return (
     <>
       <Info label='Ngày HĐ NCC'>{d.supplierInvoiceDate ? formatDocDateTime(d.supplierInvoiceDate).slice(0, 10) : '—'}</Info>
       <Info label='Ngày nhận hàng'>{d.receivedAt ? formatDocDateTime(d.receivedAt) : '—'}</Info>
       <Info label='VAT'>{money(d.vatAmount ?? 0)}</Info>
-      {d.status === 'confirmed' && d.paymentStatus && <Info label='Thanh toán'>{PAYMENT_STATUS_LABELS[d.paymentStatus]}</Info>}
+      {d.status === 'confirmed' && d.paymentStatus && <Info label='Thanh toán'>{settledNet ? 'Đã thanh toán (đã trừ trả hàng)' : PAYMENT_STATUS_LABELS[d.paymentStatus]}</Info>}
       {d.confirmedByName && <Info label='Người xác nhận'>{d.confirmedByName}</Info>}
       {d.status === 'cancelled' && (
         <>

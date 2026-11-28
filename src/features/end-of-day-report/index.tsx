@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
-import { useBranches } from '@/api/hooks/use-branches'
 import { useEndOfDayReport } from '@/api/hooks/use-reports'
 import { isRealDomain } from '@/api/real-domains'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { useCan } from '@/hooks/use-can'
 import { todayIso } from '@/lib/format-display'
 import { ConfigDrawer } from '@/components/config-drawer'
@@ -15,8 +15,10 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { BranchMultiSelect } from '@/features/reports/components/report-filters'
 import { ReportQueryGate } from '@/features/reports/components/report-query-gate'
+import { useReportBranchFilter } from '@/features/reports/report-branch-filter'
 import { shiftDate } from './end-of-day-calc'
 import { EndOfDayContent } from './end-of-day-content'
 
@@ -26,6 +28,7 @@ import { EndOfDayContent } from './end-of-day-content'
  */
 export function EndOfDayReportPage() {
   const canView = useCan('report:read')
+  const scope = useBranchViewScope()
   return (
     <>
       <Header fixed>
@@ -46,25 +49,23 @@ export function EndOfDayReportPage() {
             <AlertTitle>Màn này cần dữ liệu báo cáo thật</AlertTitle>
             <AlertDescription>Bật domain `report` (VITE_REAL_DOMAINS) để xem báo cáo cuối ngày từ hệ thống.</AlertDescription>
           </Alert>
+        ) : !scope.ready ? (
+          // Chưa xác định chi nhánh: chưa gọi API (tránh ngầm gửi yêu cầu toàn chuỗi).
+          <Skeleton className='h-72 w-full' />
         ) : (
-          <EndOfDayBody />
+          // key: đổi phạm vi (chi nhánh / Toàn chuỗi) → bỏ lựa chọn chi nhánh tay, về mặc định của phạm vi mới.
+          <EndOfDayBody key={scope.branchId ?? 'chain'} scopeBranchId={scope.branchId} />
         )}
       </Main>
     </>
   )
 }
 
-function EndOfDayBody() {
+/** Mặc định theo phạm vi: Toàn chuỗi → gộp cả chuỗi (kèm bảng theo chi nhánh); chi nhánh → chi nhánh đang xem. */
+function EndOfDayBody({ scopeBranchId }: { scopeBranchId: string | null }) {
   const today = todayIso()
   const [date, setDate] = useState(today)
-  const { data: branches = [] } = useBranches()
-  // Rỗng = tất cả. Giao với danh sách hiện có để không giữ id cũ (đổi tài khoản, chi nhánh bị ngừng).
-  const [picked, setPicked] = useState<string[]>([])
-  const allIds = branches.map((b) => b.id)
-  const valid = picked.filter((id) => allIds.includes(id))
-  const effective = valid.length > 0 ? valid : allIds
-  // Đủ mọi chi nhánh = không gửi branchIds, server tự gộp theo quyền.
-  const branchIds = effective.length === allIds.length ? undefined : effective
+  const { branches, effective, branchIds, setPicked } = useReportBranchFilter(scopeBranchId)
 
   const { data, isLoading, isFetching, error } = useEndOfDayReport({ date, branchIds })
 

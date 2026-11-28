@@ -26,16 +26,24 @@ type Props = {
   size?: 'sm' | 'default'
   /** Ghi đè bố cục (mặc định `ms-auto w-28`), vd `w-full`. */
   className?: string
+  /**
+   * value "0" (mặc định của dòng, chưa ai gõ) → ô trống, placeholder hiện số mờ — gõ thẳng không phải xoá "0".
+   * Người dùng tự gõ "0" thì vẫn hiện "0".
+   */
+  zeroAsEmpty?: boolean
 }
 
 /**
  * Ô số lượng của chứng từ kho — chỗ thao tác nhiều nhất nên phải NHÌN RA NGAY:
  * luôn có viền + nền trắng; đang gõ = vòng sáng. Chỉ nhận chữ số.
  */
-export function DocQtyInput({ inputKey, value, onChange, ariaLabel, placeholder = 'Nhập SL', emptyHint = true, invalid, title, size = 'default', className }: Props) {
+export function DocQtyInput({ inputKey, value, onChange, ariaLabel, placeholder = 'Nhập SL', emptyHint = true, invalid, title, size = 'default', className, zeroAsEmpty }: Props) {
   // Đang gõ: chữ số thô; rời ô: "1.500" khớp các cột số bên cạnh.
   const [focused, setFocused] = useState(false)
-  const shown = focused || value === '' ? value : Number(value).toLocaleString('vi-VN')
+  // Chữ người dùng gõ gần nhất — phân biệt "0 mặc định" (ẩn) với "0 tự gõ" (hiện).
+  const [typed, setTyped] = useState<string | null>(null)
+  const raw = zeroAsEmpty && value === '0' && typed !== '0' ? '' : value
+  const shown = focused || raw === '' ? raw : Number(raw).toLocaleString('vi-VN')
   return (
     <Input
       inputMode='numeric'
@@ -48,13 +56,17 @@ export function DocQtyInput({ inputKey, value, onChange, ariaLabel, placeholder 
         size === 'sm' ? 'h-8 text-sm' : 'h-9 text-base',
         'hover:border-primary/70 focus-visible:border-primary focus-visible:ring-primary/25 focus-visible:ring-[3px]',
         'placeholder:text-sky-700/60 placeholder:text-sm placeholder:font-normal dark:placeholder:text-sky-300/60',
-        emptyHint && value === '' && 'border-dashed border-sky-500/70 bg-sky-50 dark:bg-sky-500/10',
+        emptyHint && raw === '' && 'border-dashed border-sky-500/70 bg-sky-50 dark:bg-sky-500/10',
         invalid && 'border-destructive bg-destructive/5 focus-visible:border-destructive focus-visible:ring-destructive/25',
         className
       )}
       placeholder={placeholder}
       value={shown}
-      onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
+      onChange={(e) => {
+        const next = e.target.value.replace(/\D/g, '')
+        setTyped(next)
+        onChange(next)
+      }}
       onFocus={(e) => {
         setFocused(true)
         // Chọn hết sau khi React đổi "1.500" → "1500".

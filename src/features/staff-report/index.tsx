@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { ArrowDown, Info, Loader2 } from 'lucide-react'
 import type { StaffReport } from '@/api/contract'
-import { useBranches } from '@/api/hooks/use-branches'
 import { useStaffReport } from '@/api/hooks/use-reports'
 import { isRealDomain } from '@/api/real-domains'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { useCan } from '@/hooks/use-can'
 import { lastDaysRange } from '@/lib/date-range'
 import { formatMoney, todayIso } from '@/lib/format-display'
@@ -17,10 +17,12 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { BranchMultiSelect, DateRangeFilter, type DateRange } from '@/features/reports/components/report-filters'
 import { ReportQueryGate } from '@/features/reports/components/report-query-gate'
+import { useReportBranchFilter } from '@/features/reports/report-branch-filter'
 import {
   marginPct,
   profitTotals,
@@ -41,6 +43,7 @@ const neg = (n: number) => (n < 0 ? 'text-destructive' : undefined)
  */
 export function StaffReportPage() {
   const canView = useCan('report:read')
+  const scope = useBranchViewScope()
   return (
     <>
       <Header fixed>
@@ -61,22 +64,22 @@ export function StaffReportPage() {
             <AlertTitle>Màn này cần dữ liệu báo cáo thật</AlertTitle>
             <AlertDescription>Bật domain `report` (VITE_REAL_DOMAINS) để xem báo cáo nhân viên từ hệ thống.</AlertDescription>
           </Alert>
+        ) : !scope.ready ? (
+          // Chưa xác định chi nhánh: chưa gọi API (tránh ngầm gửi yêu cầu toàn chuỗi).
+          <Skeleton className='h-72 w-full' />
         ) : (
-          <StaffReportBody />
+          // key: đổi phạm vi (chi nhánh / Toàn chuỗi) → bỏ lựa chọn chi nhánh tay, về mặc định của phạm vi mới.
+          <StaffReportBody key={scope.branchId ?? 'chain'} scopeBranchId={scope.branchId} />
         )}
       </Main>
     </>
   )
 }
 
-function StaffReportBody() {
+/** Mặc định theo phạm vi: Toàn chuỗi → gộp cả chuỗi; chi nhánh → chi nhánh đang xem. */
+function StaffReportBody({ scopeBranchId }: { scopeBranchId: string | null }) {
   const [range, setRange] = useState<DateRange>(() => lastDaysRange(30))
-  const { data: branches = [] } = useBranches()
-  const [picked, setPicked] = useState<string[]>([])
-  const allIds = branches.map((b) => b.id)
-  const valid = picked.filter((id) => allIds.includes(id))
-  const effective = valid.length > 0 ? valid : allIds
-  const branchIds = effective.length === allIds.length ? undefined : effective
+  const { branches, effective, branchIds, setPicked } = useReportBranchFilter(scopeBranchId)
 
   // Chặn trước luật BE (≤ 92 ngày, không tương lai) — khỏi gọi API chỉ để nhận 1002.
   const issue = staffRangeIssue(range.from, range.to, todayIso())
@@ -167,6 +170,7 @@ export function StaffReportContent({ report }: { report: StaffReport }) {
               <TableRow>
                 <TableHead className='w-8'>#</TableHead>
                 <TableHead>Nhân viên</TableHead>
+                <TableHead>Chi nhánh</TableHead>
                 {COLUMNS.map((c) => (
                   <TableHead key={c.key} className='text-end'>
                     <button
@@ -190,9 +194,9 @@ export function StaffReportContent({ report }: { report: StaffReport }) {
                 return (
                   <TableRow key={s.staffId}>
                     <TableCell>{i + 1}</TableCell>
-                    <TableCell>
-                      <div className='max-w-52 truncate font-medium' title={s.staffName}>{s.staffName}</div>
-                      <div className='text-muted-foreground text-xs'>{s.branchName ?? 'Nhiều chi nhánh'}</div>
+                    <TableCell className='max-w-52 truncate font-medium' title={s.staffName}>{s.staffName}</TableCell>
+                    <TableCell className='text-muted-foreground max-w-44 truncate' title={s.branchName ?? undefined}>
+                      {s.branchName ?? 'Nhiều chi nhánh'}
                     </TableCell>
                     <TableCell className='text-end tabular-nums'>{qty(s.orderCount)}</TableCell>
                     <TableCell className={cn('text-end font-medium tabular-nums', neg(s.revenue))}>{formatMoney(s.revenue)}</TableCell>

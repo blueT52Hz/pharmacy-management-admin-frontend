@@ -123,14 +123,14 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
                       </span>
                     ) : (
                       <QtyStepper value={qty} label={`SL ${name}`} onChange={setQty}>
-                        <DocQtyInput inputKey={it.key} ariaLabel={`SL ${name}`} emptyHint={false} placeholder='0'
+                        <DocQtyInput inputKey={it.key} ariaLabel={`SL ${name}`} emptyHint={false} placeholder='0' zeroAsEmpty
                           size='sm' value={String(it.qty)} invalid={!(qty > 0)} onChange={setQty} />
                       </QtyStepper>
                     )}
                   </TableCell>
                   <TableCell className='py-1 text-end'>
                     {readOnly ? <span className='tabular-nums'>{money(it.unitCost)}</span> : (
-                      <MoneyInput className='h-8 text-end' aria-label={`Đơn giá ${name}`} value={it.unitCost || undefined}
+                      <MoneyInput className='h-8 text-end' aria-label={`Đơn giá ${name}`} emptyValue={0} value={it.unitCost}
                         onChange={(v) => editor.updateItem(it.key, { unitCost: v ?? 0 })} />
                     )}
                   </TableCell>

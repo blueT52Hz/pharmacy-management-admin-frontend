@@ -3,7 +3,7 @@ import { useDrugLots, useDrugStockByBranch } from '@/api/hooks/use-drug-detail'
 import { formatIsoDate } from '@/lib/format-display'
 import { formatLotNumber } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { BatchStatusBadge } from '@/components/stock-ledger/batch-status-badge'
 import { Badge } from '@/components/ui/badge'
 import { ExpiryBadge } from '@/components/expiry-badge'
@@ -16,7 +16,7 @@ import {
 
 /** Tab Tồn kho: tồn (đơn vị gốc) theo từng chi nhánh + dòng tổng. */
 export function DrugBranchStockTab({ drugId, minStock }: { drugId: string; minStock: number }) {
-  const selected = useBranchStore((s) => s.selectedBranchId)
+  const selected = useBranchViewScope().branchId
   const { data, isLoading } = useDrugStockByBranch(drugId)
   const { data: branches } = useBranches()
   // Khối ngưỡng tồn theo chi nhánh luôn hiện dưới bảng tồn (kể cả khi chưa có dữ liệu tồn).
@@ -77,7 +77,8 @@ export function DrugBranchStockTab({ drugId, minStock }: { drugId: string; minSt
 
 /** Tab Lô – HSD: các lô còn tồn tại chi nhánh đang chọn (FEFO). Chế độ BE: menu cách ly/thu hồi/mở khoá lô. */
 export function DrugLotsTab({ drugId, drugName }: { drugId: string; drugName: string }) {
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Toàn chuỗi → null: hiện "Chọn chi nhánh để xem lô", không ngầm dùng chi nhánh làm việc.
+  const branchId = useBranchViewScope().branchId
   const { data, isLoading } = useDrugLots(drugId, branchId, true)
   const isBe = (data ?? []).some((x) => x.status !== undefined)
   if (!branchId) return <p className='text-muted-foreground p-2 text-sm'>Chọn chi nhánh để xem lô</p>

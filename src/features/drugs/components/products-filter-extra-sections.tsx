@@ -6,6 +6,7 @@ import { isBeMissing } from '@/api/contract/be-missing-fields'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useLocations } from '@/api/hooks/use-locations'
 import { buildCategoryTree } from '@/lib/category-tree'
+import { MoneyInput } from '@/components/amount-input'
 import { DateInput } from '@/components/date-input'
 import { Input } from '@/components/ui/input'
 import { CategoryTreeList } from '@/components/category-tree/category-tree-list'
@@ -76,14 +77,10 @@ export function CategoryFilterSection() {
 export function StockFilterSection() {
   const { search, patch } = useProductsSearch()
   const stock = search.stock ?? 'all'
-  const [draft, setDraft] = useState(search.stockValue?.toString() ?? '')
+  const [draft, setDraft] = useState<number | undefined>(search.stockValue)
 
   const commitValue = () => {
-    const raw = draft.trim()
-    const n = raw === '' ? undefined : Number(raw)
-    // Gõ dở/không phải số → giữ nguyên URL, không gửi giá trị rác.
-    if (n !== undefined && !Number.isFinite(n)) return
-    const next = n === undefined ? undefined : Math.trunc(n)
+    const next = draft
     if (next !== search.stockValue) patch({ stockValue: next })
   }
 
@@ -100,7 +97,7 @@ export function StockFilterSection() {
             patch({ stock: 'custom', stockOp: search.stockOp ?? 'lt' })
             return
           }
-          setDraft('')
+          setDraft(undefined)
           patch({ stock: next === 'all' ? undefined : next, stockOp: undefined, stockValue: undefined })
         }}
       />
@@ -112,14 +109,12 @@ export function StockFilterSection() {
             value={search.stockOp ?? 'lt'}
             onChange={(v) => patch({ stockOp: v as StockOp })}
           />
-          <Input
-            type='number'
-            inputMode='numeric'
+          <MoneyInput
             placeholder='Giá trị'
             aria-label='Giá trị tồn'
-            className='h-8 w-24 shrink-0'
+            className='w-24 shrink-0'
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={setDraft}
             onBlur={commitValue}
             onKeyDown={(e) => e.key === 'Enter' && commitValue()}
           />

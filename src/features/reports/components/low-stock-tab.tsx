@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
+import type { Branch } from '@/api/contract'
 import { LOW_STOCK_PAGE_SIZE, useLowStockReport } from '@/api/hooks/use-stock-reports'
 import { formatIsoDate } from '@/lib/format-display'
+import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
   Table,
   TableBody,
@@ -16,9 +20,10 @@ import { ReportQueryGate } from './report-query-gate'
 
 /** Thuốc dưới ngưỡng tồn của 1 chi nhánh (BE bắt buộc branchId; không có tổng nên phân trang Trước/Sau). */
 export function LowStockTab({ branchId }: { branchId?: string }) {
-  const [page, setPage] = useState(1)
-  // Đổi chi nhánh → về trang 1.
-  useEffect(() => setPage(1), [branchId])
+  // Trang gắn với chi nhánh: đổi chi nhánh → về trang 1 (không cần effect).
+  const [paged, setPaged] = useState({ branchId, page: 1 })
+  const page = paged.branchId === branchId ? paged.page : 1
+  const setPage = (next: (p: number) => number) => setPaged({ branchId, page: next(page) })
   const { data, isLoading, error } = useLowStockReport({ branchId, page })
 
   if (!branchId) {
@@ -117,6 +122,42 @@ export function LowStockTab({ branchId }: { branchId?: string }) {
           </div>
         </div>
       </ReportQueryGate>
+    </div>
+  )
+}
+
+/**
+ * Toàn chuỗi: hàng dưới ngưỡng chia theo từng chi nhánh (ngưỡng tồn là của riêng từng chi nhánh, BE tính cho MỘT chi
+ * nhánh). Mỗi chi nhánh một mục thu gọn được; chỉ mục đang mở mới gọi API (nội dung đóng không render).
+ */
+export function LowStockByBranch({ branches }: { branches: readonly Pick<Branch, 'id' | 'name'>[] }) {
+  // null = chưa bấm gì → mở sẵn chi nhánh đầu (danh sách chi nhánh có thể tải sau lần render đầu).
+  const [picked, setPicked] = useState<string[] | null>(null)
+  const open = picked ?? (branches[0] ? [branches[0].id] : [])
+  const toggle = (id: string, next: boolean) =>
+    setPicked(next ? [...open, id] : open.filter((x) => x !== id))
+
+  return (
+    <div className='space-y-3'>
+      <p className='text-muted-foreground text-sm'>
+        Toàn chuỗi: hàng dưới ngưỡng tính riêng từng chi nhánh (ngưỡng tồn của chi nhánh). Mở từng chi nhánh để xem,
+        hoặc chọn một chi nhánh ở góc phải.
+      </p>
+      {branches.map((b) => (
+        <Collapsible key={b.id} open={open.includes(b.id)} onOpenChange={(v) => toggle(b.id, v)}>
+          <Card className='gap-0 py-0'>
+            <CollapsibleTrigger className='hover:bg-muted/50 flex w-full items-center gap-2 px-4 py-3 text-start font-medium'>
+              <ChevronRight
+                className={cn('size-4 shrink-0 transition-transform', open.includes(b.id) && 'rotate-90')}
+              />
+              {b.name}
+            </CollapsibleTrigger>
+            <CollapsibleContent className='border-t p-3'>
+              <LowStockTab branchId={b.id} />
+            </CollapsibleContent>
+          </Card>
+        </Collapsible>
+      ))}
     </div>
   )
 }

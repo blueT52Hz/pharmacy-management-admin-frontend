@@ -7,8 +7,8 @@ import {
 import { useBranches } from '@/api/hooks/use-branches'
 import { useCan } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
+import { MoneyInput } from '@/components/amount-input'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -26,17 +26,17 @@ type RowProps = {
 
 /** Một chi nhánh: ngưỡng chung, ô ngưỡng riêng + Lưu, nút bỏ ngưỡng riêng. */
 function BranchMinStockRow({ drugId, branch, commonMin, ownMin, canEdit }: RowProps) {
-  const [text, setText] = useState(ownMin === undefined ? '' : String(ownMin))
+  const [min, setMin] = useState<number | undefined>(ownMin)
   const upsert = useUpsertBranchProduct(drugId)
   const remove = useDeleteBranchProduct(drugId)
   const busy = upsert.isPending || remove.isPending
 
   const save = () => {
     const parsed = upsertBranchProductSchema.safeParse({
-      branchId: branch.id, productId: drugId, minStockLevel: text.trim() === '' ? NaN : Number(text),
+      branchId: branch.id, productId: drugId, minStockLevel: min === undefined ? NaN : min,
     })
     if (!parsed.success) {
-      toast.error(text.trim() === '' ? 'Nhập ngưỡng riêng' : parsed.error.issues[0].message)
+      toast.error(min === undefined ? 'Nhập ngưỡng riêng' : parsed.error.issues[0].message)
       return
     }
     upsert.mutate(parsed.data, {
@@ -48,7 +48,7 @@ function BranchMinStockRow({ drugId, branch, commonMin, ownMin, canEdit }: RowPr
   const useCommon = () =>
     remove.mutate(branch.id, {
       onSuccess: () => {
-        setText('')
+        setMin(undefined)
         toast.success(`${branch.name} dùng lại ngưỡng chung`)
       },
       onError: (e) => toast.error(getApiError(e)?.message ?? 'Không bỏ được ngưỡng riêng'),
@@ -59,17 +59,16 @@ function BranchMinStockRow({ drugId, branch, commonMin, ownMin, canEdit }: RowPr
       <TableCell>{branch.name}</TableCell>
       <TableCell className='text-end tabular-nums'>{commonMin.toLocaleString('vi-VN')}</TableCell>
       <TableCell className='w-40'>
-        <Input
-          type='number' min={0} step={1} inputMode='numeric' className='h-8 text-end'
-          placeholder='Dùng ngưỡng chung' value={text} disabled={!canEdit || busy}
-          onChange={(e) => setText(e.target.value)}
+        <MoneyInput
+          clearable className='text-end' placeholder='Dùng ngưỡng chung' value={min} disabled={!canEdit || busy}
+          onChange={setMin}
           onKeyDown={(e) => e.key === 'Enter' && canEdit && save()}
         />
       </TableCell>
       <TableCell className='text-end'>
         {canEdit && (
           <span className='inline-flex gap-1'>
-            <Button size='sm' disabled={busy || text === (ownMin === undefined ? '' : String(ownMin))} onClick={save}>
+            <Button size='sm' disabled={busy || min === ownMin} onClick={save}>
               Lưu
             </Button>
             {ownMin !== undefined && (

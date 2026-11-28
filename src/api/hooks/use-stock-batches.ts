@@ -9,6 +9,7 @@ import {
   beFetchBranchBatches, beGetBatchRaw, beMovementsPage, beNearExpiry,
   beRecallBatch, beSetBatchStatus, type BeMovementsFilter,
 } from './stock-be-api'
+import type { ListScopeOpts } from './list-scope'
 
 /**
  * Hook tồn kho cho màn BE (đợt 5). Key BE bắt đầu `['stock','be',…]` → mọi `invalidateQueries(['stock'])` sẵn có
@@ -95,11 +96,17 @@ export function useStockLedger(filter: BeMovementsFilter) {
 }
 
 /** Cảnh báo cận hạn dashboard (BE): `limit` dòng đầu + `total`. Mock dùng `useStock` nên không bật ở đây. */
-export function useNearExpiryAlerts(branchId: string | null | undefined, days = 90, limit = 10) {
+export function useNearExpiryAlerts(
+  branchId: string | null | undefined,
+  days = 90,
+  limit = 10,
+  opts?: ListScopeOpts
+) {
   return useQuery({
-    queryKey: ['stock', 'be', 'near-expiry', branchId, days, limit],
-    enabled: isRealDomain('stock') && Boolean(branchId),
-    queryFn: () => beNearExpiry({ branchId: branchId!, days, limit }),
+    queryKey: ['stock', 'be', 'near-expiry', branchId ?? null, days, limit],
+    // branchId null + `enabled` = toàn chuỗi (ADMIN không gửi branchId).
+    enabled: isRealDomain('stock') && (opts?.enabled ?? Boolean(branchId)),
+    queryFn: () => beNearExpiry({ branchId: branchId ?? null, days, limit }),
   })
 }
 

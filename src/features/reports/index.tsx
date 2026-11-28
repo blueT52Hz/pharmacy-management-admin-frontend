@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
-import { useBranches } from '@/api/hooks/use-branches'
 import { isRealDomain } from '@/api/real-domains'
 import { lastDaysRange } from '@/lib/date-range'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
-import { useBranchStore } from '@/stores/branch-store'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { ForbiddenNotice } from '@/components/forbidden-notice'
 import { Header } from '@/components/layout/header'
@@ -12,10 +11,11 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ExpiringTab } from './components/expiring-tab'
 import { InventoryTab } from './components/inventory-tab'
-import { LowStockTab } from './components/low-stock-tab'
+import { LowStockByBranch, LowStockTab } from './components/low-stock-tab'
 import { MovementSummaryTab } from './components/movement-summary-tab'
 import {
   ALL_BRANCHES,
@@ -25,11 +25,14 @@ import {
   type DateRange,
 } from './components/report-filters'
 import { SalesTab } from './components/sales-tab'
+import { useReportBranchFilter } from './report-branch-filter'
+import { reportsDescription } from './reports-scope'
 
 const route = getRouteApi('/_authenticated/reports/')
 
 export function Reports() {
   const canView = useCan('report:read')
+  const scope = useBranchViewScope()
   return (
     <>
       <Header fixed>
@@ -41,15 +44,17 @@ export function Reports() {
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <div>
           <h2 className='text-2xl font-bold tracking-tight'>Báo cáo</h2>
-          <p className='text-muted-foreground'>
-            Doanh thu, tồn kho và hàng cận hạn, gộp theo chi nhánh bạn được xem
-          </p>
+          <p className='text-muted-foreground'>{reportsDescription(scope)}</p>
         </div>
         {/* Chặn ngay ở UI để không gọi /reports khi chắc chắn bị 403; handler vẫn là lớp chặn thật. */}
-        {canView ? (
-          <ReportsContent />
-        ) : (
+        {!canView ? (
           <ForbiddenNotice what='báo cáo' />
+        ) : !scope.ready ? (
+          // Chưa xác định chi nhánh: chưa gọi API (tránh ngầm gửi yêu cầu toàn chuỗi).
+          <Skeleton className='h-72 w-full' />
+        ) : (
+          // key: đổi phạm vi (chi nhánh / Toàn chuỗi) → bỏ lựa chọn chi nhánh tay, về mặc định của phạm vi mới.
+          <ReportsContent key={scope.branchId ?? 'chain'} />
         )}
       </Main>
     </>
@@ -65,33 +70,29 @@ function ReportsContent() {
   const isBe = isRealDomain('report-stock')
   const canStock = useCan('stock:read')
   const canAll = useCanAccessAllBranches()
-  const switcherId = useBranchStore((s) => s.selectedBranchId)
+  // Phạm vi đang xem (đã sẵn sàng — Reports chặn khi chưa): Toàn chuỗi (null) → mặc định gộp cả chuỗi; chi nhánh →
+  // mặc định chi nhánh đó.
+  const { branchId: scopeBranchId } = useBranchViewScope()
+  const chain = scopeBranchId === null
   const requested: ReportTab = search.tab ?? 'sales'
   const tab: ReportTab =
     !isBe && (requested === 'low-stock' || requested === 'movement') ? 'sales' : requested
   const stockMode = isBe && (tab === 'expiring' || tab === 'low-stock' || tab === 'movement')
 
-  const { data: branches = [] } = useBranches()
   const [range, setRange] = useState<DateRange>(() => lastDaysRange(30))
-  // Rỗng = chưa chọn gì = tất cả. Giao với danh sách hiện có để không giữ id cũ.
-  const [picked, setPicked] = useState<string[]>([])
-  // Chi nhánh các tab kho: null = chưa chọn tay, theo switcher.
+  // Lọc chi nhánh theo phạm vi (dùng chung với Cuối ngày / Nhân viên / NCC): chưa chọn tay → Toàn chuỗi gộp cả chuỗi,
+  // chế độ chi nhánh gửi ngay chi nhánh đang xem.
+  const { branches, effective, branchIds, setPicked } = useReportBranchFilter(scopeBranchId)
+  // Chi nhánh các tab kho: null = chưa chọn tay, theo phạm vi đang xem.
   const [stockPick, setStockPick] = useState<string | null>(null)
-
   const allIds = branches.map((b) => b.id)
-  const validPicked = picked.filter((id) => allIds.includes(id))
-  const effective = validPicked.length > 0 ? validPicked : allIds
-  // Chọn đủ mọi chi nhánh = không gửi branchIds, để server tự gộp theo quyền.
-  const branchIds = effective.length === allIds.length ? undefined : effective
 
-  // Chỉ 1 chi nhánh (PM) thì cố định, ẩn Select. Ngược lại: chọn tay > switcher > (ADMIN: toàn chuỗi).
+  // Chỉ 1 chi nhánh (PM) thì cố định, ẩn Select. Ngược lại: chọn tay > phạm vi đang xem (Toàn chuỗi → 'all').
   const onlyBranch = branches.length === 1 ? branches[0].id : null
   const pickedValid = stockPick === ALL_BRANCHES ? canAll : !!stockPick && allIds.includes(stockPick)
-  const switcherValid = switcherId && allIds.includes(switcherId) ? switcherId : null
-  const stockValue =
-    onlyBranch ?? (pickedValid ? stockPick! : (switcherValid ?? (canAll ? ALL_BRANCHES : '')))
-  // Sắp hết hàng không có toàn chuỗi: 'all' coi như chưa chọn (empty state).
-  const lowStockValue = stockValue === ALL_BRANCHES ? '' : stockValue
+  const scopeValid = scopeBranchId && allIds.includes(scopeBranchId) ? scopeBranchId : null
+  const scopeDefault = chain && canAll ? ALL_BRANCHES : (scopeValid ?? (canAll ? ALL_BRANCHES : ''))
+  const stockValue = onlyBranch ?? (pickedValid ? stockPick! : scopeDefault)
   const stockBranchId = stockValue === ALL_BRANCHES ? undefined : stockValue || undefined
 
   return (
@@ -121,9 +122,9 @@ function ReportsContent() {
             (stockMode ? (
               <BranchSingleSelect
                 branches={branches}
-                value={tab === 'low-stock' ? lowStockValue : stockValue}
+                value={stockValue}
                 onChange={setStockPick}
-                allowAll={canAll && tab !== 'low-stock'}
+                allowAll={canAll}
               />
             ) : (
               <BranchMultiSelect
@@ -154,10 +155,13 @@ function ReportsContent() {
         )}
       </TabsContent>
       <TabsContent value='low-stock'>
-        {canStock ? (
-          <LowStockTab branchId={lowStockValue || undefined} />
-        ) : (
+        {!canStock ? (
           <ForbiddenNotice what='báo cáo kho' />
+        ) : stockValue === ALL_BRANCHES ? (
+          // BE chỉ tính dưới ngưỡng cho MỘT chi nhánh (ngưỡng riêng từng chi nhánh) → Toàn chuỗi chia theo chi nhánh.
+          <LowStockByBranch branches={branches} />
+        ) : (
+          <LowStockTab branchId={stockValue || undefined} />
         )}
       </TabsContent>
       <TabsContent value='movement'>

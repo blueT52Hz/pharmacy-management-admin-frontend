@@ -4,7 +4,7 @@ import { BE_MOVEMENT_TYPES, BE_MOVEMENT_TYPE_TO_FE, STOCK_MOVEMENT_LABELS, STOCK
 import { useBranches } from '@/api/hooks/use-branches'
 import { isRealDomain } from '@/api/real-domains'
 import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchStore, useChainViewActive } from '@/stores/branch-store'
 import { todayIso } from '@/lib/format-display'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { DateInput } from '@/components/date-input'
@@ -33,9 +33,11 @@ export function StockLedger() {
   const real = isRealDomain('stock')
   const { data: branches = [] } = useBranches()
   const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
+  // Toàn chuỗi → mặc định "Tất cả chi nhánh" (không ngầm theo chi nhánh làm việc).
+  const chain = useChainViewActive()
 
   const [branchPick, setBranchPick] = useState<string | undefined>()
-  const branchValue = branchPick ?? selectedBranchId ?? (canAll ? ALL : branches[0]?.id) ?? ALL
+  const branchValue = branchPick ?? (chain ? ALL : selectedBranchId) ?? (canAll ? ALL : branches[0]?.id) ?? ALL
   const branchId = branchValue === ALL ? undefined : branchValue
 
   const [product, setProduct] = useState<LedgerProduct | null>(null)

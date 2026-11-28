@@ -31,13 +31,14 @@ export function PosBranchMenu() {
   }, [branches, selectedBranchId, selectBranch])
 
   const active = branches.find((b) => b.id === selectedBranchId)
+  const userName = user?.fullName ?? user?.username
 
   return (
-    <div className='flex items-center gap-3 text-sm'>
-      <span className='hidden items-center gap-1.5 lg:flex'>
-        <Store className='size-4' /> {active?.name}
+    <div className='flex min-w-0 items-center gap-2 text-sm xl:gap-3'>
+      <span className='hidden max-w-40 min-w-0 items-center gap-1.5 whitespace-nowrap xl:flex' title={active?.name}>
+        <Store className='size-4 shrink-0' /> <span className='truncate'>{active?.name}</span>
       </span>
-      <span className='hidden font-medium md:inline'>{user?.fullName ?? user?.username}</span>
+      <span className='hidden max-w-32 truncate whitespace-nowrap font-medium lg:inline xl:max-w-40' title={userName}>{userName}</span>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant='ghost' size='icon' className='hover:bg-primary-foreground/15 hover:text-primary-foreground' aria-label='Menu'>
@@ -45,6 +46,12 @@ export function PosBranchMenu() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end' className='w-64'>
+          {/* Header hẹp ẩn tên chi nhánh/người dùng → xem ở đây. */}
+          <DropdownMenuLabel className='font-normal'>
+            <div className='truncate font-medium'>{userName}</div>
+            {active && <div className='text-muted-foreground truncate text-xs'>{active.name}</div>}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
           {branches.length > 1 && (
             <>
               <DropdownMenuLabel className='text-muted-foreground text-xs'>Chi nhánh</DropdownMenuLabel>

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { FieldErrors } from 'react-hook-form'
 import type { UpdateDrugInput } from '@/api/contract'
 import { Form } from '@/components/ui/form'
+import { SCROLL_BODY } from '@/components/ui/scroll-layout'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { DrugFormTab } from './drug-form-errors'
 import { DrugFormDescriptionTab } from './drug-form-description-tab'
@@ -40,7 +41,7 @@ export function DrugsMutateDrawerFormBody({ form, tab, onTabChange, onSubmit, on
       <form
         id='drugs-form'
         onSubmit={form.handleSubmit(onSubmit, onInvalid)}
-        className={`min-h-0 flex-1 overflow-y-auto px-6 pb-4 ${KV_FORM_DENSITY}`}
+        className={`${SCROLL_BODY} px-6 pb-4 ${KV_FORM_DENSITY}`}
       >
         <Tabs value={tab} onValueChange={(v) => onTabChange(v as DrugFormTab)} className='gap-4'>
           {/* Dính đầu vùng cuộn để luôn chuyển tab được. */}

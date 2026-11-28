@@ -126,7 +126,7 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
           </div>
           <div className='space-y-1.5'>
             <Label htmlFor='pay-amount'>Số tiền</Label>
-            <MoneyInput id='pay-amount' className='h-9' aria-label='Số tiền' placeholder='0' value={total || undefined} onChange={spread} />
+            <MoneyInput id='pay-amount' className='h-9' aria-label='Số tiền' emptyValue={0} value={total} onChange={spread} />
             {capped && <p className='text-amber-600 text-xs'>Chỉ còn nợ {money(maxPay)} — đã điền tối đa</p>}
             {!capped && overDebt && <p className='text-destructive text-xs'>Tổng trả vượt mức tối đa {money(maxPay)}</p>}
           </div>

@@ -12,6 +12,8 @@ import { handledByCaller } from './use-rbac-invalidate'
  */
 
 const idOnly = z.object({ id: z.string() })
+/** POST /product trả chi tiết sản phẩm — đọc thêm `code` để báo mã hàng BE vừa tự sinh. */
+const createdProduct = z.object({ id: z.string(), code: z.string().optional() })
 
 /** Chi tiết 1 thuốc BE (gồm `units`) — dạng thô, adapter `toBridgedDrug` đọc. */
 export async function fetchBeProduct(id: string): Promise<unknown> {
@@ -66,7 +68,7 @@ export function useAfterWrite() {
 export function useCreateProduct() {
   const afterWrite = useAfterWrite()
   return useMutation({
-    mutationFn: async (input: BeProductPayload) => idOnly.parse((await api.post('/product', input)).data),
+    mutationFn: async (input: BeProductPayload) => createdProduct.parse((await api.post('/product', input)).data),
     onSuccess: (p) => afterWrite(p.id),
     onError: handledByCaller,
   })

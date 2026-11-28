@@ -2,7 +2,10 @@ import { z } from 'zod'
 import { idSchema } from './common'
 
 /** Cột bấm tiêu đề để sắp xếp (như KiotViet). 'favourite' = hàng đánh dấu sao lên đầu. */
-export const drugSortKeySchema = z.enum(['favourite', 'code', 'name', 'shortName', 'price', 'avgCost', 'qtyOnHand', 'createdAt'])
+// lastPurchaseCost / stockoutDate: chỉ màn Hàng hoá chi nhánh (BE `/stock/branch-products`); Danh mục bỏ qua.
+export const drugSortKeySchema = z.enum([
+  'favourite', 'code', 'name', 'shortName', 'price', 'avgCost', 'qtyOnHand', 'createdAt', 'lastPurchaseCost', 'stockoutDate',
+])
 export type DrugSortKey = z.infer<typeof drugSortKeySchema>
 export const sortDirSchema = z.enum(['asc', 'desc'])
 export type SortDir = z.infer<typeof sortDirSchema>

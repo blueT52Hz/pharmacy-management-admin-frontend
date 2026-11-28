@@ -1,12 +1,14 @@
-import { ChevronsUpDown, Store } from 'lucide-react'
+import { Check, ChevronsUpDown, Network, Store } from 'lucide-react'
 import { useWorkingBranches } from '@/api/hooks/use-branches'
 import { useAuthStore } from '@/stores/auth-store'
-import { useBranchStore } from '@/stores/branch-store'
+import { canUseChainView, useBranchStore, useChainViewActive } from '@/stores/branch-store'
+import { useBranchScopeSwitch } from '@/components/chain-view/use-branch-scope-switch'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -17,7 +19,10 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 
-/** Chọn chi nhánh đang làm việc. Danh sách đã được server lọc theo quyền. */
+/**
+ * Chọn chi nhánh đang làm việc. Danh sách đã được server lọc theo quyền. Vai trò toàn chuỗi có thêm mục đầu
+ * "Toàn chuỗi" (chế độ XEM dữ liệu mọi chi nhánh — màn ghi bị `ChainViewGate` chặn).
+ */
 export function TeamSwitcher() {
   const { isMobile } = useSidebar()
   const { data, isError, branches } = useWorkingBranches()
@@ -25,12 +30,24 @@ export function TeamSwitcher() {
   const ownBranchId = session?.branchScope === 'BRANCH' ? session.user.branchIds[0] : undefined
   const settled = data !== undefined || isError
   const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
-  const selectBranch = useBranchStore((s) => s.selectBranch)
+  const chainAllowed = canUseChainView(session) && branches.length > 0
+  const chain = useChainViewActive()
+  const { request, isCurrent, dialog } = useBranchScopeSwitch()
 
   const active = branches.find((b) => b.id === selectedBranchId) ?? branches[0]
   if (!settled) return null
 
-  const label = (
+  const label = chain ? (
+    <>
+      <div className='flex aspect-square size-9 items-center justify-center rounded-lg bg-amber-500 text-white'>
+        <Network className='size-5' />
+      </div>
+      <div className='grid flex-1 text-start text-sm leading-tight' data-testid='chain-view-label'>
+        <span className='truncate font-semibold'>Toàn chuỗi</span>
+        <span className='truncate text-xs'>{branches.length} chi nhánh</span>
+      </div>
+    </>
+  ) : (
     <>
       <div className='flex aspect-square size-9 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground'>
         <Store className='size-5' />
@@ -50,8 +67,8 @@ export function TeamSwitcher() {
     </>
   )
 
-  // Một chi nhánh (hoặc không có danh sách): nhãn tĩnh, không cần menu chọn.
-  if (branches.length <= 1) {
+  // Một chi nhánh (hoặc không có danh sách) và không có Toàn chuỗi: nhãn tĩnh, không cần menu chọn.
+  if (branches.length <= 1 && !chainAllowed) {
     return (
       <SidebarMenu>
         <SidebarMenuItem>
@@ -87,13 +104,32 @@ export function TeamSwitcher() {
             side={isMobile ? 'bottom' : 'right'}
             sideOffset={4}
           >
+            {chainAllowed && (
+              <>
+                <DropdownMenuItem
+                  onClick={() => request({ kind: 'all' })}
+                  className='gap-3 px-2 py-2.5 text-base'
+                  data-testid='chain-view-option'
+                >
+                  <div className='flex size-8 shrink-0 items-center justify-center rounded-md border border-amber-500/60 text-amber-600'>
+                    <Network className='size-5 shrink-0' />
+                  </div>
+                  <div className='grid flex-1 leading-tight'>
+                    <span>Toàn chuỗi</span>
+                    <span className='text-xs text-muted-foreground'>Xem dữ liệu mọi chi nhánh</span>
+                  </div>
+                  {isCurrent({ kind: 'all' }) && <Check className='size-4' />}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuLabel className='text-xs text-muted-foreground'>
               Chi nhánh
             </DropdownMenuLabel>
             {branches.map((branch) => (
               <DropdownMenuItem
                 key={branch.id}
-                onClick={() => selectBranch(branch.id)}
+                onClick={() => request({ kind: 'branch', id: branch.id })}
                 className='gap-3 px-2 py-2.5 text-base'
                 data-testid='branch-option'
               >
@@ -108,6 +144,7 @@ export function TeamSwitcher() {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+        {dialog}
       </SidebarMenuItem>
     </SidebarMenu>
   )

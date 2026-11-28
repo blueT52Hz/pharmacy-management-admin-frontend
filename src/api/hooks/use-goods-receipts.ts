@@ -10,6 +10,7 @@ import {
 } from '@/api/contract'
 import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
+import type { ListScopeOpts } from './list-scope'
 import { useAuthStore } from '@/stores/auth-store'
 import {
   beCancelReceipt, beConfirmReceipt, beCreateReceipt, beFetchAllReceipts, beListReceipts, beReceiptDetail,
@@ -51,11 +52,11 @@ const toQuery = ({ statuses, createdBy, receiverIds, expenseTypeIds, branchId, .
   expenseTypeIds: csv(expenseTypeIds),
 })
 
-export function useGoodsReceipts(params: GoodsReceiptsParams) {
+export function useGoodsReceipts(params: GoodsReceiptsParams, opts?: ListScopeOpts) {
   return useQuery<GoodsReceiptPage>({
     // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
     queryKey: [...KEY, 'list', params],
-    enabled: Boolean(params.branchId),
+    enabled: opts?.enabled ?? Boolean(params.branchId),
     placeholderData: (prev) => prev,
     queryFn: async () =>
       isRealDomain('goods-receipt')

@@ -116,7 +116,7 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
             <FileDown className='size-4' /> Xuất file
           </Button>
         )}
-        {real && d.status === 'confirmed' && canPay && canSeeDebt && (
+        {real && d.status === 'confirmed' && canPay && canSeeDebt && seeCost && (
           <Button variant='outline' size='sm' onClick={() => setPaying(true)}>
             <Wallet className='size-4' /> Cập nhật thanh toán
           </Button>
@@ -133,7 +133,7 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
       <GoodsReceiptCancelDialog open={asking} onOpenChange={setAsking} receipt={{ id: d.id, code: d.code, status: d.status }} />
       {real && paying && (
         <GoodsReceiptPaymentDialog open onOpenChange={setPaying}
-          receipt={{ id: d.id, code: d.code, totalAmount: d.totalAmount, paidAmount: d.paidAmount }} />
+          receipt={{ id: d.id, code: d.code, totalAmount: d.totalAmount, paidAmount: d.paidAmount, returnedAmount: d.returnedAmount }} />
       )}
     </div>
   )

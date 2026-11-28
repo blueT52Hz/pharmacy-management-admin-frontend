@@ -1,15 +1,9 @@
-import { isProductFromBe } from '@/api/contract/be-missing-fields'
 import { TextField, type DrugForm } from './drug-form-inputs'
-import { useNextProductCode } from './use-next-product-code'
 
-/** Ở chế độ BE mã hàng bắt buộc (BE không tự sinh) và có gợi ý mã kế tiếp; mock toàn phần để trống = tự sinh. */
-function BeCodeField({ form }: { form: DrugForm }) {
-  const next = useNextProductCode()
-  return <TextField form={form} name='code' label='Mã hàng' required placeholder={`Gợi ý: ${next}`} />
-}
-
+/**
+ * Mã hàng do hệ thống tự sinh (BE: `SP` + số từ sequence; mock: TH/HH + số) nên ô luôn chỉ đọc.
+ * Tạo mới / sao chép: giá trị trống → hiện "Tự động", mã có sau khi lưu (báo trong toast). Sửa: hiện mã hiện tại.
+ */
 export function DrugFormCodeField({ form }: { form: DrugForm }) {
-  return isProductFromBe()
-    ? <BeCodeField form={form} />
-    : <TextField form={form} name='code' label='Mã hàng' placeholder='Tự động' />
+  return <TextField form={form} name='code' label='Mã hàng' locked placeholder='Tự động' />
 }
