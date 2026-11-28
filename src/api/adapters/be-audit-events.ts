@@ -73,6 +73,8 @@ export const AUDIT_EVENT_LABELS: Record<string, string> = {
   'PRICE_BOOK.ITEMS_SET': 'Sửa giá trong bảng giá',
   'PRICE_BOOK.FORMULA_APPLIED': 'Áp công thức bảng giá',
   'DRUG.SYNCED': 'Đồng bộ danh mục thuốc CSDL Dược',
+  'DRUG.CREATED': 'Tạo thuốc nhập tay từ tờ HDSD',
+  'DRUG.UPDATED': 'Sửa thuốc nhập tay',
   // Báo cáo (Đợt 3 BE)
   'REPORT.RECONCILE_MISMATCH': 'Đối soát doanh thu phát hiện lệch',
   'REPORT.RECONCILE_TRIGGERED': 'Chạy đối soát doanh thu thủ công',

@@ -7,7 +7,7 @@ import { beErrorCodeName } from './be-error-code-names'
  */
 
 type BeEnvelope = { data: unknown; errorCode: number; traceId?: string }
-type BeErrorBody = { message: string; errorCode: number; code?: number; statusCode?: number }
+type BeErrorBody = { message: string; errorCode: number; code?: number; statusCode?: number; details?: unknown }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -23,11 +23,12 @@ export function unwrapBeEnvelope(body: unknown): unknown {
   return isBeEnvelope(body) ? body.data : body
 }
 
-/** `{ message, errorCode: số }` → `{ code: chuỗi, message }` theo `apiErrorSchema`. */
+/** `{ message, errorCode: số, details? }` → `{ code: chuỗi, message, details? }` theo `apiErrorSchema` (giữ `details` cho lỗi trùng số đăng ký). */
 export function toFeApiError(body: unknown): unknown {
   if (!isBeErrorBody(body)) return body
   return {
     code: beErrorCodeName(body.code ?? body.errorCode),
     message: body.message,
+    ...(body.details !== undefined && { details: body.details }),
   } satisfies ApiError
 }

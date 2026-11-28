@@ -9,7 +9,7 @@ import {
 } from '@/api/contract'
 import type { BeCatalogDrug } from '@/api/hooks/use-catalog-drugs-be'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
-import { useManufacturers, useResolveManufacturer } from '@/api/hooks/use-manufacturers'
+import { useCreateManufacturer, useManufacturers, useResolveManufacturer } from '@/api/hooks/use-manufacturers'
 import { useCreateRoute, useRoutes } from '@/api/hooks/use-routes'
 import { normalizeVi } from '@/lib/text'
 import type { DrugForm } from './drug-form-inputs'
@@ -106,6 +106,22 @@ export async function applyManufacturer(
   // Tên chuỗi giữ cho các chỗ hiển thị còn đọc `manufacturer` (như ô chọn hãng làm).
   form.setValue('manufacturer', manufacturer.name, opts)
   if (created) toast.info(`Đã thêm hãng mới ${manufacturer.name} (${manufacturer.code ?? '—'})`)
+}
+
+/**
+ * Hãng sản xuất theo TÊN: có trong danh mục hãng thì dùng, chưa có thì tạo mới. `ready` = danh sách hãng đã tải xong
+ * hoặc lỗi (gọi `resolve` trước đó dễ tạo trùng hãng). Dùng chung cho điền theo thuốc danh mục và điền từ bản nháp tờ HDSD.
+ */
+export function useManufacturerByName() {
+  const { data: manufacturers = [], isSuccess, isError } = useManufacturers()
+  const createManufacturer = useCreateManufacturer()
+  const resolve = async (name: string, country?: string | null) => {
+    const found = manufacturers.find((m) => normalize(m.name) === normalize(name))
+    if (found) return found
+    return createManufacturer.mutateAsync({ name: name.trim(), country: country?.trim() || undefined })
+  }
+  // Lỗi tải danh sách cũng coi là xong (tạo mới theo tên, trùng thì BE báo) để caller không chờ mãi.
+  return { resolve, ready: isSuccess || isError }
 }
 
 /**

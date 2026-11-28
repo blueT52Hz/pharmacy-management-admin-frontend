@@ -23,6 +23,8 @@ export const beCatalogDrugSchema = z.object({
   isPrescription: z.boolean(),
   /** Loại kiểm soát đặc biệt (gây nghiện, hướng thần…); có giá trị → hàng liên kết luôn bật cờ kiểm soát (D3). */
   controlType: z.string().nullish(),
+  /** 'MANUAL' = thuốc nhập tay từ tờ HDSD (hiện badge "Nhập tay"); thiếu = coi như DQG. */
+  source: z.enum(['DQG', 'MANUAL']).nullish(),
   indications: z.string().nullish(),
   dosage: z.string().nullish(),
   storage: z.string().nullish(),
