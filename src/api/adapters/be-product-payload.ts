@@ -100,10 +100,13 @@ function scalarFields(v: UpdateDrugInput): Omit<BeProductPayload, 'units' | 'loc
   }
 }
 
-/** POST: bỏ trường null (BE create không nhận null cho trường tuỳ chọn). */
+/**
+ * POST: bỏ trường null (BE create không nhận null cho trường tuỳ chọn). Không gửi `code`: mã hàng do BE tự sinh
+ * (`SP` + số từ sequence) trong cùng transaction tạo hàng.
+ */
 export function toBeProductCreate(v: UpdateDrugInput, imageUrls: string[]): BeProductPayload {
   const scalars = Object.fromEntries(
-    Object.entries(scalarFields(v)).filter(([, value]) => value !== null)
+    Object.entries(scalarFields(v)).filter(([key, value]) => value !== null && key !== 'code')
   ) as BeProductPayload
   return { ...scalars, locationIds: v.locationIds, imageUrls, units: toBeUnits(v.conversions, v.baseUnitId) }
 }

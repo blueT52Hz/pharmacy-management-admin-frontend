@@ -10,13 +10,17 @@ import { getApiError } from '@/lib/get-api-error'
 import { useCreateDrug, useUpdateDrug } from '@/api/hooks/use-drugs'
 import { toFormValues } from './drug-form-values'
 
+/** `false` = sửa mà không có gì đổi; `code` = mã hàng của bản vừa tạo. */
+type PersistResult = false | { code?: string }
+
 /** Ảnh giữ nguyên thứ tự và nội dung thì không gửi lại. */
 const sameImages = (a: string[], b: string[]) => a.length === b.length && a.every((s, i) => s === b[i])
 
 /**
  * Lưu form thuốc: mock toàn phần gọi `/drugs`, chế độ BE (domain `product` thật) ghi thẳng `/product`.
  * Chế độ BE tải ảnh mới (data URL) lên `/product-image` trước rồi gửi `imageUrls`.
- * Lỗi được ném lại cho drawer gắn vào ô hoặc toast. Trả `false` khi sửa mà không có gì đổi (không gọi API).
+ * Lỗi được ném lại cho drawer gắn vào ô hoặc toast. Trả `false` khi sửa mà không có gì đổi (không gọi API);
+ * tạo mới thì trả kèm `code` server vừa sinh (form không gửi mã).
  */
 export function useDrugFormPersist() {
   const createDrug = useCreateDrug()
@@ -27,11 +31,13 @@ export function useDrugFormPersist() {
   // Đang gửi tồn đầu (sau khi tạo hàng xong): vẫn khoá nút Lưu, tránh bấm đúp ghi tồn hai lần (BE M4).
   const [openingPending, setOpeningPending] = useState(false)
 
-  const persist = async (data: UpdateDrugInput, currentRow?: DrugListItem): Promise<boolean> => {
+  const persist = async (data: UpdateDrugInput, currentRow?: DrugListItem): Promise<PersistResult> => {
     if (!isProductFromBe()) {
-      if (currentRow) await updateDrug.mutateAsync({ id: currentRow.id, input: data })
-      else await createDrug.mutateAsync(data)
-      return true
+      if (currentRow) {
+        await updateDrug.mutateAsync({ id: currentRow.id, input: data })
+        return {}
+      }
+      return { code: (await createDrug.mutateAsync(data)).code }
     }
     // "Sao chép" cũng đi đường tạo (currentRow trống).
     if (!currentRow) {
@@ -51,7 +57,7 @@ export function useDrugFormPersist() {
           setOpeningPending(false)
         }
       }
-      return true
+      return { code: created.code }
     }
     // PATCH chỉ trường đã đổi so với lúc mở form; rỗng = không có gì để lưu.
     const initial = toFormValues(currentRow)
@@ -59,7 +65,7 @@ export function useDrugFormPersist() {
     const patch = toBeProductPatch(data, initial, imageUrls)
     if (Object.keys(patch).length === 0) return false
     await updateProduct.mutateAsync({ id: currentRow.id, input: patch })
-    return true
+    return {}
   }
 
   const isPending =

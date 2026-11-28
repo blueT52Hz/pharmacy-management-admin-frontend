@@ -117,9 +117,12 @@ export function DrugsMutateDrawer({
     // Cùng hàm với handler — editor đã hiện lỗi, ở đây chỉ chặn không cho gửi.
     if (validateConversions(data.baseUnitId, data.conversions).length > 0) return
     try {
-      // saved=false: chế độ BE, sửa mà không đổi gì → đóng form, không gọi API, không toast.
+      // saved=false: chế độ BE, sửa mà không đổi gì → đóng form, không gọi API, không toast. Tạo mới: báo mã vừa sinh.
       const saved = await persist(data, currentRow)
-      if (saved) toast.success(data.type === 'drug' ? 'Đã lưu thuốc' : 'Đã lưu hàng hóa')
+      if (saved) {
+        const noun = data.type === 'drug' ? 'thuốc' : 'hàng hóa'
+        toast.success(saved.code && !currentRow ? `Đã tạo ${noun} mã ${saved.code}` : `Đã lưu ${noun}`)
+      }
       setTab('info') // đóng sau khi lưu không đi qua onOpenChange của Dialog → tự đưa tab về Thông tin
       if (saveAndNew.current) {
         // "Lưu & Tạo thêm": giữ modal mở, form trống cùng loại hàng.
@@ -133,7 +136,7 @@ export function DrugsMutateDrawer({
       // Mọi ô nhận lỗi server đều ở tab Thông tin. Chế độ BE chỉ dùng bộ ánh xạ của BE: rơi sang bộ của mock
       // thì DUPLICATE_CODE (trùng mã vạch) lại bị gắn vào ô Mã hàng.
       const mapped = beMode
-        ? mapBeProductError(form, apiError)
+        ? mapBeProductError(form, apiError, !currentRow)
         : mapDrugApiError(form, apiError, setServerConvErrors)
       if (mapped) setTab('info')
       else toast.error(apiError?.message ?? 'Đã có lỗi xảy ra!')
