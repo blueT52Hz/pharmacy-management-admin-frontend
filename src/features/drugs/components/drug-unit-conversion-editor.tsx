@@ -34,7 +34,8 @@ const MAX_CONVERSION_FACTOR = INPUT_LIMITS.factor
 
 const emptyRow = (): DrugConversionInput => ({
   unitId: '',
-  factor: 1,
+  // 0 = chưa nhập: không tính trùng, zod (factor > 0) chặn lưu.
+  factor: 0,
   allowLooseSale: true,
   sellPrice: 0,
 })
@@ -52,8 +53,9 @@ const GROUP_TITLE = 'text-xs font-medium'
 export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, disabled, baseUnitSelect, savedFactors }: Props) {
   const unitName = (id: string) => units.find((u) => u.id === id)?.name ?? ''
   const baseName = unitName(baseUnitId).toLowerCase()
+  // Dòng trống hệ số: gán hệ số âm riêng để không tính trùng, vẫn tính vào các luật khác (vd. bán ở ít nhất 1 đơn vị).
   const errors = useMemo(
-    () => (baseUnitId ? validateConversions(baseUnitId, value) : []),
+    () => (baseUnitId ? validateConversions(baseUnitId, value.map((r, i) => (r.factor > 0 ? r : { ...r, factor: -(i + 1) }))) : []),
     [baseUnitId, value]
   )
   const usedUnitIds = new Set(value.map((r) => r.unitId).filter(Boolean))
@@ -65,13 +67,12 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
 
   const baseIndex = value.findIndex((r) => r.unitId === baseUnitId && baseUnitId)
   const base = baseIndex >= 0 ? value[baseIndex] : undefined
-  // Giữ index gốc để patch/remove đúng dòng sau khi sắp xếp theo hệ số tăng dần.
+  // Giữ thứ tự thêm (dòng mới ở cuối, không nhảy khi gõ hệ số); index gốc để patch/remove đúng dòng.
   const others = value
     .map((row, index) => ({ row, index }))
     .filter(({ index }) => index !== baseIndex)
-    .sort((a, b) => a.row.factor - b.row.factor)
   const named = others
-    .filter(({ row }) => row.unitId)
+    .filter(({ row }) => row.unitId && row.factor > 0)
     .map(({ row }) => ({ name: unitName(row.unitId).toLowerCase(), factor: row.factor }))
 
   return (
@@ -154,10 +155,11 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
             <div className='space-y-1'>
               <div className='flex h-8 items-center gap-1.5'>
                 <span className='text-muted-foreground shrink-0 text-xs'>gồm</span>
-                {/* Trống = 1 (mặc định của dòng mới) hiện mờ — gõ thẳng hệ số, không phải xoá "1". */}
+                {/* Dòng mới để trống (0) + gợi ý "VD: 10" — gõ thẳng hệ số. */}
                 <NumberInput
                   inputMode='numeric'
-                  emptyValue={1}
+                  emptyValue={0}
+                  placeholder='VD: 10'
                   min={1}
                   max={MAX_CONVERSION_FACTOR}
                   aria-label={`Số ${baseName || 'đơn vị nhỏ nhất'} trong 1 ${label}`}

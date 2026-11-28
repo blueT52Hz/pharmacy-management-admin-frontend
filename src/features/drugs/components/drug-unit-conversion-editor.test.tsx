@@ -162,3 +162,43 @@ describe('nhãn ô (trình đọc màn hình)', () => {
     await expect.element(s.getByLabelText('Mã vạch đơn vị lớn thứ 1')).toBeInTheDocument()
   })
 })
+
+describe('thêm đơn vị lớn hơn', () => {
+  it('dòng mới ở dưới cùng, hệ số trống, không báo trùng; gõ hệ số không nhảy dòng; payload đúng', async () => {
+    const s = await render(<Harness baseUnitId='vien' initial={[conv('vien', 1), conv('vi', 10)]} />)
+    await s.getByRole('button', { name: /Thêm đơn vị lớn hơn/ }).click()
+    const factor = s.getByLabelText('Số viên trong 1 đơn vị lớn thứ 2')
+    await expect.element(factor).toHaveValue('')
+    expect(s.getByText('Hai đơn vị không được có cùng hệ số quy đổi').query()).toBeNull()
+    await userEvent.fill(factor, '100')
+    // Vẫn là dòng thứ 2 (dưới Vỉ), không bị sắp xếp lại.
+    await expect.element(s.getByLabelText('Số viên trong 1 vỉ')).toHaveValue('10')
+    await expect.element(s.getByLabelText('Số viên trong 1 đơn vị lớn thứ 2')).toHaveValue('100')
+    await userEvent.fill(factor, '5')
+    await expect.element(s.getByLabelText('Số viên trong 1 đơn vị lớn thứ 2')).toHaveValue('5')
+    await userEvent.fill(factor, '10')
+    await expect.element(s.getByText('Hai đơn vị không được có cùng hệ số quy đổi')).toBeInTheDocument()
+  })
+
+  it('hệ số trống bị schema chặn khi lưu, hệ số đã nhập hợp lệ', () => {
+    expect(drugConversionInputSchema.safeParse(conv('hop', 0)).success).toBe(false)
+    expect(drugConversionInputSchema.safeParse(conv('hop', 100)).success).toBe(true)
+  })
+})
+
+describe('dòng không theo thứ tự hệ số', () => {
+  it('sửa hệ số vỉ và xoá hộp đúng dòng, dòng còn lại giữ nguyên', async () => {
+    const s = await render(
+      <Harness baseUnitId='vien' initial={[conv('hop', 100, 9), conv('vien', 1, 1), conv('vi', 10, 5)]} />
+    )
+    await userEvent.fill(s.getByLabelText('Số viên trong 1 vỉ'), '20')
+    await expect.element(s.getByLabelText('Số viên trong 1 vỉ')).toHaveValue('20')
+    await expect.element(s.getByLabelText('Số viên trong 1 hộp')).toHaveValue('100')
+    await s.getByLabelText('Số viên trong 1 hộp').element().closest('div.grid')!
+      .querySelector<HTMLButtonElement>('button[aria-label="Xoá đơn vị"]')!.click()
+    expect(s.getByLabelText('Số viên trong 1 hộp').query()).toBeNull()
+    await expect.element(s.getByLabelText('Số viên trong 1 vỉ')).toHaveValue('20')
+    await expect.element(s.getByLabelText('Giá bán vỉ')).toHaveValue('5')
+    await expect.element(s.getByLabelText('Giá bán đơn vị nhỏ nhất')).toHaveValue('1')
+  })
+})
