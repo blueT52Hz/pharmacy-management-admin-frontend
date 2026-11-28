@@ -35,7 +35,7 @@ export function GoodsReceiptCancelDialog({ open, onOpenChange, receipt, onCancel
   const submit = async () => {
     try {
       const res = await cancel.mutateAsync(real ? { id: receipt.id, reason: trimmed } : receipt.id)
-      toast.success(`Đã hủy phiếu ${receipt.code}`)
+      toast.success(`Đã huỷ phiếu ${receipt.code}`)
       toastReceiptWarnings(res.warnings)
       setReason('')
       onOpenChange(false)
@@ -43,7 +43,7 @@ export function GoodsReceiptCancelDialog({ open, onOpenChange, receipt, onCancel
     } catch (e) {
       // 1707/1701...: hiện nguyên câu BE. 1713: phiếu còn phiếu chi lập tay (câu BE liệt kê mã TTPN) → gợi ý huỷ phiếu chi trước.
       const err = getApiError(e)
-      toast.error(err?.message ?? (e instanceof Error ? e.message : 'Hủy phiếu thất bại'),
+      toast.error(err?.message ?? (e instanceof Error ? e.message : 'Huỷ phiếu thất bại'),
         err?.code === 'RECEIPT_HAS_PAYMENTS' ? { description: 'Huỷ các phiếu chi đó ở tab Công nợ của nhà cung cấp (hoặc tab Lịch sử thanh toán), rồi huỷ lại phiếu nhập.' } : undefined)
     }
   }
@@ -52,23 +52,23 @@ export function GoodsReceiptCancelDialog({ open, onOpenChange, receipt, onCancel
     <Dialog open={open} onOpenChange={(v) => !cancel.isPending && onOpenChange(v)}>
       <DialogContent className='sm:max-w-md'>
         <DialogHeader>
-          <DialogTitle>Hủy phiếu {receipt.code}?</DialogTitle>
+          <DialogTitle>Huỷ phiếu {receipt.code}?</DialogTitle>
           <DialogDescription>
             {confirmed
-              ? 'Phiếu đã nhập kho: hủy sẽ trừ lại tồn kho của các lô đã nhập (không hủy được nếu lô đã xuất bán hoặc còn phiếu chi lập tay). Phiếu chi tự sinh khi hoàn thành sẽ được hủy theo.'
-              : 'Phiếu tạm sẽ chuyển sang Đã hủy. Tồn kho không bị ảnh hưởng.'}
+              ? 'Phiếu đã nhập kho: huỷ sẽ trừ lại tồn kho của các lô đã nhập (không huỷ được nếu lô đã xuất bán hoặc còn phiếu chi lập tay). Phiếu chi tự sinh khi hoàn thành sẽ được huỷ theo.'
+              : 'Phiếu tạm sẽ chuyển sang Đã huỷ. Tồn kho không bị ảnh hưởng.'}
           </DialogDescription>
         </DialogHeader>
         {real && (
           <div className='space-y-1.5'>
-            <Label htmlFor='gr-cancel-reason'>Lý do hủy <span className='text-destructive'>*</span></Label>
+            <Label htmlFor='gr-cancel-reason'>Lý do huỷ <span className='text-destructive'>*</span></Label>
             <Textarea
               id='gr-cancel-reason'
               rows={3}
               maxLength={MAX_REASON}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder='Nhập lý do hủy phiếu'
+              placeholder='Nhập lý do huỷ phiếu'
             />
             <p className='text-muted-foreground text-end text-xs'>{reason.length}/{MAX_REASON}</p>
           </div>
@@ -76,7 +76,7 @@ export function GoodsReceiptCancelDialog({ open, onOpenChange, receipt, onCancel
         <DialogFooter>
           <Button variant='outline' disabled={cancel.isPending} onClick={() => onOpenChange(false)}>Đóng</Button>
           <Button variant='destructive' disabled={cancel.isPending || (real && !trimmed)} onClick={() => void submit()}>
-            {cancel.isPending ? 'Đang hủy…' : 'Hủy phiếu'}
+            {cancel.isPending ? 'Đang huỷ…' : 'Huỷ phiếu'}
           </Button>
         </DialogFooter>
       </DialogContent>

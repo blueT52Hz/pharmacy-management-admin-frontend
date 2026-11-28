@@ -28,6 +28,17 @@
     cursor: pointer;
   }
 
+  /* Ẩn nút tăng/giảm native của ô số (lệch chiều cao, che chữ căn phải) — vẫn gõ và dùng phím mũi tên được. */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
   /* Prevent focus zoom on mobile devices */
   @media screen and (max-width: 767px) {
     input,

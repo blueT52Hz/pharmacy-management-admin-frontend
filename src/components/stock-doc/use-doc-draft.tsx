@@ -39,7 +39,7 @@ function removeDraft(key: string) {
 type Options<T> = {
   /** `${userId}:${docType}:${docId ?? 'new'}:${branchId}`; null = chưa sẵn sàng / không dùng nháp. */
   key: string | null
-  /** Phiếu không còn sửa được (đã hoàn thành / hủy) → xoá nháp im lặng, không hỏi. */
+  /** Phiếu không còn sửa được (đã hoàn thành / huỷ) → xoá nháp im lặng, không hỏi. */
   disabled?: boolean
   dirty: boolean
   /** JSON thuần của state cục bộ (bản vá trên dữ liệu server). */
@@ -68,7 +68,7 @@ export function useDocDraft<T>({ key, disabled = false, dirty, snapshot, restore
   const dirtyWhileDismissed = useRef(false)
   const json = JSON.stringify(snapshot)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  /** clear() đã gọi (lưu/hủy xong, sắp rời trang) → ngừng ghi tới khi dirty về false. */
+  /** clear() đã gọi (lưu/huỷ xong, sắp rời trang) → ngừng ghi tới khi dirty về false. */
   const suppressed = useRef(false)
   const live = useRef({ key, json, dirty, active: false })
   const active = !!key && !disabled && settledKey === key && !suppressed.current

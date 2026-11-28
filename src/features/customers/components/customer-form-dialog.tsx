@@ -144,7 +144,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, onCreated }: 
             </div>
             <FormSectionTitle>Thông tin xuất hóa đơn</FormSectionTitle>
             <TypeField form={form} />
-            <div className='grid gap-4 sm:grid-cols-2'>
+            <div className='grid gap-4 sm:grid-cols-3'>
               {isCompany && <TextField form={form} name='companyName' label='Tên đơn vị' placeholder='Nhập tên đơn vị' />}
               <TextField form={form} name='taxCode' label='Mã số thuế' placeholder='Nhập mã số thuế' />
               <TextField form={form} name='idNumber' label='Số CCCD/CMND' placeholder='Nhập số CCCD/CMND' />
@@ -152,7 +152,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, onCreated }: 
           </form>
         </Form>
         <DialogFooter>
-          <Button variant='outline' onClick={() => onOpenChange(false)}>Bỏ qua</Button>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>Huỷ</Button>
           <Button type='submit' form='customer-form' disabled={create.isPending || update.isPending}>Lưu</Button>
         </DialogFooter>
       </DialogContent>

@@ -31,7 +31,7 @@ export function Analytics() {
 
   return (
     <div className='space-y-4'>
-      <div className='grid gap-3 sm:grid-cols-3'>
+      <div className={seeCost ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3 sm:grid-cols-2'}>
         <KpiCard
           label='Doanh thu 30 ngày'
           value={formatMoney(sales.totalRevenue)}

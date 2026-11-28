@@ -9,7 +9,7 @@ export type StockCountStatus = z.infer<typeof stockCountStatusSchema>
 export const STOCK_COUNT_STATUS_LABELS: Record<StockCountStatus, string> = {
   draft: 'Phiếu tạm',
   completed: 'Đã cân bằng kho',
-  cancelled: 'Đã hủy',
+  cancelled: 'Đã huỷ',
 }
 
 /** Một dòng = một LÔ của một thuốc (đếm theo lô — GPP). */

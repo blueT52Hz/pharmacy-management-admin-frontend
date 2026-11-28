@@ -10,8 +10,8 @@ const rows: SeedRow[] = [
   { id: 'k-05', name: 'Hoàng Thị Mai', phone: '0945566778', address: '23 Cầu Giấy', province: 'Hà Nội', email: 'maihoang@yahoo.com', gender: 'female', groupId: 'kg-1' },
   { id: 'k-06', name: 'Vũ Văn Hùng', phone: '0956677889', gender: 'male' },
   {
-    id: 'k-07', name: 'Đặng Thị Thu', phone: '0967788990', address: '56 Xuân Thuỷ', province: 'Hà Nội', gender: 'female', groupId: 'kg-3',
-    type: 'company', companyName: 'Phòng khám Đa khoa Xuân Thuỷ', taxCode: '0109876543',
+    id: 'k-07', name: 'Đặng Thị Thu', phone: '0967788990', address: '56 Xuân Thủy', province: 'Hà Nội', gender: 'female', groupId: 'kg-3',
+    type: 'company', companyName: 'Phòng khám Đa khoa Xuân Thủy', taxCode: '0109876543',
   },
   { id: 'k-08', name: 'Bùi Văn Nam', phone: '0978899001', gender: 'male' },
   {

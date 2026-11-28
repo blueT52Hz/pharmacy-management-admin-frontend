@@ -32,11 +32,11 @@ type Props = {
 const msgOf = (e: unknown, fallback: string) =>
   getApiError(e)?.message ?? (e instanceof Error && e.message ? e.message : fallback)
 
-/** Lưu tạm · Hoàn thành · Hủy phiếu (đáy panel phải, như KiotViet). Chế độ BE: Lập phiếu · Hoàn thành · Hủy (lý do). */
+/** Lưu tạm · Hoàn thành · Huỷ phiếu (đáy panel phải, như KiotViet). Chế độ BE: Lập phiếu · Hoàn thành · Huỷ (lý do). */
 export function CountEditorActions({ count, editor, branchId, canCount, canComplete, blockers, allowNextLeave }: Props) {
   const be = isRealDomain('stock-count')
   const session = useSession()
-  // BE: hủy là quyền riêng `stock-adjustment:cancel` (không dùng chung quyền tạo).
+  // BE: huỷ là quyền riêng `stock-adjustment:cancel` (không dùng chung quyền tạo).
   const canCancel = canCount && (!be || (!!session && can(session, 'stock-adjustment:cancel')))
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -161,7 +161,7 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
       )}
       {count && canCancel && (
         <Button variant='link' size='sm' className='text-destructive h-auto p-0' onClick={() => setCancelOpen(true)}>
-          Hủy phiếu
+          Huỷ phiếu
         </Button>
       )}
 
@@ -185,17 +185,17 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
         <DocCancelReasonDialog
           open={cancelOpen}
           onOpenChange={setCancelOpen}
-          title={`Hủy phiếu ${count.code}?`}
-          description='Phiếu đã hủy không hoàn thành được nữa. Nhập lý do hủy.'
+          title={`Huỷ phiếu ${count.code}?`}
+          description='Phiếu đã huỷ không hoàn thành được nữa. Nhập lý do huỷ.'
           isLoading={cancel.isPending}
           onConfirm={async (reason) => {
             try {
               await cancel.mutateAsync({ id: count.id, reason })
-              toast.success(`Đã hủy phiếu ${count.code}`)
+              toast.success(`Đã huỷ phiếu ${count.code}`)
               allowNextLeave()
               navigate({ to: '/stock-counts' })
             } catch (error) {
-              toast.error(msgOf(error, 'Hủy phiếu thất bại'))
+              toast.error(msgOf(error, 'Huỷ phiếu thất bại'))
               throw error
             }
           }}
@@ -206,19 +206,19 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
           open={cancelOpen}
           onOpenChange={setCancelOpen}
           destructive
-          title={`Hủy phiếu ${count.code}?`}
-          desc='Phiếu đã hủy không sửa và không cân bằng kho được nữa.'
-          confirmText='Hủy phiếu'
+          title={`Huỷ phiếu ${count.code}?`}
+          desc='Phiếu đã huỷ không sửa và không cân bằng kho được nữa.'
+          confirmText='Huỷ phiếu'
           cancelBtnText='Không'
           isLoading={cancel.isPending}
           handleConfirm={async () => {
             try {
               await cancel.mutateAsync(count.id)
-              toast.success(`Đã hủy phiếu ${count.code}`)
+              toast.success(`Đã huỷ phiếu ${count.code}`)
               allowNextLeave()
               navigate({ to: '/stock-counts' })
             } catch (error) {
-              toast.error(getApiError(error)?.message ?? 'Hủy phiếu thất bại')
+              toast.error(getApiError(error)?.message ?? 'Huỷ phiếu thất bại')
             }
           }}
         />

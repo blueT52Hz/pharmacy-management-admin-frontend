@@ -69,9 +69,9 @@ export function InternalUseEditorTable({ groups, readOnly, highlightId, onTotal,
           <TableRow className='hover:bg-transparent'>
             <TableHead className={cn(HEAD, 'w-10')} />
             <TableHead className={cn(HEAD, 'w-12')}>STT</TableHead>
-            <TableHead className={cn(HEAD, 'w-28')}>Mã hàng hóa</TableHead>
-            <TableHead className={HEAD}>Tên hàng hóa</TableHead>
-            <TableHead className={cn(HEAD, 'w-24')}>Đơn vị tính</TableHead>
+            <TableHead className={cn(HEAD, 'w-28')}>Mã hàng</TableHead>
+            <TableHead className={HEAD}>Tên hàng</TableHead>
+            <TableHead className={cn(HEAD, 'w-24')}>ĐVT</TableHead>
             <TableHead className={cn(HEAD, 'w-36 text-end')}>SL xuất</TableHead>
             <TableHead className={cn(HEAD, 'w-28 text-end')}>Giá vốn</TableHead>
             <TableHead className={cn(HEAD, 'w-32 text-end')}>Giá trị xuất</TableHead>
@@ -116,7 +116,7 @@ export function InternalUseEditorTable({ groups, readOnly, highlightId, onTotal,
                   </TableCell>
                   <TableCell className='text-muted-foreground'>{i + 1}</TableCell>
                   <TableCell className='font-medium text-sky-700 dark:text-sky-400'>{g.drugCode}</TableCell>
-                  <TableCell>
+                  <TableCell className='whitespace-normal'>
                     {g.noLot ? (
                       <span className='font-medium'>{g.drugName}</span>
                     ) : (

@@ -159,7 +159,7 @@ function useStoreDoc() {
   }
 }
 
-/** Hoàn thành / hủy đổi tồn, nợ NCC, còn trả được của phiếu nhập, hàng đợi DQG → làm mới các nơi đó. */
+/** Hoàn thành / huỷ đổi tồn, nợ NCC, còn trả được của phiếu nhập, hàng đợi DQG → làm mới các nơi đó. */
 function useStoreDocAndEffects() {
   const qc = useQueryClient()
   const storeDoc = useStoreDoc()

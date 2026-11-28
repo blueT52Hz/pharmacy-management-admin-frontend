@@ -45,7 +45,7 @@ export function StockCountsAdvancedSearch() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <div className='border-input dark:bg-input/30 focus-within:border-ring focus-within:ring-ring/50 flex h-9 w-full items-center gap-2 rounded-md border bg-transparent ps-2.5 pe-1 text-sm shadow-xs focus-within:ring-[3px] sm:max-w-md'>
+        <div className='border-input dark:bg-input/30 focus-within:border-ring focus-within:ring-ring/50 flex h-8 w-full items-center gap-2 rounded-md border bg-transparent ps-2.5 pe-1 text-sm shadow-xs focus-within:ring-[3px] sm:max-w-md'>
           <Search className='text-muted-foreground size-4 shrink-0' />
           <input
             value={text}
@@ -76,16 +76,16 @@ export function StockCountsAdvancedSearch() {
           <Input placeholder='Theo mã phiếu kiểm' value={draft.code} onChange={(e) => setDraft((d) => ({ ...d, code: e.target.value }))} />
           {/* BE chỉ tìm theo mã phiếu: ô hàng/lô khoá, không gửi lên. */}
           <Input
-            placeholder={be ? 'Theo mã, tên hàng (BE chưa hỗ trợ)' : 'Theo mã, tên hàng'}
+            placeholder={be ? 'Theo mã, tên hàng (chưa hỗ trợ)' : 'Theo mã, tên hàng'}
             disabled={be}
-            title={be ? 'BE chưa hỗ trợ' : undefined}
+            title={be ? 'Hệ thống chưa hỗ trợ' : undefined}
             value={be ? '' : draft.product}
             onChange={(e) => setDraft((d) => ({ ...d, product: e.target.value }))}
           />
           <Input
-            placeholder={be ? 'Theo lô, hạn sử dụng (BE chưa hỗ trợ)' : 'Theo lô, hạn sử dụng'}
+            placeholder={be ? 'Theo lô, hạn sử dụng (chưa hỗ trợ)' : 'Theo lô, hạn sử dụng'}
             disabled={be}
-            title={be ? 'BE chưa hỗ trợ' : undefined}
+            title={be ? 'Hệ thống chưa hỗ trợ' : undefined}
             value={be ? '' : draft.lot}
             onChange={(e) => setDraft((d) => ({ ...d, lot: e.target.value }))}
           />

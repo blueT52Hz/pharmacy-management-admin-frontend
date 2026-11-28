@@ -19,7 +19,7 @@ export function NationalDrugs() {
         <div>
           <h2 className='text-2xl font-bold tracking-tight'>Danh sách thuốc</h2>
           <p className='text-muted-foreground'>
-            Tra cứu danh mục thuốc của CSDL Dược quốc gia (dữ liệu mô phỏng, chỉ đọc)
+            Tra cứu danh mục thuốc của CSDL Dược quốc gia (chỉ đọc, đồng bộ từ CSDL Dược)
           </p>
         </div>
         <NationalDrugsTable />

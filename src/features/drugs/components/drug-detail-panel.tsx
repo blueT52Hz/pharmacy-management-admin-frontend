@@ -60,12 +60,12 @@ export function DrugDetailPanel({ drug }: { drug: DrugListItem; onClose: () => v
           </TabsContent>
         )}
       </Tabs>
-      {/* Footer như KiotViet: trái là nút chữ (Xóa, Sao chép), phải là Chỉnh sửa + menu "…" (Nhập hàng, Ngừng/Kinh doanh lại) */}
+      {/* Footer như KiotViet: trái là nút chữ (Xoá, Sao chép), phải là Chỉnh sửa + menu "…" (Nhập hàng, Ngừng/Kinh doanh lại) */}
       <div className='-mx-4 flex flex-wrap items-center justify-between gap-2 border-t px-4 pt-3'>
         <div className='flex flex-wrap gap-1'>
           {canDelete && (
             <Button variant='ghost' size='sm' className='text-muted-foreground' onClick={() => act('delete')}>
-              <Trash2 className='size-4' /> Xóa
+              <Trash2 className='size-4' /> Xoá
             </Button>
           )}
           {canCreate && (

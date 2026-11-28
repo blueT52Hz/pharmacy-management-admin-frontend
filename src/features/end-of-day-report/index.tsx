@@ -76,7 +76,8 @@ function EndOfDayBody() {
         </Button>
         <DateInput
           aria-label='Ngày'
-          className='h-8 w-36'
+          size='sm'
+          className='w-36'
           value={date}
           max={today}
           // Gõ dở / ngày tương lai: bỏ qua, không gọi API (BE trả 1002).

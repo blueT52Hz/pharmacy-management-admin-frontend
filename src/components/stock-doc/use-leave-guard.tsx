@@ -12,7 +12,7 @@ const isReloadKey = (e: KeyboardEvent) =>
  * - Tải lại bằng phím (F5 / Ctrl+R / Cmd+R): chặn phím, hỏi bằng modal, đồng ý → `onReload()` (xoá nháp) rồi reload.
  * - Nút reload của trình duyệt / đóng tab / gõ URL: KHÔNG hỏi (tắt hẳn hộp beforeunload mặc định
  *   của trình duyệt theo yêu cầu) — dữ liệu được giữ bằng bản nháp tự lưu (useDocDraft).
- * `allowNextLeave()`: gọi ngay trước navigate sau khi lưu/hủy thành công — lúc đó state `dirty`
+ * `allowNextLeave()`: gọi ngay trước navigate sau khi lưu/huỷ thành công — lúc đó state `dirty`
  * trong closure còn là bản cũ (setState chưa áp) nên cần cờ ref để không chặn nhầm.
  */
 export function useLeaveGuard(dirty: boolean, desc: string, onReload?: () => void) {

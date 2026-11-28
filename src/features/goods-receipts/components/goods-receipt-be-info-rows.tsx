@@ -25,9 +25,9 @@ export function GoodsReceiptBeInfoRows({ d }: { d: GoodsReceiptWithLines }) {
       {d.confirmedByName && <Info label='Người xác nhận'>{d.confirmedByName}</Info>}
       {d.status === 'cancelled' && (
         <>
-          <Info label='Lý do hủy'>{d.cancelReason || '—'}</Info>
-          <Info label='Người hủy'>{d.cancelledByName || '—'}</Info>
-          <Info label='Hủy lúc'>{d.cancelledAt ? formatDocDateTime(d.cancelledAt) : '—'}</Info>
+          <Info label='Lý do huỷ'>{d.cancelReason || '—'}</Info>
+          <Info label='Người huỷ'>{d.cancelledByName || '—'}</Info>
+          <Info label='Huỷ lúc'>{d.cancelledAt ? formatDocDateTime(d.cancelledAt) : '—'}</Info>
         </>
       )}
     </>

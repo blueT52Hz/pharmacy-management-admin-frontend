@@ -23,7 +23,7 @@ type Props = {
   onHighlight: (drugId: string) => void
 }
 
-/** Lưu tạm · Hoàn thành · Hủy phiếu (đáy panel phải, như KiotViet). */
+/** Lưu tạm · Hoàn thành · Huỷ phiếu (đáy panel phải, như KiotViet). */
 export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, allowNextLeave, onHighlight }: Props) {
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -94,11 +94,11 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
     if (!doc) return
     try {
       await cancel.mutateAsync(doc.id)
-      toast.success(`Đã hủy phiếu ${doc.code}`)
+      toast.success(`Đã huỷ phiếu ${doc.code}`)
       allowNextLeave()
       navigate({ to: '/goods-receipts' })
     } catch (error) {
-      onError(error, 'Hủy phiếu thất bại')
+      onError(error, 'Huỷ phiếu thất bại')
     } finally {
       setAsk(null)
     }
@@ -128,7 +128,7 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
         </button>
       )}
       {doc && canCancel && (
-        <Button variant='link' size='sm' className='text-destructive h-auto p-0' onClick={() => setAsk('cancel')}>Hủy phiếu</Button>
+        <Button variant='link' size='sm' className='text-destructive h-auto p-0' onClick={() => setAsk('cancel')}>Huỷ phiếu</Button>
       )}
       <ConfirmDialog
         open={ask === 'complete'}
@@ -150,8 +150,8 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
         destructive
         open={!editor.beMode && ask === 'cancel'}
         onOpenChange={(v) => !v && setAsk(null)}
-        title={`Hủy phiếu ${doc?.code ?? ''}?`}
-        desc='Phiếu tạm sẽ chuyển sang Đã hủy. Tồn kho không bị ảnh hưởng.'        confirmText='Hủy phiếu'
+        title={`Huỷ phiếu ${doc?.code ?? ''}?`}
+        desc='Phiếu tạm sẽ chuyển sang Đã huỷ. Tồn kho không bị ảnh hưởng.'        confirmText='Huỷ phiếu'
         isLoading={busy}
         handleConfirm={() => void doCancel()}
       />

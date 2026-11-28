@@ -30,7 +30,7 @@ export const rolesColumns: ColumnDef<Role>[] = [
   },
   {
     accessorKey: 'level',
-    header: header('Level'),
+    header: header('Cấp độ'),
     cell: ({ row }) => <span className='tabular-nums'>{row.original.level}</span>,
   },
   {

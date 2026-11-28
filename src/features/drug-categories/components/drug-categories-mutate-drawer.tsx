@@ -253,7 +253,7 @@ export function DrugCategoriesMutateDrawer({
         </Form>
         <SheetFooter className='gap-2'>
           <SheetClose asChild>
-            <Button variant='outline'>Đóng</Button>
+            <Button variant='outline'>Huỷ</Button>
           </SheetClose>
           <Button
             form='drug-categories-form'

@@ -119,7 +119,7 @@ export const goodsReceiptHandlers = [
     }
     const filter = readGoodsReceiptFilter(q, (b) => (branchId ? b === branchId : canAccessBranch(auth.session, b)))
     const all = filterGoodsReceipts(filter).map((r) => toReceiptSummary(r, auth.session))
-    // Dòng tổng tính trên MỌI phiếu khớp lọc; phiếu hủy không cộng tiền (KiotViet).
+    // Dòng tổng tính trên MỌI phiếu khớp lọc; phiếu huỷ không cộng tiền (KiotViet).
     const counted = all.filter((r) => r.status !== 'cancelled')
     const sum = (k: 'totalAmount' | 'goodsAmount' | 'discount' | 'paidAmount' | 'totalQty') =>
       counted.reduce((s, r) => s + (r[k] ?? 0), 0)
@@ -144,7 +144,7 @@ export const goodsReceiptHandlers = [
     return HttpResponse.json(toReceiptDetail(receipt, auth.session))
   }),
 
-  // Tab "Lịch sử thanh toán": phiếu thanh toán có phân bổ vào phiếu nhập này (kể cả đã hủy, để đối chiếu).
+  // Tab "Lịch sử thanh toán": phiếu thanh toán có phân bổ vào phiếu nhập này (kể cả đã huỷ, để đối chiếu).
   http.get('/api/goods-receipts/:id/payments', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
@@ -342,7 +342,7 @@ export const goodsReceiptHandlers = [
       entityType: 'goods_receipt',
       entityId: receipt.id,
       entityLabel: `Phiếu nhập ${receipt.code}`,
-      summary: 'Phiếu tạm → Đã hủy',
+      summary: 'Phiếu tạm → Đã huỷ',
       branchId: receipt.branchId,
     })
     return HttpResponse.json(toReceiptDetail(receipt, auth.session))

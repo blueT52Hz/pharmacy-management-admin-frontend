@@ -12,7 +12,7 @@ import { linePrice } from '../lib/cart-subtotal'
 import { posMoney } from '../lib/pos-format'
 import { AllocationHint } from './allocation-hint'
 import { PosDrugDetailDialog } from './pos-drug-detail-dialog'
-import { PosLineActions, PosQtyStepper } from './pos-line-parts'
+import { CART_COL, PosLineActions, PosQtyStepper } from './pos-line-parts'
 import { PosLinePricePopover } from './pos-line-price-popover'
 
 
@@ -49,8 +49,8 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
     drug ? formatQuantity(base, drug.conversions, units, drug.baseUnitId) : String(base)
 
   const trash = (
-    <button type='button' aria-label='Xóa hàng hóa' disabled={disabled} onClick={() => removeLine(index)}
-      className='text-muted-foreground hover:text-destructive shrink-0 disabled:opacity-40'>
+    <button type='button' aria-label='Xoá hàng hóa' disabled={disabled} onClick={() => removeLine(index)}
+      className={cn('text-muted-foreground hover:text-destructive shrink-0 disabled:opacity-40', CART_COL.trash)}>
       <Trash2 className='size-[18px]' />
     </button>
   )
@@ -65,7 +65,7 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
     <Select value={line.unitId} disabled={disabled}
       // Đổi đơn vị thì giá sửa tay không còn đúng → về giá bảng.
       onValueChange={(unitId) => updateLine(index, { unitId, salePrice: undefined })}>
-      <SelectTrigger size='sm' className='h-7 w-24 shrink-0' aria-label='Đơn vị'><SelectValue /></SelectTrigger>
+      <SelectTrigger size='sm' className={cn('shrink-0', CART_COL.unit)} aria-label='Đơn vị'><SelectValue /></SelectTrigger>
       <SelectContent>
         {sellable.map((c) => (
           <SelectItem key={c.unitId} value={c.unitId}>{units.find((u) => u.id === c.unitId)?.name ?? '?'}</SelectItem>
@@ -73,19 +73,22 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
       </SelectContent>
     </Select>
   ) : (
-    <span className='text-muted-foreground w-24 shrink-0 text-sm'>{units.find((u) => u.id === line.unitId)?.name}</span>
+    // Một đơn vị: ô tĩnh cùng khung với ô chọn để cột ĐVT giữa các dòng đồng nhất.
+    <span className={cn('border-input bg-muted/40 text-muted-foreground flex h-8 shrink-0 items-center rounded-md border px-3 text-sm', CART_COL.unit)}>
+      <span className='truncate'>{units.find((u) => u.id === line.unitId)?.name}</span>
+    </span>
   )
   const qty = (
     <PosQtyStepper qty={line.qty} showSteppers={active} disabled={disabled} onChange={(n) => updateLine(index, { qty: n })} />
   )
   // BE: giá dòng theo bảng giá BE, không sửa/giảm tay (BE chỉ nhận đơn vị + số lượng; lỗi bảo mật #6).
   const price = isRealDomain('sales-order') ? (
-    <span className='w-28 shrink-0 text-end text-sm tabular-nums'>{posMoney(p.price)}</span>
+    <span className={cn('shrink-0 text-end text-sm tabular-nums', CART_COL.price)}>{posMoney(p.price)}</span>
   ) : (
     <PosLinePricePopover listPrice={p.listPrice} price={p.price} disabled={disabled || p.blocked}
       onChange={(salePrice) => updateLine(index, { salePrice })} />
   )
-  const amount = <span className='w-28 shrink-0 text-end font-semibold tabular-nums'>{posMoney(line.qty * p.price)}</span>
+  const amount = <span className={cn('shrink-0 text-end font-semibold tabular-nums', CART_COL.amount)}>{posMoney(line.qty * p.price)}</span>
   const actions = (
     <PosLineActions disabled={disabled}
       onAddSubLine={() => addLine({ drugId: line.drugId, unitId: line.unitId, qty: 1 }, { separate: true })}
@@ -96,9 +99,9 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
     <div onClick={onActivate} className={cn('space-y-1.5 px-4 py-2.5', sub && 'border-t border-dashed')}>
       {layout === 'quick' ? (
         <div className='flex items-center gap-4'>
-          <span className='w-5 shrink-0 text-sm'>{stt}</span>
+          <span className={cn('shrink-0 text-sm', CART_COL.stt)}>{stt}</span>
           {trash}
-          <span className='w-[140px] shrink-0 text-sm'>{!sub && drug?.code}</span>
+          <span className={cn('shrink-0 text-sm', CART_COL.code)}>{!sub && drug?.code}</span>
           {name || <div className='flex-1' />}
           {unit}{qty}{price}{amount}{actions}
         </div>
@@ -106,13 +109,13 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
         // Dòng con (＋) cùng bố cục 2 hàng với dòng chính: đơn vị ở hàng trên, SL · giá · thành tiền ở hàng dưới.
         <>
           <div className='flex items-center gap-4'>
-            <span className='w-5 shrink-0 text-sm'>{stt}</span>
+            <span className={cn('shrink-0 text-sm', CART_COL.stt)}>{stt}</span>
             {trash}
-            <span className='w-[140px] shrink-0 text-sm'>{!sub && drug?.code}</span>
+            <span className={cn('shrink-0 text-sm', CART_COL.code)}>{!sub && drug?.code}</span>
             {name || <div className='flex-1' />}{unit}{actions}
           </div>
           <div className='flex items-center gap-4 ps-[4.75rem]'>
-            {qty}<div className='flex-1' />{price}{amount}<div className='w-16 shrink-0' />
+            {qty}<div className='flex-1' />{price}{amount}<div className={cn('shrink-0', CART_COL.actions)} />
           </div>
         </>
       )}

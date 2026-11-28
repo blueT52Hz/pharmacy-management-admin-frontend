@@ -7,7 +7,7 @@ import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { DateTimeInput } from '@/components/date-time-input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toLocalInput } from '@/lib/local-datetime-input'
@@ -88,7 +88,7 @@ export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
           <div className='space-y-1.5'>
             <Label htmlFor='adj-at'>Ngày điều chỉnh</Label>
             {/* BE 19/11 (L9): lùi tối đa 7 ngày, không ở tương lai. */}
-            <Input id='adj-at' type='datetime-local' {...docDateBounds()} value={adjustedAt} onChange={(e) => setAdjustedAt(e.target.value)} />
+            <DateTimeInput id='adj-at' className='w-full' {...docDateBounds()} value={adjustedAt} onChange={setAdjustedAt} />
             {dateIssue && <p className='text-destructive text-xs'>{dateIssue}</p>}
           </div>
           <div className='space-y-1.5'>
@@ -113,7 +113,7 @@ export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
           {error && <p className='text-destructive text-sm'>{error}</p>}
         </div>
         <DialogFooter className='gap-2'>
-          <Button variant='outline' onClick={() => onOpenChange(false)}>Bỏ qua</Button>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>Huỷ</Button>
           <Button disabled={debtAfter === undefined || currentDebt === undefined || !adjustedAt || !!dateIssue || !branchId || create.isPending} onClick={submit}>Điều chỉnh</Button>
         </DialogFooter>
       </DialogContent>

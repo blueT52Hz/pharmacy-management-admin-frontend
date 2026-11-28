@@ -14,10 +14,13 @@ import { UNDERLINE_TAB, UNDERLINE_TAB_LIST } from './underline-tabs-classes'
  */
 const KV_FORM_DENSITY = [
   '[&_[data-slot=form-label]]:text-xs [&_[data-slot=form-label]]:leading-4 [&_[data-slot=form-label]]:font-normal [&_[data-slot=form-item]]:gap-1',
+  // Label thường (thẻ Tồn kho, Giá) cùng cỡ với FormLabel → ô cùng hàng thẳng nhau.
+  '[&_[data-slot=label]]:text-xs [&_[data-slot=label]]:leading-4 [&_[data-slot=label]]:font-normal',
   // Input trong FormControl mang data-slot='form-control' nên chọn theo thẻ input.
   '[&_input]:h-8! [&_input]:rounded-[8px]',
   '[&_[data-slot=select-trigger]]:h-8! [&_[data-slot=select-trigger]]:rounded-[8px]',
-  '[&_button[role=combobox]]:h-8! [&_button[role=combobox]]:rounded-[8px]',
+  // Picker chọn nhiều (data-multiple) có chip bên trong → cao dần, không ép h-8.
+  '[&_button[role=combobox]:not([data-multiple])]:h-8! [&_button[role=combobox]]:rounded-[8px]',
 ].join(' ')
 
 type Props = {

@@ -89,14 +89,14 @@ export function NationalDrugsTable() {
   return (
     <div className='flex min-w-0 flex-1 flex-col gap-4'>
       <div role='toolbar' className='flex flex-wrap items-center gap-2'>
-        <div className='flex h-9 flex-1 items-center rounded-md border sm:max-w-md'>
+        <div className='flex h-8 flex-1 items-center rounded-md border sm:max-w-md'>
           <Select
             value={field}
             onValueChange={(v) =>
               navigate({ search: (prev) => ({ ...prev, searchField: v as NationalSearchField, page: undefined }), replace: true })
             }
           >
-            <SelectTrigger className='h-full w-40 rounded-e-none border-0 border-e shadow-none'><SelectValue /></SelectTrigger>
+            <SelectTrigger size='sm' className='h-full w-40 rounded-e-none border-0 border-e shadow-none'><SelectValue /></SelectTrigger>
             <SelectContent>
               {(Object.entries(SEARCH_FIELD_LABELS) as [NationalSearchField, string][]).map(([v, l]) => (
                 <SelectItem key={v} value={v}>{l}</SelectItem>

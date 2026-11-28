@@ -10,6 +10,7 @@ import {
 } from '@/api/hooks/use-internal-use-types'
 import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 
@@ -30,6 +31,7 @@ export function InternalUseTypeManagerDialog({ open, onOpenChange, onCreated }: 
   const remove = useDeleteInternalUseType()
   const [name, setName] = useState('')
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<InternalUseType | null>(null)
 
   const add = async () => {
     if (!name.trim()) return
@@ -103,7 +105,7 @@ export function InternalUseTypeManagerDialog({ open, onOpenChange, onCreated }: 
                   <Button size='icon' variant='ghost' className='size-7' aria-label={`Sửa ${t.name}`} onClick={() => setEditing({ id: t.id, name: t.name })}>
                     <Pencil className='size-4' />
                   </Button>
-                  <Button size='icon' variant='ghost' className='text-destructive size-7' aria-label={`Xoá ${t.name}`} disabled={remove.isPending} onClick={() => void del(t)}>
+                  <Button size='icon' variant='ghost' className='text-destructive size-7' aria-label={`Xoá ${t.name}`} disabled={remove.isPending} onClick={() => setPendingDelete(t)}>
                     <Trash2 className='size-4' />
                   </Button>
                 </>
@@ -113,6 +115,20 @@ export function InternalUseTypeManagerDialog({ open, onOpenChange, onCreated }: 
           {types.length === 0 && <li className='text-muted-foreground px-3 py-3 text-sm'>Chưa có loại xuất nào</li>}
         </ul>
       </DialogContent>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(o) => { if (!o) setPendingDelete(null) }}
+        title='Xoá loại xuất?'
+        desc={`Xoá loại xuất "${pendingDelete?.name ?? ''}"? Loại đã có phiếu dùng thì không xoá được.`}
+        confirmText='Xoá'
+        destructive
+        isLoading={remove.isPending}
+        handleConfirm={() => {
+          const t = pendingDelete
+          setPendingDelete(null)
+          if (t) void del(t)
+        }}
+      />
     </Dialog>
   )
 }

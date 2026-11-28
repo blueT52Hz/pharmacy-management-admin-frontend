@@ -47,9 +47,9 @@ export function DrugsToolbar({ table, actions }: {
   return (
     <div role='toolbar' className='flex flex-wrap items-center gap-2'>
       <ProductsFilterSheetButton />
-      <div className='flex h-9 flex-1 items-center rounded-md border sm:max-w-md'>
+      <div className='flex h-8 flex-1 items-center rounded-md border sm:max-w-md'>
         <Select value={field} onValueChange={(v) => patch({ searchField: v as DrugSearchField })}>
-          <SelectTrigger className='h-full w-40 rounded-e-none border-0 border-e shadow-none'><SelectValue /></SelectTrigger>
+          <SelectTrigger size='sm' className='w-40 rounded-e-none border-0 border-e shadow-none data-[size=sm]:h-full'><SelectValue /></SelectTrigger>
           <SelectContent>
             {(Object.entries(DRUG_SEARCH_FIELD_LABELS) as [DrugSearchField, string][]).map(([v, l]) => (
               // Chế độ BE: BE chưa có số đăng ký → không cho chọn làm trường tìm.

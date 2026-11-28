@@ -4,7 +4,7 @@ import { createTransaction } from './dqg-transaction'
 import type { DqgDraftItem } from './dqg-types'
 
 /**
- * Phiếu xuất hủy → `stock-out`, `reason = destroy` ("Xuất huỷ", spec v1.1 tr.42).
+ * Phiếu xuất huỷ → `stock-out`, `reason = destroy` ("Xuất huỷ", spec v1.1 tr.42).
  * Mỗi LÔ một item (batch_no bắt buộc); đơn vị gốc; price = giá vốn đã chụp.
  * CỐ Ý không gửi `note`: ghi chú tự do. docs/dqg-field-mapping.md mục 7.5.
  */

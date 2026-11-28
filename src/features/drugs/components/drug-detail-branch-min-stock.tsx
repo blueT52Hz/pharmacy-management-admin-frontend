@@ -128,7 +128,7 @@ export function DrugBranchMinStock({ drugId, minStock }: { drugId: string; minSt
         </Table>
       )}
       <p className='text-muted-foreground text-xs'>
-        Chi nhánh không đặt ngưỡng riêng dùng ngưỡng chung của thuốc. Đơn vị gốc.
+        Chi nhánh không đặt ngưỡng riêng dùng ngưỡng chung của thuốc. Đơn vị cơ bản.
       </p>
     </div>
   )

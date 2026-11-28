@@ -28,7 +28,7 @@ export const drugDeleteHandler = http.delete('/api/drugs/:id', ({ request, param
   const auth = requireAuth(request)
   if (auth instanceof Response) return auth
   if (!can(auth.session, 'product:delete')) {
-    return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xóa hàng hóa')
+    return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xoá hàng hóa')
   }
   const id = String(params.id)
   const drug = store.drugs.find((d) => d.id === id)
@@ -39,7 +39,7 @@ export const drugDeleteHandler = http.delete('/api/drugs/:id', ({ request, param
 })
 
 export const DRUG_IN_USE_MESSAGE =
-  'Không thể xóa: hàng đã có phát sinh giao dịch (nhập, bán, chuyển, kiểm kho). Hãy chuyển sang Ngừng kinh doanh.'
+  'Không thể xoá: hàng đã có phát sinh giao dịch (nhập, bán, chuyển, kiểm kho). Hãy chuyển sang Ngừng kinh doanh.'
 
 /** Xoá hàng cùng dữ liệu phụ thuộc (quy đổi, giá vốn, dòng tồn rỗng) + ghi nhật ký. Gọi sau khi đã kiểm isDrugInUse. */
 export function removeDrug(drug: Drug, actor: User) {
@@ -50,6 +50,6 @@ export function removeDrug(drug: Drug, actor: User) {
   store.stockLevels = store.stockLevels.filter((s) => s.drugId !== id)
   recordAudit({
     actor, action: 'delete', entityType: 'drug', entityId: id,
-    entityLabel: `${drug.type === 'drug' ? 'Thuốc' : 'Hàng hóa'} ${drug.name}`, summary: 'Xóa hàng hóa',
+    entityLabel: `${drug.type === 'drug' ? 'Thuốc' : 'Hàng hóa'} ${drug.name}`, summary: 'Xoá hàng hóa',
   })
 }

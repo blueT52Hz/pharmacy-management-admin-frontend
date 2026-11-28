@@ -7,7 +7,7 @@ const CLASS: Record<GoodsReceiptStatus, string> = {
   cancelled: 'bg-destructive/10 text-destructive border-destructive/20',
 }
 
-/** Pill trạng thái phiếu nhập (KiotViet): Phiếu tạm · Đã nhập hàng · Đã hủy. */
+/** Pill trạng thái phiếu nhập (KiotViet): Phiếu tạm · Đã nhập hàng · Đã huỷ. */
 export function GoodsReceiptStatusBadge({ status }: { status: GoodsReceiptStatus }) {
   return (
     <span className={cn('inline-flex rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap', CLASS[status])}>

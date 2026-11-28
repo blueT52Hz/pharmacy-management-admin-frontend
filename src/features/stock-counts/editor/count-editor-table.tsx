@@ -85,7 +85,7 @@ export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, o
                   </TableCell>
                   <TableCell className='text-muted-foreground'>{i + 1}</TableCell>
                   <TableCell className='font-medium text-sky-700 dark:text-sky-400'>{g.drugCode}</TableCell>
-                  <TableCell>
+                  <TableCell className='whitespace-normal'>
                     {g.noLot ? (
                       // Hàng không theo lô: một dòng như KiotViet — không mở rộng, không dòng lô.
                       <span className='font-medium'>{g.drugName}</span>

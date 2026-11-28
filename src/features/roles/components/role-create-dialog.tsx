@@ -35,9 +35,9 @@ export function RoleCreateDialog({ open, onOpenChange }: Props) {
   const formSchema = createRoleSchema.extend({
     level: z
       .number({ error: 'Nhập level là số nguyên' })
-      .int('Level phải là số nguyên')
-      .min(minLevel, `Level tối thiểu ${minLevel}`)
-      .max(maxLevel, `Level tối đa ${maxLevel} (thấp hơn vai trò của bạn)`),
+      .int('Cấp độ phải là số nguyên')
+      .min(minLevel, `Cấp độ tối thiểu ${minLevel}`)
+      .max(maxLevel, `Cấp độ tối đa ${maxLevel} (thấp hơn vai trò của bạn)`),
   })
   type FormValues = z.infer<typeof formSchema>
 
@@ -98,7 +98,7 @@ export function RoleCreateDialog({ open, onOpenChange }: Props) {
                 name='level'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Level *</FormLabel>
+                    <FormLabel>Cấp độ *</FormLabel>
                     <FormControl>
                       <Input
                         type='number'
@@ -110,7 +110,7 @@ export function RoleCreateDialog({ open, onOpenChange }: Props) {
                     </FormControl>
                     <FormDescription>
                       Từ {minLevel} đến {maxLevel}.
-                      {existingLevels.length > 0 && ` Level đang dùng: ${existingLevels.join(', ')}.`}
+                      {existingLevels.length > 0 && ` Cấp độ đang dùng: ${existingLevels.join(', ')}.`}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>

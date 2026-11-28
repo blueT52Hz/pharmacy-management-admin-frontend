@@ -1,4 +1,4 @@
-import { Link, useSearch } from '@tanstack/react-router'
+import { useSearch } from '@tanstack/react-router'
 import {
   Card,
   CardContent,
@@ -19,14 +19,7 @@ export function SignIn() {
         <CardHeader>
           <CardTitle className='text-lg tracking-tight'>Đăng nhập</CardTitle>
           <CardDescription>
-            Nhập tên đăng nhập và mật khẩu để vào hệ thống quản lý nhà thuốc.{' '}
-            <br className='max-sm:hidden' /> Chưa có tài khoản?{' '}
-            <Link
-              to='/sign-up'
-              className='text-nowrap underline underline-offset-4 hover:text-primary'
-            >
-              Đăng ký
-            </Link>
+            Nhập tên đăng nhập và mật khẩu để vào hệ thống quản lý nhà thuốc.
           </CardDescription>
         </CardHeader>
         <CardContent>

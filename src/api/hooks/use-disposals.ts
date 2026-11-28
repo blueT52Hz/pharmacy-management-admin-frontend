@@ -29,7 +29,7 @@ const detailKey = (id: string | undefined) => [...KEY, 'detail', id]
 export interface DisposalsParams {
   branchId?: string | null
   code?: string
-  /** YYYY-MM-DD, theo ngày local của thời gian xuất hủy. */
+  /** YYYY-MM-DD, theo ngày local của thời gian xuất huỷ. */
   from?: string
   to?: string
   statuses?: DisposalStatus[]
@@ -120,7 +120,7 @@ export function useDisposal(id: string | undefined) {
 
 const staffSchema = z.array(z.object({ id: z.string(), fullName: z.string() }))
 
-/** Nhân viên của chi nhánh cho ô Người xuất hủy / Người tạo (không cần user:read). */
+/** Nhân viên của chi nhánh cho ô Người xuất huỷ / Người tạo (không cần user:read). */
 export function useDisposalStaff(branchId: string | null | undefined) {
   return useQuery({
     queryKey: [...KEY, 'staff', branchId ?? 'all'],
@@ -132,7 +132,7 @@ export function useDisposalStaff(branchId: string | null | undefined) {
   })
 }
 
-/** Giá vốn bình quân / đơn vị gốc theo thuốc của chi nhánh. Xuất hủy không đổi giá vốn nên cache được. */
+/** Giá vốn bình quân / đơn vị gốc theo thuốc của chi nhánh. Xuất huỷ không đổi giá vốn nên cache được. */
 export function useDisposalCosts(branchId: string | null | undefined) {
   return useQuery({
     queryKey: [...KEY, 'costs', branchId],
@@ -156,7 +156,7 @@ function useStoreDoc() {
   }
 }
 
-/** Hoàn thành / hủy đổi tồn và hàng đợi DQG → làm mới cả các nơi đó. */
+/** Hoàn thành / huỷ đổi tồn và hàng đợi DQG → làm mới cả các nơi đó. */
 function useStoreDocAndStock() {
   const qc = useQueryClient()
   const storeDoc = useStoreDoc()

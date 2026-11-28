@@ -21,9 +21,9 @@ export function DrugFormFields({ form, categories }: { form: DrugForm; categorie
   const isDrug = form.watch('type') === 'drug'
   return (
     <div className='flex flex-col-reverse gap-5 md:flex-row'>
-      <div className='grid min-w-0 flex-1 gap-x-6 gap-y-3 sm:grid-cols-2'>
+      <div className='grid min-w-0 flex-1 items-start gap-x-6 gap-y-3 sm:grid-cols-2'>
         <DrugFormCodeField form={form} />
-        <TextField form={form} name='barcode' label='Mã vạch' placeholder='Nhập mã vạch' />
+        <TextField form={form} name='barcode' label='Mã vạch hàng hoá' placeholder='Nhập mã vạch' />
         <div className='sm:col-span-2'>
           <TextField
             form={form}

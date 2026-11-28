@@ -10,7 +10,7 @@ export function BeVatRow({ editor, savedVat }: { editor: GoodsReceiptEditor; sav
   return (
     <PanelRow label='VAT'>
       {savedVat !== undefined ? <PanelValue>{money(savedVat)}</PanelValue> : (
-        <MoneyInput className='bg-background h-9 w-full text-end' aria-label='VAT' placeholder='0'
+        <MoneyInput className='bg-background h-9 w-full px-2.5 text-end' aria-label='VAT' placeholder='0'
           value={editor.header.vatAmount || undefined} onChange={(v) => editor.setHeader({ vatAmount: v ?? 0 })} />
       )}
     </PanelRow>
@@ -23,7 +23,7 @@ export function BeInvoiceDateRow({ editor, readOnly }: { editor: GoodsReceiptEdi
   return (
     <PanelRow label='Ngày hóa đơn NCC'>
       {readOnly ? <PanelValue>{v ? v.split('-').reverse().join('/') : '—'}</PanelValue> : (
-        <DateInput className='bg-background h-9 w-full text-end' aria-label='Ngày hóa đơn NCC' value={v}
+        <DateInput className='w-full' inputClassName='bg-background text-end' aria-label='Ngày hóa đơn NCC' value={v}
           onChange={(date) => editor.setHeader({ supplierInvoiceDate: date })} />
       )}
     </PanelRow>

@@ -31,8 +31,10 @@ export function PosLinePricePopover({ listPrice, price, disabled, onChange }: Pr
       <PopoverTrigger asChild disabled={disabled}>
         <button
           type='button'
-          className='hover:border-primary w-28 shrink-0 border-b text-end text-sm tabular-nums disabled:cursor-not-allowed'
+          className='hover:border-primary flex w-28 shrink-0 flex-col items-end border-b text-sm tabular-nums disabled:cursor-not-allowed'
         >
+          {/* Có giảm tay: giá niêm yết gạch ngang phía trên giá đã giảm. */}
+          {discount > 0 && <span className='text-muted-foreground text-xs leading-tight line-through'>{posMoney(listPrice)}</span>}
           {posMoney(price)}
         </button>
       </PopoverTrigger>

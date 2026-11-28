@@ -89,7 +89,7 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
     setHeader({ itemNotes: value.trim() ? { ...rest, [drugId]: value } : rest })
   }
 
-  /** Trả nhanh: chọn thuốc = +1 rải theo HSD tăng dần (như Xuất hủy). false = thuốc không còn lô tồn. */
+  /** Trả nhanh: chọn thuốc = +1 rải theo HSD tăng dần (như Xuất huỷ). false = thuốc không còn lô tồn. */
   const addDrug = (drugId: string) => {
     const g = groups.find((x) => x.drugId === drugId)
     // spreadFefo chỉ đọc lotId + onHand; khoá ô trả nhanh = id lô.

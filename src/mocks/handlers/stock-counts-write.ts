@@ -48,7 +48,7 @@ const auditCount = (actor: User, c: StockCount, summary: string) =>
 
 const FORBIDDEN = (msg: string) => apiError(403, 'FORBIDDEN', msg)
 const NOT_FOUND = () => apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu kiểm kho')
-const NOT_DRAFT = () => apiError(409, 'INVALID_STATUS', 'Phiếu đã cân bằng kho hoặc đã hủy, không sửa được nữa')
+const NOT_DRAFT = () => apiError(409, 'INVALID_STATUS', 'Phiếu đã cân bằng kho hoặc đã huỷ, không sửa được nữa')
 const unique = (ids: string[]) => [...new Set(ids)]
 
 /** Mã tự gõ trùng phiếu khác (không phân biệt hoa thường) → 409. */
@@ -172,7 +172,7 @@ export const stockCountWriteHandlers = [
     if (auth instanceof Response) return auth
     const c = store.stockCounts.find((x) => x.id === params.id)
     if (!c) return NOT_FOUND()
-    if (!canCount(auth.session, c)) return FORBIDDEN('Bạn không có quyền hủy phiếu này')
+    if (!canCount(auth.session, c)) return FORBIDDEN('Bạn không có quyền huỷ phiếu này')
     if (c.status !== 'draft') return NOT_DRAFT()
     c.status = 'cancelled'
     auditCount(auth.user, c, `${STOCK_COUNT_STATUS_LABELS.draft} → ${STOCK_COUNT_STATUS_LABELS.cancelled}`)

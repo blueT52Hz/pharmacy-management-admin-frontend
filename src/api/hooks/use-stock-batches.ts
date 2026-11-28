@@ -19,7 +19,7 @@ import {
 const handledByCaller = () => {}
 
 /**
- * Toàn bộ lô của một chi nhánh (chọn lô ở phiếu xuất hủy/trả hàng nhập…). Mock: `/stock` như `useStock`
+ * Toàn bộ lô của một chi nhánh (chọn lô ở phiếu xuất huỷ/trả hàng nhập…). Mock: `/stock` như `useStock`
  * (`inStockOnly` bỏ qua, mock chỉ có lô còn tồn). BE: fetch-all lô của chi nhánh.
  */
 export function useStockScreenRows(params: { branchId: string | null | undefined; inStockOnly: boolean }) {

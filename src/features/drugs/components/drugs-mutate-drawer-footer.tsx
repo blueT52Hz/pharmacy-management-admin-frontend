@@ -24,7 +24,7 @@ export function DrugsMutateDrawerFooter({ isUpdate, isDrug, busy, rating, onSubm
         </div>
       )}
       <DialogClose asChild>
-        <Button variant='outline'>Bỏ qua</Button>
+        <Button variant='outline'>Huỷ</Button>
       </DialogClose>
       {!isUpdate && !rating && (
         <Button

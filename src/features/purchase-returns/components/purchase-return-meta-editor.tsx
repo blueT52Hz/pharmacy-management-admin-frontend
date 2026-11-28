@@ -6,7 +6,7 @@ import { usePurchaseReturnStaff, useUpdatePurchaseReturnMeta } from '@/api/hooks
 import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
+import { DateTimeInput } from '@/components/date-time-input'
 import { DocSearchSelect } from '@/components/stock-doc/doc-search-select'
 import { receiptToLocalInput } from '@/features/goods-receipts/editor/goods-receipt-draft'
 
@@ -31,7 +31,7 @@ export function PurchaseReturnMetaEditor({ doc }: { doc: PurchaseReturnDetail })
   }
 
   return (
-    <div className='grid gap-2 md:grid-cols-[1fr_1fr_2fr_auto] md:items-end'>
+    <div className='grid gap-2 md:grid-cols-[1fr_1fr_2fr_auto] md:items-start'>
       <label className='grid gap-1 text-xs'>
         <span className='text-muted-foreground'>Người trả</span>
         <DocSearchSelect ariaLabel='Người trả' placeholder='Chọn người trả' options={options} value={v.returnerId}
@@ -39,15 +39,15 @@ export function PurchaseReturnMetaEditor({ doc }: { doc: PurchaseReturnDetail })
       </label>
       <label className='grid gap-1 text-xs'>
         <span className='text-muted-foreground'>Thời gian</span>
-        <Input type='datetime-local' className='h-8' value={v.returnedAt}
-          onChange={(e) => e.target.value && setV((x) => ({ ...x, returnedAt: e.target.value }))} />
+        <DateTimeInput size='sm' aria-label='Thời gian trả' value={v.returnedAt}
+          onChange={(d) => d && setV((x) => ({ ...x, returnedAt: d }))} />
       </label>
       <label className='grid gap-1 text-xs'>
         <span className='text-muted-foreground'>Ghi chú</span>
-        <Textarea rows={1} maxLength={500} className='min-h-8 resize-none' value={v.note}
+        <Input className='h-8' aria-label='Ghi chú' maxLength={500} value={v.note}
           onChange={(e) => setV((x) => ({ ...x, note: e.target.value }))} />
       </label>
-      <Button size='sm' disabled={!changed || update.isPending} onClick={() => void save()}>
+      <Button size='sm' className='self-end' disabled={!changed || update.isPending} onClick={() => void save()}>
         <Save className='size-4' /> Lưu
       </Button>
     </div>

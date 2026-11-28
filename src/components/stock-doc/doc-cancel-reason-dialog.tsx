@@ -52,21 +52,21 @@ export function DocCancelReasonDialog({
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         <div className='space-y-1.5'>
-          <Label htmlFor='doc-cancel-reason'>Lý do hủy <span className='text-destructive'>*</span></Label>
+          <Label htmlFor='doc-cancel-reason'>Lý do huỷ <span className='text-destructive'>*</span></Label>
           <Textarea
             id='doc-cancel-reason'
             rows={3}
             maxLength={maxLength}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder='Nhập lý do hủy phiếu'
+            placeholder='Nhập lý do huỷ phiếu'
           />
           <p className='text-muted-foreground text-end text-xs'>{reason.length}/{maxLength}</p>
         </div>
         <DialogFooter>
           <Button variant='outline' disabled={running} onClick={() => onOpenChange(false)}>Đóng</Button>
           <Button variant='destructive' disabled={running || !trimmed} onClick={() => void submit()}>
-            {running ? 'Đang hủy…' : 'Hủy phiếu'}
+            {running ? 'Đang huỷ…' : 'Huỷ phiếu'}
           </Button>
         </DialogFooter>
       </DialogContent>

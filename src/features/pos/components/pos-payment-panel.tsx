@@ -49,6 +49,8 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
     <div className={cn('flex h-full min-h-0 flex-col gap-4', className)}>
       <PosPaymentHeader disabled={disabled} />
 
+      <Row label='Bảng giá'><PriceBookSelect disabled={disabled} /></Row>
+
       {variant === 'panel' ? (
         <div data-pos-customer>
           <CustomerCombobox value={customerId} onChange={setCustomerId} disabled={disabled} />
@@ -63,7 +65,10 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
       </div>
 
       <div className='min-h-0 flex-1 space-y-4 overflow-y-auto border-t border-dashed pt-4 text-sm'>
-        <Row label={<>Tổng tiền hàng <span className='ms-12'>{sale.totalQty}</span></>}>
+        <Row label='Tổng SL'>
+          <span className='tabular-nums'>{sale.totalQty}</span>
+        </Row>
+        <Row label='Tổng tiền hàng'>
           <span className='text-base tabular-nums'>{posMoney(sale.subtotal)}</span>
         </Row>
         {/* BE bỏ giảm giá tự do ở bán tại quầy (lỗi bảo mật #6): gửi discountAmount → 400. */}
@@ -141,7 +146,6 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
         {hasLines && sale.debt > 0 && (
           <Row label={<span className='text-primary'>Tính vào công nợ</span>}>- {posMoney(sale.debt)}</Row>
         )}
-        <Row label='Bảng giá'><PriceBookSelect disabled={disabled} /></Row>
       </div>
 
       <div className='space-y-2'>

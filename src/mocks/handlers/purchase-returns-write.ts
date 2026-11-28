@@ -110,7 +110,7 @@ export const purchaseReturnWriteHandlers = [
     const doc = find(params.id)
     if (!doc) return NOT_FOUND()
     if (!canWritePurchaseReturn(auth.session, doc)) return FORBIDDEN('Bạn không có quyền sửa phiếu này')
-    if (doc.status !== 'draft') return apiError(409, 'INVALID_STATUS', 'Phiếu đã trả hàng hoặc đã hủy, không sửa được nữa')
+    if (doc.status !== 'draft') return apiError(409, 'INVALID_STATUS', 'Phiếu đã trả hàng hoặc đã huỷ, không sửa được nữa')
     const parsed = updatePurchaseReturnSchema.safeParse(await request.json())
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
     const input = parsed.data
@@ -156,7 +156,7 @@ export const purchaseReturnWriteHandlers = [
     return HttpResponse.json(toPurchaseReturnDetail(doc, auth.session))
   }),
 
-  // ☆ đánh dấu: ai xem được chi nhánh của phiếu đều bật/tắt được (như Xuất hủy).
+  // ☆ đánh dấu: ai xem được chi nhánh của phiếu đều bật/tắt được (như Xuất huỷ).
   http.post('/api/purchase-returns/:id/favourite', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
@@ -174,7 +174,7 @@ export const purchaseReturnWriteHandlers = [
     if (auth instanceof Response) return auth
     const doc = find(params.id)
     if (!doc) return NOT_FOUND()
-    if (!canWritePurchaseReturn(auth.session, doc)) return FORBIDDEN('Bạn không có quyền hủy phiếu này')
+    if (!canWritePurchaseReturn(auth.session, doc)) return FORBIDDEN('Bạn không có quyền huỷ phiếu này')
     const r = cancelPurchaseReturn(doc, auth.user.id)
     if (!('ok' in r)) return fail(r)
     audit(auth.user, doc, 'status_change', `${PURCHASE_RETURN_STATUS_LABELS[r.from]} → ${PURCHASE_RETURN_STATUS_LABELS.cancelled}`)

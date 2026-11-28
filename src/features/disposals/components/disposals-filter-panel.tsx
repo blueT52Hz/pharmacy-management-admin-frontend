@@ -15,7 +15,7 @@ const ALL_STATUSES = disposalStatusSchema.options
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 const ids = (v?: string[]) => (v?.length ? v : undefined)
 
-/** Thứ tự giống Kiểm kho / Xuất dùng nội bộ: Thời gian, Trạng thái, Người tạo, Người xuất hủy. */
+/** Thứ tự giống Kiểm kho / Xuất dùng nội bộ: Thời gian, Trạng thái, Người tạo, Người xuất huỷ. */
 function FilterContent() {
   const { search, patch, reset, activeCount } = useDisposalsSearch()
   const branchId = useBranchStore((s) => s.selectedBranchId)
@@ -51,14 +51,14 @@ function FilterContent() {
       <FilterSection title='Người tạo' active={Boolean(search.createdBy?.length)}>
         <MultiSelectFilter placeholder='Chọn người tạo' options={people} value={search.createdBy ?? []} onChange={(v) => patch({ createdBy: ids(v) })} />
       </FilterSection>
-      <FilterSection title='Người xuất hủy' active={Boolean(search.issuerIds?.length)}>
-        <MultiSelectFilter placeholder='Chọn người xuất hủy' options={people} value={search.issuerIds ?? []} onChange={(v) => patch({ issuerIds: ids(v) })} />
+      <FilterSection title='Người xuất huỷ' active={Boolean(search.issuerIds?.length)}>
+        <MultiSelectFilter placeholder='Chọn người xuất huỷ' options={people} value={search.issuerIds ?? []} onChange={(v) => patch({ issuerIds: ids(v) })} />
       </FilterSection>
     </div>
   )
 }
 
-/** Cột lọc trái của danh sách phiếu xuất hủy. */
+/** Cột lọc trái của danh sách phiếu xuất huỷ. */
 export function DisposalsFilterPanel() {
   return (
     <DocFilterAside storageKey='disposals-filter-collapsed'>

@@ -81,7 +81,7 @@ export function CustomerGroupDialog({ open, onOpenChange, group }: {
             {group && (
               <Button variant='outline' className='text-destructive me-auto' onClick={() => setConfirmDelete(true)}>Xoá</Button>
             )}
-            <Button variant='outline' onClick={() => onOpenChange(false)}>Bỏ qua</Button>
+            <Button variant='outline' onClick={() => onOpenChange(false)}>Huỷ</Button>
             <Button disabled={create.isPending || update.isPending} onClick={save}>Lưu</Button>
           </DialogFooter>
         </DialogContent>

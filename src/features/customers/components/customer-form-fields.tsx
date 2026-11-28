@@ -93,7 +93,7 @@ export const GroupField = ({ form, groups, required }: { form: Form; groups: Cus
 )
 
 export const GenderField = ({ form, required }: { form: Form; required?: boolean }) => (
-  <SelectField form={form} name='gender' label='Giới tính' placeholder='Chọn giới tính' noneLabel='Chọn giới tính'
+  <SelectField form={form} name='gender' label='Giới tính' placeholder='Chọn giới tính' noneLabel='Chưa chọn'
     options={[{ value: 'male', label: 'Nam' }, { value: 'female', label: 'Nữ' }]}
     toValue={(v) => v as CreateCustomerInput['gender']} required={required} />
 )

@@ -50,7 +50,7 @@ export function CountCategoryAddPopover({ branchId, onAdd }: {
         </Label>
         {!all && <CategoryFilterField value={categoryIds} onChange={(ids) => setCategoryIds(ids ?? [])} />}
         <div className='flex justify-end gap-2'>
-          <Button variant='outline' size='sm' onClick={() => setOpen(false)}>Bỏ qua</Button>
+          <Button variant='outline' size='sm' onClick={() => setOpen(false)}>Huỷ</Button>
           <Button size='sm' disabled={!all && categoryIds.length === 0} onClick={submit}>Thêm</Button>
         </div>
       </PopoverContent>

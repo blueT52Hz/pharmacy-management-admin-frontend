@@ -13,7 +13,7 @@ import { DisposalsAdvancedSearch } from './disposals-advanced-search'
 import { DisposalsExportMenu } from './disposals-export-menu'
 import { useDisposalsSearch } from './use-disposals-search'
 
-/** Ô tìm theo mã · [Đã chọn n] · + Xuất hủy · Xuất file · Ẩn hiện cột — như KiotViet. */
+/** Ô tìm theo mã · [Đã chọn n] · + Xuất huỷ · Xuất file · Ẩn hiện cột — như KiotViet. */
 export function DisposalsToolbar({ table, params }: { table: Table<DisposalSummary>; params: DisposalsParams }) {
   const canCreate = useCan('stock-adjustment:create')
   const { search, patch } = useDisposalsSearch()
@@ -38,8 +38,8 @@ export function DisposalsToolbar({ table, params }: { table: Table<DisposalSumma
         </div>
         <Input
           className='h-8 ps-8 pe-9'
-          placeholder='Theo mã xuất hủy'
-          aria-label='Tìm theo mã xuất hủy'
+          placeholder='Theo mã xuất huỷ'
+          aria-label='Tìm theo mã xuất huỷ'
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
@@ -56,7 +56,7 @@ export function DisposalsToolbar({ table, params }: { table: Table<DisposalSumma
         {canCreate && (
           <Button size='sm' asChild>
             <Link to='/disposals/new'>
-              <Plus className='size-4' /> Xuất hủy
+              <Plus className='size-4' /> Xuất huỷ
             </Link>
           </Button>
         )}

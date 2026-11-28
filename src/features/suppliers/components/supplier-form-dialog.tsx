@@ -106,7 +106,7 @@ export function SupplierFormDialog({ open, onOpenChange, supplier, onCreated }: 
               <TextField form={form} name='phone' label='Điện thoại' required={beMode} />
               <TextField form={form} name='email' label='Email' placeholder='email@gmail.com' />
             </div>
-            <FormSectionTitle>Địa chỉ</FormSectionTitle>
+            <FormSectionTitle>Địa chỉ, người liên hệ</FormSectionTitle>
             <div className='grid gap-4 sm:grid-cols-2'>
               <TextField form={form} name='address' label='Địa chỉ' placeholder='Nhập địa chỉ' />
               <TextField form={form} name='contactPerson' label='Người liên hệ' />
@@ -125,7 +125,7 @@ export function SupplierFormDialog({ open, onOpenChange, supplier, onCreated }: 
           </form>
         </Form>
         <DialogFooter>
-          <Button variant='outline' onClick={() => onOpenChange(false)}>Bỏ qua</Button>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>Huỷ</Button>
           <Button type='submit' form='supplier-form' disabled={create.isPending || update.isPending}>Lưu</Button>
         </DialogFooter>
       </DialogContent>

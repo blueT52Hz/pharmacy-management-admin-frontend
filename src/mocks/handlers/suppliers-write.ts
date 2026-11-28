@@ -100,7 +100,7 @@ export const supplierWriteHandlers = [
   http.post('/api/suppliers/:id/deactivate', ({ request, params }) => setActive(request, params.id, false)),
   http.post('/api/suppliers/:id/activate', ({ request, params }) => setActive(request, params.id, true)),
 
-  // Xoá hẳn — chỉ khi chưa phiếu nhập nào (kể cả nháp/đã hủy) trỏ tới.
+  // Xoá hẳn — chỉ khi chưa phiếu nhập nào (kể cả nháp/đã huỷ) trỏ tới.
   http.delete('/api/suppliers/:id', ({ request, params }) => {
     const r = load(request, params.id, 'supplier:delete')
     if (r instanceof Response) return r

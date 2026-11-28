@@ -105,19 +105,19 @@ export const dqgTxOfInternalUse = (docId: string) =>
   store.dqgTransactions.find((t) => t.docType === 'stock_out' && t.docId === docId)
 
 /**
- * Hủy. Phiếu tạm: chỉ đổi trạng thái. Phiếu Hoàn thành: chỉ khi DQG chưa ghi nhận
+ * Huỷ. Phiếu tạm: chỉ đổi trạng thái. Phiếu Hoàn thành: chỉ khi DQG chưa ghi nhận
  * (không có giao dịch hoặc not_sent/skipped/rejected) → hoàn tồn đúng lô, giao dịch → `skipped`
  * để không ai gửi nữa. Không xoá giao dịch: id `dqgtx-N` sinh theo độ dài mảng, xoá sẽ trùng id.
  */
 export function cancelInternalUse(doc: InternalUse, userId: string): { ok: true; from: InternalUseStatus } | InternalUseFail {
   const from = doc.status
-  if (from === 'cancelled') return { code: 'INVALID_STATUS', error: 'Phiếu đã hủy' }
+  if (from === 'cancelled') return { code: 'INVALID_STATUS', error: 'Phiếu đã huỷ' }
   if (from === 'completed') {
     const tx = dqgTxOfInternalUse(doc.id)
     if (tx && !INTERNAL_USE_CANCELLABLE_DQG.includes(tx.status)) {
       return {
         code: 'DQG_ALREADY_SENT',
-        error: `Phiếu đã gửi CSDL Dược Quốc gia (${DQG_TX_STATUS_LABELS[tx.status]}). Hãy hủy phiếu trên cổng DQG; phần mềm không hủy được.`,
+        error: `Phiếu đã gửi CSDL Dược Quốc gia (${DQG_TX_STATUS_LABELS[tx.status]}). Hãy huỷ phiếu trên cổng DQG; phần mềm không huỷ được.`,
       }
     }
     for (const l of store.internalUseLines.filter((x) => x.internalUseId === doc.id)) {
@@ -130,7 +130,7 @@ export function cancelInternalUse(doc: InternalUse, userId: string): { ok: true;
     }
     if (tx) {
       tx.status = 'skipped'
-      tx.messages = ['Phiếu đã hủy trên phần mềm — không gửi lên CSDL Dược Quốc gia']
+      tx.messages = ['Phiếu đã huỷ trên phần mềm — không gửi lên CSDL Dược Quốc gia']
     }
   }
   doc.status = 'cancelled'

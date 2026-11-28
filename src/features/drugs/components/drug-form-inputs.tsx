@@ -22,7 +22,7 @@ export const sectionTitle = 'text-sm font-semibold'
 export const grid = 'grid gap-4 sm:grid-cols-2'
 /** Lưới trong các thẻ form: 4 cột ở màn rộng như KiotViet. */
 // eslint-disable-next-line react-refresh/only-export-components
-export const cardGrid = 'grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4'
+export const cardGrid = 'grid items-start gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4'
 
 type TextFieldName =
   | 'code' | 'name' | 'genericName' | 'strength' | 'packaging'

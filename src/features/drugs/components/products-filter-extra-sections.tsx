@@ -150,18 +150,24 @@ export function CreatedAtFilterSection() {
       />
       {showCustom && (
         <div className='space-y-1.5'>
-          <DateInput
-            aria-label='Từ ngày'
-            className='h-8'
-            value={search.createdFrom ?? ''}
-            onChange={(v) => patch({ createdFrom: v || undefined })}
-          />
-          <DateInput
-            aria-label='Đến ngày'
-            className='h-8'
-            value={search.createdTo ?? ''}
-            onChange={(v) => patch({ createdTo: v || undefined })}
-          />
+          <div className='grid grid-cols-[3rem_1fr] items-center gap-2 text-sm'>
+            <span className='text-muted-foreground'>Từ</span>
+            <DateInput
+              aria-label='Từ ngày'
+              size='sm'
+              value={search.createdFrom ?? ''}
+              max={search.createdTo || undefined}
+              onChange={(v) => patch({ createdFrom: v || undefined })}
+            />
+            <span className='text-muted-foreground'>Đến</span>
+            <DateInput
+              aria-label='Đến ngày'
+              size='sm'
+              value={search.createdTo ?? ''}
+              min={search.createdFrom || undefined}
+              onChange={(v) => patch({ createdTo: v || undefined })}
+            />
+          </div>
           {invalid && <p className='text-destructive text-xs'>Ngày bắt đầu đang sau ngày kết thúc</p>}
         </div>
       )}

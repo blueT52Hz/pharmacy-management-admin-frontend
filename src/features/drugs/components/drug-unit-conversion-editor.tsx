@@ -1,7 +1,9 @@
 import { useMemo, type ReactNode } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { INPUT_LIMITS, type DrugConversionInput, type Unit } from '@/api/contract'
+import { formatMoney } from '@/lib/format-display'
 import { validateConversions } from '@/lib/unit-conversion'
+import { MoneyInput } from '@/components/amount-input'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -27,7 +29,6 @@ interface Props {
 
 /** BE 20/11 (K7): giới hạn ô nhập — vượt trả 400. */
 const MAX_CONVERSION_FACTOR = INPUT_LIMITS.factor
-const MAX_SELL_PRICE = INPUT_LIMITS.price
 
 /** Đơn vị đã lưu mà đang bị đổi hệ số quy đổi. Hàm thuần để test. */
 export function changedSavedUnits(rows: DrugConversionInput[], saved?: Record<string, number>): DrugConversionInput[] {
@@ -42,8 +43,10 @@ const emptyRow = (): DrugConversionInput => ({
   sellPrice: 0,
 })
 
-/** Cột: Đơn vị | Quy đổi | Giá bán | Mã vạch | Bán trực tiếp | xoá. */
-const ROW = 'grid grid-cols-[minmax(0,1.3fr)_7rem_8rem_minmax(0,1fr)_7.5rem_2rem] items-center gap-3'
+/** Cột: Đơn vị | Quy đổi | Giá bán | Mã vạch | Bán trực tiếp | xoá. `items-start`: lỗi dưới 1 ô không kéo lệch ô khác. */
+const ROW = 'grid grid-cols-[minmax(9rem,1.2fr)_10rem_8rem_minmax(8rem,1fr)_5.5rem_2rem] items-start gap-x-3'
+/** Ô chỉ xem cùng dáng với ô nhập (h-8, viền, bo 8px). */
+const READONLY_BOX = 'bg-muted text-muted-foreground flex h-8 items-center rounded-[8px] border px-3 text-sm'
 
 /**
  * Bảng đơn vị như KiotViet: dòng đơn vị cơ bản ở trên, các đơn vị quy đổi bên dưới, "+ Thêm đơn vị".
@@ -73,28 +76,27 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
 
   return (
     <div className='space-y-2'>
-      <div className={`${ROW} text-muted-foreground text-xs`}>
-        <span>Đơn vị</span>
-        <span>Giá trị quy đổi</span>
-        <span className='text-end'>Giá bán</span>
-        <span>Mã vạch</span>
-        <span />
-        <span />
+      <div className={`${ROW} text-muted-foreground text-xs font-medium`}>
+        <span className='px-3'>Đơn vị</span>
+        {/* Số quy đổi căn phải, chừa chỗ hậu tố đơn vị cơ bản (w-14 + gap) + padding ô. */}
+        <span className='pe-[4.625rem] text-end'>Quy đổi</span>
+        <span className='pe-3 text-end'>Giá bán</span>
+        <span className='px-3'>Mã vạch theo đơn vị</span>
+        <span className='text-center'>Bán trực tiếp</span>
+        <span className='sr-only'>Xoá</span>
       </div>
 
       <div className={ROW}>
         {baseUnitSelect}
-        <span className='text-muted-foreground text-xs'>Đơn vị cơ bản</span>
-        <Input
-          type='number'
-          min={0}
-          max={MAX_SELL_PRICE}
+        <div className={`${READONLY_BOX} justify-end text-xs`}>Đơn vị cơ bản</div>
+        {/* Giá bán đơn vị cơ bản nhập ở thẻ "Giá vốn, giá bán" — ở đây chỉ xem. */}
+        <div
           aria-label='Giá bán đơn vị cơ bản'
-          className='text-end'
-          value={base?.sellPrice ?? ''}
-          disabled={disabled || !base}
-          onChange={(e) => patch(baseIndex, { sellPrice: Number(e.target.value) })}
-        />
+          title='Sửa ở thẻ "Giá vốn, giá bán"'
+          className={`${READONLY_BOX} justify-end tabular-nums`}
+        >
+          {base ? formatMoney(base.sellPrice) : ''}
+        </div>
         <Input
           aria-label='Mã vạch đơn vị cơ bản'
           placeholder='Tự động'
@@ -102,15 +104,15 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
           disabled={disabled || !base}
           onChange={(e) => patch(baseIndex, { barcode: e.target.value || undefined })}
         />
-        <label className='flex items-center gap-2 text-sm'>
+        <div className='flex h-8 items-center justify-center'>
           <Checkbox
+            aria-label='Bán trực tiếp đơn vị cơ bản'
             className='rounded-[3px]'
             checked={base?.allowLooseSale ?? true}
             disabled={disabled || !base}
             onCheckedChange={(v) => patch(baseIndex, { allowLooseSale: !!v })}
           />
-          Bán trực tiếp
-        </label>
+        </div>
         <span />
       </div>
 
@@ -131,30 +133,37 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
               ))}
             </SelectContent>
           </Select>
-          <div className='relative'>
-            <Input
-              type='number'
-              min={1}
-              max={MAX_CONVERSION_FACTOR}
-              aria-label='Giá trị quy đổi'
-              className='pe-10 text-end'
-              value={row.factor}
-              disabled={disabled}
-              onChange={(e) => patch(index, { factor: Number(e.target.value) })}
-            />
-            <span className='text-muted-foreground pointer-events-none absolute end-2 top-1/2 max-w-9 -translate-y-1/2 truncate text-xs'>
-              {baseName}
-            </span>
+          <div className='space-y-1'>
+            <div className='flex h-8 items-center gap-1.5'>
+              <span className='text-muted-foreground w-3 shrink-0 text-center text-xs'>=</span>
+              <Input
+                type='number'
+                inputMode='numeric'
+                min={1}
+                max={MAX_CONVERSION_FACTOR}
+                aria-label={`Số ${baseName || 'đơn vị cơ bản'} trong 1 ${unitName(row.unitId).toLowerCase() || 'đơn vị này'}`}
+                className='min-w-0 flex-1 text-end'
+                value={row.factor}
+                disabled={disabled}
+                onChange={(e) => patch(index, { factor: Number(e.target.value) })}
+              />
+              <span className='text-muted-foreground w-14 shrink-0 truncate text-xs' title={baseName}>
+                {baseName}
+              </span>
+            </div>
+            {/* Đọc thành câu: 1 hộp = 10 viên. */}
+            {row.unitId && baseName && (
+              <p className='text-muted-foreground ps-[1.125rem] text-xs'>
+                1 {unitName(row.unitId).toLowerCase()} = {row.factor} {baseName}
+              </p>
+            )}
           </div>
-          <Input
-            type='number'
-            min={0}
-            max={MAX_SELL_PRICE}
+          <MoneyInput
             aria-label='Giá bán'
             className='text-end'
             value={row.sellPrice}
             disabled={disabled}
-            onChange={(e) => patch(index, { sellPrice: Number(e.target.value) })}
+            onChange={(v) => patch(index, { sellPrice: v ?? 0 })}
           />
           <Input
             aria-label='Mã vạch'
@@ -163,15 +172,15 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
             disabled={disabled}
             onChange={(e) => patch(index, { barcode: e.target.value || undefined })}
           />
-          <label className='flex items-center gap-2 text-sm'>
+          <div className='flex h-8 items-center justify-center'>
             <Checkbox
+              aria-label='Bán trực tiếp'
               className='rounded-[3px]'
               checked={row.allowLooseSale}
               disabled={disabled}
               onCheckedChange={(v) => patch(index, { allowLooseSale: !!v })}
             />
-            Bán trực tiếp
-          </label>
+          </div>
           <Button
             type='button'
             variant='ghost'

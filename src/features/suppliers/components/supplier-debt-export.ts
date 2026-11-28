@@ -9,7 +9,7 @@ export function downloadSupplierLedgerCsv(supplierCode: string, rows: SupplierLe
     ['Mã phiếu', 'Thời gian', 'Loại', 'Giá trị', 'Nợ cần trả nhà cung cấp', 'Trạng thái'],
     rows.map((r) => [
       r.code, formatDocDateTime(r.at), SUPPLIER_LEDGER_KIND_LABELS[r.kind], Math.round(r.amount), Math.round(r.balanceAfter),
-      r.status === 'cancelled' ? 'Đã hủy' : 'Hoàn thành',
+      r.status === 'cancelled' ? 'Đã huỷ' : 'Hoàn thành',
     ])
   )
 }

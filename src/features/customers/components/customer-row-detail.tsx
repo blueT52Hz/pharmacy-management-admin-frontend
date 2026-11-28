@@ -14,7 +14,7 @@ import { useCustomerStatusActions } from './use-customer-status-actions'
 
 /**
  * Chi tiết mở ngay dưới dòng — cùng khuôn NCC: tab gạch chân (KiotViet),
- * footer: trái Xóa, phải Chỉnh sửa + Ngừng/Cho phép hoạt động.
+ * footer: trái Xoá, phải Chỉnh sửa + Ngừng/Cho phép hoạt động.
  * Tab Lịch sử bán cần order:read, tab Nợ cần customer-debt:read.
  */
 export function CustomerRowDetail({ customer: c }: { customer: CustomerListItem }) {
@@ -47,7 +47,7 @@ export function CustomerRowDetail({ customer: c }: { customer: CustomerListItem 
           <div>
             {canDelete && (
               <Button variant='ghost' size='sm' className='text-muted-foreground' onClick={() => actions.requestDelete(c)}>
-                <Trash2 className='size-4' /> Xóa
+                <Trash2 className='size-4' /> Xoá
               </Button>
             )}
           </div>

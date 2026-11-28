@@ -7,6 +7,7 @@ import { useStoreSettings, useUpdateStoreSettings } from '@/api/hooks/use-store-
 import { useCan } from '@/hooks/use-can'
 import { formatMoney } from '@/lib/format-display'
 import { getApiError } from '@/lib/get-api-error'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -25,12 +26,14 @@ export function SettingsPurchase() {
   const remove = useDeletePurchaseExpenseType()
   const [dialog, setDialog] = useState<{ row?: PurchaseExpenseType } | null>(null)
 
+  const [toDelete, setToDelete] = useState<PurchaseExpenseType | null>(null)
+
   const run = async (p: Promise<unknown>, ok: string) => {
     try { await p; toast.success(ok) } catch (e) { toast.error(getApiError(e)?.message ?? 'Thao tác thất bại') }
   }
 
   return (
-    <ContentSection title='Mua hàng' desc='Thiết lập nhập hàng, chi phí nhập hàng.'>
+    <ContentSection wide title='Mua hàng' desc='Thiết lập nhập hàng, chi phí nhập hàng.'>
       <>
       <div className='space-y-4'>
         <div className='flex items-start justify-between gap-6 rounded-lg border p-4'>
@@ -80,7 +83,7 @@ export function SettingsPurchase() {
                               {t.isActive ? 'Ngừng' : 'Kích hoạt'}
                             </Button>
                             <Button variant='ghost' size='sm' className='text-destructive'
-                              onClick={() => void run(remove.mutateAsync(t.id), `Đã xoá ${t.name}`)}>Xoá</Button>
+                              onClick={() => setToDelete(t)}>Xoá</Button>
                           </>
                         )}
                       </TableCell>
@@ -96,6 +99,20 @@ export function SettingsPurchase() {
       {dialog && (
         <PurchaseExpenseTypeDialog key={dialog.row?.id ?? 'new'} open onOpenChange={(v) => !v && setDialog(null)} row={dialog.row} />
       )}
+      <ConfirmDialog
+        open={!!toDelete}
+        onOpenChange={(v) => !v && setToDelete(null)}
+        title='Xoá chi phí nhập hàng?'
+        desc={`Chi phí "${toDelete?.name ?? ''}" sẽ bị xoá khỏi danh mục.`}
+        confirmText='Xoá'
+        destructive
+        isLoading={remove.isPending}
+        handleConfirm={() => {
+          const t = toDelete
+          if (!t) return
+          void run(remove.mutateAsync(t.id), `Đã xoá ${t.name}`).finally(() => setToDelete(null))
+        }}
+      />
       </>
     </ContentSection>
   )

@@ -31,7 +31,7 @@ export function PurchaseReturnEditorPage({ id, receiptId, copyFrom }: { id?: str
   const navigate = useNavigate()
   const { data: doc, isLoading, isError } = usePurchaseReturn(id)
   const { data: source, isLoading: sourceLoading } = usePurchaseReturn(id ? undefined : copyFrom)
-  // Phiếu đã trả / đã hủy: xem ở danh sách (panel mở sẵn), lọc đúng ngày + mã + trạng thái để chắc chắn thấy dòng.
+  // Phiếu đã trả / đã huỷ: xem ở danh sách (panel mở sẵn), lọc đúng ngày + mã + trạng thái để chắc chắn thấy dòng.
   useEffect(() => {
     if (!doc || doc.status === 'draft') return
     const day = toLocalInput(doc.returnedAt).slice(0, 10)
@@ -92,7 +92,7 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
       editor.restoreDraft(s)
     },
   })
-  /** Lưu/hoàn thành/hủy xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
+  /** Lưu/hoàn thành/huỷ xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
   const leaveAfterSave = () => {
     draft.clear()
     allowNextLeave()
@@ -140,7 +140,7 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
           </Button>
           <h2 className='me-2 text-xl font-bold tracking-tight'>Trả hàng nhập</h2>
           {!readOnly && !receiptId && <DocDrugSearch branchId={branchId} onPick={pick} />}
-          {canWrite && readOnly && <span className='text-muted-foreground text-sm'>Phiếu đã trả / đã hủy chỉ xem.</span>}
+          {canWrite && readOnly && <span className='text-muted-foreground text-sm'>Phiếu đã trả / đã huỷ chỉ xem.</span>}
           {nothingLeft && <span className='text-destructive text-sm'>Phiếu nhập {receiptCode} đã trả hết hàng hoặc hết tồn.</span>}
         </div>
         <PurchaseReturnEditorTable

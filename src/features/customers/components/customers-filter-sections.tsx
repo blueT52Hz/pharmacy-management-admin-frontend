@@ -68,7 +68,7 @@ function SingleSelect({ ariaLabel, placeholder, options, value, onChange }: {
 }) {
   return (
     <Select value={value ?? ALL} onValueChange={(v) => onChange(v === ALL ? undefined : v)}>
-      <SelectTrigger aria-label={ariaLabel} className='h-8 w-full'><SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label={ariaLabel} size='sm' className='w-full'><SelectValue /></SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL}>{placeholder}</SelectItem>
         {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}

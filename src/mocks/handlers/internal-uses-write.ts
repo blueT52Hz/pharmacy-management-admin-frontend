@@ -45,7 +45,7 @@ const CONFLICT = new Set(['INVALID_STATUS', 'DQG_ALREADY_SENT', 'INSUFFICIENT_ST
 const fail = (r: InternalUseFail) => apiError(CONFLICT.has(r.code) ? 409 : 400, r.code, r.error, r.details)
 const FORBIDDEN = (msg: string) => apiError(403, 'FORBIDDEN', msg)
 const NOT_FOUND = () => apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu xuất dùng nội bộ')
-const NOT_DRAFT = () => apiError(409, 'INVALID_STATUS', 'Phiếu đã hoàn thành hoặc đã hủy, không sửa được nữa')
+const NOT_DRAFT = () => apiError(409, 'INVALID_STATUS', 'Phiếu đã hoàn thành hoặc đã huỷ, không sửa được nữa')
 const codeTaken = (code: string, exceptId?: string) =>
   store.internalUses.some((x) => x.id !== exceptId && x.code.toLowerCase() === code.toLowerCase())
 const DUPLICATE_CODE = (code: string) => apiError(409, 'DUPLICATE_CODE', `Mã phiếu ${code} đã tồn tại`)
@@ -121,7 +121,7 @@ export const internalUseWriteHandlers = [
     return HttpResponse.json(toInternalUseDetail(doc))
   }),
 
-  // Hủy phiếu tạm cần quyền tạo; hủy phiếu Hoàn thành (hoàn tồn) cần quyền hoàn thành.
+  // Huỷ phiếu tạm cần quyền tạo; huỷ phiếu Hoàn thành (hoàn tồn) cần quyền hoàn thành.
   http.post('/api/internal-uses/:id/cancel', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
@@ -130,7 +130,7 @@ export const internalUseWriteHandlers = [
     const allowed = doc.status === 'completed'
       ? canCompleteInternalUse(auth.session, doc)
       : canCreateInternalUse(auth.session, doc)
-    if (!allowed) return FORBIDDEN('Bạn không có quyền hủy phiếu này')
+    if (!allowed) return FORBIDDEN('Bạn không có quyền huỷ phiếu này')
     const r = cancelInternalUse(doc, auth.user.id)
     if (!('ok' in r)) return fail(r)
     audit(auth.user, doc, `${INTERNAL_USE_STATUS_LABELS[r.from]} → ${INTERNAL_USE_STATUS_LABELS.cancelled}`)

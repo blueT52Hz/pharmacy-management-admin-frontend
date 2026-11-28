@@ -41,7 +41,7 @@ export function DrugBranchStockTab({ drugId, minStock }: { drugId: string; minSt
       <TableHeader>
         <TableRow>
           <TableHead>Chi nhánh</TableHead>
-          <TableHead className='text-end'>Tồn (đơn vị gốc)</TableHead>
+          <TableHead className='text-end'>Tồn (đơn vị cơ bản)</TableHead>
           {isBe && <TableHead className='text-end'>Bán được</TableHead>}
           {isBe && <TableHead className='text-end'>Ngưỡng</TableHead>}
         </TableRow>

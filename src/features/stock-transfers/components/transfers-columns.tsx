@@ -8,9 +8,9 @@ import { TransferStatusBadge } from './transfer-status-badge'
 export type TransferDirection = 'outgoing' | 'incoming'
 
 const header =
-  (title: string) =>
+  (title: string, className?: string) =>
   ({ column }: { column: Column<StockTransferDetail, unknown> }) => (
-    <DataTableColumnHeader column={column} title={title} />
+    <DataTableColumnHeader column={column} title={title} className={className} />
   )
 
 /**
@@ -45,13 +45,15 @@ export function createTransfersColumns(
       id: 'lineCount',
       // F10: dòng tóm tắt chưa có `lines` → số dòng theo `summaryItemCount`.
       accessorFn: (t) => (t.lines.length > 0 ? t.lines.length : (t.summaryItemCount ?? 0)),
-      header: header('Số dòng'),
+      header: header('Số dòng', 'justify-end text-end'),
+      meta: { className: 'text-end tabular-nums' },
       enableSorting: false,
     },
     {
       id: 'totalQty',
       accessorFn: (t) => t.lines.reduce((sum, l) => sum + l.qtyInBase, 0),
-      header: header('Tổng số lượng'),
+      header: header('Tổng số lượng', 'justify-end text-end'),
+      meta: { className: 'text-end tabular-nums' },
       // Chi tiết phiếu đang tải (BE chưa trả tổng SL ở danh sách — B3) → "…".
       cell: ({ row, getValue }) =>
         row.original.lines.length === 0 && (row.original.summaryItemCount ?? 0) > 0 ? (

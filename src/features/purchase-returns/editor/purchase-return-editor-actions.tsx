@@ -23,7 +23,7 @@ type Props = {
 /** Mã lỗi làm số "còn trả được" / tồn trên màn hình cũ đi → tải lại. */
 const STALE_CODES = ['INSUFFICIENT_STOCK', 'RETURN_EXCEEDS_RECEIVED', 'REFUND_EXPENSE_INVALID', 'LOT_NOT_IN_BRANCH']
 
-/** Lưu tạm · Hoàn thành · Hủy phiếu (đáy panel phải). Hoàn thành = lưu rồi hoàn thành trong một lần bấm. */
+/** Lưu tạm · Hoàn thành · Huỷ phiếu (đáy panel phải). Hoàn thành = lưu rồi hoàn thành trong một lần bấm. */
 export function PurchaseReturnEditorActions({ doc, editor, branchId, canWrite, allowNextLeave }: Props) {
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -131,7 +131,7 @@ export function PurchaseReturnEditorActions({ doc, editor, branchId, canWrite, a
       )}
       {doc && canCancelPurchaseReturn(session, doc) && (
         <Button variant='link' size='sm' className='text-destructive h-auto p-0' onClick={() => requestCancel(doc)}>
-          Hủy phiếu
+          Huỷ phiếu
         </Button>
       )}
       <ConfirmDialog

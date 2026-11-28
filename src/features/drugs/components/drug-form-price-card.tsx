@@ -5,12 +5,13 @@ import { formatMoney } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { MoneyInput } from '@/components/amount-input'
 import { cardGrid } from './drug-form-inputs'
 import { DrugFormSectionCard } from './drug-form-section-card'
 
 /**
  * Thẻ "Giá vốn, giá bán" như KiotViet.
- * - Giá bán = giá của đơn vị gốc trong bộ quy đổi (cùng ô với dòng đơn vị gốc ở thẻ Đơn vị tính).
+ * - Giá bán = giá của đơn vị cơ bản trong bộ quy đổi; chỉ sửa ở đây (bảng đơn vị hiện lại, chỉ xem).
  * - Giá vốn: chỉ xem — tính bình quân từ phiếu nhập, không sửa tay.
  */
 export function DrugFormPriceCard({ baseUnitId, conversions, onConversionsChange, avgCost, disabled }: {
@@ -43,17 +44,20 @@ export function DrugFormPriceCard({ baseUnitId, conversions, onConversionsChange
         </div>
         <div className='space-y-1'>
           {/* KiotViet có link "Thiết lập giá" ở đây — màn Thiết lập giá của app chưa làm nên chưa gắn. */}
-          <Label htmlFor='base-sell-price' className='text-xs font-normal'>Giá bán</Label>
-          <Input
-            id='base-sell-price'
-            type='number'
-            min={0}
+          <Label htmlFor='drug-sale-price' className='text-xs font-normal'>Giá bán</Label>
+          {/* Nơi duy nhất sửa giá bán đơn vị cơ bản (bảng đơn vị chỉ hiện lại). */}
+          <MoneyInput
+            id='drug-sale-price'
+            aria-label='Giá bán'
             className='text-end'
             disabled={disabled || !base}
-            placeholder={base ? undefined : 'Chọn đơn vị cơ bản trước'}
-            value={base?.sellPrice ?? ''}
-            onChange={(e) => setPrice(Number(e.target.value))}
+            placeholder='0'
+            value={base?.sellPrice}
+            onChange={(v) => setPrice(v ?? 0)}
           />
+          {!base && (
+            <p className='text-muted-foreground text-xs'>Chọn đơn vị cơ bản ở thẻ "Thiết lập đơn vị tính" trước</p>
+          )}
         </div>
       </div>
     </DrugFormSectionCard>

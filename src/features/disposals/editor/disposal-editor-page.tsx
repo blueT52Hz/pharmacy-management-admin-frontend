@@ -41,7 +41,7 @@ export function DisposalEditorPage({ id, copyFrom }: { id?: string; copyFrom?: s
           <Skeleton className='h-full w-full' />
         ) : id && (isError || !doc) ? (
           <div className='m-auto text-center'>
-            <p className='font-medium'>Không tìm thấy phiếu xuất hủy</p>
+            <p className='font-medium'>Không tìm thấy phiếu xuất huỷ</p>
             <Button variant='link' asChild><Link to='/disposals'>Về danh sách</Link></Button>
           </div>
         ) : (
@@ -70,7 +70,7 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
   const editor = useDisposalEditor(doc, branchId, me?.id ?? '', readOnly)
   const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
     editor.dirty && !readOnly,
-    'Phiếu xuất hủy có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.',
+    'Phiếu xuất huỷ có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.',
     // Gọi lúc bấm "Tải lại" (sau render) nên dùng `draft` khai báo bên dưới được.
     () => draft.clear()
   )
@@ -88,7 +88,7 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
       editor.restoreDraft(s)
     },
   })
-  /** Lưu/hoàn thành/hủy xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
+  /** Lưu/hoàn thành/huỷ xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
   const leaveAfterSave = () => {
     draft.clear()
     allowNextLeave()
@@ -99,7 +99,7 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
     if (!doc && pinnedBranch && selectedBranch && selectedBranch !== pinnedBranch) navigate({ to: '/disposals' })
   }, [doc, pinnedBranch, selectedBranch, navigate])
 
-  // Phiếu vừa bị người khác hoàn thành / hủy: bỏ số chưa lưu để trang chỉ xem hiện đúng server.
+  // Phiếu vừa bị người khác hoàn thành / huỷ: bỏ số chưa lưu để trang chỉ xem hiện đúng server.
   const { dirty, resetLocal } = editor
   useEffect(() => {
     if (doc && doc.status !== 'draft' && dirty) resetLocal()
@@ -138,10 +138,10 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
       {draft.dialog}
       <section className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
         <div className='flex flex-wrap items-center gap-2'>
-          <Button variant='ghost' size='icon' aria-label='Về danh sách phiếu xuất hủy' onClick={() => navigate({ to: '/disposals' })}>
+          <Button variant='ghost' size='icon' aria-label='Về danh sách phiếu xuất huỷ' onClick={() => navigate({ to: '/disposals' })}>
             <ArrowLeft className='size-5' />
           </Button>
-          <h2 className='me-2 text-xl font-bold tracking-tight'>Xuất hủy</h2>
+          <h2 className='me-2 text-xl font-bold tracking-tight'>Xuất huỷ</h2>
           {!readOnly && (
             <>
               <DocDrugSearch branchId={branchId} onPick={pick} />

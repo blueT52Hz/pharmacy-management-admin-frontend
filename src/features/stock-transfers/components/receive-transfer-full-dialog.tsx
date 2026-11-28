@@ -85,7 +85,7 @@ export function ReceiveTransferFullDialog({ open, onOpenChange, transfer }: Prop
         </div>
 
         <p className='text-muted-foreground text-xs'>
-          BE chỉ hỗ trợ nhận đủ cả phiếu; thiếu hàng thì bên gửi huỷ phiếu (hàng hoàn về kho gửi).
+          Hệ thống chỉ hỗ trợ nhận đủ cả phiếu; thiếu hàng thì bên gửi huỷ phiếu (hàng hoàn về kho gửi).
         </p>
 
         <DialogFooter>

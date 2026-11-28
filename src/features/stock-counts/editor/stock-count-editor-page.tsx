@@ -80,7 +80,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
   const mayCount = !!session && !!branchId && canCount(session, { branchId })
   const mayComplete = !!session && !!branchId && canCompleteCount(session, { branchId })
   const readOnly = (count ? count.status !== 'draft' : false) || !mayCount
-  // R6: BE không có PUT → nháp đã lưu chỉ đọc (khoá trường, vẫn có nút Hoàn thành/Hủy).
+  // R6: BE không có PUT → nháp đã lưu chỉ đọc (khoá trường, vẫn có nút Hoàn thành/Huỷ).
   const fieldsLocked = readOnly
   const draft = useDocDraft({
     key: me && branchId && mayCount ? `${me.id}:stock-count:${count?.id ?? 'new'}:${branchId}` : null,
@@ -89,7 +89,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
     snapshot: editor.draftSnapshot,
     restore: editor.restoreDraft,
   })
-  /** Lưu/hoàn thành/hủy xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
+  /** Lưu/hoàn thành/huỷ xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
   const leaveAfterSave = () => {
     draft.clear()
     allowNextLeave()
@@ -103,7 +103,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
     }
   }, [count, pinnedBranch, selectedBranch, navigate])
 
-  // Phiếu vừa bị người khác hủy/cân bằng (INVALID_STATUS → tải lại): bỏ số chưa lưu,
+  // Phiếu vừa bị người khác huỷ/cân bằng (INVALID_STATUS → tải lại): bỏ số chưa lưu,
   // trang chỉ xem phải hiện đúng số trên server và không còn hỏi khi rời trang.
   const { dirty, resetLocal } = editor
   useEffect(() => {

@@ -26,5 +26,5 @@ export const purchaseReturnsSearchSchema = z.object({
 })
 export type PurchaseReturnsSearch = z.infer<typeof purchaseReturnsSearchSchema>
 
-/** Mặc định như KiotViet: Phiếu tạm + Đã trả hàng, ẩn phiếu hủy. */
+/** Mặc định như KiotViet: Phiếu tạm + Đã trả hàng, ẩn phiếu huỷ. */
 export const DEFAULT_PR_STATUSES: PurchaseReturnStatus[] = ['draft', 'completed']

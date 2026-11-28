@@ -51,12 +51,12 @@ export function GoodsReceiptPaymentDialog({ open, onOpenChange, receipt }: Props
           </p>
           {valid && paid < receipt.paidAmount && (
             <p className='text-xs text-amber-700 dark:text-amber-400'>
-              Không thể giảm số đã trả ở đây — hãy hủy phiếu chi tương ứng ở tab Lịch sử thanh toán / Công nợ NCC.
+              Không thể giảm số đã trả ở đây — hãy huỷ phiếu chi tương ứng ở tab Lịch sử thanh toán / Công nợ NCC.
             </p>
           )}
         </div>
         <DialogFooter>
-          <Button variant='outline' disabled={update.isPending} onClick={() => onOpenChange(false)}>Đóng</Button>
+          <Button variant='outline' disabled={update.isPending} onClick={() => onOpenChange(false)}>Huỷ</Button>
           <Button disabled={!valid || update.isPending} onClick={() => void submit()}>{update.isPending ? 'Đang lưu…' : 'Lưu'}</Button>
         </DialogFooter>
       </DialogContent>

@@ -8,7 +8,7 @@ export const linesOfInternalUse = (id: string) => store.internalUseLines.filter(
 
 const userName = (id?: string) => (id ? (store.users.find((u) => u.id === id)?.fullName ?? id) : undefined)
 
-/** Giá vốn hiển thị: đã chụp lúc Hoàn thành, hoặc giá vốn bình quân hiện tại (phiếu tạm / đã hủy từ phiếu tạm). */
+/** Giá vốn hiển thị: đã chụp lúc Hoàn thành, hoặc giá vốn bình quân hiện tại (phiếu tạm / đã huỷ từ phiếu tạm). */
 const costOf = (d: InternalUse, l: InternalUseLine) => l.unitCost ?? getDrugCost(d.branchId, l.drugId)?.avgCost ?? 0
 
 export function toInternalUseSummary(d: InternalUse): InternalUseSummary {

@@ -4,8 +4,8 @@ import { useDocStockRows } from '@/api/hooks/use-doc-stock-rows'
 import { formatIsoDate } from '@/lib/format-display'
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { ExpiryBadge } from '@/components/expiry-badge'
+import { DocQtyInput } from '@/components/stock-doc/doc-qty-input'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -77,8 +77,8 @@ export function TransferLineRow({
 
   return (
     <div className='space-y-2 rounded-md border p-3'>
-      <div className='flex flex-wrap items-end gap-3'>
-        <div className='min-w-56 flex-[2]'>
+      <div className='grid gap-3 sm:grid-cols-2'>
+        <div className='min-w-0 space-y-1.5'>
           <Label>Thuốc</Label>
           <DrugCombobox
             drugs={drugs}
@@ -88,7 +88,7 @@ export function TransferLineRow({
             onChange={(drugId) => onPatch({ drugId, lotId: '' })}
           />
         </div>
-        <div className='min-w-64 flex-[2]'>
+        <div className='min-w-0 space-y-1.5'>
           <Label>Lô</Label>
           <Select
             value={line.lotId}
@@ -121,16 +121,19 @@ export function TransferLineRow({
             </SelectContent>
           </Select>
         </div>
-        <div className='w-28'>
+      </div>
+      <div className='flex flex-wrap items-end gap-3'>
+        <div className='space-y-1.5'>
           <Label>Số lượng{baseUnit ? ` (${baseUnit})` : ''}</Label>
-          <Input
-            type='number'
-            min={0}
-            step={1}
-            value={line.qtyInBase}
-            disabled={disabled}
-            aria-invalid={!!issue}
-            onChange={(e) => onPatch({ qtyInBase: Number(e.target.value) })}
+          <DocQtyInput
+            inputKey={`transfer-${line.lotId || line.drugId || 'new'}`}
+            ariaLabel='Số lượng'
+            placeholder='SL'
+            emptyHint={false}
+            className='ms-0'
+            value={line.qtyInBase ? String(line.qtyInBase) : ''}
+            invalid={!!issue}
+            onChange={(v) => onPatch({ qtyInBase: Number(v) })}
           />
         </div>
         {!disabled && (
@@ -138,7 +141,6 @@ export function TransferLineRow({
             <Button
               type='button'
               variant='outline'
-              size='sm'
               disabled={lots.length === 0}
               onClick={suggestFefo}
               title='Điền lô cận hạn nhất của thuốc này'
@@ -149,6 +151,7 @@ export function TransferLineRow({
               type='button'
               variant='ghost'
               size='icon'
+              className='ms-auto'
               aria-label='Xoá dòng'
               disabled={!canRemove}
               onClick={onRemove}

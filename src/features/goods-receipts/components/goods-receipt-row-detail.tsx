@@ -103,7 +103,7 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
         {/* BE huỷ được cả phiếu đã nhập (tồn bị đảo); mock chỉ huỷ nháp. */}
         {(d.status === 'draft' || (real && d.status === 'confirmed')) && canCancel && (
           <Button variant='outline' size='sm' className='text-destructive' onClick={() => setAsking(true)}>
-            <Ban className='size-4' /> Hủy
+            <Ban className='size-4' /> Huỷ
           </Button>
         )}
         {d.status !== 'draft' && canWrite && (

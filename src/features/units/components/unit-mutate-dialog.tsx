@@ -93,7 +93,7 @@ export function UnitMutateDialog({ open, onOpenChange, currentRow }: Props) {
           </form>
         </Form>
         <DialogFooter className='gap-2'>
-          <Button variant='outline' onClick={() => onOpenChange(false)}>
+          <Button variant='outline' onClick={close}>
             Đóng
           </Button>
           <Button form='unit-form' type='submit' disabled={create.isPending || update.isPending}>

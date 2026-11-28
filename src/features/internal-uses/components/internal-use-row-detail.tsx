@@ -97,7 +97,7 @@ export function InternalUseRowDetail({ id }: { id: string }) {
         </p>
         {canCancelInternalUse(session, d) && (
           <Button variant='outline' size='sm' className='text-destructive' onClick={() => request(d)}>
-            <Ban className='size-4' /> Hủy
+            <Ban className='size-4' /> Huỷ
           </Button>
         )}
         {real && d.status === 'completed' && (
