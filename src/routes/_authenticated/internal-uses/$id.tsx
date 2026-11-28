@@ -8,7 +8,7 @@ function InternalUseRoute() {
   return <InternalUseEditorPage key={id} id={id} />
 }
 
-// Phiếu tạm: sửa tiếp (nếu có quyền tạo). Hoàn thành / Đã hủy: chỉ xem.
+// Phiếu tạm: sửa tiếp (nếu có quyền tạo). Hoàn thành / Đã huỷ: chỉ xem.
 export const Route = createFileRoute('/_authenticated/internal-uses/$id')({
   beforeLoad: requirePermission('stock-adjustment:read'),
   component: InternalUseRoute,

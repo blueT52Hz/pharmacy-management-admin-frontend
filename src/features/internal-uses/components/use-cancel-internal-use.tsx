@@ -10,7 +10,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-dialog'
 
 /**
- * Có hiện nút Hủy không — cùng luật với handler: phiếu tạm cần quyền tạo;
+ * Có hiện nút Huỷ không — cùng luật với handler: phiếu tạm cần quyền tạo;
  * phiếu Hoàn thành cần quyền hoàn thành VÀ DQG chưa ghi nhận.
  * Chế độ BE: quyền `stock-adjustment:cancel`; phiếu đã xác nhận huỷ được (BE đảo bút toán, hoàn tồn về lô).
  */
@@ -21,7 +21,7 @@ export function canCancelInternalUse(s: Session | null, d: InternalUseSummary): 
   return canCompleteInternalUse(s, d) && (!d.dqgStatus || INTERNAL_USE_CANCELLABLE_DQG.includes(d.dqgStatus))
 }
 
-/** Hộp xác nhận hủy dùng chung cho danh sách và trang phiếu. BE: dialog nhập lý do (bắt buộc ≤500). */
+/** Hộp xác nhận huỷ dùng chung cho danh sách và trang phiếu. BE: dialog nhập lý do (bắt buộc ≤500). */
 export function useCancelInternalUseDialog(onDone?: () => void) {
   const cancel = useCancelInternalUse()
   const [doc, setDoc] = useState<InternalUseSummary | null>(null)
@@ -31,10 +31,10 @@ export function useCancelInternalUseDialog(onDone?: () => void) {
       <DocCancelReasonDialog
         open={doc !== null}
         onOpenChange={(o) => !o && setDoc(null)}
-        title={`Hủy phiếu ${doc?.code ?? ''}?`}
+        title={`Huỷ phiếu ${doc?.code ?? ''}?`}
         description={doc?.status === 'completed'
           ? 'Tồn kho được hoàn lại đúng các lô đã xuất.'
-          : 'Phiếu nháp đã hủy không xác nhận được nữa.'}
+          : 'Phiếu nháp đã huỷ không xác nhận được nữa.'}
         isLoading={cancel.isPending}
         onConfirm={async (reason) => {
           if (!doc) return
@@ -42,10 +42,10 @@ export function useCancelInternalUseDialog(onDone?: () => void) {
             await cancel.mutateAsync({ id: doc.id, reason })
           } catch (error) {
             // Lỗi BE toast nguyên câu; ném lại để dialog giữ mở.
-            toast.error(getApiError(error)?.message ?? (error instanceof Error ? error.message : 'Hủy phiếu thất bại'))
+            toast.error(getApiError(error)?.message ?? (error instanceof Error ? error.message : 'Huỷ phiếu thất bại'))
             throw error
           }
-          toast.success(`Đã hủy phiếu ${doc.code}`)
+          toast.success(`Đã huỷ phiếu ${doc.code}`)
           setDoc(null)
           onDone?.()
         }}
@@ -59,24 +59,24 @@ export function useCancelInternalUseDialog(onDone?: () => void) {
       open={doc !== null}
       onOpenChange={(o) => !o && setDoc(null)}
       destructive
-      title={`Hủy phiếu ${doc?.code ?? ''}?`}
+      title={`Huỷ phiếu ${doc?.code ?? ''}?`}
       desc={
         doc?.status === 'completed'
           ? 'Tồn kho được hoàn lại đúng các lô đã xuất. Phiếu chưa gửi CSDL Dược Quốc gia sẽ không được gửi nữa.'
-          : 'Phiếu đã hủy không sửa và không hoàn thành được nữa.'
+          : 'Phiếu đã huỷ không sửa và không hoàn thành được nữa.'
       }
-      confirmText='Hủy phiếu'
+      confirmText='Huỷ phiếu'
       cancelBtnText='Không'
       isLoading={cancel.isPending}
       handleConfirm={async () => {
         if (!doc) return
         try {
           await cancel.mutateAsync(doc.id)
-          toast.success(`Đã hủy phiếu ${doc.code}`)
+          toast.success(`Đã huỷ phiếu ${doc.code}`)
           setDoc(null)
           onDone?.()
         } catch (error) {
-          toast.error(getApiError(error)?.message ?? 'Hủy phiếu thất bại')
+          toast.error(getApiError(error)?.message ?? 'Huỷ phiếu thất bại')
         }
       }}
     />

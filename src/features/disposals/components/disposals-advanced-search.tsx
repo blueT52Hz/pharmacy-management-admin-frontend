@@ -45,7 +45,7 @@ export function DisposalsAdvancedSearch() {
       </PopoverTrigger>
       <PopoverContent align='end' className='w-80'>
         <form onSubmit={submit} className='space-y-3'>
-          {field('code', 'Theo mã xuất hủy', 'Mã phiếu')}
+          {field('code', 'Theo mã xuất huỷ', 'Mã phiếu')}
           {field('productQ', 'Theo mã, tên hàng', 'Mã hoặc tên hàng')}
           {field('lotQ', 'Theo lô, hạn sử dụng', 'Số lô hoặc HSD (dd/mm/yyyy)')}
           <div className='flex justify-end gap-2'>

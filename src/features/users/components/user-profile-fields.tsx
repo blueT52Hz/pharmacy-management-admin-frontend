@@ -6,6 +6,8 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
+import { todayIso } from '@/lib/format-display'
+import { DateInput } from '@/components/date-input'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -20,7 +22,6 @@ const TEXT_FIELDS = [
   { name: 'fullName', label: 'Họ và tên *', type: 'text' },
   { name: 'phoneNumber', label: 'Số điện thoại *', type: 'tel' },
   { name: 'email', label: 'Email', type: 'email' },
-  { name: 'dateOfBirth', label: 'Ngày sinh', type: 'date' },
 ] as const
 
 const GENDERS = [
@@ -51,6 +52,19 @@ export function UserProfileFields({ control }: { control: Control<UserFormValues
           )}
         />
       ))}
+      <FormField
+        control={control}
+        name='dateOfBirth'
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Ngày sinh</FormLabel>
+            <FormControl>
+              <DateInput max={todayIso()} value={field.value ?? ''} onBlur={field.onBlur} onChange={(v) => field.onChange(v ?? '')} />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
       <FormField
         control={control}
         name='gender'

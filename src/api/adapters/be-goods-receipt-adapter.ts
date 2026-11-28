@@ -56,6 +56,8 @@ export const beReceiptDetailSchema = beReceiptSummarySchema.extend({
   note: z.string().nullish(),
   cancelReason: z.string().nullish(),
   expenses: beReceiptExpensesSchema,
+  /** Nợ của phiếu đã bù bằng phiếu trả NCC (chỉ chi tiết); BE cũ không có / người không thấy giá vốn → null. */
+  returnedAmount: money.nullish(),
   confirmedByUser: userBrief,
   cancelledByUser: userBrief,
   items: z.array(beReceiptItemSchema),
@@ -132,6 +134,7 @@ export function toFeReceiptWithLines(raw: BeReceiptDetail, extra?: { warnings?: 
   return {
     ...head,
     expenses: toFeExpenses(raw.expenses),
+    returnedAmount: raw.returnedAmount ?? 0,
     itemNotes: toFeItemNotes(raw.items),
     note: raw.note ?? undefined,
     cancelReason: raw.cancelReason ?? undefined,

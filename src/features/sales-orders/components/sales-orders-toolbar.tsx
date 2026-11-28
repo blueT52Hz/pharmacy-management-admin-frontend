@@ -53,7 +53,7 @@ export function SalesOrdersToolbar({ table, be }: Props) {
         />
         {/* R10: BE chỉ lọc 1 trạng thái; chọn nhiều thì bảng cha bỏ lọc. */}
         {real && statusCount > 1 && (
-          <span className='text-muted-foreground text-xs'>BE lọc 1 trạng thái</span>
+          <span className='text-muted-foreground text-xs'>Chỉ lọc được một trạng thái mỗi lần</span>
         )}
         {isFiltered && (
           <Button

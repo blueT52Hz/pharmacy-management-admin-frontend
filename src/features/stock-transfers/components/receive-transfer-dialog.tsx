@@ -6,6 +6,8 @@ import { formatIsoDate } from '@/lib/format-display'
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { getApiError } from '@/lib/get-api-error'
 import { ExpiryBadge } from '@/components/expiry-badge'
+import { parseAmount } from '@/lib/int-input'
+import { MoneyInput } from '@/components/amount-input'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -34,10 +36,12 @@ type Props = {
 
 type Entry = { qty: string; reason: string }
 
+/** Số thực nhận của dòng: ô trống = nhận đủ số đã xuất (hiện mờ làm placeholder). */
+const receivedQty = (sent: number, entry: Entry) => (entry.qty.trim() === '' ? sent : Number(entry.qty))
+
 /** Lỗi của một dòng; null nếu hợp lệ. Cùng luật với domain receiveTransfer. */
 function rowError(sent: number, entry: Entry): string | null {
-  if (entry.qty.trim() === '') return 'Nhập số thực nhận'
-  const qty = Number(entry.qty)
+  const qty = receivedQty(sent, entry)
   if (!Number.isInteger(qty) || qty < 0) return 'Số nhận phải là số nguyên không âm'
   if (qty > sent) return `Không thể nhận nhiều hơn số đã xuất (${sent.toLocaleString('vi-VN')})`
   if (qty !== sent && !entry.reason.trim()) return 'Nhận lệch thì phải nhập lý do'
@@ -45,7 +49,7 @@ function rowError(sent: number, entry: Entry): string | null {
 }
 
 /**
- * Nhận hàng: số thực nhận mặc định = số đã xuất; lý do chỉ bật khi lệch.
+ * Nhận hàng: số thực nhận mặc định = số đã xuất (ô trống, số mờ); lý do chỉ bật khi lệch.
  * Dựng state từ transfer lúc mở — caller đặt key theo phiếu để dialog dựng lại.
  */
 export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
@@ -54,7 +58,7 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
 
   const initial = (): Record<string, Entry> =>
     Object.fromEntries(
-      transfer.lines.map((l) => [l.id, { qty: String(l.qtyInBase), reason: '' }])
+      transfer.lines.map((l) => [l.id, { qty: '', reason: '' }])
     )
   const [entries, setEntries] = useState<Record<string, Entry>>(initial)
 
@@ -66,11 +70,11 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
 
   // Tóm tắt lệch để người nhận không vô tình xác nhận mà không để ý.
   const shortLines = transfer.lines.filter((l) => {
-    const qty = Number(entries[l.id].qty)
+    const qty = receivedQty(l.qtyInBase, entries[l.id])
     return Number.isInteger(qty) && qty >= 0 && qty < l.qtyInBase
   })
   const totalShort = shortLines.reduce(
-    (sum, l) => sum + (l.qtyInBase - Number(entries[l.id].qty)),
+    (sum, l) => sum + (l.qtyInBase - receivedQty(l.qtyInBase, entries[l.id])),
     0
   )
 
@@ -81,7 +85,7 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
         input: {
           lines: transfer.lines.map((l) => {
             const e = entries[l.id]
-            const qty = Number(e.qty)
+            const qty = receivedQty(l.qtyInBase, e)
             return {
               lineId: l.id,
               qtyReceived: qty,
@@ -127,7 +131,7 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
                 <TableHead>Số lô</TableHead>
                 <TableHead>HSD</TableHead>
                 <TableHead className='text-end'>Đã xuất</TableHead>
-                <TableHead className='w-32'>Thực nhận</TableHead>
+                <TableHead className='w-32 text-end'>Thực nhận</TableHead>
                 <TableHead className='min-w-56'>Lý do lệch</TableHead>
               </TableRow>
             </TableHeader>
@@ -135,9 +139,9 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
               {transfer.lines.map((l, i) => {
                 const meta = info(l)
                 const entry = entries[l.id]
-                const variance = entry.qty.trim() !== '' && Number(entry.qty) !== l.qtyInBase
+                const variance = receivedQty(l.qtyInBase, entry) !== l.qtyInBase
                 return (
-                  <TableRow key={l.id} className='align-top'>
+                  <TableRow key={l.id} className='align-middle'>
                     <TableCell className='font-medium'>{meta.drugName}</TableCell>
                     <TableCell>{formatLotNumber(meta.lotNumber)}</TableCell>
                     <TableCell>
@@ -154,15 +158,16 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
                       {l.qtyInBase.toLocaleString('vi-VN')}
                     </TableCell>
                     <TableCell>
-                      <Input
-                        type='number'
-                        min={0}
-                        max={l.qtyInBase}
-                        step={1}
-                        value={entry.qty}
+                      <MoneyInput
+                        placeholder={l.qtyInBase.toLocaleString('vi-VN')}
+                        value={parseAmount(entry.qty)}
+                        className='h-9 text-end'
                         aria-invalid={!!errors[i]}
-                        onChange={(e) => patch(l.id, { qty: e.target.value })}
+                        onChange={(v) => patch(l.id, { qty: v === undefined ? '' : String(v) })}
                       />
+                      {errors[i] && (
+                        <p className='text-destructive mt-1 text-end text-xs'>{errors[i]}</p>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Input
@@ -171,9 +176,6 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
                         disabled={!variance}
                         onChange={(e) => patch(l.id, { reason: e.target.value })}
                       />
-                      {errors[i] && (
-                        <p className='text-destructive mt-1 text-xs'>{errors[i]}</p>
-                      )}
                     </TableCell>
                   </TableRow>
                 )

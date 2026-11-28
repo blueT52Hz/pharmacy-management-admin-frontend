@@ -18,6 +18,7 @@ import { DqgNationalDrugPicker } from './dqg-national-drug-picker'
 import { DqgNotFoundNotice } from './dqg-not-found-notice'
 import { DqgSuggestionList } from './dqg-suggestion-list'
 import { DqgUnitMappingTable } from './dqg-unit-mapping-table'
+import { SCROLL_BODY, SCROLL_SHEET_CONTENT } from '@/components/ui/scroll-layout'
 
 type Props = {
   row: DqgMappingRow
@@ -69,7 +70,7 @@ export function DqgMappingSheet({ row, canEdit, onOpenChange }: Props) {
 
   return (
     <Sheet open onOpenChange={onOpenChange}>
-      <SheetContent className='flex w-full flex-col sm:max-w-xl'>
+      <SheetContent className={`${SCROLL_SHEET_CONTENT} w-full sm:max-w-xl`}>
         <SheetHeader className='text-start'>
           <SheetTitle>Ghép mã: {row.drugName}</SheetTitle>
           <SheetDescription>
@@ -78,7 +79,7 @@ export function DqgMappingSheet({ row, canEdit, onOpenChange }: Props) {
           </SheetDescription>
         </SheetHeader>
 
-        <div className='flex-1 space-y-5 overflow-y-auto px-4'>
+        <div className={`${SCROLL_BODY} space-y-5 px-4`}>
           <section className='space-y-2'>
             <h3 className='text-sm font-semibold'>Gợi ý tự động</h3>
             <p className='text-muted-foreground text-xs'>

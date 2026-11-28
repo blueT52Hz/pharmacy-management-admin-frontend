@@ -87,7 +87,7 @@ export function BranchMutateDialog({ open, onOpenChange, currentRow }: Props) {
           <form
             id='branch-form'
             onSubmit={form.handleSubmit(submit)}
-            className='grid max-h-[65vh] gap-4 overflow-y-auto px-1 sm:grid-cols-2'
+            className='relative grid max-h-[65vh] gap-4 overflow-y-auto px-1 sm:grid-cols-2'
           >
             <BranchFormFields control={form.control} />
           </form>

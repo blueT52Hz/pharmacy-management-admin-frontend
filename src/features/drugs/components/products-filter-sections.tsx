@@ -63,7 +63,7 @@ export function SelectFilter({ options, value, onChange, ariaLabel }: {
 }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={ariaLabel} className='h-8 w-full'><SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label={ariaLabel} size='sm' className='w-full'><SelectValue /></SelectTrigger>
       <SelectContent>
         {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
       </SelectContent>

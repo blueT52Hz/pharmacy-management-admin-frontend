@@ -14,7 +14,7 @@ import { useBlockedLotLabel } from './use-blocked-lot-label'
  */
 export type Header = { code: string; disposedAt: string; issuerId: string; note: string; reason: string; itemNotes: Record<string, string> }
 
-/** Phiếu hủy ĐƯỢC chọn lô hết hạn; HSD tăng dần nên lô hết hạn lên đầu, được rải trước. */
+/** Phiếu huỷ ĐƯỢC chọn lô hết hạn; HSD tăng dần nên lô hết hạn lên đầu, được rải trước. */
 const RULES: LotRules = { allowExpired: true }
 
 export type DisposalDraftSnapshot = { headerPatch: Partial<Header>; localQty: Record<string, string> | null; localIds: string[] | null }
@@ -30,7 +30,7 @@ const normQty = (q: Record<string, string>) =>
   )
 
 /**
- * Bản nháp phía client của phiếu xuất hủy. Mọi giá trị local `null` = lấy theo bản server;
+ * Bản nháp phía client của phiếu xuất huỷ. Mọi giá trị local `null` = lấy theo bản server;
  * lưu xong gọi `resetLocal()` để bản server mới là chuẩn. Lưu = gửi TOÀN BỘ (PUT thay hết).
  */
 export function useDisposalEditor(doc: DisposalDetail | undefined, branchId: string | null, meId: string, readOnly: boolean) {
@@ -42,7 +42,7 @@ export function useDisposalEditor(doc: DisposalDetail | undefined, branchId: str
   const labelLot = useBlockedLotLabel(branchId)
   const stockRows = docRows.data.map((r) => ({ ...r, lot: { ...r.lot, lotNumber: labelLot(r.lot.id, r.lot.lotNumber) } }))
   const savedLines = (doc?.lines ?? []).map((l) => ({ ...l, lotNumber: labelLot(l.lotId, l.lotNumber) }))
-  // Giờ mở trang — phiếu mới lấy làm thời gian xuất hủy mặc định.
+  // Giờ mở trang — phiếu mới lấy làm thời gian xuất huỷ mặc định.
   const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
 
   const server = useMemo(() => {

@@ -81,11 +81,12 @@ export function mapDrugApiError(
 
 /**
  * Lỗi của BE `/product`: trùng mã (1601 DUPLICATE_CODE) → ô mã hàng, hoặc ô mã vạch nếu message nhắc barcode.
- * Mã khác (INVALID_REFERENCE…) trả false để caller toast nguyên message BE.
+ * Tạo mới (mã tự sinh): trùng mã → toast "Không sinh được mã hàng". Mã khác (INVALID_REFERENCE…) trả false để caller toast nguyên message BE.
  */
 export function mapBeProductError(
   form: UseFormReturn<UpdateDrugInput>,
-  apiError: ApiError | null | undefined
+  apiError: ApiError | null | undefined,
+  creating = false
 ): boolean {
   if (apiError?.code !== 'DUPLICATE_CODE') return false
   // Trùng mã vạch: BE báo "Mã vạch X đã được dùng ở sản phẩm/đơn vị bán khác" — có thể là mã vạch của hàng
@@ -94,6 +95,11 @@ export function mapBeProductError(
   // Trùng quy cách: "Thuốc này đã có sản phẩm X cùng quy cách đơn vị" — cùng mã 1601 nhưng không phải lỗi ô mã hàng;
   // toast nguyên câu BE (có mã sản phẩm đã có) để người dùng đổi bộ đơn vị.
   if (/quy cách/i.test(apiError.message)) return false
+  // Tạo mới: mã do hệ thống sinh (ô chỉ đọc, FE không gửi code) → trùng nghĩa là sinh mã hết lượt thử, không phải lỗi của ô.
+  if (creating) {
+    toast.error('Không sinh được mã hàng, vui lòng bấm Lưu lại')
+    return true
+  }
   form.setError('code', { type: 'server', message: 'Mã hàng đã được dùng (kể cả hàng đã xoá)' })
   return true
 }

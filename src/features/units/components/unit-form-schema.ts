@@ -36,3 +36,13 @@ export function toUpdateInput(v: UnitFormValues, initial: UnitFormValues): Updat
   if (v.note !== initial.note) input.note = v.note || null
   return input
 }
+
+/** "Hộp 5 vỉ" → "HOP5VI": gợi ý mã (bỏ dấu, chỉ chữ/số), người dùng vẫn sửa được. */
+export const suggestUnitCode = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .replace(/[^A-Za-z0-9]/g, '')
+    .toUpperCase()
+    .slice(0, 20)

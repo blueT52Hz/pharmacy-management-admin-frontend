@@ -31,7 +31,8 @@ export const sidebarData: SidebarData = {
           title: 'Hàng hóa',
           icon: Package,
           items: [
-            { title: 'Danh sách hàng hóa', url: '/products', group: 'Hàng hóa', permission: 'product:read' },
+            { title: 'Danh mục hàng hoá', url: '/products', group: 'Hàng hóa', permission: 'product:read' },
+            { title: 'Hàng hoá chi nhánh', url: '/branch-products', group: 'Hàng hóa', permission: 'stock:read' },
             { title: 'Danh sách thuốc', url: '/national-drugs', group: 'Hàng hóa', permission: 'product:read' },
             { title: 'Nhóm hàng', url: '/drug-categories', group: 'Hàng hóa', permission: 'category:read' },
             { title: 'Đơn vị tính', url: '/units', group: 'Hàng hóa', permission: 'unit:read' },
@@ -43,7 +44,7 @@ export const sidebarData: SidebarData = {
             { title: 'Kiểm kho', url: '/stock-counts', group: 'Kho hàng', permission: 'stock-adjustment:read' },
             { title: 'Điều chuyển', url: '/stock-transfers', group: 'Kho hàng', permission: 'transfer:read' },
             { title: 'Xuất dùng nội bộ', url: '/internal-uses', group: 'Kho hàng', permission: 'stock-adjustment:read' },
-            { title: 'Xuất hủy', url: '/disposals', group: 'Kho hàng', permission: 'stock-adjustment:read' },
+            { title: 'Xuất huỷ', url: '/disposals', group: 'Kho hàng', permission: 'stock-adjustment:read' },
           ],
         },
         {

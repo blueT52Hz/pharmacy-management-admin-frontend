@@ -137,7 +137,7 @@ export function completeStockCount(
   if (count.status !== 'draft') {
     return {
       code: 'INVALID_STATUS',
-      error: 'Chỉ hoàn thành được phiếu tạm (phiếu đã cân bằng kho hoặc đã hủy)',
+      error: 'Chỉ hoàn thành được phiếu tạm (phiếu đã cân bằng kho hoặc đã huỷ)',
     }
   }
 
@@ -148,6 +148,8 @@ export function completeStockCount(
 
   // --- Vòng 1: kiểm toàn bộ, chưa ghi gì ---
   for (const line of lines) {
+    // Lô tồn sổ sách 0 để trống = thực tế 0 (không chênh), như editor — không chặn hoàn tất.
+    if (line.countedQty === null && line.systemQty === 0) continue
     if (line.countedQty === null) {
       return {
         code: 'INCOMPLETE_COUNT',
@@ -174,7 +176,8 @@ export function completeStockCount(
 
   // --- Vòng 2: ghi (recordMovement là nơi duy nhất sửa tồn) ---
   for (const line of lines) {
-    const delta = line.countedQty! - line.systemQty
+    if (line.countedQty === null) continue
+    const delta = line.countedQty - line.systemQty
     if (delta === 0) continue
 
     const mv = recordMovement({

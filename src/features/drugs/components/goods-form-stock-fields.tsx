@@ -1,5 +1,6 @@
+import { useEffect } from 'react'
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { BeMissingNote } from '@/components/be-missing'
 import {
   FormControl,
@@ -8,7 +9,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/number-input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { isBeMissingName } from './be-missing-field'
@@ -21,11 +22,17 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
   isUpdate: boolean
   lotsLocked: boolean
 }) {
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Toàn chuỗi → null: ẩn Tồn đầu, không ghi tồn vào chi nhánh làm việc ngầm.
+  const branchId = useBranchViewScope().branchId
   const lotsEnabled = useStoreSettings().settings.trackLotsEnabled
   const trackLots = form.watch('trackLots')
   const opening = form.watch('openingStock')
   const opts = { shouldDirty: true, shouldValidate: form.formState.isSubmitted }
+  // Tồn đầu đã nhập gắn chi nhánh lúc nhập; đổi chi nhánh / sang Toàn chuỗi → bỏ, tránh ghi vào chi nhánh không còn thấy.
+  const openingBranch = opening?.branchId
+  useEffect(() => {
+    if (openingBranch && openingBranch !== branchId) form.setValue('openingStock', undefined, { shouldDirty: true })
+  }, [openingBranch, branchId, form])
   // Chế độ BE: tồn đầu gửi `POST /stock/opening` sau khi tạo hàng; cờ theo lô là `trackBatches`.
   const openingMissing = isBeMissingName('openingStock')
   const lotsMissing = isBeMissingName('trackLots')
@@ -45,17 +52,15 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
         <>
           <div className='space-y-1'>
             {/* F21: gắn nhãn với ô nhập (bấm nhãn focus ô, trình đọc màn hình đọc đúng tên). */}
-            <Label htmlFor='opening-qty' className='text-xs font-normal'>Tồn kho đầu (đơn vị gốc)</Label>
-            <Input
+            <Label htmlFor='opening-qty' className='text-xs font-normal'>Tồn kho đầu (đơn vị nhỏ nhất)</Label>
+            <NumberInput
               id='opening-qty'
-              type='number'
               min={0}
               max={1_000_000_000}
               className='text-end'
-              value={opening?.qtyInBase ?? ''}
+              value={opening?.qtyInBase}
               disabled={openingMissing}
-              onChange={(e) => {
-                const qty = Number(e.target.value)
+              onValueChange={(qty) => {
                 form.setValue(
                   'openingStock',
                   qty > 0 ? { branchId, qtyInBase: qty, unitCost: opening?.unitCost ?? 0 } : undefined,
@@ -66,17 +71,16 @@ function GoodsLotAndOpeningFields({ form, isUpdate, lotsLocked }: {
             {openingMissing && <BeMissingNote />}
           </div>
           <div className='space-y-1'>
-            <Label htmlFor='opening-cost' className='text-xs font-normal'>Giá vốn đầu (/đơn vị gốc)</Label>
-            <Input
+            <Label htmlFor='opening-cost' className='text-xs font-normal'>Giá vốn đầu (/đơn vị nhỏ nhất)</Label>
+            <NumberInput
               id='opening-cost'
-              type='number'
               min={0}
               max={1_000_000_000}
               className='text-end'
               disabled={!opening || openingMissing}
-              value={opening?.unitCost ?? ''}
-              onChange={(e) =>
-                opening && form.setValue('openingStock', { ...opening, unitCost: Number(e.target.value) }, opts)
+              value={opening?.unitCost}
+              onValueChange={(unitCost) =>
+                opening && form.setValue('openingStock', { ...opening, unitCost }, opts)
               }
             />
           </div>

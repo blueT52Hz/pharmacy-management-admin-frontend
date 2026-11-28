@@ -8,6 +8,7 @@ import {
 } from '@/api/contract'
 import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
+import type { ListScopeOpts } from './list-scope'
 import { beInTransitRows } from './transfers-be-api'
 
 const rowsSchema = z.array(stockRowSchema)
@@ -54,13 +55,14 @@ export function useExpiringStock(params: {
  * Hàng đang đi đường (đã trừ kho gửi, chưa cộng kho nhận) liên quan tới chi
  * nhánh. Key riêng 'stock-in-transit' — mutation chuyển kho phải invalidate nó.
  */
-export function useInTransitStock(branchId: string | null | undefined) {
+export function useInTransitStock(branchId: string | null | undefined, opts?: ListScopeOpts) {
   return useQuery<InTransitRow[]>({
-    queryKey: ['stock-in-transit', branchId],
-    enabled: Boolean(branchId),
+    queryKey: ['stock-in-transit', branchId ?? null],
+    // `enabled` (màn hỗ trợ Toàn chuỗi): branchId null = toàn chuỗi, chỉ BE thật hỗ trợ.
+    enabled: opts?.enabled ?? Boolean(branchId),
     queryFn: async () =>
       isRealDomain('stock-transfer')
-        ? beInTransitRows(branchId!)
+        ? beInTransitRows(branchId ?? null)
         : z.array(inTransitRowSchema).parse((await api.get('/stock/in-transit', { params: { branchId } })).data),
   })
 }

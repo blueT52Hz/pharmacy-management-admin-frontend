@@ -48,7 +48,7 @@ export function DrugFormDescriptionTab({ form }: { form: DrugForm }) {
     <div className='space-y-4'>
       <TextareaField form={form} name='description' label='Mô tả' rows={8} placeholder='Công dụng, cách dùng, lưu ý bảo quản...' />
       <TextareaField form={form} name='orderNote' label='Ghi chú đặt hàng' rows={4} placeholder='Ghi chú khi đặt hàng nhà cung cấp...' />
-      <div className='grid gap-4 md:grid-cols-3'>
+      <div className='grid items-start gap-4 md:grid-cols-3'>
         <TextareaField form={form} name='indications' label='Công dụng' rows={4} placeholder='Chỉ định, công dụng chính...' />
         <TextareaField form={form} name='dosageNote' label='Liều dùng' rows={4} placeholder='Liều dùng, cách dùng...' />
         <TextareaField form={form} name='storageNote' label='Bảo quản' rows={4} placeholder='Điều kiện bảo quản...' />

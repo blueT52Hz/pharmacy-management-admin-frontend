@@ -11,7 +11,7 @@ export const seedCustomerAddresses = (): CustomerAddress[] => [
   },
   {
     id: 'ka-3', customerId: 'k-07', label: 'Phòng khám', receiverName: 'Đặng Thị Thu', phone: '0967788990',
-    address: '56 Xuân Thuỷ', province: 'Hà Nội', ward: 'Phường Cầu Giấy', createdAt: '2026-08-15T08:00:00.000Z',
+    address: '56 Xuân Thủy', province: 'Hà Nội', ward: 'Phường Cầu Giấy', createdAt: '2026-08-15T08:00:00.000Z',
   },
   {
     id: 'ka-4', customerId: 'k-09', label: 'Con gái', receiverName: 'Ngô Thu Trang', phone: '0911222333',

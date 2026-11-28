@@ -34,6 +34,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { TransferLineEditor } from './transfer-line-editor'
 import { emptyLine, lineIssue, type LineDraft } from './transfer-line-rules'
+import { SCROLL_BODY, SCROLL_SHEET_CONTENT } from '@/components/ui/scroll-layout'
 
 /** BE `CreateTransferDto.note`: bắt buộc, ≤1000 ký tự. */
 const NOTE_MAX = 1000
@@ -136,7 +137,7 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
         reset()
       }}
     >
-      <SheetContent className='flex w-full flex-col sm:max-w-3xl'>
+      <SheetContent className={`${SCROLL_SHEET_CONTENT} w-full sm:max-w-3xl`}>
         <SheetHeader className='text-start'>
           <SheetTitle>
             {currentRow ? `Sửa phiếu ${currentRow.code}` : 'Tạo phiếu điều chuyển'}
@@ -148,7 +149,7 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
           </SheetDescription>
         </SheetHeader>
 
-        <div className='flex-1 space-y-5 overflow-y-auto px-4'>
+        <div className={`${SCROLL_BODY} space-y-5 px-4`}>
           <div className='grid gap-4 sm:grid-cols-2'>
             <div className='space-y-2'>
               <Label>Chi nhánh gửi</Label>
@@ -194,7 +195,7 @@ export function TransferFormSheet({ open, onOpenChange, currentRow, onSaved }: P
 
         <SheetFooter className='gap-2'>
           <SheetClose asChild>
-            <Button variant='outline'>Đóng</Button>
+            <Button variant='outline'>Huỷ</Button>
           </SheetClose>
           <Button onClick={handleSave} disabled={isPending || !fromBranchId}>
             {be ? 'Tạo phiếu' : 'Lưu nháp'}

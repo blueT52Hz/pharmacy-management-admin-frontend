@@ -1,10 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useCanSeeCost } from '@/hooks/use-can'
-import { MOVEMENT_SUMMARY_MAX_DAYS, type MovementSummaryRow } from '@/api/contract'
+import {
+  MOVEMENT_SUMMARY_MAX_DAYS,
+  type MovementSummaryBranchRow,
+  type MovementSummaryRow,
+} from '@/api/contract'
 import { useMovementSummary } from '@/api/hooks/use-stock-reports'
 import { daysBetweenInclusive } from '@/lib/date-range'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -12,6 +16,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -208,10 +213,80 @@ export function MovementSummaryTab({
             </Table>
           </CardContent>
         </Card>
+        {/* Toàn chuỗi (không chọn chi nhánh) và có từ 2 chi nhánh: tổng từng chi nhánh do BE gom (byBranch). */}
+        {!branchId && data && data.byBranch.length > 1 && (
+          <MovementByBranchCard rows={data.byBranch} showValue={showValue} />
+        )}
         <p className='text-muted-foreground text-xs'>
-          Số lượng theo đơn vị gốc. Toàn chuỗi: chuyển kho nội bộ bù trừ nhau. Giá trị = số lượng × giá vốn lô lúc phát sinh.
+          Số lượng theo đơn vị gốc. Toàn chuỗi: chuyển kho nội bộ chỉ bù trừ ở tồn đầu/tồn cuối, cột Nhập/Xuất vẫn gồm chuyển đến/chuyển đi. Giá trị = số lượng × giá vốn lô lúc phát sinh.
         </p>
       </ReportQueryGate>
     </div>
+  )
+}
+
+/** Bảng "Theo chi nhánh" (chế độ Toàn chuỗi): tồn đầu/nhập/xuất/tồn cuối của từng chi nhánh + dòng tổng. */
+function MovementByBranchCard({
+  rows,
+  showValue,
+}: {
+  rows: MovementSummaryBranchRow[]
+  showValue: boolean
+}) {
+  const keys = ['opening', 'inQty', 'outQty', 'closing', ...VALUE_COLS.map((c) => c.key)] as const
+  const total = Object.fromEntries(
+    keys.map((k) => [k, rows.reduce((sum, r) => sum + (r[k as keyof MovementSummaryBranchRow] as number), 0)])
+  ) as Record<(typeof keys)[number], number>
+  const cells = (src: Record<string, unknown>) => (
+    <>
+      <TableCell className='text-end tabular-nums'>{fmt(src.opening as number)}</TableCell>
+      <TableCell className='text-end tabular-nums'>{fmt(src.inQty as number)}</TableCell>
+      <TableCell className='text-end tabular-nums'>{fmt(src.outQty as number)}</TableCell>
+      <TableCell className='text-end tabular-nums'>{fmt(src.closing as number)}</TableCell>
+      {showValue &&
+        VALUE_COLS.map((c) => (
+          <TableCell key={c.key} className='text-end tabular-nums'>
+            {fmt(Math.round(src[c.key] as number))}
+          </TableCell>
+        ))}
+    </>
+  )
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Theo chi nhánh</CardTitle>
+        <CardDescription>
+          Cộng mọi thuốc theo đơn vị gốc. Chuyển kho nội bộ tính xuất ở chi nhánh gửi, nhập ở chi nhánh nhận.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className='overflow-x-auto'>
+        <Table className='min-w-3xl'>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Chi nhánh</TableHead>
+              <TableHead className='text-end'>Tồn đầu</TableHead>
+              <TableHead className='text-end'>Nhập</TableHead>
+              <TableHead className='text-end'>Xuất</TableHead>
+              <TableHead className='text-end'>Tồn cuối</TableHead>
+              {showValue && VALUE_COLS.map((c) => <TableHead key={c.key} className='text-end'>{c.label}</TableHead>)}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((r) => (
+              <TableRow key={r.branchId}>
+                <TableCell className='max-w-56 truncate font-medium' title={r.branchName}>{r.branchName}</TableCell>
+                {cells(r)}
+              </TableRow>
+            ))}
+          </TableBody>
+          <TableFooter>
+            <TableRow>
+              <TableCell>Tổng</TableCell>
+              {cells(total)}
+            </TableRow>
+          </TableFooter>
+        </Table>
+      </CardContent>
+    </Card>
   )
 }

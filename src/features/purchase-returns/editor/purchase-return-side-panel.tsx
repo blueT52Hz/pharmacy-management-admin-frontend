@@ -49,24 +49,25 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
   return (
     <aside className='bg-muted/30 flex min-h-0 w-full flex-col rounded-md lg:w-[25rem]'>
       <div className='flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3'>
-        <div className='flex items-center gap-2'>
-          <User className='text-muted-foreground size-4 shrink-0' />
-          <div className='min-w-0 flex-1'>
-            {readOnly ? <PanelValue>{doc?.returnerName || '—'}</PanelValue> : (
-              <DocSearchSelect ariaLabel='Người trả' placeholder='Chọn người trả' emptyText='Không tìm thấy nhân viên'
-                options={staff.map((u) => ({ value: u.id, label: u.fullName }))} value={h.returnerId}
-                onChange={(returnerId) => editor.setHeader({ returnerId })} />
-            )}
-          </div>
-          {readOnly ? <span className='text-sm'>{formatDocDateTime(doc?.returnedAt)}</span>
-            : (
-              <div className='shrink-0'>
-                {/* BE 19/11 (L9): ngày chứng từ lùi tối đa 7 ngày, không ở tương lai. */}
+        <div>
+          <div className='flex items-center gap-2'>
+            <User className='text-muted-foreground size-4 shrink-0' />
+            <div className='min-w-0 flex-1'>
+              {readOnly ? <PanelValue>{doc?.returnerName || '—'}</PanelValue> : (
+                <DocSearchSelect ariaLabel='Người trả' placeholder='Chọn người trả' emptyText='Không tìm thấy nhân viên'
+                  options={staff.map((u) => ({ value: u.id, label: u.fullName }))} value={h.returnerId}
+                  onChange={(returnerId) => editor.setHeader({ returnerId })} />
+              )}
+            </div>
+            {readOnly ? <span className='text-sm'>{formatDocDateTime(doc?.returnedAt)}</span>
+              : (
+                // BE 19/11 (L9): ngày chứng từ lùi tối đa 7 ngày, không ở tương lai.
                 <ReceiptDateField ariaLabel='Thời gian trả' value={h.returnedAt} {...docDateBounds()}
                   onChange={(returnedAt) => editor.setHeader({ returnedAt })} />
-                <DocDateIssue value={h.returnedAt} />
-              </div>
-            )}
+              )}
+          </div>
+          {/* Lỗi ngày nằm dưới cả hàng (full-width) để không kéo lệch ô người trả. */}
+          {!readOnly && <DocDateIssue value={h.returnedAt} />}
         </div>
 
         {fixedSupplier ? (
@@ -89,21 +90,21 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
         <div className='space-y-0.5'>
           {receiptCode && (
             <PanelRow label='Mã nhập hàng'>
-              <Link to='/goods-receipts' search={{ code: receiptCode }} className='text-primary truncate hover:underline'>{receiptCode}</Link>
+              <Link to='/goods-receipts' search={{ code: receiptCode }} className='text-primary truncate pe-[11px] hover:underline'>{receiptCode}</Link>
             </PanelRow>
           )}
           <PanelRow label='Mã trả hàng nhập'>
             {readOnly ? <PanelValue>{doc?.code ?? 'Tự động'}</PanelValue> : (
-              <Input className='bg-background h-9 w-full text-end' aria-label='Mã trả hàng nhập' placeholder='Mã phiếu tự động'
+              <Input className='bg-background h-9 w-full px-2.5 text-end' aria-label='Mã trả hàng nhập' placeholder='Mã phiếu tự động'
                 value={h.code} onChange={(e) => editor.setHeader({ code: e.target.value })} />
             )}
           </PanelRow>
           <PanelRow label='Trạng thái'><PanelValue>{PURCHASE_RETURN_STATUS_LABELS[doc?.status ?? 'draft']}</PanelValue></PanelRow>
-          <PanelRow label={`Tổng tiền hàng (${editor.groups.length})`}>{money(a.goodsAmount)}</PanelRow>
+          <PanelRow label={`Tổng tiền hàng (${editor.groups.length})`}><PanelValue>{money(a.goodsAmount)}</PanelValue></PanelRow>
           <PanelRow label='Giảm giá'>
             <DiscountPopover valueType={h.discountType} value={h.discountValue} base={a.goodsAmount} ariaLabel='Giảm giá phiếu trả'
               disabled={readOnly} onChange={(discountType, discountValue) => editor.setHeader({ discountType, discountValue })}>
-              {readOnly ? <span>{money(a.discount)}</span> : (
+              {readOnly ? <PanelValue>{money(a.discount)}</PanelValue> : (
                 <button type='button' className='bg-background hover:bg-accent h-9 w-full rounded-md border px-2.5 text-end'>{money(a.discount)}</button>
               )}
             </DiscountPopover>
@@ -113,22 +114,20 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
               <MoneyLink value={a.refundExpense} disabled={readOnly} onClick={() => setRefundOpen(true)} />
             </PanelRow>
           )}
-          <PanelRow label='Nhà cung cấp cần trả' bold>{money(a.totalAmount)}</PanelRow>
+          <PanelRow label='Nhà cung cấp cần trả' bold><PanelValue>{money(a.totalAmount)}</PanelValue></PanelRow>
           {canSeeDebt && (readOnly ? (
-            <PanelRow label={`NCC đã trả (${SUPPLIER_PAYMENT_METHOD_LABELS[h.payMethod]})`}>{money(h.supplierPaid)}</PanelRow>
+            <PanelRow label={`NCC đã trả (${SUPPLIER_PAYMENT_METHOD_LABELS[h.payMethod]})`}><PanelValue>{money(h.supplierPaid)}</PanelValue></PanelRow>
           ) : (
             <>
-              <PanelRow label={
-                <div className='flex flex-col items-start gap-0.5 py-1'>
-                  <span>Tiền nhà cung cấp trả</span>
-                  <PayMethodSelect value={h.payMethod} onChange={(payMethod) => editor.setHeader({ payMethod })} />
-                </div>
-              }>
-                <MoneyInput className='bg-background h-9 w-full text-end' aria-label='Tiền nhà cung cấp trả' placeholder='0'
-                  value={h.supplierPaid || undefined} onChange={(v) => editor.setHeader({ supplierPaid: v ?? 0 })} />
+              <PanelRow label='Tiền nhà cung cấp trả'>
+                <MoneyInput className='bg-background h-9 w-full px-2.5 text-end' aria-label='Tiền nhà cung cấp trả' emptyValue={0}
+                  value={h.supplierPaid} onChange={(v) => editor.setHeader({ supplierPaid: v ?? 0 })} />
+              </PanelRow>
+              <PanelRow label='Hình thức trả'>
+                <PayMethodSelect value={h.payMethod} onChange={(payMethod) => editor.setHeader({ payMethod })} />
               </PanelRow>
               <PanelRow label='Tính vào công nợ'>
-                <span className={a.debtAmount < 0 ? 'text-destructive' : undefined}>{money(a.debtAmount)}</span>
+                <PanelValue className={a.debtAmount < 0 ? 'text-destructive' : undefined}>{money(a.debtAmount)}</PanelValue>
               </PanelRow>
             </>
           ))}

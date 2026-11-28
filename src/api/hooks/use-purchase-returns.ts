@@ -14,6 +14,7 @@ import {
 } from '@/api/contract'
 import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
+import type { ListScopeOpts } from './list-scope'
 import type { BeLotDrugResolver } from '@/api/adapters/be-adjustment-payload'
 import {
   bePurchaseReturnCancel, bePurchaseReturnConfirm, bePurchaseReturnCreate, bePurchaseReturnDetail,
@@ -57,11 +58,11 @@ const toQuery = ({ statuses, createdBy, returnerIds, expenseTypeIds, branchId, .
   expenseTypeIds: csv(expenseTypeIds),
 })
 
-export function usePurchaseReturns(params: PurchaseReturnsParams) {
+export function usePurchaseReturns(params: PurchaseReturnsParams, opts?: ListScopeOpts) {
   return useQuery({
     // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
     queryKey: [...KEY, 'list', params],
-    enabled: Boolean(params.branchId),
+    enabled: opts?.enabled ?? Boolean(params.branchId),
     // Giữ dữ liệu cũ khi chuyển trang/lọc; KHÔNG giữ khi đổi chi nhánh (tránh hiện phiếu chi nhánh cũ).
     placeholderData: (prev, prevQuery) =>
       (prevQuery?.queryKey[2] as { branchId?: string } | undefined)?.branchId === params.branchId ? prev : undefined,
@@ -159,7 +160,7 @@ function useStoreDoc() {
   }
 }
 
-/** Hoàn thành / hủy đổi tồn, nợ NCC, còn trả được của phiếu nhập, hàng đợi DQG → làm mới các nơi đó. */
+/** Hoàn thành / huỷ đổi tồn, nợ NCC, còn trả được của phiếu nhập, hàng đợi DQG → làm mới các nơi đó. */
 function useStoreDocAndEffects() {
   const qc = useQueryClient()
   const storeDoc = useStoreDoc()

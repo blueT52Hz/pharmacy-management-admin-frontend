@@ -212,7 +212,7 @@ export function resetStore(): void {
   store.internalUses = []
   store.internalUseLines = []
   store.internalUseTypes = seedInternalUseTypes()
-  // Không seed phiếu xuất hủy — tồn seed đã có lô hết hạn để thử.
+  // Không seed phiếu xuất huỷ — tồn seed đã có lô hết hạn để thử.
   store.disposals = []
   store.disposalLines = []
   // Không seed phiếu trả hàng nhập.

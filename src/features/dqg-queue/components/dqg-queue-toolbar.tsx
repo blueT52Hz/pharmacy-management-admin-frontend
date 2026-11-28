@@ -35,7 +35,7 @@ function FilterSelect({ value, onChange, placeholder, options }: FilterSelectPro
       value={value ?? ALL}
       onValueChange={(v) => onChange(v === ALL ? undefined : v)}
     >
-      <SelectTrigger className='h-8 w-44'>
+      <SelectTrigger size='sm' className='w-44'>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

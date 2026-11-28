@@ -4,14 +4,14 @@ import { store } from '@/mocks/store'
 
 /**
  * Công nợ NCC — MỌI con số nợ tính lại ở đây từ chứng từ (phiếu nhập đã xác nhận, phiếu thanh toán,
- * phiếu điều chỉnh). Không lưu số dư nên hủy chứng từ là số tự đúng lại.
+ * phiếu điều chỉnh). Không lưu số dư nên huỷ chứng từ là số tự đúng lại.
  * `branchOk`: chi nhánh user xem được — chỉ chứng từ ở đó mới tính.
  */
 type BranchOk = (branchId: string) => boolean
 
 const completedPayments = () => store.supplierPayments.filter((p) => p.status === 'completed')
 
-/** Đã trả cho phiếu nhập = Σ phân bổ của các phiếu thanh toán chưa hủy. */
+/** Đã trả cho phiếu nhập = Σ phân bổ của các phiếu thanh toán chưa huỷ. */
 export function receiptPaid(receiptId: string): number {
   let sum = 0
   for (const p of completedPayments()) for (const a of p.allocations) if (a.receiptId === receiptId) sum += a.amount
@@ -53,7 +53,7 @@ export function debtBySupplier(branchOk: BranchOk, chainWide: boolean): Map<stri
 export const supplierDebt = (supplierId: string, branchOk: BranchOk, chainWide: boolean) =>
   debtBySupplier(branchOk, chainWide).get(supplierId) ?? 0
 
-/** Sổ nợ NCC, mới nhất trước; balanceAfter cộng dồn theo thời gian, dòng hủy không đổi số dư. */
+/** Sổ nợ NCC, mới nhất trước; balanceAfter cộng dồn theo thời gian, dòng huỷ không đổi số dư. */
 export function supplierLedger(supplierId: string, branchOk: BranchOk, chainWide: boolean): SupplierLedgerRow[] {
   // created: lúc lập chứng từ — xếp phụ khi trùng thời gian (giờ nhập tay chỉ tới phút).
   // sortAt (tuỳ chọn): mốc xếp khác mốc hiển thị `at` (thanh toán không đứng trước phiếu nhập nó trả).
@@ -89,7 +89,7 @@ export function supplierLedger(supplierId: string, branchOk: BranchOk, chainWide
     if (d.supplierId !== supplierId || !chainWide) continue
     rows.push({ kind: 'adjustment', id: d.id, code: d.code, at: d.adjustedAt, amount: d.delta, status: d.status, created: d.createdAt })
   }
-  // Phiếu trả đã từng Hoàn thành (có completedAt): còn hiệu lực hoặc đã hủy sau đó. Phiếu tạm hủy không vào sổ.
+  // Phiếu trả đã từng Hoàn thành (có completedAt): còn hiệu lực hoặc đã huỷ sau đó. Phiếu tạm huỷ không vào sổ.
   for (const r of store.purchaseReturns) {
     if (r.supplierId !== supplierId || !r.completedAt || !branchOk(r.branchId)) continue
     const status = r.status === 'cancelled' ? 'cancelled' : 'completed'

@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useState } from 'react'
 import { ChevronDown, ChevronRight, PackageSearch, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -14,14 +14,12 @@ type Props = {
   highlightId: string | null
   onLotChange: (lotId: string, patch: Partial<LotDraft>) => void
   onRemove: (drugId: string) => void
-  /** Nội dung khi phiếu chưa có hàng (khối nhập Excel kiểu KiotViet). */
-  emptyContent?: ReactNode
 }
 
 const HEAD = 'text-muted-foreground h-10 text-xs font-semibold'
 
 /** Bảng kiểm kho: mỗi thuốc một dòng tổng, các lô là dòng con để nhập "Thực tế". */
-export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, onRemove, emptyContent }: Props) {
+export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, onRemove }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const toggle = (id: string) =>
     setCollapsed((s) => {
@@ -51,14 +49,10 @@ export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, o
           {groups.length === 0 && (
             <TableRow className='hover:bg-transparent'>
               <TableCell colSpan={9} className='text-center whitespace-normal'>
-                {!readOnly && emptyContent ? (
-                  emptyContent
-                ) : (
-                  <div className='py-16'>
-                    <PackageSearch className='text-muted-foreground/60 mx-auto mb-3 size-10' />
-                    <p className='font-medium'>Chưa có hàng nào trong phiếu</p>
-                  </div>
-                )}
+                <div className='py-16'>
+                  <PackageSearch className='text-muted-foreground/60 mx-auto mb-3 size-10' />
+                  <p className='font-medium'>Chưa có hàng nào trong phiếu</p>
+                </div>
               </TableCell>
             </TableRow>
           )}
@@ -85,7 +79,7 @@ export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, o
                   </TableCell>
                   <TableCell className='text-muted-foreground'>{i + 1}</TableCell>
                   <TableCell className='font-medium text-sky-700 dark:text-sky-400'>{g.drugCode}</TableCell>
-                  <TableCell>
+                  <TableCell className='whitespace-normal'>
                     {g.noLot ? (
                       // Hàng không theo lô: một dòng như KiotViet — không mở rộng, không dòng lô.
                       <span className='font-medium'>{g.drugName}</span>

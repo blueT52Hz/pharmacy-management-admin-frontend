@@ -37,7 +37,8 @@ function DateFilter({ table, columnId, label }: { table: Table<AuditLog>; column
       <DateInput
         value={filterValue<string>(table, columnId) ?? ''}
         onChange={(v) => setFilter(table, columnId, v)}
-        className='h-8 w-36'
+        size='sm'
+        className='w-36'
       />
     </label>
   )

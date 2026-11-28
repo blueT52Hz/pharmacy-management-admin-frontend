@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { disposalStatusSchema, type DisposalStatus } from '@/api/contract'
 import { DATE_PRESETS } from '@/lib/date-presets'
 
-/** Bộ lọc danh sách phiếu xuất hủy trên URL. Có from/to = "Tùy chỉnh". */
+/** Bộ lọc danh sách phiếu xuất huỷ trên URL. Có from/to = "Tùy chỉnh". */
 export const disposalsSearchSchema = z.object({
   code: z.string().optional().catch(undefined),
   /** Mốc nhanh của ô "Thời gian"; không có = Tháng này (mặc định KiotViet). */
@@ -22,5 +22,5 @@ export const disposalsSearchSchema = z.object({
 })
 export type DisposalsSearch = z.infer<typeof disposalsSearchSchema>
 
-/** Mặc định như KiotViet: Phiếu tạm + Hoàn thành, ẩn phiếu hủy. */
+/** Mặc định như KiotViet: Phiếu tạm + Hoàn thành, ẩn phiếu huỷ. */
 export const DEFAULT_DP_STATUSES: DisposalStatus[] = ['draft', 'completed']

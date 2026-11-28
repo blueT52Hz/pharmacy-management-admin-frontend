@@ -9,7 +9,8 @@ import { useCan, useCanAccessAllBranches, useCanSeeCost } from '@/hooks/use-can'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { formatMoneyOrDash } from '@/lib/format-display'
 import { getApiError, isForbiddenError } from '@/lib/get-api-error'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchStore, useChainViewActive } from '@/stores/branch-store'
+import { BranchCodeName } from '@/components/chain-view/branch-column'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { ForbiddenNotice } from '@/components/forbidden-notice'
 import { Header } from '@/components/layout/header'
@@ -54,10 +55,12 @@ export function Batches() {
   const real = isRealDomain('stock')
   const { data: branches = [] } = useBranches()
   const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
+  // Toàn chuỗi → mặc định "Tất cả chi nhánh" (không ngầm theo chi nhánh làm việc).
+  const chain = useChainViewActive()
 
   // Mặc định theo chi nhánh đang làm việc; ADMIN chọn được "Tất cả chi nhánh".
   const [branchPick, setBranchPick] = useState<string | undefined>()
-  const branchValue = branchPick ?? selectedBranchId ?? (canAll ? ALL : branches[0]?.id) ?? ALL
+  const branchValue = branchPick ?? (chain ? ALL : selectedBranchId) ?? (canAll ? ALL : branches[0]?.id) ?? ALL
   const branchId = branchValue === ALL ? undefined : branchValue
   const colCount = 7 + (branchId ? 0 : 1) + (seeCost ? 2 : 0)
 
@@ -122,9 +125,10 @@ export function Batches() {
           <Table className='min-w-4xl'>
             <TableHeader>
               <TableRow>
+                {/* Tất cả chi nhánh: cột Chi nhánh (mã + tên) đứng đầu. */}
+                {!branchId && <TableHead>Chi nhánh</TableHead>}
                 <TableHead>Số lô</TableHead>
                 <TableHead>Hàng hoá</TableHead>
-                {!branchId && <TableHead>Chi nhánh</TableHead>}
                 <TableHead>Hạn dùng</TableHead>
                 <TableHead className='text-end'>Tồn</TableHead>
                 <TableHead className='text-end'>Khả dụng</TableHead>
@@ -158,12 +162,12 @@ export function Batches() {
                     onClick={() => setSelected(b)}
                     onKeyDown={(e) => e.key === 'Enter' && setSelected(b)}
                   >
+                    {!branchId && <TableCell><BranchCodeName branchId={b.branch.id} fallbackName={b.branch.name} /></TableCell>}
                     <TableCell className='font-medium'>{b.batchNumber}</TableCell>
                     <TableCell>
                       <div className='max-w-64 truncate' title={b.product.name}>{b.product.name}</div>
                       <div className='text-muted-foreground text-xs'>{b.product.code}</div>
                     </TableCell>
-                    {!branchId && <TableCell>{b.branch.name}</TableCell>}
                     <TableCell><ExpiryCell date={b.expiryDate} /></TableCell>
                     <TableCell className='text-end tabular-nums'>
                       {qty(b.quantityOnHand)} <span className='text-muted-foreground text-xs'>{b.product.baseUnit.name}</span>

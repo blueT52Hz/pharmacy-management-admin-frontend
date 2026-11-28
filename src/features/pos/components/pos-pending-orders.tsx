@@ -122,7 +122,7 @@ export function PosPendingOrders() {
         }}
       >
         <ClipboardList className='size-5' />
-        <span className='hidden lg:inline'>Đơn chờ thu</span>
+        <span className='hidden xl:inline'>Đơn chờ thu</span>
         {mine.length > 0 && (
           <Badge
             variant={

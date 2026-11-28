@@ -22,10 +22,23 @@ type LotProps = { lot: LotView; readOnly: boolean; onChange: (patch: Partial<Lot
 /** Ô "Thực tế" của một lô: ô nhập (phiếu tạm) hoặc số (chỉ xem). */
 export function LotQtyCell({ lot, readOnly, onChange }: LotProps) {
   const { line, draft } = lot
+  // Lô tồn 0 để trống: mặc định thực tế = 0 (khớp sổ sách), không bắt nhập.
+  const zeroDefault = draft.counted === '' && line.systemQty === 0
   return readOnly ? (
-    <span className='font-medium tabular-nums'>{draft.counted === '' ? '—' : fmtNum(Number(draft.counted))}</span>
+    zeroDefault ? (
+      <span className='text-muted-foreground text-sm'>0 (mặc định)</span>
+    ) : (
+      <span className='font-medium tabular-nums'>{draft.counted === '' ? '—' : fmtNum(Number(draft.counted))}</span>
+    )
   ) : (
-    <DocQtyInput inputKey={line.lotId} ariaLabel='Số lượng thực tế' value={draft.counted} onChange={(counted) => onChange({ counted })} />
+    <DocQtyInput
+      inputKey={line.lotId}
+      ariaLabel='Số lượng thực tế'
+      value={draft.counted}
+      onChange={(counted) => onChange({ counted })}
+      placeholder={zeroDefault ? '0 (mặc định)' : undefined}
+      emptyHint={!zeroDefault}
+    />
   )
 }
 

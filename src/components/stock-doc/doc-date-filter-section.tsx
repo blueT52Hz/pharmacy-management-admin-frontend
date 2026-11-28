@@ -138,13 +138,13 @@ export function DocDateFilterSection({ title = 'Ngày tạo', value, onChange, a
           <PopoverContent side='right' align='start' sideOffset={12} className='w-72 space-y-3'>
             <div className='grid grid-cols-[3rem_1fr] items-center gap-2 text-sm'>
               <span className='text-muted-foreground'>Từ</span>
-              <DateInput aria-label='Từ ngày' className='h-8' value={from} onChange={(v) => setFrom(v)} />
+              <DateInput aria-label='Từ ngày' size='sm' value={from} onChange={(v) => setFrom(v)} />
               <span className='text-muted-foreground'>Đến</span>
-              <DateInput aria-label='Đến ngày' className='h-8' value={to} onChange={(v) => setTo(v)} />
+              <DateInput aria-label='Đến ngày' size='sm' value={to} onChange={(v) => setTo(v)} />
             </div>
             {invalid && <p className='text-destructive text-xs'>Ngày bắt đầu đang sau ngày kết thúc</p>}
             <div className='flex justify-end gap-2'>
-              <Button variant='outline' size='sm' onClick={() => setCustomOpen(false)}>Bỏ qua</Button>
+              <Button variant='outline' size='sm' onClick={() => setCustomOpen(false)}>Huỷ</Button>
               <Button
                 size='sm'
                 disabled={invalid || (!from && !to)}

@@ -11,7 +11,7 @@ export type GoodsReceiptStatus = z.infer<typeof goodsReceiptStatusSchema>
 export const GOODS_RECEIPT_STATUS_LABELS: Record<GoodsReceiptStatus, string> = {
   draft: 'Phiếu tạm',
   confirmed: 'Đã nhập hàng',
-  cancelled: 'Đã hủy',
+  cancelled: 'Đã huỷ',
 }
 
 export const goodsReceiptLineSchema = z.object({
@@ -108,6 +108,8 @@ export const goodsReceiptSummarySchema = goodsReceiptSchema.extend({
 export type GoodsReceiptSummary = z.infer<typeof goodsReceiptSummarySchema>
 
 export const goodsReceiptWithLinesSchema = goodsReceiptSummarySchema.extend({
+  /** Σ tiền phiếu trả NCC đã bù vào nợ phiếu này (nợ thật = totalAmount − returnedAmount). BE cũ không trả → 0. */
+  returnedAmount: z.number().default(0),
   lines: z.array(goodsReceiptLineViewSchema),
 })
 export type GoodsReceiptWithLines = z.infer<typeof goodsReceiptWithLinesSchema>

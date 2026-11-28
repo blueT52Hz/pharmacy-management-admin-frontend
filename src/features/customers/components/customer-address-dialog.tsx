@@ -106,7 +106,7 @@ export function CustomerAddressDialog({ open, onOpenChange, customerId, address 
           </form>
         </Form>
         <DialogFooter>
-          <Button variant='outline' onClick={() => onOpenChange(false)}>Bỏ qua</Button>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>Huỷ</Button>
           <Button type='submit' form='customer-address-form' disabled={create.isPending || update.isPending}>Xong</Button>
         </DialogFooter>
       </DialogContent>

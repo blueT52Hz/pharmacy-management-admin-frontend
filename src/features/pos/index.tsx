@@ -91,9 +91,10 @@ export function Pos() {
   return (
     // Màu xanh KiotViet chỉ áp cho màn bán (biến CSS cục bộ), không đổi theme các trang quản trị.
     <div className='bg-muted/50 flex h-svh flex-col text-sm' style={{ ...POS_THEME, fontFamily: POS_FONT }}>
-      <header className='bg-primary text-primary-foreground flex h-14 shrink-0 items-end gap-4 ps-[7px] pe-4 max-md:h-auto max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-1 max-md:px-2 max-md:pt-2'>
-        <div className='flex shrink items-center gap-2 self-center max-md:order-first max-md:w-full max-md:min-w-0'>
+      <header className='bg-primary text-primary-foreground flex h-14 shrink-0 items-end gap-2 ps-[7px] pe-3 xl:gap-4 xl:pe-4 max-md:h-auto max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-1 max-md:px-2 max-md:pt-2'>
+        <div className='flex min-w-0 shrink items-center gap-2 self-center md:w-[clamp(17.5rem,36vw,30rem)] md:shrink-0 max-md:order-first max-md:w-full max-md:min-w-0'>
           <PosProductSearchBox disabled={!sale.canSell} />
+          <div className='flex shrink-0 items-center'>
           <Button
             variant='ghost'
             size='icon'
@@ -104,9 +105,6 @@ export function Pos() {
           >
             <Sparkles className='size-5' />
           </Button>
-        </div>
-        <PosInvoiceTabs />
-        <div className='ms-auto flex items-center gap-1 self-center'>
           <Button
             variant='ghost'
             size='icon'
@@ -117,6 +115,10 @@ export function Pos() {
           >
             <Bot className='size-5' />
           </Button>
+          </div>
+        </div>
+        <PosInvoiceTabs />
+        <div className='ms-auto flex shrink-0 items-center gap-1 self-center'>
           <PosPendingOrders />
           <PosBranchMenu />
         </div>

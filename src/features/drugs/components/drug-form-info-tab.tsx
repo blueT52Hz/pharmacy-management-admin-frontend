@@ -6,6 +6,7 @@ import { DrugFormNationalFields, GoodsFormOriginFields } from './drug-form-natio
 import { DrugFormPriceCard } from './drug-form-price-card'
 import { DrugFormUnitsSection } from './drug-form-units-section'
 import { DrugFormStockCard } from './goods-form-stock-fields'
+import { rowsAfterBaseUnitChange } from './drug-unit-conversion-utils'
 
 /**
  * Tab "Thông tin" theo bố cục form Tạo thuốc của KiotViet:
@@ -13,7 +14,7 @@ import { DrugFormStockCard } from './goods-form-stock-fields'
  * Tồn kho, Vị trí/trọng lượng, Thiết lập đơn vị tính.
  */
 export function DrugFormInfoTab({
-  form, units, categories, currentRow, conversions, baseUnitId, onConversionsChange, onBaseUnitChange,
+  form, units, categories, currentRow, conversions, baseUnitId, onConversionsChange,
   conversionErrors, disabled,
 }: {
   form: DrugForm
@@ -23,12 +24,14 @@ export function DrugFormInfoTab({
   conversions: DrugConversionInput[]
   baseUnitId: string
   onConversionsChange: (rows: DrugConversionInput[]) => void
-  onBaseUnitChange: (unitId: string) => void
   conversionErrors: string[]
   disabled: boolean
 }) {
   const isUpdate = !!currentRow
   const isDrug = form.watch('type') === 'drug'
+  // Đơn vị nhỏ nhất đổi (chọn tay hoặc điền từ DQG) → cùng một cách cập nhật bộ quy đổi: dòng gốc cũ đổi đơn vị, giữ giá.
+  const changeBaseUnitRows = (unitId: string, oldId?: string) =>
+    onConversionsChange(rowsAfterBaseUnitChange(form.getValues('conversions'), oldId, unitId))
   return (
     <div className='space-y-4'>
       {/* Lỗi của field không có ô ở loại hàng này (TYPE_LOCKED, field dược bị ẩn...). */}
@@ -39,13 +42,20 @@ export function DrugFormInfoTab({
       <DrugFormFields form={form} categories={categories} />
       <DrugFormPriceCard
         baseUnitId={baseUnitId}
+        baseUnitName={units.find((u) => u.id === baseUnitId)?.name}
         conversions={conversions}
         onConversionsChange={onConversionsChange}
         avgCost={currentRow?.avgCost}
         disabled={disabled}
       />
       {isDrug ? (
-        <DrugFormNationalFields form={form} units={units} isUpdate={isUpdate} onBaseUnitChange={onBaseUnitChange} />
+        <DrugFormNationalFields
+          form={form}
+          units={units}
+          isUpdate={isUpdate}
+          onBaseUnitChange={changeBaseUnitRows}
+          sharedProductCount={currentRow?.drugProductCount}
+        />
       ) : (
         <GoodsFormOriginFields form={form} />
       )}
@@ -61,7 +71,6 @@ export function DrugFormInfoTab({
         baseUnitId={baseUnitId}
         conversions={conversions}
         onConversionsChange={onConversionsChange}
-        onBaseUnitChange={onBaseUnitChange}
         errors={conversionErrors}
         disabled={disabled}
         savedFactors={currentRow ? Object.fromEntries(currentRow.conversions.map((c) => [c.unitId, c.factor])) : undefined}

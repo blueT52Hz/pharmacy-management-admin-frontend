@@ -90,8 +90,27 @@ export const endOfDayReportSchema = z.object({
   byStaff: z.array(
     z.object({ staffId: idSchema, staffName: z.string(), orderCount: z.number().int(), netAmount: z.number() })
   ),
+  /** Mỗi chi nhánh trong phạm vi một dòng (kể cả 0đ); tổng các dòng = `sales` / `supplier`. BE cũ không trả → rỗng. */
+  byBranch: z
+    .array(
+      z.object({
+        branchId: idSchema,
+        branchName: z.string(),
+        orderCount: z.number().int(),
+        cancelledCount: z.number().int(),
+        grossAmount: z.number(),
+        refundAmount: z.number(),
+        netAmount: z.number(),
+        receiptCount: z.number().int(),
+        receiptAmount: z.number(),
+        paymentCount: z.number().int(),
+        paymentAmount: z.number(),
+      })
+    )
+    .default([]),
 })
 export type EndOfDayReport = z.infer<typeof endOfDayReportSchema>
+export type EndOfDayBranchRow = EndOfDayReport['byBranch'][number]
 
 /**
  * Báo cáo nhân viên (BE Đợt 4, `GET /reports/staff`, ≤ 92 ngày): gộp theo người lập đơn. Doanh thu = tiền thực giữ lại,
@@ -155,12 +174,58 @@ export const supplierReportSchema = z.object({
       closingDebt: debtField,
     })
   ),
+  /**
+   * Mỗi chi nhánh trong phạm vi một dòng (kể cả 0đ), cùng cột như `totals`; phiếu chi tính vào chi nhánh của phiếu nhập
+   * được phân bổ; tổng các dòng = `totals`. BE cũ không trả → rỗng.
+   */
+  byBranch: z
+    .array(
+      z.object({
+        branchId: idSchema,
+        branchName: z.string(),
+        receiptCount: z.number().int(),
+        purchaseAmount: z.number(),
+        returnCount: z.number().int(),
+        returnAmount: z.number(),
+        paidAmount: debtField,
+        adjustmentAmount: debtField,
+        openingDebt: debtField,
+        closingDebt: debtField,
+      })
+    )
+    .default([]),
   topProducts: z.array(
     z.object({ productId: idSchema, productName: z.string(), qtyBase: z.number(), amount: z.number() })
   ),
 })
 export type SupplierReport = z.infer<typeof supplierReportSchema>
 export type SupplierReportRow = SupplierReport['bySupplier'][number]
+export type SupplierReportBranchRow = SupplierReport['byBranch'][number]
+
+/**
+ * Phiếu nhập tạo nên báo cáo NCC (BE `GET /reports/supplier/receipts`): cùng điều kiện cột "Phiếu nhập" nên `total` = số
+ * phiếu ở bảng. `paidAmount`/`remaining` null khi thiếu `supplier-debt:read`. `returnAmount` = trả hàng gắn với phiếu.
+ */
+export const supplierReceiptsSchema = z.object({
+  items: z.array(
+    z.object({
+      id: idSchema,
+      code: z.string(),
+      confirmedAt: z.string(),
+      supplierId: idSchema,
+      supplierName: z.string(),
+      branchId: idSchema,
+      branchName: z.string(),
+      totalAmount: z.number(),
+      paidAmount: debtField,
+      returnAmount: z.number(),
+      remaining: debtField,
+    })
+  ),
+  total: z.number().int(),
+})
+export type SupplierReportReceipts = z.infer<typeof supplierReceiptsSchema>
+export type SupplierReportReceiptItem = SupplierReportReceipts['items'][number]
 
 export const inventoryReportSchema = z.object({
   lotCount: z.number().int(),
@@ -246,12 +311,29 @@ export const movementSummaryRowSchema = z.object({
 })
 export type MovementSummaryRow = z.infer<typeof movementSummaryRowSchema>
 
-/** `branchId` null = toàn chuỗi. */
+/** Xuất nhập tồn gộp theo chi nhánh (đơn vị gốc cộng mọi thuốc; giá trị theo giá vốn bút toán). */
+export const movementSummaryBranchRowSchema = z.object({
+  branchId: idSchema,
+  branchCode: z.string(),
+  branchName: z.string(),
+  opening: z.number(),
+  inQty: z.number(),
+  outQty: z.number(),
+  closing: z.number(),
+  openingValue: z.number(),
+  inValue: z.number(),
+  outValue: z.number(),
+  closingValue: z.number(),
+})
+export type MovementSummaryBranchRow = z.infer<typeof movementSummaryBranchRowSchema>
+
+/** `branchId` null = toàn chuỗi. `byBranch`: tổng từng chi nhánh trong phạm vi (BE cũ không có → rỗng). */
 export const movementSummarySchema = z.object({
   branchId: z.string().nullable(),
   fromDate: z.string(),
   toDate: z.string(),
   rows: z.array(movementSummaryRowSchema),
+  byBranch: z.array(movementSummaryBranchRowSchema),
 })
 export type MovementSummary = z.infer<typeof movementSummarySchema>
 

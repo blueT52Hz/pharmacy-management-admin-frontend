@@ -11,6 +11,8 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { BranchViewScope } from '@/hooks/use-branch-view-scope'
+import { isChainScope, scopeBranchIds } from '../lib/dashboard-scope'
 import { RevenueAreaChart } from './analytics-chart'
 
 /**
@@ -18,20 +20,23 @@ import { RevenueAreaChart } from './analytics-chart'
  * Tách thành component riêng để pharmacist/warehouse KHÔNG bao giờ mount nó,
  * tức không bao giờ gọi /reports (sẽ ăn 403).
  */
-export function Analytics() {
-  // Khoảng ngày theo giờ địa phương. Không truyền branchIds: server gộp mọi
-  // chi nhánh user được xem.
-  const range = lastDaysRange(30)
+export function Analytics({ scope, label }: { scope: BranchViewScope; label: string }) {
+  // Cùng phạm vi với các thẻ vận hành: chi nhánh đang xem → branchIds = [id]; Toàn chuỗi → không gửi (BE gộp mọi
+  // chi nhánh). Khoảng ngày theo giờ địa phương.
+  const branchIds = scopeBranchIds(scope)
+  const chain = isChainScope(scope)
+  const range = { ...lastDaysRange(30), branchIds }
   const { data: sales, isLoading } = useSalesReport(range)
-  const { data: inventory } = useInventoryReport()
+  const { data: inventory } = useInventoryReport(branchIds)
   // Giá trị tồn tính theo giá nhập lô — người không có quyền xem giá nhập (K8) nhận 0 → ẩn thẻ.
   const seeCost = useCanSeeCost()
 
   if (isLoading || !sales) return <Skeleton className='h-80 w-full' />
 
   return (
-    <div className='space-y-4'>
-      <div className='grid gap-3 sm:grid-cols-3'>
+    <section className='space-y-3'>
+      <h2 className='text-base font-semibold'>Doanh thu & tồn kho</h2>
+      <div className={seeCost ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3 sm:grid-cols-2'}>
         <KpiCard
           label='Doanh thu 30 ngày'
           value={formatMoney(sales.totalRevenue)}
@@ -51,7 +56,7 @@ export function Analytics() {
           <CardHeader>
             <CardTitle>Doanh thu theo ngày</CardTitle>
             <CardDescription>
-              30 ngày gần nhất, gộp các chi nhánh bạn được xem
+              30 ngày gần nhất · {chain ? 'gộp mọi chi nhánh' : label}
             </CardDescription>
           </CardHeader>
           <CardContent className='ps-2'>
@@ -68,7 +73,7 @@ export function Analytics() {
         <Card className='col-span-1 lg:col-span-3'>
           <CardHeader>
             <CardTitle>Top 5 thuốc bán chạy</CardTitle>
-            <CardDescription>Theo doanh thu, 30 ngày gần nhất</CardDescription>
+            <CardDescription>Theo doanh thu, 30 ngày gần nhất · {chain ? 'toàn chuỗi' : label}</CardDescription>
           </CardHeader>
           <CardContent>
             {sales.topDrugs.length === 0 ? (
@@ -96,6 +101,6 @@ export function Analytics() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </section>
   )
 }

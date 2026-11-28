@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useState } from 'react'
 import { ChevronDown, ChevronRight, PackageSearch, Trash2 } from 'lucide-react'
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { isExpired } from '@/lib/expiry'
@@ -18,8 +18,6 @@ type Props = {
   onTotal: (drugId: string, total: number) => void
   onLot: (lotId: string, value: string) => void
   onRemove: (drugId: string) => void
-  /** Nội dung khi phiếu chưa có hàng (khối nhập Excel kiểu KiotViet). */
-  emptyContent?: ReactNode
 }
 
 const HEAD = 'text-muted-foreground h-10 text-xs font-semibold'
@@ -43,6 +41,7 @@ function Qty({ inputKey, value, readOnly, invalid, title, label, onChange }: {
       ariaLabel={label}
       emptyHint={false}
       placeholder='0'
+      zeroAsEmpty
       value={String(value)}
       invalid={invalid}
       title={title}
@@ -52,7 +51,7 @@ function Qty({ inputKey, value, readOnly, invalid, title, label, onChange }: {
 }
 
 /** Bảng phiếu: STT · Mã hàng · Tên hàng · ĐVT · SL xuất · Giá vốn · Giá trị xuất (KiotViet); lô là dòng con. */
-export function InternalUseEditorTable({ groups, readOnly, highlightId, onTotal, onLot, onRemove, emptyContent }: Props) {
+export function InternalUseEditorTable({ groups, readOnly, highlightId, onTotal, onLot, onRemove }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const toggle = (id: string) =>
     setCollapsed((s) => {
@@ -69,9 +68,9 @@ export function InternalUseEditorTable({ groups, readOnly, highlightId, onTotal,
           <TableRow className='hover:bg-transparent'>
             <TableHead className={cn(HEAD, 'w-10')} />
             <TableHead className={cn(HEAD, 'w-12')}>STT</TableHead>
-            <TableHead className={cn(HEAD, 'w-28')}>Mã hàng hóa</TableHead>
-            <TableHead className={HEAD}>Tên hàng hóa</TableHead>
-            <TableHead className={cn(HEAD, 'w-24')}>Đơn vị tính</TableHead>
+            <TableHead className={cn(HEAD, 'w-28')}>Mã hàng</TableHead>
+            <TableHead className={HEAD}>Tên hàng</TableHead>
+            <TableHead className={cn(HEAD, 'w-24')}>ĐVT</TableHead>
             <TableHead className={cn(HEAD, 'w-36 text-end')}>SL xuất</TableHead>
             <TableHead className={cn(HEAD, 'w-28 text-end')}>Giá vốn</TableHead>
             <TableHead className={cn(HEAD, 'w-32 text-end')}>Giá trị xuất</TableHead>
@@ -81,14 +80,10 @@ export function InternalUseEditorTable({ groups, readOnly, highlightId, onTotal,
           {groups.length === 0 && (
             <TableRow className='hover:bg-transparent'>
               <TableCell colSpan={8} className='text-center whitespace-normal'>
-                {!readOnly && emptyContent ? (
-                  emptyContent
-                ) : (
-                  <div className='py-16'>
-                    <PackageSearch className='text-muted-foreground/60 mx-auto mb-3 size-10' />
-                    <p className='font-medium'>Chưa có hàng nào trong phiếu</p>
-                  </div>
-                )}
+                <div className='py-16'>
+                  <PackageSearch className='text-muted-foreground/60 mx-auto mb-3 size-10' />
+                  <p className='font-medium'>Chưa có hàng nào trong phiếu</p>
+                </div>
               </TableCell>
             </TableRow>
           )}
@@ -116,7 +111,7 @@ export function InternalUseEditorTable({ groups, readOnly, highlightId, onTotal,
                   </TableCell>
                   <TableCell className='text-muted-foreground'>{i + 1}</TableCell>
                   <TableCell className='font-medium text-sky-700 dark:text-sky-400'>{g.drugCode}</TableCell>
-                  <TableCell>
+                  <TableCell className='whitespace-normal'>
                     {g.noLot ? (
                       <span className='font-medium'>{g.drugName}</span>
                     ) : (

@@ -89,7 +89,7 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
     setHeader({ itemNotes: value.trim() ? { ...rest, [drugId]: value } : rest })
   }
 
-  /** Trả nhanh: chọn thuốc = +1 rải theo HSD tăng dần (như Xuất hủy). false = thuốc không còn lô tồn. */
+  /** Trả nhanh: chọn thuốc = +1 rải theo HSD tăng dần (như Xuất huỷ). false = thuốc không còn lô tồn. */
   const addDrug = (drugId: string) => {
     const g = groups.find((x) => x.drugId === drugId)
     // spreadFefo chỉ đọc lotId + onHand; khoá ô trả nhanh = id lô.
@@ -153,7 +153,7 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
   })
 
   return {
-    beMode, drugOf, header, setHeader, groups, setLotQty, setPrice, setItemNote, addDrug, removeDrug, applyCopy,
+    beMode, drugOf, header, setHeader, groups, stockRows, setLotQty, setPrice, setItemNote, addDrug, removeDrug, applyCopy,
     returnable, refundRows, amounts, lines, over: groups.some((g) => g.over), dirty, toCreateInput, toUpdateInput,
     resetLocal: () => setLocal(EMPTY_LOCAL), draftSnapshot: local, restoreDraft: (s: PrDraftSnapshot) => setLocal(s),
   }

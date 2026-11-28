@@ -3,6 +3,7 @@ import { History, UserRound } from 'lucide-react'
 import type { StockCountDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
+import { DateTimeInput } from '@/components/date-time-input'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Textarea } from '@/components/ui/textarea'
@@ -15,7 +16,7 @@ import { DocDateIssue } from '@/components/stock-doc/doc-date-issue'
 type Props = {
   count: StockCountDetail | undefined
   editor: StockCountEditor
-  /** Khoá trường nhập (BE: nháp đã lưu chỉ đọc nhưng vẫn có nút Hoàn thành/Hủy). */
+  /** Khoá trường nhập (BE: nháp đã lưu chỉ đọc nhưng vẫn có nút Hoàn thành/Huỷ). */
   readOnly: boolean
   /** Hiện khối nút; mặc định = !readOnly. */
   showActions?: boolean
@@ -29,8 +30,8 @@ type Props = {
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className='grid min-h-8 grid-cols-[7.5rem_1fr] items-center gap-2 text-sm'>
-      <span className='text-muted-foreground'>{label}</span>
+    <div className='grid min-h-8 grid-cols-[7.5rem_1fr] items-start gap-2 text-sm'>
+      <span className='text-muted-foreground leading-8'>{label}</span>
       <div className='min-w-0'>{children}</div>
     </div>
   )
@@ -60,13 +61,13 @@ export function CountEditorSidePanel({ count, editor, readOnly, showActions, cre
         ) : (
           <>
             {/* BE 19/11 (L9): ngày chứng từ lùi tối đa 7 ngày, không ở tương lai. */}
-            <Input
-              type='datetime-local'
+            <DateTimeInput
+              size='sm'
+              className='w-full'
               aria-label='Thời gian kiểm'
-              className='h-8 w-full min-w-0 text-sm'
               {...docDateBounds()}
               value={editor.countDate}
-              onChange={(e) => e.target.value && editor.setCountDate(e.target.value)}
+              onChange={(v) => v && editor.setCountDate(v)}
             />
             <DocDateIssue value={editor.countDate} />
           </>
@@ -75,14 +76,17 @@ export function CountEditorSidePanel({ count, editor, readOnly, showActions, cre
 
       <Field label='Mã kiểm kho'>
         {/* Tự gõ được như KiotViet; để trống = hệ thống tự sinh mã KK…. */}
-        <Input
-          className='h-8'
-          aria-label='Mã kiểm kho'
-          disabled={locked}
-          value={locked && count ? count.code : editor.code}
-          placeholder='Mã phiếu tự động'
-          onChange={(e) => editor.setCode(e.target.value)}
-        />
+        {locked ? (
+          <span className='flex h-8 items-center truncate text-sm font-medium'>{count?.code ?? editor.code}</span>
+        ) : (
+          <Input
+            className='h-8'
+            aria-label='Mã kiểm kho'
+            value={editor.code}
+            placeholder='Mã phiếu tự động'
+            onChange={(e) => editor.setCode(e.target.value)}
+          />
+        )}
       </Field>
       <Field label='Trạng thái'>
         <StockCountStatusBadge status={count?.status ?? 'draft'} />
@@ -97,7 +101,7 @@ export function CountEditorSidePanel({ count, editor, readOnly, showActions, cre
         </>
       )}
       {count?.status === 'cancelled' && count.cancelReason && (
-        <Field label='Lý do hủy'><span className='text-sm'>{count.cancelReason}</span></Field>
+        <Field label='Lý do huỷ'><span className='text-sm'>{count.cancelReason}</span></Field>
       )}
 
       {be && (

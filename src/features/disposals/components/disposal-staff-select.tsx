@@ -10,7 +10,7 @@ type Props = {
   disabled?: boolean
 }
 
-/** Chọn nhân viên của chi nhánh (Người xuất hủy). Lấy từ /disposals/staff để chỉ cần quyền stock-adjustment:read. */
+/** Chọn nhân viên của chi nhánh (Người xuất huỷ). Lấy từ /disposals/staff để chỉ cần quyền stock-adjustment:read. */
 export function DisposalStaffSelect({ branchId, ...rest }: Props) {
   const { data: staff = [] } = useDisposalStaff(branchId)
   return (

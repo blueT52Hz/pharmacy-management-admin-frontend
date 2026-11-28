@@ -87,7 +87,7 @@ export function PosProductSearchBox({ disabled }: { disabled?: boolean }) {
   }
 
   return (
-    <div className='relative w-[480px] max-w-full'>
+    <div className='relative w-[480px] min-w-0 max-w-full'>
       <Search className='text-muted-foreground absolute start-3 top-1/2 size-4 -translate-y-1/2' />
       <input
         id={POS_PRODUCT_SEARCH_ID}

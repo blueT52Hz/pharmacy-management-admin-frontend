@@ -6,7 +6,7 @@ import { useGoodsReceiptStaff } from '@/api/hooks/use-goods-receipts'
 import { usePurchaseExpenseTypes } from '@/api/hooks/use-purchase-expense-types'
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -39,7 +39,8 @@ function InvoiceNoInput() {
 /** Thứ tự như KiotViet: Trạng thái, Thời gian, Người tạo, Số hóa đơn đầu vào, Người nhập (+ Chi phí nhập trả NCC khi bật). */
 function FilterContent() {
   const { search, patch, reset, activeCount } = useGoodsReceiptsSearch()
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Toàn chuỗi → null: danh sách người tạo/nhập của mọi chi nhánh, không ngầm theo chi nhánh làm việc.
+  const { branchId } = useBranchViewScope()
   const { data: staff = [] } = useGoodsReceiptStaff(branchId)
   const { data: expenseTypes = [] } = usePurchaseExpenseTypes()
   const expensesOn = useStoreSettings().settings.purchaseExpenseEnabled

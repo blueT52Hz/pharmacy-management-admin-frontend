@@ -2,11 +2,12 @@ import { type ColumnDef, type VisibilityState } from '@tanstack/react-table'
 import { DRUG_TYPE_LABELS, type DrugListItem } from '@/api/contract'
 import { isBeMissing } from '@/api/contract/be-missing-fields'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
-import { formatMoney } from '@/lib/format-display'
+import { formatMoney, formatMoneyOrDash } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { DataTableColumnHeader } from '@/components/data-table'
 import { BeMissingIf } from './be-missing-if'
+import { stockLimitsOf } from './branch-stock-format'
 import { drugFavouriteColumn, drugSelectColumn, SortHeader } from './drugs-control-columns'
 import { drugImageColumn, drugsExtraColumns } from './drugs-extra-columns'
 import { drugsOptionalColumns } from './drugs-optional-columns'
@@ -95,9 +96,15 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
   {
     accessorKey: 'avgCost',
     header: () => <SortHeader title='Giá vốn' sortKey='avgCost' align='end' beLocked={isBeMissing('avgCost')} />,
-    cell: ({ row }) => (
-      <BeMissingIf field='avgCost'><span className='tabular-nums'>{formatMoney(row.original.avgCost)}</span></BeMissingIf>
-    ),
+    cell: ({ row }) => {
+      // Dòng BE (Hàng hoá chi nhánh): giá vốn null = không còn lô có tồn → "—", không phải 0.
+      const be = row.original.branchStock
+      return (
+        <BeMissingIf field='avgCost' real={!!be}>
+          <span className='tabular-nums'>{be ? formatMoneyOrDash(be.avgCost) : formatMoney(row.original.avgCost)}</span>
+        </BeMissingIf>
+      )
+    },
     enableSorting: false,
     meta: { label: 'Giá vốn', className: 'text-end' },
   },
@@ -106,9 +113,12 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
     header: () => <SortHeader title='Tồn kho' sortKey='qtyOnHand' align='end' beLocked={isBeMissing('qtyOnHand')} />,
     cell: ({ row }) => {
       const d = row.original
+      // So với định mức chi nhánh (dòng BE) hoặc ngưỡng chung. Toàn chuỗi: không so — định mức là của từng chi nhánh.
+      const limits = stockLimitsOf(d)
+      const below = limits !== null && d.qtyOnHand < limits.min
       return (
-        <BeMissingIf field='qtyOnHand'>
-          <span className={cn('tabular-nums', d.qtyOnHand < d.minStock && 'text-destructive font-medium')}>
+        <BeMissingIf field='qtyOnHand' real={!!d.branchStock}>
+          <span className={cn('tabular-nums', below && 'text-destructive font-medium')}>
             {d.qtyOnHand.toLocaleString('vi-VN')}
           </span>
         </BeMissingIf>
@@ -140,3 +150,34 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
 export const drugsColumns: ColumnDef<DrugListItem>[] = [
   drugSelectColumn, drugFavouriteColumn, drugImageColumn, ...baseColumns, ...drugsOptionalColumns, ...drugsExtraColumns,
 ]
+
+/** Id cột (accessorKey hoặc id). */
+export const columnKey = (c: ColumnDef<DrugListItem>): string =>
+  'accessorKey' in c && c.accessorKey !== undefined ? String(c.accessorKey) : (c.id ?? '')
+
+/** Cột phụ thuộc chi nhánh — chỉ có ở màn Hàng hoá chi nhánh. */
+export const BRANCH_ONLY_COLUMNS = ['avgCost', 'qtyOnHand', 'lastPurchaseCost', 'stockoutDate'] as const
+
+/** Đổi nhãn cột (tiêu đề + tên trong "Hiển thị"). */
+function relabel(col: ColumnDef<DrugListItem>, label: string): ColumnDef<DrugListItem> {
+  const header: ColumnDef<DrugListItem>['header'] = ({ column }) => <DataTableColumnHeader column={column} title={label} />
+  // Spread mất phân biệt union của ColumnDef (accessorKey / id) → ép lại; chỉ đổi header + meta.
+  return { ...col, header, meta: { ...col.meta, label } } as ColumnDef<DrugListItem>
+}
+
+const branchOnly = new Set<string>(BRANCH_ONLY_COLUMNS)
+
+/** Danh mục hàng hoá: bỏ cột kho; "Định mức tồn" là ngưỡng chung của hàng. */
+export const catalogColumns: ColumnDef<DrugListItem>[] = drugsColumns
+  .filter((c) => !branchOnly.has(columnKey(c)))
+  .map((c) => (columnKey(c) === 'stockLimits' ? relabel(c, 'Định mức tồn chung') : c))
+
+/** Hàng hoá chi nhánh: đủ cột; "Định mức tồn" là định mức của chi nhánh (branch_products, rơi về chung). */
+export const branchColumns: ColumnDef<DrugListItem>[] = drugsColumns
+  .map((c) => (columnKey(c) === 'stockLimits' ? relabel(c, 'Định mức tồn chi nhánh') : c))
+
+/** Mặc định ẩn của mỗi màn. Màn chi nhánh hiện sẵn định mức chi nhánh (cột mới so với màn cũ). */
+export const CATALOG_DEFAULT_VISIBILITY: VisibilityState = Object.fromEntries(
+  Object.entries(DEFAULT_HIDDEN_COLUMNS).filter(([k]) => !branchOnly.has(k))
+)
+export const BRANCH_DEFAULT_VISIBILITY: VisibilityState = { ...DEFAULT_HIDDEN_COLUMNS, stockLimits: true }

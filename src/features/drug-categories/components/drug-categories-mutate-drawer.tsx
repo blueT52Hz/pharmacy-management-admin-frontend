@@ -31,6 +31,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/number-input'
 import {
   Sheet,
   SheetClose,
@@ -41,6 +42,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { SelectDropdown } from '@/components/select-dropdown'
+import { SCROLL_BODY, SCROLL_SHEET_CONTENT } from '@/components/ui/scroll-layout'
 
 type Props = {
   open: boolean
@@ -147,7 +149,7 @@ export function DrugCategoriesMutateDrawer({
         form.reset()
       }}
     >
-      <SheetContent className='flex flex-col'>
+      <SheetContent className={SCROLL_SHEET_CONTENT}>
         <SheetHeader className='text-start'>
           <SheetTitle>{isUpdate ? 'Sửa nhóm hàng' : 'Thêm nhóm hàng'}</SheetTitle>
           <SheetDescription>
@@ -161,7 +163,7 @@ export function DrugCategoriesMutateDrawer({
           <form
             id='drug-categories-form'
             onSubmit={form.handleSubmit(onSubmit)}
-            className='flex-1 space-y-5 overflow-y-auto px-4'
+            className={`${SCROLL_BODY} space-y-5 px-4`}
           >
             <FormField
               control={form.control}
@@ -198,11 +200,13 @@ export function DrugCategoriesMutateDrawer({
                   <FormItem>
                     <FormLabel>Thứ tự</FormLabel>
                     <FormControl>
-                      <Input
-                        type='number'
+                      <NumberInput
                         min={0}
+                        name={field.name}
+                        ref={field.ref}
+                        onBlur={field.onBlur}
                         value={field.value}
-                        onChange={(e) => field.onChange(e.target.valueAsNumber || 0)}
+                        onValueChange={field.onChange}
                       />
                     </FormControl>
                     <FormMessage />
@@ -253,7 +257,7 @@ export function DrugCategoriesMutateDrawer({
         </Form>
         <SheetFooter className='gap-2'>
           <SheetClose asChild>
-            <Button variant='outline'>Đóng</Button>
+            <Button variant='outline'>Huỷ</Button>
           </SheetClose>
           <Button
             form='drug-categories-form'

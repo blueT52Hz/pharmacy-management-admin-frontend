@@ -22,7 +22,7 @@ type Props = {
   allowNextLeave: () => void
 }
 
-/** Lưu tạm · Hoàn thành · Hủy phiếu (đáy panel phải, như KiotViet). */
+/** Lưu tạm · Hoàn thành · Huỷ phiếu (đáy panel phải, như KiotViet). */
 export function InternalUseEditorActions({ doc, editor, branchId, canCreate, canComplete, allowNextLeave }: Props) {
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -40,7 +40,7 @@ export function InternalUseEditorActions({ doc, editor, branchId, canCreate, can
   const draft = !doc || doc.status === 'draft'
   const real = isRealDomain('internal-use')
 
-  /** Người khác vừa hoàn thành / hủy → tải lại phiếu (trang tự chuyển chỉ xem). Thiếu tồn → tải lại tồn. */
+  /** Người khác vừa hoàn thành / huỷ → tải lại phiếu (trang tự chuyển chỉ xem). Thiếu tồn → tải lại tồn. */
   const onError = (error: unknown, fallback: string) => {
     const err = getApiError(error)
     // BE: toast nguyên câu (kể cả lỗi dựng payload ở FE); lỗi tồn/giữ lô/trạng thái → tải lại phiếu + tồn.
@@ -105,12 +105,12 @@ export function InternalUseEditorActions({ doc, editor, branchId, canCreate, can
   const completeBlock = block ?? (!editor.header.typeId ? 'Chọn loại xuất trước khi hoàn thành' : undefined)
 
   if (!draft) {
-    // Chỉ xem: còn mỗi nút Hủy (phiếu Hoàn thành, DQG chưa ghi nhận, có quyền).
+    // Chỉ xem: còn mỗi nút Huỷ (phiếu Hoàn thành, DQG chưa ghi nhận, có quyền).
     if (doc && canCancelInternalUse(session, doc)) {
       return (
         <>
           <Button variant='outline' className='text-destructive w-full' onClick={() => requestCancel(doc)}>
-            Hủy phiếu
+            Huỷ phiếu
           </Button>
           {cancelDialog}
         </>
@@ -160,12 +160,12 @@ export function InternalUseEditorActions({ doc, editor, branchId, canCreate, can
       )}
       {real && !doc && (
         <p className='text-muted-foreground text-xs'>
-          Phiếu lập xong không sửa được — sai thì hủy (có lý do) rồi lập lại.
+          Phiếu lập xong không sửa được — sai thì huỷ (có lý do) rồi lập lại.
         </p>
       )}
       {doc && canCancelInternalUse(session, doc) && (
         <Button variant='link' size='sm' className='text-destructive h-auto p-0' onClick={() => requestCancel(doc)}>
-          Hủy phiếu
+          Huỷ phiếu
         </Button>
       )}
       <ConfirmDialog
@@ -174,7 +174,7 @@ export function InternalUseEditorActions({ doc, editor, branchId, canCreate, can
         title='Hoàn thành phiếu xuất dùng nội bộ?'
         desc={
           real
-            ? `Tồn kho sẽ bị trừ theo từng lô (giá trị tạm tính ${Math.round(editor.totalValue).toLocaleString('vi-VN')}). Phiếu đã xác nhận không hủy được.`
+            ? `Tồn kho sẽ bị trừ theo từng lô (giá trị tạm tính ${Math.round(editor.totalValue).toLocaleString('vi-VN')}). Phiếu đã xác nhận không huỷ được.`
             : `Tồn kho sẽ bị trừ theo từng lô (tổng giá trị ${Math.round(editor.totalValue).toLocaleString('vi-VN')}) và phiếu được xếp vào hàng đợi liên thông CSDL Dược Quốc gia.`
         }
         confirmText='Hoàn thành'

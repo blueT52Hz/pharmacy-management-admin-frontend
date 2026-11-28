@@ -91,7 +91,7 @@ export function useSupplierAdjustment(id: string | null) {
   })
 }
 
-/** Thanh toán / điều chỉnh / hủy đổi nợ NCC và "Còn nợ" phiếu nhập → làm mới cả ba nơi. */
+/** Thanh toán / điều chỉnh / huỷ đổi nợ NCC và "Còn nợ" phiếu nhập → làm mới cả ba nơi. */
 function useInvalidate() {
   const qc = useQueryClient()
   return () =>

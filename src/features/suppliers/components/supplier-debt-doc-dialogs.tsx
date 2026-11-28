@@ -18,10 +18,10 @@ import { Row } from '@/features/drugs/components/drug-detail-info-tab'
 import { money } from './suppliers-columns'
 
 const StatusBadge = ({ cancelled }: { cancelled: boolean }) =>
-  cancelled ? <Badge variant='secondary' className='text-muted-foreground'>Đã hủy</Badge>
+  cancelled ? <Badge variant='secondary' className='text-muted-foreground'>Đã huỷ</Badge>
     : <Badge variant='outline' className='border-emerald-600 text-emerald-600'>Hoàn thành</Badge>
 
-/** Khung chung: tiêu đề + nội dung + nút Hủy phiếu (hỏi lại). */
+/** Khung chung: tiêu đề + nội dung + nút Huỷ phiếu (hỏi lại). */
 function DocDialog({ open, onClose, title, loading, error, cancellable, onCancel, cancelling, children }: {
   open: boolean
   onClose: () => void
@@ -49,7 +49,7 @@ function DocDialog({ open, onClose, title, loading, error, cancellable, onCancel
           <DialogFooter className='gap-2'>
             {cancellable && (
               <Button variant='outline' className='text-destructive me-auto' onClick={() => setConfirm(true)}>
-                <Ban className='size-4' /> Hủy phiếu
+                <Ban className='size-4' /> Huỷ phiếu
               </Button>
             )}
             <Button variant='outline' onClick={onClose}>Đóng</Button>
@@ -58,9 +58,9 @@ function DocDialog({ open, onClose, title, loading, error, cancellable, onCancel
       </Dialog>
       <ConfirmDialog
         destructive open={confirm} onOpenChange={setConfirm} isLoading={cancelling}
-        title={`Hủy ${title.charAt(0).toLowerCase()}${title.slice(1)}?`}
-        desc='Phiếu không bị xoá mà chuyển "Đã hủy" và không còn tính vào công nợ. Nợ nhà cung cấp sẽ tăng/giảm lại tương ứng.'
-        confirmText='Hủy phiếu'
+        title={`Huỷ ${title.charAt(0).toLowerCase()}${title.slice(1)}?`}
+        desc='Phiếu không bị xoá mà chuyển "Đã huỷ" và không còn tính vào công nợ. Nợ nhà cung cấp sẽ tăng/giảm lại tương ứng.'
+        confirmText='Huỷ phiếu'
         handleConfirm={async () => { await onCancel(); setConfirm(false) }}
       />
     </>
@@ -78,7 +78,7 @@ export function SupplierPaymentDetailDialog({ id, onClose }: { id: string | null
       open={Boolean(id)} onClose={onClose} title={`Phiếu thanh toán ${p?.code ?? ''}`} loading={isLoading || !p} error={isError && !p}
       cancellable={canWrite && Boolean(p?.canCancel)} cancelling={cancel.isPending}
       onCancel={async () => {
-        try { await cancel.mutateAsync(p!.id); toast.success(`Đã hủy phiếu ${p!.code}`) } catch (e) { fail(e) }
+        try { await cancel.mutateAsync(p!.id); toast.success(`Đã huỷ phiếu ${p!.code}`) } catch (e) { fail(e) }
       }}
     >
       {p && (
@@ -119,7 +119,7 @@ export function SupplierPaymentDetailDialog({ id, onClose }: { id: string | null
 export function SupplierAdjustmentDetailDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { data: d, isLoading, isError } = useSupplierAdjustment(id)
   const cancel = useCancelDebtAdjustment()
-  // Mock: điều chỉnh là chứng từ toàn chuỗi → hủy cần xem mọi chi nhánh. Chế độ BE: chỉ cần `supplier-debt:write`.
+  // Mock: điều chỉnh là chứng từ toàn chuỗi → huỷ cần xem mọi chi nhánh. Chế độ BE: chỉ cần `supplier-debt:write`.
   const canDebtWrite = useCan('supplier-debt:write')
   const chainWide = useCanAccessAllBranches()
   const canWrite = canDebtWrite && (isRealDomain('goods-receipt') || chainWide)
@@ -128,7 +128,7 @@ export function SupplierAdjustmentDetailDialog({ id, onClose }: { id: string | n
       open={Boolean(id)} onClose={onClose} title={`Phiếu điều chỉnh ${d?.code ?? ''}`} loading={isLoading || !d} error={isError && !d}
       cancellable={canWrite && d?.status === 'completed'} cancelling={cancel.isPending}
       onCancel={async () => {
-        try { await cancel.mutateAsync(d!.id); toast.success(`Đã hủy phiếu ${d!.code}`) } catch (e) { fail(e) }
+        try { await cancel.mutateAsync(d!.id); toast.success(`Đã huỷ phiếu ${d!.code}`) } catch (e) { fail(e) }
       }}
     >
       {d && (

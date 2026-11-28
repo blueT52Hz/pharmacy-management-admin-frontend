@@ -42,7 +42,7 @@ export const branchesColumns: ColumnDef<Branch>[] = [
     id: 'address',
     header: 'Địa chỉ',
     cell: ({ row }) => (
-      <span className='line-clamp-2 max-w-72' title={row.original.address}>
+      <span className='line-clamp-2 max-w-72 whitespace-normal' title={row.original.address}>
         {row.original.address}
       </span>
     ),

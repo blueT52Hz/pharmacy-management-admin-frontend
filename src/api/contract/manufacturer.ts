@@ -58,3 +58,14 @@ export type ManufacturerListQuery = {
   search?: string
   status?: Manufacturer['status']
 }
+
+/** `POST /manufacturer/resolve`: tìm hãng theo tên chuẩn hoá hoặc tạo mới; `created` báo hãng vừa được tạo. */
+export const resolveManufacturerResultSchema = z.object({
+  created: z.boolean(),
+  manufacturer: manufacturerSchema,
+})
+export type ResolveManufacturerResult = z.infer<typeof resolveManufacturerResultSchema>
+export type ResolveManufacturerInput = { name: string; country?: string }
+
+/** `GET /manufacturer/countries`: danh sách quốc gia gợi ý (Việt Nam đứng đầu). */
+export const manufacturerCountriesSchema = z.array(z.string())

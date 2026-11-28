@@ -9,13 +9,13 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { ManufacturerCountryCombobox } from './manufacturer-country-combobox'
 import type { ManufacturerFormValues } from './manufacturer-form-schema'
 
 /** Ô nhập một dòng (nửa hàng); địa chỉ và ghi chú là textarea chiếm cả hàng. */
 const INPUT_FIELDS = [
-  { name: 'code', label: 'Mã nhà sản xuất', placeholder: 'DHG', hint: 'Không bắt buộc. Tự viết hoa; chỉ chữ không dấu, số, - và _' },
+  { name: 'code', label: 'Mã nhà sản xuất', placeholder: 'Tự sinh (NSX…)', hint: 'Để trống để hệ thống tự sinh. Tự viết hoa; chỉ chữ không dấu, số, - và _' },
   { name: 'name', label: 'Tên nhà sản xuất *', placeholder: 'Dược Hậu Giang' },
-  { name: 'country', label: 'Quốc gia', placeholder: 'Việt Nam' },
 ] as const
 
 const TEXT_FIELDS = [
@@ -44,6 +44,17 @@ export function ManufacturerFormFields({ control }: { control: Control<Manufactu
           )}
         />
       ))}
+      <FormField
+        control={control}
+        name='country'
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Quốc gia</FormLabel>
+            <ManufacturerCountryCombobox value={field.value} onChange={field.onChange} />
+            <FormMessage />
+          </FormItem>
+        )}
+      />
       {TEXT_FIELDS.map((f) => (
         <FormField
           key={f.name}

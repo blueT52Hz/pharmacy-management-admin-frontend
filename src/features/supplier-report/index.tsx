@@ -1,10 +1,10 @@
-import { useState } from 'react'
-import { ArrowDown, Info, Loader2 } from 'lucide-react'
-import type { SupplierReport } from '@/api/contract'
-import { useBranches } from '@/api/hooks/use-branches'
+import { Fragment, useState } from 'react'
+import { ArrowDown, ChevronRight, Info, Loader2 } from 'lucide-react'
+import type { ReportRange, SupplierReport } from '@/api/contract'
 import { useSupplierReport } from '@/api/hooks/use-reports'
 import { useSuppliers } from '@/api/hooks/use-suppliers'
 import { isRealDomain } from '@/api/real-domains'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { useCan } from '@/hooks/use-can'
 import { lastDaysRange } from '@/lib/date-range'
 import { formatMoney, todayIso } from '@/lib/format-display'
@@ -18,11 +18,14 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { BranchMultiSelect, DateRangeFilter, type DateRange } from '@/features/reports/components/report-filters'
 import { ReportQueryGate } from '@/features/reports/components/report-query-gate'
+import { useReportBranchFilter } from '@/features/reports/report-branch-filter'
+import { SupplierReceiptsList } from './supplier-report-receipts'
 import { debtHidden, netPurchase, sortSuppliers, supplierRangeIssue, type SupplierSortKey } from './supplier-report-calc'
 
 const ALL = '__all__'
@@ -36,6 +39,7 @@ const money = (n: number | null) => (n === null ? '—' : formatMoney(n))
  */
 export function SupplierReportPage() {
   const canView = useCan('report:read')
+  const scope = useBranchViewScope()
   return (
     <>
       <Header fixed>
@@ -56,24 +60,24 @@ export function SupplierReportPage() {
             <AlertTitle>Màn này cần dữ liệu báo cáo thật</AlertTitle>
             <AlertDescription>Bật domain `report` (VITE_REAL_DOMAINS) để xem báo cáo nhà cung cấp từ hệ thống.</AlertDescription>
           </Alert>
+        ) : !scope.ready ? (
+          // Chưa xác định chi nhánh: chưa gọi API (tránh ngầm gửi yêu cầu toàn chuỗi).
+          <Skeleton className='h-72 w-full' />
         ) : (
-          <SupplierReportBody />
+          // key: đổi phạm vi (chi nhánh / Toàn chuỗi) → bỏ lựa chọn chi nhánh tay, về mặc định của phạm vi mới.
+          <SupplierReportBody key={scope.branchId ?? 'chain'} scopeBranchId={scope.branchId} />
         )}
       </Main>
     </>
   )
 }
 
-function SupplierReportBody() {
+/** Mặc định theo phạm vi: Toàn chuỗi → gộp cả chuỗi (kèm bảng theo chi nhánh); chi nhánh → chi nhánh đang xem. */
+function SupplierReportBody({ scopeBranchId }: { scopeBranchId: string | null }) {
   const [range, setRange] = useState<DateRange>(() => lastDaysRange(30))
   const [supplierId, setSupplierId] = useState<string | undefined>()
-  const { data: branches = [] } = useBranches()
+  const { branches, effective, branchIds, setPicked } = useReportBranchFilter(scopeBranchId)
   const { data: suppliers = [] } = useSuppliers()
-  const [picked, setPicked] = useState<string[]>([])
-  const allIds = branches.map((b) => b.id)
-  const valid = picked.filter((id) => allIds.includes(id))
-  const effective = valid.length > 0 ? valid : allIds
-  const branchIds = effective.length === allIds.length ? undefined : effective
 
   const issue = supplierRangeIssue(range.from, range.to, todayIso())
   const { data, isLoading, isFetching, error } = useSupplierReport({ ...range, branchIds, supplierId }, !issue)
@@ -107,7 +111,7 @@ function SupplierReportBody() {
         </Alert>
       ) : (
         <ReportQueryGate isLoading={isLoading} error={error}>
-          {data && <SupplierReportContent report={data} />}
+          {data && <SupplierReportContent report={data} query={{ ...range, branchIds }} />}
         </ReportQueryGate>
       )}
     </>
@@ -124,7 +128,9 @@ const COLUMNS: { key: SupplierSortKey | null; label: string; title?: string }[] 
   { key: 'closingDebt', label: 'Nợ cuối kỳ' },
 ]
 
-export function SupplierReportContent({ report }: { report: SupplierReport }) {
+/** `query` (kỳ + chi nhánh của báo cáo) có thì bấm dòng NCC / chi nhánh sẽ mở danh sách phiếu nhập. */
+export function SupplierReportContent({ report, query }: { report: SupplierReport; query?: ReportRange }) {
+  const [openSupplier, setOpenSupplier] = useState<string | null>(null)
   const [sortKey, setSortKey] = useState<SupplierSortKey>('purchaseAmount')
   const { totals } = report
   const hidden = debtHidden(report)
@@ -175,7 +181,7 @@ export function SupplierReportContent({ report }: { report: SupplierReport }) {
       <Card>
         <CardHeader>
           <CardTitle>Theo nhà cung cấp</CardTitle>
-          <CardDescription>Bấm tiêu đề cột để sắp xếp (giảm dần)</CardDescription>
+          <CardDescription>Bấm tiêu đề cột để sắp xếp (giảm dần); bấm một dòng để xem các phiếu nhập</CardDescription>
         </CardHeader>
         <CardContent className='overflow-x-auto'>
           <Table className='min-w-5xl'>
@@ -202,26 +208,56 @@ export function SupplierReportContent({ report }: { report: SupplierReport }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((s) => (
-                <TableRow key={s.supplierId}>
-                  <TableCell>
-                    <div className='max-w-64 truncate font-medium' title={s.supplierName}>{s.supplierName}</div>
-                    <div className='text-muted-foreground font-mono text-xs'>{s.supplierCode}</div>
-                  </TableCell>
-                  <TableCell className='text-end tabular-nums'>{qty(s.receiptCount)}</TableCell>
-                  <TableCell className='text-end font-medium tabular-nums'>{formatMoney(s.purchaseAmount)}</TableCell>
-                  <TableCell className='text-end tabular-nums'>
-                    {formatMoney(s.returnAmount)}
-                    {s.returnCount > 0 && <div className='text-muted-foreground text-xs'>{qty(s.returnCount)} phiếu</div>}
-                  </TableCell>
-                  <TableCell className='text-end tabular-nums'>{money(s.openingDebt)}</TableCell>
-                  <TableCell className='text-end tabular-nums'>{money(s.paidAmount)}</TableCell>
-                  <TableCell className='text-end tabular-nums'>{money(s.adjustmentAmount)}</TableCell>
-                  <TableCell className={cn('text-end font-medium tabular-nums', s.closingDebt !== null && s.closingDebt > 0 && 'text-destructive')}>
-                    {money(s.closingDebt)}
-                  </TableCell>
-                </TableRow>
-              ))}
+              {rows.map((s) => {
+                const open = openSupplier === s.supplierId
+                const toggle = () => setOpenSupplier(open ? null : s.supplierId)
+                return (
+                  <Fragment key={s.supplierId}>
+                    <TableRow
+                      className={cn(query && 'cursor-pointer', open && 'bg-muted/40')}
+                      onClick={query ? toggle : undefined}
+                    >
+                      <TableCell>
+                        <div className='flex items-center gap-1'>
+                          {query && (
+                            <button
+                              type='button'
+                              aria-expanded={open}
+                              aria-label={`Xem phiếu nhập của ${s.supplierName}`}
+                              onClick={(e) => { e.stopPropagation(); toggle() }}
+                            >
+                              <ChevronRight className={cn('text-muted-foreground size-4 transition-transform', open && 'rotate-90')} />
+                            </button>
+                          )}
+                          <div>
+                            <div className='max-w-64 truncate font-medium' title={s.supplierName}>{s.supplierName}</div>
+                            <div className='text-muted-foreground font-mono text-xs'>{s.supplierCode}</div>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className='text-end tabular-nums'>{qty(s.receiptCount)}</TableCell>
+                      <TableCell className='text-end font-medium tabular-nums'>{formatMoney(s.purchaseAmount)}</TableCell>
+                      <TableCell className='text-end tabular-nums'>
+                        {formatMoney(s.returnAmount)}
+                        {s.returnCount > 0 && <div className='text-muted-foreground text-xs'>{qty(s.returnCount)} phiếu</div>}
+                      </TableCell>
+                      <TableCell className='text-end tabular-nums'>{money(s.openingDebt)}</TableCell>
+                      <TableCell className='text-end tabular-nums'>{money(s.paidAmount)}</TableCell>
+                      <TableCell className='text-end tabular-nums'>{money(s.adjustmentAmount)}</TableCell>
+                      <TableCell className={cn('text-end font-medium tabular-nums', s.closingDebt !== null && s.closingDebt > 0 && 'text-destructive')}>
+                        {money(s.closingDebt)}
+                      </TableCell>
+                    </TableRow>
+                    {open && query && (
+                      <TableRow className='hover:bg-transparent'>
+                        <TableCell colSpan={COLUMNS.length + 1} className='bg-muted/20 whitespace-normal'>
+                          <SupplierReceiptsList range={query} supplierId={s.supplierId} showBranch={report.byBranch.length > 1} />
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
+                )
+              })}
             </TableBody>
             <TableFooter>
               <TableRow>
@@ -238,6 +274,8 @@ export function SupplierReportContent({ report }: { report: SupplierReport }) {
           </Table>
         </CardContent>
       </Card>
+
+      {report.byBranch.length > 1 && <SupplierByBranch report={report} query={query} />}
 
       <Card>
         <CardHeader>
@@ -272,5 +310,96 @@ export function SupplierReportContent({ report }: { report: SupplierReport }) {
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+/** Toàn chuỗi / nhiều chi nhánh: mỗi chi nhánh một dòng (đã trả = phần phân bổ vào phiếu nhập của chi nhánh đó). */
+function SupplierByBranch({ report, query }: { report: SupplierReport; query?: ReportRange }) {
+  const { totals } = report
+  const [openBranch, setOpenBranch] = useState<string | null>(null)
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Theo chi nhánh</CardTitle>
+        <CardDescription>Nhập, trả hàng và công nợ nhà cung cấp của từng chi nhánh; đã trả tính theo phiếu nhập được thanh toán</CardDescription>
+      </CardHeader>
+      <CardContent className='overflow-x-auto'>
+        <Table className='min-w-5xl'>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Chi nhánh</TableHead>
+              <TableHead className='text-end'>Phiếu nhập</TableHead>
+              <TableHead className='text-end'>Tiền nhập</TableHead>
+              <TableHead className='text-end'>Trả hàng</TableHead>
+              <TableHead className='text-end'>Nợ đầu kỳ</TableHead>
+              <TableHead className='text-end'>Đã trả</TableHead>
+              <TableHead className='text-end' title='Điều chỉnh công nợ thủ công trong kỳ'>Điều chỉnh</TableHead>
+              <TableHead className='text-end'>Nợ cuối kỳ</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {report.byBranch.map((b) => {
+              const open = openBranch === b.branchId
+              const toggle = () => setOpenBranch(open ? null : b.branchId)
+              return (
+                <Fragment key={b.branchId}>
+                  <TableRow
+                    className={cn(query && 'cursor-pointer', open && 'bg-muted/40')}
+                    onClick={query ? toggle : undefined}
+                  >
+                    <TableCell className='max-w-64 font-medium'>
+                      <div className='flex items-center gap-1'>
+                        {query && (
+                          <button
+                            type='button'
+                            aria-expanded={open}
+                            aria-label={`Xem phiếu nhập của ${b.branchName}`}
+                            onClick={(e) => { e.stopPropagation(); toggle() }}
+                          >
+                            <ChevronRight className={cn('text-muted-foreground size-4 transition-transform', open && 'rotate-90')} />
+                          </button>
+                        )}
+                        <span className='truncate' title={b.branchName}>{b.branchName}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className='text-end tabular-nums'>{qty(b.receiptCount)}</TableCell>
+                    <TableCell className='text-end font-medium tabular-nums'>{formatMoney(b.purchaseAmount)}</TableCell>
+                    <TableCell className='text-end tabular-nums'>
+                      {formatMoney(b.returnAmount)}
+                      {b.returnCount > 0 && <div className='text-muted-foreground text-xs'>{qty(b.returnCount)} phiếu</div>}
+                    </TableCell>
+                    <TableCell className='text-end tabular-nums'>{money(b.openingDebt)}</TableCell>
+                    <TableCell className='text-end tabular-nums'>{money(b.paidAmount)}</TableCell>
+                    <TableCell className='text-end tabular-nums'>{money(b.adjustmentAmount)}</TableCell>
+                    <TableCell className={cn('text-end font-medium tabular-nums', b.closingDebt !== null && b.closingDebt > 0 && 'text-destructive')}>
+                      {money(b.closingDebt)}
+                    </TableCell>
+                  </TableRow>
+                  {open && query && (
+                    <TableRow className='hover:bg-transparent'>
+                      <TableCell colSpan={8} className='bg-muted/20 whitespace-normal'>
+                        <SupplierReceiptsList range={{ ...query, branchIds: [b.branchId] }} showSupplier />
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Fragment>
+              )
+            })}
+          </TableBody>
+          <TableFooter>
+            <TableRow>
+              <TableCell>Tổng</TableCell>
+              <TableCell className='text-end tabular-nums'>{qty(report.byBranch.reduce((a, b) => a + b.receiptCount, 0))}</TableCell>
+              <TableCell className='text-end tabular-nums'>{formatMoney(totals.purchaseAmount)}</TableCell>
+              <TableCell className='text-end tabular-nums'>{formatMoney(totals.returnAmount)}</TableCell>
+              <TableCell className='text-end tabular-nums'>{money(totals.openingDebt)}</TableCell>
+              <TableCell className='text-end tabular-nums'>{money(totals.paidAmount)}</TableCell>
+              <TableCell className='text-end tabular-nums'>{money(totals.adjustmentAmount)}</TableCell>
+              <TableCell className='text-end tabular-nums'>{money(totals.closingDebt)}</TableCell>
+            </TableRow>
+          </TableFooter>
+        </Table>
+      </CardContent>
+    </Card>
   )
 }

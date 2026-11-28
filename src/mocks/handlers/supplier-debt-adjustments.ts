@@ -75,13 +75,13 @@ export const supplierDebtAdjustmentHandlers = [
     const d = store.supplierDebtAdjustments.find((x) => x.id === params.id)
     if (!d) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu điều chỉnh')
     if (!canAccessBranch(a.session, d.branchId)) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền với phiếu này')
-    if (d.status === 'cancelled') return apiError(409, 'ALREADY_CANCELLED', 'Phiếu điều chỉnh đã hủy trước đó')
+    if (d.status === 'cancelled') return apiError(409, 'ALREADY_CANCELLED', 'Phiếu điều chỉnh đã huỷ trước đó')
     d.status = 'cancelled'
     d.cancelledBy = a.user.id
     d.cancelledAt = new Date().toISOString()
     recordAudit({
       actor: a.user, action: 'status_change', entityType: 'supplier_debt_adjustment', entityId: d.id,
-      entityLabel: `Phiếu điều chỉnh ${d.code}`, summary: 'Hoàn thành → Đã hủy', branchId: d.branchId,
+      entityLabel: `Phiếu điều chỉnh ${d.code}`, summary: 'Hoàn thành → Đã huỷ', branchId: d.branchId,
     })
     return HttpResponse.json(toDetail(d))
   }),

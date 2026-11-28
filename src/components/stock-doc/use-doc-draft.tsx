@@ -3,6 +3,7 @@ import {
   AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { shouldPreserveDrafts } from '@/components/chain-view/unsaved-changes'
 import { formatDocDateTime } from './format-doc-date-time'
 
 const PREFIX = 'doc-draft:'
@@ -39,7 +40,7 @@ function removeDraft(key: string) {
 type Options<T> = {
   /** `${userId}:${docType}:${docId ?? 'new'}:${branchId}`; null = chưa sẵn sàng / không dùng nháp. */
   key: string | null
-  /** Phiếu không còn sửa được (đã hoàn thành / hủy) → xoá nháp im lặng, không hỏi. */
+  /** Phiếu không còn sửa được (đã hoàn thành / huỷ) → xoá nháp im lặng, không hỏi. */
   disabled?: boolean
   dirty: boolean
   /** JSON thuần của state cục bộ (bản vá trên dữ liệu server). */
@@ -68,7 +69,7 @@ export function useDocDraft<T>({ key, disabled = false, dirty, snapshot, restore
   const dirtyWhileDismissed = useRef(false)
   const json = JSON.stringify(snapshot)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  /** clear() đã gọi (lưu/hủy xong, sắp rời trang) → ngừng ghi tới khi dirty về false. */
+  /** clear() đã gọi (lưu/huỷ xong, sắp rời trang) → ngừng ghi tới khi dirty về false. */
   const suppressed = useRef(false)
   const live = useRef({ key, json, dirty, active: false })
   const active = !!key && !disabled && settledKey === key && !suppressed.current
@@ -141,10 +142,16 @@ export function useDocDraft<T>({ key, disabled = false, dirty, snapshot, restore
 
   // Unmount do điều hướng trong app (đã xác nhận bỏ / đã lưu) → bỏ nháp.
   // StrictMode unmount giả lúc mount: chưa settled nên không xoá nhầm.
+  // Riêng unmount do chuyển sang Toàn chuỗi (người dùng đã xác nhận ở bộ chọn chi nhánh) → GIỮ nháp, ghi ngay.
   useEffect(() => () => {
     cancelTimer()
     const c = live.current
-    if (c.active && c.key) removeDraft(c.key)
+    if (!c.active || !c.key) return
+    if (shouldPreserveDrafts()) {
+      if (c.dirty && !suppressed.current) writeDraft(c.key, JSON.parse(c.json))
+      return
+    }
+    removeDraft(c.key)
   }, [])
 
   const clear = () => {

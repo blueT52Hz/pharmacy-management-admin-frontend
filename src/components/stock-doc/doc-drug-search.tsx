@@ -6,6 +6,13 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { DocCategoryPickerDialog } from './doc-category-picker-dialog'
+import { restrictDrugsToIds } from './doc-drug-picker-filter'
+
+/**
+ * Số hàng tải khi cần lọc theo tập lô (lọc xong cắt về 20 gợi ý). `/drugs` không lọc theo id nên phải tải rộng:
+ * từ khoá phổ biến khớp hàng trăm hàng, hàng có lô ở chi nhánh có thể nằm sau — dùng cùng trần với danh sách chọn.
+ */
+export const RESTRICTED_FETCH = 1000
 
 export type PickedDrug = { id: string; name: string }
 
@@ -13,13 +20,15 @@ export type PickedDrug = { id: string; name: string }
  * Ô "Tìm hàng hóa theo mã hoặc tên (F3)" như KiotViet: gợi ý ảnh, tên, mã, tồn chi nhánh;
  * Enter/bấm → thêm vào phiếu, xoá chữ, giữ focus để quét/gõ tiếp. ↑↓ chọn gợi ý.
  */
-export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups }: {
+export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups, restrictToIds }: {
   branchId: string | null
   onPick: (d: PickedDrug) => void
   /** Hiện "Giá" (giá nhập cuối theo chi nhánh) ở gợi ý — chỉ phiếu nhập hàng dùng. */
   showCost?: boolean
   /** Có truyền → hiện nút lưới "Chọn nhóm hàng" trong ô tìm; trả về id nhóm đã chọn (đã gồm nhóm con). */
   onPickGroups?: (categoryIds: string[]) => void
+  /** Có truyền → gợi ý chỉ gồm hàng có id trong tập (Kiểm kho: hàng có ≥1 lô ở chi nhánh). Không truyền = như cũ. */
+  restrictToIds?: ReadonlySet<string>
 }) {
   const [open, setOpen] = useState(false)
   const [groupsOpen, setGroupsOpen] = useState(false)
@@ -29,10 +38,11 @@ export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups
   const wrapRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const { data, isFetching } = useDrugs({
-    q, statuses: ['active'], page: 1, pageSize: 20,
+    q, statuses: ['active'], page: 1, pageSize: restrictToIds ? RESTRICTED_FETCH : 20,
     ...(showCost ? { branchId: branchId ?? undefined } : {}),
   })
-  const items = data?.items ?? []
+  // Lọc theo tập sau khi tải: tải rộng hơn để vẫn đủ gợi ý, rồi cắt về 20.
+  const items = restrictToIds ? restrictDrugsToIds(data?.items ?? [], restrictToIds).slice(0, 20) : data?.items ?? []
   // F8: tồn đọc thẳng BE khi `stock` thật (không dùng bản chụp lúc đăng nhập).
   const { data: live } = useLiveStockByDrug(branchId)
   const onHand = useMemo(() => live?.onHand ?? new Map<string, number>(), [live])

@@ -19,6 +19,11 @@ export interface UseDocStockRowsParams {
   /** Có hiện lô khoá/thu hồi (≠ AVAILABLE) hay không. */
   includeBlocked: boolean
   drugId?: string
+  /**
+   * Giữ cả lô tồn 0 (kiểm kê: đếm ra hàng mà sổ ghi 0). Mặc định false = bỏ lô ≤0 như các phiếu xuất/trả/chuyển.
+   * BE: gọi `/stock/batches` với `inStockOnly=false`. Mock: store chỉ có lô còn tồn nên hành vi không đổi.
+   */
+  includeZero?: boolean
 }
 
 export interface DocStockRows {
@@ -32,27 +37,27 @@ export function useDocStockRows(p: UseDocStockRowsParams): DocStockRows {
   const real = isRealDomain(p.domain)
   // Hai hook luôn được gọi; nhánh không dùng nhận branchId null → `enabled: false`.
   const mock = useStock({ branchId: real ? null : p.branchId, drugId: p.drugId })
-  const be = useStockScreenRows({ branchId: real ? p.branchId : null, inStockOnly: true })
+  const be = useStockScreenRows({ branchId: real ? p.branchId : null, inStockOnly: !p.includeZero })
 
   const beResult = useMemo(() => {
     if (!real) return undefined
     return toDocRows(be.data ?? [], p)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [real, be.data, p.basis, p.includeBlocked, p.drugId])
+  }, [real, be.data, p.basis, p.includeBlocked, p.drugId, p.includeZero])
 
   if (!real) return { data: mock.data ?? [], isLoading: mock.isLoading }
   return { data: beResult!.data, costs: beResult!.costs, isLoading: be.isLoading }
 }
 
-/** Lọc + quy đổi lô BE sang `StockRow` theo `basis`; bỏ dòng ≤0. Tồn khả dụng lô khoá = onHand − giữ (BE vẫn cho điều chỉnh). */
-function toDocRows(rows: StockBatchRow[], p: Pick<UseDocStockRowsParams, 'basis' | 'includeBlocked' | 'drugId'>) {
+/** Lọc + quy đổi lô BE sang `StockRow` theo `basis`; bỏ dòng ≤0 (trừ khi `includeZero`). Tồn khả dụng lô khoá = onHand − giữ (BE vẫn cho điều chỉnh). */
+export function toDocRows(rows: StockBatchRow[], p: Pick<UseDocStockRowsParams, 'basis' | 'includeBlocked' | 'drugId' | 'includeZero'>) {
   const data: StockRow[] = []
   const cost = new Map<string, { value: number; qty: number }>()
   for (const r of rows) {
     if (p.drugId && r.drugId !== p.drugId) continue
     if (!p.includeBlocked && r.be && r.be.status !== 'AVAILABLE') continue
     const qty = p.basis === 'onHand' ? r.qtyOnHand : Math.max(r.qtyOnHand - (r.be?.reservedQty ?? 0), 0)
-    if (qty <= 0) continue
+    if (qty <= 0 && !p.includeZero) continue
     const { be: _be, ...row } = r
     data.push({ ...row, qtyOnHand: qty })
     // Giá nhập null (không có quyền xem giá) → không tính giá vốn; màn lập phiếu vốn chỉ dành cho người có quyền.

@@ -3,7 +3,7 @@ import { localDay } from '@/mocks/lib/local-day'
 import { matchesText } from '@/mocks/lib/paginate'
 import { store } from '@/mocks/store'
 
-/** Bộ lọc danh sách phiếu xuất hủy (đọc từ query string) — cột lọc trái KiotViet. */
+/** Bộ lọc danh sách phiếu xuất huỷ (đọc từ query string) — cột lọc trái KiotViet. */
 export interface DisposalListFilter {
   branchOk: (branchId: string) => boolean
   code: string

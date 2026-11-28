@@ -9,6 +9,7 @@ import { useUnits } from '@/api/hooks/use-units'
 import { formatDateTime, formatMoney } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
+import { LeafletImageViewer } from '../leaflet/leaflet-image-viewer'
 import { BeMissingIf } from './be-missing-if'
 import { DrugImageGallery, DrugTitleBlock } from './drug-detail-info-header'
 
@@ -23,7 +24,9 @@ export function Stat({ label, children, beField }: { label: string; children?: R
   return (
     <div className='min-w-0'>
       <dt className='text-muted-foreground text-xs'>{label}</dt>
-      <dd className='truncate text-sm font-medium'>{shown(children, beField)}</dd>
+      <dd className='truncate text-sm font-medium' title={typeof children === 'string' || typeof children === 'number' ? String(children) : undefined}>
+        {shown(children, beField)}
+      </dd>
     </div>
   )
 }
@@ -33,7 +36,7 @@ export function Row({ label, children, beField }: { label: string; children?: Re
   return (
     <div className='flex items-baseline justify-between gap-3 py-1 text-sm'>
       <dt className='text-muted-foreground shrink-0'>{label}</dt>
-      <dd className='min-w-0 truncate text-end'>{shown(children, beField)}</dd>
+      <dd className='min-w-0 text-end break-words'>{shown(children, beField)}</dd>
     </div>
   )
 }
@@ -94,7 +97,7 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
       <div className={cn('grid gap-3 md:grid-cols-2', isDrug && 'xl:grid-cols-3')}>
         <InfoCard title='Thông tin khác'>
           <dl>
-            <Row label='Đơn vị gốc'>{unitName(drug.baseUnitId)}</Row>
+            <Row label='Đơn vị cơ bản'>{unitName(drug.baseUnitId)}</Row>
             <Row label='Quy cách'>{drug.packaging}</Row>
             <Row label='Hãng sản xuất'>{drug.manufacturer}</Row>
             <Row label='Nước sản xuất' beField='countryOfOrigin'>{drug.countryOfOrigin}</Row>
@@ -111,7 +114,10 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
               <Row label='Dạng bào chế'>{drug.dosageForm && DOSAGE_FORM_LABELS[drug.dosageForm]}</Row>
               <Row label='Đường dùng' beField='routeId'>{routeName}</Row>
               <Row label='Mã DQG'>
-                {drug.nationalDrugId ? (
+                {drug.drugSource === 'MANUAL' ? (
+                  // Thuốc nhập tay từ tờ HDSD: mã MANUAL-xxxxxx không phải mã liên thông quốc gia.
+                  <Badge variant='secondary'>Nhập tay</Badge>
+                ) : drug.nationalDrugId ? (
                   <BeMissingIf field='nationalDrugId'>
                     <Badge variant='outline' className='border-emerald-600 text-emerald-600'>Đã liên thông</Badge>
                   </BeMissingIf>
@@ -132,9 +138,9 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
             <thead className='text-muted-foreground text-xs'>
               <tr>
                 <th className='py-1 text-start font-normal'>Đơn vị</th>
-                <th className='py-1 text-end font-normal'>Hệ số</th>
+                <th className='py-1 text-end font-normal'>Quy đổi</th>
                 <th className='py-1 text-end font-normal'>Giá bán</th>
-                <th className='py-1 text-end font-normal'>Bán lẻ</th>
+                <th className='py-1 text-end font-normal'>Bán trực tiếp</th>
               </tr>
             </thead>
             <tbody>
@@ -155,6 +161,12 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
           </table>
         </InfoCard>
       </div>
+      {/* Ảnh tờ HDSD của thuốc nhập tay: ảnh nhỏ, bấm phóng to. */}
+      {isDrug && drug.leafletImageUrls && drug.leafletImageUrls.length > 0 && (
+        <InfoCard title='Tờ HDSD' className='max-w-md'>
+          <LeafletImageViewer source={{ urls: drug.leafletImageUrls }} variant='thumbnails' className='pt-1' />
+        </InfoCard>
+      )}
     </div>
   )
 }

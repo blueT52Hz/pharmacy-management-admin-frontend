@@ -11,6 +11,7 @@ import { UNDERLINE_TAB, UNDERLINE_TAB_LIST } from '@/features/drugs/components/u
 import { PriceBookDialogInfoTab } from './price-book-dialog-info-tab'
 import { PriceBookDialogScopeTab } from './price-book-dialog-scope-tab'
 import { emptyFormValues, toFormValues, toInput, type PriceBookFormValues } from './price-book-form-values'
+import { SCROLL_BODY, SCROLL_DIALOG_CONTENT } from '@/components/ui/scroll-layout'
 
 type Props = {
   /** 'new' = tạo; id = sửa. Nơi gọi đặt key={state} để form khởi tạo lại đúng bảng. */
@@ -74,13 +75,13 @@ export function PriceBookDialog({ state, onClose, onCreated }: Props) {
 
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent className='flex max-h-[96svh] flex-col gap-0 rounded-xl p-0 sm:max-w-3xl'>
+      <DialogContent className={`${SCROLL_DIALOG_CONTENT} rounded-xl sm:max-w-3xl`}>
         <DialogHeader className='px-6 pt-5 pb-3 text-start'>
           <DialogTitle>{editing ? 'Sửa bảng giá' : 'Tạo bảng giá'}</DialogTitle>
           <DialogDescription className='sr-only'>Thông tin và phạm vi áp dụng của bảng giá</DialogDescription>
         </DialogHeader>
         <Tabs value={tab} onValueChange={(t) => setTab(t as 'info' | 'scope')} className='min-h-0 flex-1 gap-0'>
-          <div className='min-h-0 flex-1 overflow-y-auto px-6 pb-4'>
+          <div className={`${SCROLL_BODY} px-6 pb-4`}>
             <TabsList className={`${UNDERLINE_TAB_LIST} bg-background sticky top-0 z-10 mb-4`}>
               <TabsTrigger value='info' className={UNDERLINE_TAB}>Thông tin</TabsTrigger>
               <TabsTrigger value='scope' className={UNDERLINE_TAB}>Phạm vi áp dụng</TabsTrigger>
@@ -114,8 +115,8 @@ export function PriceBookDialog({ state, onClose, onCreated }: Props) {
               ))}
           </div>
           <div className='flex gap-2'>
-            <Button variant='outline' disabled={busy} onClick={onClose}>Bỏ qua</Button>
-            <Button disabled={busy} onClick={save}>Lưu</Button>
+            <Button variant='outline' disabled={busy} onClick={onClose}>Huỷ</Button>
+            <Button disabled={busy || confirmDelete} onClick={save}>Lưu</Button>
           </div>
         </DialogFooter>
       </DialogContent>

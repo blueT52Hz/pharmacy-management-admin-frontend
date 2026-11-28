@@ -6,11 +6,12 @@ import { usePurchaseReturns, useTogglePurchaseReturnFavourite } from '@/api/hook
 import { useCan, useCanSeeCost } from '@/hooks/use-can'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { TableLoadError } from '@/components/table-load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table'
+import { withChainBranchColumn } from '@/components/chain-view/branch-column'
 import { DocListEmptyState } from '@/components/stock-doc/doc-list-empty-state'
 import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
 import type { PurchaseReturnsSearch } from '../purchase-returns-search'
@@ -27,7 +28,9 @@ const isSummaryKey = (id: string): id is (typeof SUMMARY_KEYS)[number] => (SUMMA
 export function PurchaseReturnsTable() {
   const { search, patch } = usePurchaseReturnsSearch()
   const navigate = route.useNavigate()
-  const branchId = useBranchStore((s) => s.selectedBranchId)
+  // Phạm vi qua useBranchViewScope: Toàn chuỗi → branchId null (không gửi), thêm cột Chi nhánh đầu bảng.
+  const { branchId, ready } = useBranchViewScope()
+  const chain = ready && branchId === null
   const showPaid = useCan('supplier-debt:read')
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('purchase-returns-columns', PURCHASE_RETURNS_DEFAULT_HIDDEN)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
@@ -37,14 +40,16 @@ export function PurchaseReturnsTable() {
     if (search.expand) navigate({ search: (prev: PurchaseReturnsSearch) => ({ ...prev, expand: undefined }), replace: true })
   }
   // Đổi chi nhánh → đóng panel và bỏ ?expand khỏi URL.
-  const prevBranch = useRef(branchId)
+  // Khoá phạm vi: null = chưa sẵn sàng, 'all' = Toàn chuỗi — bật/tắt Toàn chuỗi cũng đóng panel.
+  const scopeKey = ready ? (branchId ?? 'all') : null
+  const prevBranch = useRef(scopeKey)
   useEffect(() => {
-    if (prevBranch.current && prevBranch.current !== branchId) {
+    if (prevBranch.current && prevBranch.current !== scopeKey) {
       setExpandedId(null)
       clearExpandParam()
     }
-    prevBranch.current = branchId
-  }, [branchId]) // eslint-disable-line react-hooks/exhaustive-deps
+    prevBranch.current = scopeKey
+  }, [scopeKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { pagination, onPaginationChange, ensurePageInRange } = useTableUrlState({
     search, navigate, pagination: { defaultPage: 1, defaultPageSize: 15 }, globalFilter: { enabled: false },
@@ -53,7 +58,7 @@ export function PurchaseReturnsTable() {
   // Đổi chi nhánh / bộ lọc / trang → bỏ chọn để "Đã chọn n" và xuất file khớp danh sách đang thấy.
   const paramsKey = JSON.stringify(params)
   useEffect(() => setRowSelection({}), [paramsKey, pagination.pageIndex, pagination.pageSize])
-  const { data, isLoading, error, refetch } = usePurchaseReturns({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
+  const { data, isLoading, error, refetch } = usePurchaseReturns({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize }, { enabled: ready })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {
     ensurePageInRange(pageCount)
@@ -69,9 +74,10 @@ export function PurchaseReturnsTable() {
     }),
     [sort, showPaid, seeCost] // eslint-disable-line react-hooks/exhaustive-deps
   )
+  const tableColumns = useMemo(() => withChainBranchColumn(columns, chain), [columns, chain])
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data: data?.items ?? EMPTY, columns, pageCount, getRowId: (r) => r.id,
+    data: data?.items ?? EMPTY, columns: tableColumns, pageCount, getRowId: (r) => r.id,
     manualPagination: true, manualFiltering: true, enableRowSelection: true,
     state: { columnVisibility, pagination, rowSelection },
     onColumnVisibilityChange: setColumnVisibility, onRowSelectionChange: setRowSelection, onPaginationChange,
@@ -95,7 +101,7 @@ export function PurchaseReturnsTable() {
                 ))}
               </TableRow>
             ))}
-            {/* Dòng tổng KiotViet: cộng MỌI phiếu khớp lọc (server), không tính phiếu hủy (BE cũng vậy). */}
+            {/* Dòng tổng KiotViet: cộng MỌI phiếu khớp lọc (server), không tính phiếu huỷ (BE cũng vậy). */}
             {data && data.total > 0 && (
               <TableRow className='hover:bg-transparent'>
                 {visible.map((c) => (
@@ -107,7 +113,7 @@ export function PurchaseReturnsTable() {
             )}
           </TableHeader>
           <TableBody>
-            {isLoading || !branchId ? (
+            {isLoading || !ready ? (
               Array.from({ length: 6 }).map((_, i) => (
                 <TableRow key={`skeleton-${i}`}><TableCell colSpan={visible.length}><Skeleton className='h-8 w-full' /></TableCell></TableRow>
               ))

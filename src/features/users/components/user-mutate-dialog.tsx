@@ -94,7 +94,7 @@ export function UserMutateDialog({ open, onOpenChange, currentRow }: Props) {
           <form
             id='user-form'
             onSubmit={form.handleSubmit(submit)}
-            className='grid max-h-[65vh] gap-4 overflow-y-auto px-1 sm:grid-cols-2'
+            className='relative grid max-h-[65vh] gap-4 overflow-y-auto px-1 sm:grid-cols-2'
           >
             <UserProfileFields control={form.control} />
             <UserRoleBranchFields

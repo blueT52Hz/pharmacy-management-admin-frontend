@@ -57,7 +57,7 @@ export function UsersToolbar() {
         value={search.roleCode ?? ALL}
         onValueChange={(v) => patch({ roleCode: v === ALL ? undefined : v })}
       >
-        <SelectTrigger className='h-8 w-44'>
+        <SelectTrigger size='sm' className='w-44'>
           <SelectValue placeholder='Vai trò' />
         </SelectTrigger>
         <SelectContent>
@@ -75,7 +75,7 @@ export function UsersToolbar() {
         value={search.status ?? ALL}
         onValueChange={(v) => patch({ status: v === ALL ? undefined : (v as UserStatus) })}
       >
-        <SelectTrigger className='h-8 w-40'>
+        <SelectTrigger size='sm' className='w-40'>
           <SelectValue placeholder='Trạng thái' />
         </SelectTrigger>
         <SelectContent>

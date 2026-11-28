@@ -6,6 +6,7 @@ import {
 } from '@/api/contract'
 import { isProductFromBe } from '@/api/contract/be-missing-fields'
 import { isRealDomain } from '@/api/real-domains'
+import { productListSource } from '@/api/hooks/use-product-list'
 import { useSuppliers } from '@/api/hooks/use-suppliers'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -16,19 +17,36 @@ import {
 } from './products-filter-extra-sections'
 import { MultiSelectFilter } from './products-filter-multi-select'
 import { FilterSection, RadioList, SelectFilter } from './products-filter-sections'
+import { useProductsScreen } from './products-screen'
 import { useProductsSearch } from './use-products-search'
 
 const entries = <T extends string>(labels: Record<T, string>) =>
   (Object.entries(labels) as [T, string][]).map(([value, label]) => ({ value, label }))
 
+/** Nhà cung cấp — chỉ màn Hàng hoá chi nhánh (tách riêng để Danh mục không tải danh sách NCC). */
+function SupplierFilterSection() {
+  const { search, patch } = useProductsSearch()
+  const { data: suppliers = [] } = useSuppliers()
+  // Đọc BE (`/stock/branch-products`): BE lọc NCC theo phiếu nhập CONFIRMED. Chế độ mock /drugs trên danh mục BE đã
+  // nạp: NCC lấy liên kết hàng–NCC từ lô BE nên cần cầu nối kho (phiếu nhập + NCC thật).
+  const supplierLinked = productListSource('branch') === 'be' || (isRealDomain('goods-receipt') && isRealDomain('supplier'))
+  return (
+    <FilterSection title='Nhà cung cấp' active={Boolean(search.supplierIds?.length)} beMissing={isProductFromBe() && !supplierLinked}>
+      <MultiSelectFilter
+        placeholder='Chọn nhà cung cấp'
+        options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
+        value={search.supplierIds ?? []}
+        onChange={(v) => patch({ supplierIds: v })}
+      />
+    </FilterSection>
+  )
+}
+
 /** Nội dung panel lọc — dùng cho cột trái (lg+) và sheet (màn hẹp). */
 function FilterContent() {
   const { search, patch, reset, activeCount } = useProductsSearch()
-  const { data: suppliers = [] } = useSuppliers()
-  // Chế độ BE: lọc chạy ở mock /drugs trên danh mục BE đã nạp (mọi trường lọc BE đều có). Riêng NCC lấy liên kết
-  // hàng–NCC từ lô BE nên cần cầu nối kho (phiếu nhập + NCC thật).
-  const beMode = isProductFromBe()
-  const supplierLinked = isRealDomain('goods-receipt') && isRealDomain('supplier')
+  // Danh mục hàng hoá không có bộ lọc phụ thuộc chi nhánh (Tồn kho, Nhà cung cấp).
+  const branchScreen = useProductsScreen() === 'branch'
   const statusValue = search.statuses?.length === 1 ? search.statuses[0] : search.statuses ? 'all' : 'active'
 
   // Thứ tự theo panel KiotViet; Dạng bào chế, Kê đơn, Lô/HSD là mục riêng của nhà thuốc.
@@ -42,16 +60,9 @@ function FilterContent() {
       </div>
       <CategoryFilterSection />
       {/* key theo URL: "Bỏ lọc" xoá URL thì remount để bỏ state nháp cũ */}
-      <StockFilterSection key={`${search.stock ?? ''}-${search.stockValue ?? ''}`} />
+      {branchScreen && <StockFilterSection key={`${search.stock ?? ''}-${search.stockValue ?? ''}`} />}
       <CreatedAtFilterSection />
-      <FilterSection title='Nhà cung cấp' active={Boolean(search.supplierIds?.length)} beMissing={beMode && !supplierLinked}>
-        <MultiSelectFilter
-          placeholder='Chọn nhà cung cấp'
-          options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
-          value={search.supplierIds ?? []}
-          onChange={(v) => patch({ supplierIds: v })}
-        />
-      </FilterSection>
+      {branchScreen && <SupplierFilterSection />}
       <LocationFilterSection />
       <FilterSection title='Loại hàng' active={Boolean(search.types?.length)} >
         <MultiSelectFilter

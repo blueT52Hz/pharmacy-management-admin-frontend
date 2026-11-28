@@ -1,5 +1,5 @@
-import { Fragment, useState, type ReactNode } from 'react'
-import { PackageSearch, Trash2, X } from 'lucide-react'
+import { Fragment, useState } from 'react'
+import { Lock, PackageSearch, Trash2, X } from 'lucide-react'
 import { formatIsoDate } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -26,13 +26,12 @@ const remainingLotQty = (it: ItemDraft) => {
 
 type LotModal = { item: ItemDraft; mode: 'add' | 'pick' | 'edit'; lot?: LotDraft } | null
 
-/** Lưới nhập hàng KiotViet: Xóa · STT · Mã · Tên/Ghi chú · ĐVT · SL · Đơn giá · Giảm giá · Thành tiền; lô là dòng con. */
-export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightId, emptyContent }: {
+/** Lưới nhập hàng KiotViet: Xoá · STT · Mã · Tên/Ghi chú · ĐVT · SL · Đơn giá · Giảm giá · Thành tiền; lô là dòng con. */
+export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightId }: {
   editor: GoodsReceiptEditor
   branchId: string | null
   readOnly: boolean
   highlightId: string | null
-  emptyContent?: ReactNode
 }) {
   const [modal, setModal] = useState<LotModal>(null)
   // Chế độ nhập giảm giá hiển thị theo dòng (lưu luôn là VND/đơn vị).
@@ -65,12 +64,10 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
           {items.length === 0 && (
             <TableRow className='hover:bg-transparent'>
               <TableCell colSpan={9} className='text-center whitespace-normal'>
-                {!readOnly && emptyContent ? emptyContent : (
-                  <div className='py-16'>
-                    <PackageSearch className='text-muted-foreground/60 mx-auto mb-3 size-10' />
-                    <p className='font-medium'>Chưa có hàng nào trong phiếu</p>
-                  </div>
-                )}
+                <div className='py-16'>
+                  <PackageSearch className='text-muted-foreground/60 mx-auto mb-3 size-10' />
+                  <p className='font-medium'>Chưa có hàng nào trong phiếu</p>
+                </div>
               </TableCell>
             </TableRow>
           )}
@@ -109,7 +106,7 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
                   <TableCell>
                     {readOnly ? editor.unitsOf(it.drugId).find((u) => u.id === it.unitId)?.name : (
                       <Select value={it.unitId} onValueChange={(u) => editor.changeUnit(it.key, u)}>
-                        <SelectTrigger className='h-8' aria-label={`ĐVT ${name}`}><SelectValue /></SelectTrigger>
+                        <SelectTrigger size='sm' aria-label={`ĐVT ${name}`}><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {editor.unitsOf(it.drugId).map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
                         </SelectContent>
@@ -118,19 +115,22 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
                   </TableCell>
                   <TableCell className='py-1 text-end'>
                     {readOnly || locked ? (
-                      <span className='font-medium tabular-nums' title={locked ? (it.lots.length ? 'SL = tổng SL các lô' : 'Nhập lô bên dưới — SL = tổng SL các lô') : undefined}>
-                        {money(qty)}{locked && !readOnly && ' 🔒'}
+                      // Khoá (SL = tổng lô): khoá đứng TRƯỚC số, lùi bằng nút + của stepper (24px + gap + đệm ô) để số thẳng cột với dòng sửa được.
+                      <span className={cn('inline-flex items-center gap-1 font-medium tabular-nums', locked && !readOnly && 'pe-[37px]')}
+                        title={locked ? (it.lots.length ? 'SL = tổng SL các lô' : 'Nhập lô bên dưới — SL = tổng SL các lô') : undefined}>
+                        {locked && !readOnly && <Lock className='text-muted-foreground size-3.5' aria-hidden />}
+                        {money(qty)}
                       </span>
                     ) : (
                       <QtyStepper value={qty} label={`SL ${name}`} onChange={setQty}>
-                        <DocQtyInput inputKey={it.key} ariaLabel={`SL ${name}`} emptyHint={false} placeholder='0'
-                          value={String(it.qty)} invalid={!(qty > 0)} onChange={setQty} />
+                        <DocQtyInput inputKey={it.key} ariaLabel={`SL ${name}`} emptyHint={false} placeholder='0' zeroAsEmpty
+                          size='sm' value={String(it.qty)} invalid={!(qty > 0)} onChange={setQty} />
                       </QtyStepper>
                     )}
                   </TableCell>
                   <TableCell className='py-1 text-end'>
                     {readOnly ? <span className='tabular-nums'>{money(it.unitCost)}</span> : (
-                      <MoneyInput className='h-8 text-end' aria-label={`Đơn giá ${name}`} value={it.unitCost || undefined}
+                      <MoneyInput className='h-8 text-end' aria-label={`Đơn giá ${name}`} emptyValue={0} value={it.unitCost}
                         onChange={(v) => editor.updateItem(it.key, { unitCost: v ?? 0 })} />
                     )}
                   </TableCell>

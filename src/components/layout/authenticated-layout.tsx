@@ -7,6 +7,7 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { useSyncWorkingBranch } from '@/components/layout/use-sync-working-branch'
 import { SkipToMain } from '@/components/skip-to-main'
+import { ChainViewGate } from '@/components/chain-view/chain-view-gate'
 import { CatalogBridgeBanner } from './catalog-bridge-banner'
 
 type AuthenticatedLayoutProps = {
@@ -24,11 +25,12 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   const fullscreen = useMatches({
     select: (ms) => ms.some((m) => m.routeId.startsWith('/_authenticated/pos')),
   })
+  // Toàn chuỗi: màn ngoài CHAIN_VIEW_ROUTES (POS, editor, báo cáo…) bị thay bằng thẻ chọn chi nhánh.
   if (fullscreen)
     return (
       <>
         <CatalogBridgeBanner />
-        {children ?? <Outlet />}
+        <ChainViewGate>{children ?? <Outlet />}</ChainViewGate>
       </>
     )
   return (
@@ -52,7 +54,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
             )}
           >
             <CatalogBridgeBanner />
-            {children ?? <Outlet />}
+            <ChainViewGate>{children ?? <Outlet />}</ChainViewGate>
           </SidebarInset>
         </SidebarProvider>
       </LayoutProvider>

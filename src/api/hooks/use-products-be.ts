@@ -12,6 +12,8 @@ import { handledByCaller } from './use-rbac-invalidate'
  */
 
 const idOnly = z.object({ id: z.string() })
+/** POST /product trả chi tiết sản phẩm — đọc thêm `code` để báo mã hàng BE vừa tự sinh. */
+const createdProduct = z.object({ id: z.string(), code: z.string().optional() })
 
 /** Chi tiết 1 thuốc BE (gồm `units`) — dạng thô, adapter `toBridgedDrug` đọc. */
 export async function fetchBeProduct(id: string): Promise<unknown> {
@@ -41,15 +43,17 @@ export async function fetchAllBeProductsWithUnits(): Promise<unknown[]> {
 // Import lười: cầu nối nằm trong mocks/ — không kéo MSW vào bundle khi không dùng.
 const bridge = () => import('@/mocks/bridge/catalog-bridge')
 
-function useAfterWrite() {
+export function useAfterWrite() {
   const qc = useQueryClient()
-  return async (id: string, removed = false) => {
+  /** `sharedDrugIds`: có = vừa sửa thuốc dùng chung, nạp lại cả sản phẩm khác gắn thuốc cũ/mới (`upsertBridgedDrugSiblings`). */
+  return async (id: string, removed = false, sharedDrugIds?: string[]) => {
     // BE đã ghi xong: đồng bộ store mock hỏng thì chỉ cảnh báo, KHÔNG làm mutation reject (form sẽ báo lỗi
     // rồi người dùng bấm lưu lại → trùng mã).
     try {
       const b = await bridge()
       if (removed) b.removeBridgedProduct(id)
       else await b.upsertBridgedProduct(id)
+      if (!removed && sharedDrugIds) await b.upsertBridgedDrugSiblings(id, sharedDrugIds)
     } catch (error) {
       console.warn('[catalog-bridge] không đồng bộ được thuốc vào store mock', id, error)
     }
@@ -64,19 +68,29 @@ function useAfterWrite() {
 export function useCreateProduct() {
   const afterWrite = useAfterWrite()
   return useMutation({
-    mutationFn: async (input: BeProductPayload) => idOnly.parse((await api.post('/product', input)).data),
+    mutationFn: async (input: BeProductPayload) => createdProduct.parse((await api.post('/product', input)).data),
     onSuccess: (p) => afterWrite(p.id),
     onError: handledByCaller,
   })
 }
 
-/** PATCH: chỉ trường đã đổi; có `units` thì BE thay toàn bộ cấu hình đơn vị. */
+/**
+ * PATCH: chỉ trường đã đổi; có `units` thì BE thay toàn bộ cấu hình đơn vị. `drugId` = thuốc đang gắn lúc mở form:
+ * gửi khối `drug` / `resolution` thì nạp lại cả sản phẩm khác gắn thuốc cũ / thuốc đích.
+ */
 export function useUpdateProduct() {
   const afterWrite = useAfterWrite()
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: BeProductPayload }) =>
+    mutationFn: async ({ id, input }: { id: string; input: BeProductPayload; drugId?: string }) =>
       idOnly.parse((await api.patch(`/product/${id}`, input)).data),
-    onSuccess: (p) => afterWrite(p.id),
+    onSuccess: (p, { input, drugId }) =>
+      afterWrite(
+        p.id,
+        false,
+        input.drug || input.resolution
+          ? [drugId, input.resolution?.drugId].filter((d): d is string => !!d)
+          : undefined
+      ),
     onError: handledByCaller,
   })
 }

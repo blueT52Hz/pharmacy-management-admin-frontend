@@ -42,10 +42,12 @@ const dateToIso = (date: Date) =>
  * Ô ngày hiển thị dd/mm/yyyy (ô `type='date'` gốc theo ngôn ngữ trình duyệt → máy tiếng Anh hiện mm/dd/yyyy).
  * Giá trị vào/ra vẫn 'YYYY-MM-DD' như ô gốc — thay `<Input type='date' onChange={(e) => f(e.target.value)} />`
  * bằng `<DateInput onChange={f} />`. Gõ tay (tự chèn "/") hoặc bấm biểu tượng lịch để chọn. Đang gõ dở hoặc ngày
- * không có thật → onChange(''); `min`/`max` ('YYYY-MM-DD') chặn ngày trên lịch và ngày gõ tay ngoài khoảng.
+ * không có thật → onChange(''); `min`/`max` ('YYYY-MM-DD') chặn ngày trên lịch và ngày gõ tay ngoài khoảng (viền đỏ).
+ * Rời ô khi đang gõ dở/sai/xoá trắng → hiện lại giá trị đang giữ (người gọi bỏ qua '' thì ô không "nói dối").
+ * `className` chỉ gắn wrapper (w-*, shrink-0, m-*); chiều cao dùng `size`; nền/căn chữ của ô dùng `inputClassName`.
  */
 export function DateInput({
-  value, onChange, onBlur, min, max, disabled, className, placeholder = 'dd/mm/yyyy', ...aria
+  value, onChange, onBlur, min, max, disabled, className, inputClassName, size, placeholder = 'dd/mm/yyyy', ...aria
 }: {
   value: string
   onChange: (iso: string) => void
@@ -53,7 +55,12 @@ export function DateInput({
   min?: string
   max?: string
   disabled?: boolean
+  /** Wrapper (bố cục: w-*, shrink-0, m-*). */
   className?: string
+  /** Ô input (bg-background, text-end…). */
+  inputClassName?: string
+  /** sm = h-8, default = h-9. Bỏ trống: lấy class `h-*` trong `className` (tương thích chỗ gọi cũ `className='h-8 w-36'`). */
+  size?: 'sm' | 'default'
   placeholder?: string
   id?: string
   'aria-label'?: string
@@ -80,18 +87,29 @@ export function DateInput({
     if (iso !== value) onChange(iso)
   }
 
+  const typedIso = displayToIso(text)
+  const outOfRange = !!typedIso && !toIso(text)
+  // Chỗ gọi cũ gắn chiều cao qua className → vẫn áp cho ô input khi chưa truyền `size`.
+  const legacyHeight = size ? undefined : className?.split(/\s+/).filter((c) => /^h-/.test(c))
+
   return (
     <div className={cn('relative', className)}>
       <Input
         {...aria}
+        aria-invalid={aria['aria-invalid'] || outOfRange || undefined}
         inputMode='numeric'
         autoComplete='off'
         placeholder={placeholder}
         disabled={disabled}
-        className={cn('pe-8 tabular-nums', className)}
+        className={cn(size === 'sm' ? 'h-8' : 'h-9', legacyHeight, 'pe-8 tabular-nums', inputClassName)}
         value={text}
         onChange={(e) => emit(mask(e.target.value))}
-        onBlur={onBlur}
+        onBlur={() => {
+          // Gõ dở / sai / ngoài khoảng / xoá trắng → ô hiện đúng giá trị đang giữ (rỗng nếu người gọi nhận '').
+          const iso = toIso(text)
+          if (!iso || iso !== value) setText(isoToDisplay(value))
+          onBlur?.()
+        }}
       />
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>

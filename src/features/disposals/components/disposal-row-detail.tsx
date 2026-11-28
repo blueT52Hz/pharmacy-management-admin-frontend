@@ -43,11 +43,11 @@ export function DisposalRowDetail({ id }: { id: string }) {
         <Info label='Mã phiếu'>{d.code}</Info>
         <Info label='Thời gian'>{formatDocDateTime(d.disposedAt)}</Info>
         <Info label='Trạng thái'><DisposalStatusBadge status={d.status} /></Info>
-        <Info label='Người xuất hủy'>{d.issuerName || '—'}</Info>
+        <Info label='Người xuất huỷ'>{d.issuerName || '—'}</Info>
         <Info label='Người tạo'>{d.createdByName}</Info>
         <Info label='Chi nhánh'>{d.branchName}</Info>
         {real && d.reason && <Info label='Lý do'>{d.reason}</Info>}
-        {real && d.cancelReason && <Info label='Lý do hủy'>{d.cancelReason}</Info>}
+        {real && d.cancelReason && <Info label='Lý do huỷ'>{d.cancelReason}</Info>}
       </div>
 
       <div className='bg-background max-h-72 overflow-auto rounded-md border'>
@@ -57,13 +57,13 @@ export function DisposalRowDetail({ id }: { id: string }) {
               <th className='text-start'>Mã hàng</th>
               <th className='text-start'>Tên hàng</th>
               <th className='text-start'>Lô · HSD</th>
-              <th className='text-end'>SL hủy</th>
+              <th className='text-end'>SL huỷ</th>
               {seeCost && (
                 <>
                 <th className='text-end' title={real && d.status === 'draft' ? 'Tạm tính theo giá nhập lô; BE chốt khi xác nhận' : undefined}>
                   Giá vốn{real && d.status === 'draft' && ' (tạm tính)'}
                 </th>
-                <th className='text-end'>Giá trị hủy</th>
+                <th className='text-end'>Giá trị huỷ</th>
                 </>
               )}
             </tr>
@@ -99,18 +99,18 @@ export function DisposalRowDetail({ id }: { id: string }) {
 
       <div className='flex flex-wrap items-center gap-2'>
         <p className='text-muted-foreground me-auto min-w-0 truncate text-sm'>
-          {seeCost && <>Tổng giá trị hủy: <span className='text-foreground font-semibold tabular-nums'>{money(d.totalValue)}</span></>}
+          {seeCost && <>Tổng giá trị huỷ: <span className='text-foreground font-semibold tabular-nums'>{money(d.totalValue)}</span></>}
           {d.note && <>{seeCost && ' · '}Ghi chú: <span className='text-foreground'>{d.note}</span></>}
         </p>
         {canCancelDisposal(session, d) && (
           <Button variant='outline' size='sm' className='text-destructive' onClick={() => request(d)}>
-            <Ban className='size-4' /> Hủy
+            <Ban className='size-4' /> Huỷ
           </Button>
         )}
         {real && d.status === 'completed' && (
           // BE: phiếu đã xác nhận không huỷ được (1701).
           <Button variant='outline' size='sm' disabled title={CONFIRMED_NO_CANCEL_HINT}>
-            <Ban className='size-4' /> Hủy
+            <Ban className='size-4' /> Huỷ
           </Button>
         )}
         {canCreate && (

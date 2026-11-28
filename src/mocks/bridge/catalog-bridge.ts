@@ -219,6 +219,21 @@ export async function upsertBridgedProduct(id: string): Promise<void> {
 }
 
 /**
+ * Sau khi sửa thuốc nhập tay dùng chung (khối `drug` / `resolution`): BE đồng bộ cờ kê đơn / kiểm soát cho MỌI sản phẩm
+ * gắn thuốc và số sản phẩm gắn thuốc cũ/mới đổi - nạp lại các sản phẩm khác trong store gắn thuốc cũ, thuốc mới (sau
+ * khi `productId` đã nạp lại) hoặc thuốc trong `drugIds`, để POS và các màn mock không đọc cờ cũ.
+ */
+export async function upsertBridgedDrugSiblings(productId: string, drugIds: string[]): Promise<void> {
+  const ids = new Set(drugIds.filter(Boolean))
+  const current = store.drugs.find((d) => d.id === productId)?.catalogDrugId
+  if (current) ids.add(current)
+  const siblings = store.drugs
+    .filter((d) => d.id !== productId && d.catalogDrugId && ids.has(d.catalogDrugId))
+    .map((d) => d.id)
+  await Promise.all(siblings.map((id) => upsertBridgedProduct(id)))
+}
+
+/**
  * Sau khi tạo/sửa/xoá đơn vị, nhóm hoặc nhà sản xuất ở BE: nạp lại cả danh sách đó vào store mock để các
  * màn mock (tên đơn vị ở phiếu, lọc thuốc theo nhóm cha…) thấy ngay. Danh sách nhỏ (≤100) nên nạp lại cả.
  */

@@ -26,6 +26,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { useSidebar } from './ui/sidebar'
+import { SCROLL_BODY, SCROLL_SHEET_CONTENT } from '@/components/ui/scroll-layout'
 
 export function ConfigDrawer() {
   const { setOpen } = useSidebar()
@@ -52,14 +53,14 @@ export function ConfigDrawer() {
           <Settings aria-hidden='true' />
         </Button>
       </SheetTrigger>
-      <SheetContent className='flex flex-col'>
+      <SheetContent className={SCROLL_SHEET_CONTENT}>
         <SheetHeader className='pb-0 text-start'>
           <SheetTitle>Cài đặt giao diện</SheetTitle>
           <SheetDescription>
             Điều chỉnh giao diện và bố cục theo ý bạn.
           </SheetDescription>
         </SheetHeader>
-        <div className='space-y-6 overflow-y-auto px-4'>
+        <div className={`${SCROLL_BODY} space-y-6 px-4`}>
           <ThemeConfig />
           <SidebarConfig />
           <LayoutConfig />

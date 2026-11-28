@@ -11,7 +11,7 @@ const vnDate = (ymd: string) => (ymd && !isNoExpiry(ymd) ? ymd.split('-').revers
 export function downloadDisposalsCsv(rows: DisposalSummary[]) {
   downloadCsv(
     'DanhSachXuatHuy',
-    ['Mã xuất hủy', 'Thời gian', 'Người tạo', 'Người xuất hủy', 'Chi nhánh', 'Tổng SL', 'Tổng giá trị hủy', 'Ghi chú', 'Trạng thái'],
+    ['Mã xuất huỷ', 'Thời gian', 'Người tạo', 'Người xuất huỷ', 'Chi nhánh', 'Tổng SL', 'Tổng giá trị huỷ', 'Ghi chú', 'Trạng thái'],
     rows.map((r) => [
       r.code,
       formatDocDateTime(r.disposedAt),
@@ -30,7 +30,7 @@ export function downloadDisposalsCsv(rows: DisposalSummary[]) {
 export function downloadDisposalDetailsCsv(docs: DisposalDetail[]) {
   downloadCsv(
     'ChiTietXuatHuy',
-    ['Mã xuất hủy', 'Thời gian', 'Trạng thái', 'Mã hàng', 'Tên hàng', 'ĐVT', 'Số lô', 'HSD', 'SL hủy', 'Giá vốn', 'Giá trị hủy', 'Ghi chú hàng'],
+    ['Mã xuất huỷ', 'Thời gian', 'Trạng thái', 'Mã hàng', 'Tên hàng', 'ĐVT', 'Số lô', 'HSD', 'SL huỷ', 'Giá vốn', 'Giá trị huỷ', 'Ghi chú hàng'],
     docs.flatMap((d) =>
       d.lines.map((l) => [
         d.code,

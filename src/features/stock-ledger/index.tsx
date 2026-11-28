@@ -4,7 +4,7 @@ import { BE_MOVEMENT_TYPES, BE_MOVEMENT_TYPE_TO_FE, STOCK_MOVEMENT_LABELS, STOCK
 import { useBranches } from '@/api/hooks/use-branches'
 import { isRealDomain } from '@/api/real-domains'
 import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
-import { useBranchStore } from '@/stores/branch-store'
+import { useBranchStore, useChainViewActive } from '@/stores/branch-store'
 import { todayIso } from '@/lib/format-display'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { DateInput } from '@/components/date-input'
@@ -33,9 +33,11 @@ export function StockLedger() {
   const real = isRealDomain('stock')
   const { data: branches = [] } = useBranches()
   const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
+  // Toàn chuỗi → mặc định "Tất cả chi nhánh" (không ngầm theo chi nhánh làm việc).
+  const chain = useChainViewActive()
 
   const [branchPick, setBranchPick] = useState<string | undefined>()
-  const branchValue = branchPick ?? selectedBranchId ?? (canAll ? ALL : branches[0]?.id) ?? ALL
+  const branchValue = branchPick ?? (chain ? ALL : selectedBranchId) ?? (canAll ? ALL : branches[0]?.id) ?? ALL
   const branchId = branchValue === ALL ? undefined : branchValue
 
   const [product, setProduct] = useState<LedgerProduct | null>(null)
@@ -129,9 +131,10 @@ export function StockLedger() {
                   ))}
                 </SelectContent>
               </Select>
-              <DateInput value={fromDate} onChange={setFromDate} max={toDate || today} className='h-8 w-36' aria-label='Từ ngày' placeholder='Từ ngày' />
-              <span className='text-muted-foreground text-sm'>–</span>
-              <DateInput value={toDate} onChange={setToDate} min={fromDate || undefined} max={today} className='h-8 w-36' aria-label='Đến ngày' placeholder='Đến ngày' />
+              <span className='text-muted-foreground text-sm'>Từ</span>
+              <DateInput value={fromDate} onChange={setFromDate} max={toDate || today} size='sm' className='w-36' aria-label='Từ ngày' />
+              <span className='text-muted-foreground text-sm'>Đến</span>
+              <DateInput value={toDate} onChange={setToDate} min={fromDate || undefined} max={today} size='sm' className='w-36' aria-label='Đến ngày' />
               {filtered && (
                 <Button variant='ghost' className='h-8 px-2' onClick={reset}>
                   Bỏ lọc

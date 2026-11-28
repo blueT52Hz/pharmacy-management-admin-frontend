@@ -14,6 +14,7 @@ import { beAdjustmentCtx, toBeDocStatus, type BeAdjustmentDetail } from '@/api/a
 import { toBeDisposalCreate, type BeLotDrugResolver } from '@/api/adapters/be-adjustment-payload'
 import { toFeDisposalDetail } from '@/api/adapters/be-adjustment-to-fe'
 import { isRealDomain } from '@/api/real-domains'
+import type { ListScopeOpts } from './list-scope'
 import { useAuthStore } from '@/stores/auth-store'
 import {
   beAdjustmentDetail, beAdjustmentStaff, beCancelAdjustment, beConfirmAdjustment, beCreateAdjustment,
@@ -29,7 +30,7 @@ const detailKey = (id: string | undefined) => [...KEY, 'detail', id]
 export interface DisposalsParams {
   branchId?: string | null
   code?: string
-  /** YYYY-MM-DD, theo ngày local của thời gian xuất hủy. */
+  /** YYYY-MM-DD, theo ngày local của thời gian xuất huỷ. */
   from?: string
   to?: string
   statuses?: DisposalStatus[]
@@ -67,11 +68,11 @@ function toDisposalListItem(row: BeAdjustmentListRow): DisposalSummary {
   return { ...head, ...listRowTotals(row) }
 }
 
-export function useDisposals(params: DisposalsParams) {
+export function useDisposals(params: DisposalsParams, opts?: ListScopeOpts) {
   return useQuery({
     // branchId nằm trong params → trong key: đổi chi nhánh không thấy phiếu chi nhánh cũ.
     queryKey: [...KEY, 'list', params],
-    enabled: Boolean(params.branchId),
+    enabled: opts?.enabled ?? Boolean(params.branchId),
     // Giữ dữ liệu cũ khi chuyển trang/lọc; KHÔNG giữ khi đổi chi nhánh (tránh hiện phiếu chi nhánh cũ).
     placeholderData: (prev, prevQuery) =>
       (prevQuery?.queryKey[2] as { branchId?: string } | undefined)?.branchId === params.branchId ? prev : undefined,
@@ -120,7 +121,7 @@ export function useDisposal(id: string | undefined) {
 
 const staffSchema = z.array(z.object({ id: z.string(), fullName: z.string() }))
 
-/** Nhân viên của chi nhánh cho ô Người xuất hủy / Người tạo (không cần user:read). */
+/** Nhân viên của chi nhánh cho ô Người xuất huỷ / Người tạo (không cần user:read). */
 export function useDisposalStaff(branchId: string | null | undefined) {
   return useQuery({
     queryKey: [...KEY, 'staff', branchId ?? 'all'],
@@ -132,7 +133,7 @@ export function useDisposalStaff(branchId: string | null | undefined) {
   })
 }
 
-/** Giá vốn bình quân / đơn vị gốc theo thuốc của chi nhánh. Xuất hủy không đổi giá vốn nên cache được. */
+/** Giá vốn bình quân / đơn vị gốc theo thuốc của chi nhánh. Xuất huỷ không đổi giá vốn nên cache được. */
 export function useDisposalCosts(branchId: string | null | undefined) {
   return useQuery({
     queryKey: [...KEY, 'costs', branchId],
@@ -156,7 +157,7 @@ function useStoreDoc() {
   }
 }
 
-/** Hoàn thành / hủy đổi tồn và hàng đợi DQG → làm mới cả các nơi đó. */
+/** Hoàn thành / huỷ đổi tồn và hàng đợi DQG → làm mới cả các nơi đó. */
 function useStoreDocAndStock() {
   const qc = useQueryClient()
   const storeDoc = useStoreDoc()

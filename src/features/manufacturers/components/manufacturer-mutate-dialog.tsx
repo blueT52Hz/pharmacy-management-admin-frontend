@@ -58,9 +58,12 @@ export function ManufacturerMutateDialog({ open, onOpenChange, currentRow }: Pro
       close()
     } catch (error) {
       const apiError = getApiError(error)
-      // Cột unique duy nhất là `code`; mã của bản đã xoá mềm vẫn bị giữ.
+      // 1601: trùng tên chuẩn hoá ("Hãng đã tồn tại: <tên> (<mã>)") hoặc trùng mã (kể cả bản đã xoá mềm).
       if (apiError?.code === 'DUPLICATE_CODE') {
-        form.setError('code', { message: 'Mã nhà sản xuất đã được dùng (kể cả bản đã xoá)' })
+        const dupName = /^Hãng đã tồn tại/.test(apiError.message)
+        form.setError(dupName ? 'name' : 'code', {
+          message: dupName ? apiError.message : 'Mã nhà sản xuất đã được dùng (kể cả bản đã xoá)',
+        })
         return
       }
       toast.error(apiError?.message ?? 'Đã có lỗi xảy ra!')
@@ -88,13 +91,13 @@ export function ManufacturerMutateDialog({ open, onOpenChange, currentRow }: Pro
           <form
             id='manufacturer-form'
             onSubmit={form.handleSubmit(submit)}
-            className='grid max-h-[65vh] gap-4 overflow-y-auto px-1 sm:grid-cols-2'
+            className='relative grid max-h-[65vh] gap-4 overflow-y-auto px-1 sm:grid-cols-2'
           >
             <ManufacturerFormFields control={form.control} />
           </form>
         </Form>
         <DialogFooter className='gap-2'>
-          <Button variant='outline' onClick={() => onOpenChange(false)}>
+          <Button variant='outline' onClick={close}>
             Đóng
           </Button>
           <Button

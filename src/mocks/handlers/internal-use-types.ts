@@ -54,7 +54,7 @@ export const internalUseTypeHandlers = [
     return HttpResponse.json(t)
   }),
 
-  // Loại đang được phiếu dùng (kể cả phiếu đã hủy) không xoá được — giữ đúng lịch sử.
+  // Loại đang được phiếu dùng (kể cả phiếu đã huỷ) không xoá được — giữ đúng lịch sử.
   http.delete('/api/internal-use-types/:id', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth

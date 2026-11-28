@@ -11,10 +11,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { DrugsBulkConfirmDialog, type BulkKind } from './drugs-bulk-confirm-dialog'
 import { downloadDrugsCsv } from './drugs-export-csv'
+import { useProductsScreen } from './products-screen'
 
 /**
  * Thanh thao tác khi đã tick checkbox (như KiotViet): "Đã chọn N ✕", Xuất file, Nhập hàng,
- * và menu "…" gồm Đổi nhóm hàng, Cho phép/Ngừng kinh doanh, Xóa.
+ * và menu "…" gồm Đổi nhóm hàng, Cho phép/Ngừng kinh doanh, Xoá.
  * `selected` gồm cả hàng ở trang khác (bảng giữ lại dữ liệu hàng đã chọn).
  */
 export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem[]; onClear: () => void }) {
@@ -24,6 +25,7 @@ export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem
   const { data: categories } = useDrugCategories()
   const { data: units } = useUnits()
   const seeCost = useCanSeeCost()
+  const screen = useProductsScreen()
   const [kind, setKind] = useState<BulkKind | null>(null)
   const ids = selected.map((d) => d.id)
   // Phiếu nhập chỉ nhận hàng đang kinh doanh.
@@ -35,7 +37,7 @@ export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem
       <Button variant='ghost' size='icon' className='size-7 rounded-full' aria-label='Bỏ chọn tất cả' onClick={onClear}>
         <X className='size-4' />
       </Button>
-      <Button variant='outline' size='sm' onClick={() => downloadDrugsCsv(selected, categories, units, seeCost)}>
+      <Button variant='outline' size='sm' onClick={() => downloadDrugsCsv(selected, categories, units, seeCost, { stock: screen === 'branch' })}>
         <FileDown className='size-4' /> Xuất file
       </Button>
       {canReceive && receivable.length > 0 && (
@@ -61,7 +63,7 @@ export function DrugsBulkActions({ selected, onClear }: { selected: DrugListItem
                 <DropdownMenuItem onClick={() => setKind('activate')}>Cho phép kinh doanh</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setKind('deactivate')}>Ngừng kinh doanh</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem variant='destructive' onClick={() => setKind('delete')}>Xóa</DropdownMenuItem>
+                <DropdownMenuItem variant='destructive' onClick={() => setKind('delete')}>Xoá</DropdownMenuItem>
               </>
             )}
           </DropdownMenuContent>

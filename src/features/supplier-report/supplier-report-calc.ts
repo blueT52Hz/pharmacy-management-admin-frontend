@@ -28,3 +28,4 @@ export function sortSuppliers(rows: SupplierReportRow[], key: SupplierSortKey): 
 
 /** Nhập ròng = tiền nhập − tiền trả hàng NCC. */
 export const netPurchase = (r: { purchaseAmount: number; returnAmount: number }) => r.purchaseAmount - r.returnAmount
+

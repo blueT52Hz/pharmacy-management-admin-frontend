@@ -57,7 +57,7 @@ function InlineNote({ supplier: s }: { supplier: SupplierListItem }) {
   )
 }
 
-/** Tab "Thông tin" theo bố cục KiotViet; thao tác (Xóa/Chỉnh sửa/Ngừng) ở footer SupplierRowDetail. */
+/** Tab "Thông tin" theo bố cục KiotViet; thao tác (Xoá/Chỉnh sửa/Ngừng) ở footer SupplierRowDetail. */
 export function SupplierInfoTab({ supplier: s }: { supplier: SupplierListItem }) {
   const hasInvoice = Boolean(s.companyName || s.taxCode || s.idNumber)
   const [showInvoice, setShowInvoice] = useState(false)
@@ -83,10 +83,13 @@ export function SupplierInfoTab({ supplier: s }: { supplier: SupplierListItem })
         <Field label='Người liên hệ'>{s.contactPerson}</Field>
       </div>
       {showInvoice || hasInvoice ? (
-        <div className='grid gap-x-6 gap-y-4 md:grid-cols-3'>
+        <div className='space-y-3'>
+          <p className='text-sm font-semibold'>Thông tin xuất hóa đơn</p>
+          <div className='grid gap-x-6 gap-y-4 md:grid-cols-3'>
           <Field label='Tên công ty'>{s.companyName}</Field>
           <Field label='Mã số thuế'>{s.taxCode}</Field>
           <Field label='Số CCCD/CMND'>{s.idNumber}</Field>
+          </div>
         </div>
       ) : (
         <button type='button' className='text-primary text-sm hover:underline' onClick={() => setShowInvoice(true)}>

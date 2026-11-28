@@ -185,8 +185,8 @@ export function AuditLogDetailSheet({ log, onClose }: { log: AuditLog | null; on
                     {keys.map((k) => (
                       <TableRow key={k} className={sameValue(before[k], after[k]) ? undefined : 'bg-amber-500/5'}>
                         <TableCell className='align-top font-medium'>{beFieldLabel(k)}</TableCell>
-                        <TableCell className='align-top break-all'>{formatCell(k, before[k], log.entityType)}</TableCell>
-                        <TableCell className='align-top break-all'>{formatCell(k, after[k], log.entityType)}</TableCell>
+                        <TableCell className='align-top break-all whitespace-normal'>{formatCell(k, before[k], log.entityType)}</TableCell>
+                        <TableCell className='align-top break-all whitespace-normal'>{formatCell(k, after[k], log.entityType)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

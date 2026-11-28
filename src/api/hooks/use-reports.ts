@@ -6,6 +6,7 @@ import {
   inventoryReportSchema,
   salesReportSchema,
   staffReportSchema,
+  supplierReceiptsSchema,
   supplierReportSchema,
   type EndOfDayReport,
   type ExpiringLotRow,
@@ -14,6 +15,7 @@ import {
   type SalesReport,
   type SalesTopBy,
   type StaffReport,
+  type SupplierReportReceipts,
   type SupplierReport,
 } from '@/api/contract'
 import { api } from '@/api/client'
@@ -119,6 +121,38 @@ export function useSupplierReport(range: ReportRange & { supplierId?: string }, 
               to: range.to,
               branchIds: csv(range.branchIds),
               supplierId: range.supplierId || undefined,
+            },
+          })
+        ).data
+      ),
+  })
+}
+
+/**
+ * Phiếu nhập của một NCC / một chi nhánh trong báo cáo NCC (BE `GET /reports/supplier/receipts`). Chỉ gọi khi `enabled`
+ * (người dùng mở dòng); cùng `from/to/branchIds` với báo cáo.
+ */
+export function useSupplierReceipts(
+  range: ReportRange & { supplierId?: string; limit?: number },
+  enabled = true
+) {
+  return useQuery<SupplierReportReceipts>({
+    queryKey: [
+      'reports', 'supplier-receipts', range.from, range.to, csv(range.branchIds) ?? 'all', range.supplierId ?? 'all', range.limit ?? 'default',
+    ],
+    enabled: enabled && isRealDomain('report'),
+    staleTime: 0,
+    queryFn: async ({ signal }) =>
+      supplierReceiptsSchema.parse(
+        (
+          await api.get('/reports/supplier/receipts', {
+            signal,
+            params: {
+              from: range.from,
+              to: range.to,
+              branchIds: csv(range.branchIds),
+              supplierId: range.supplierId || undefined,
+              limit: range.limit,
             },
           })
         ).data

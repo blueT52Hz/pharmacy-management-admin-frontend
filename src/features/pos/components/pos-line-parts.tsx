@@ -9,6 +9,48 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
+/** Độ rộng các cột dòng giỏ, dùng chung cho dòng (cart-line-row) và header (CartLinesHeader). */
+export const CART_COL = {
+  stt: 'w-5',
+  trash: 'w-[18px]',
+  code: 'w-[140px]',
+  unit: 'w-24',
+  qty: 'w-28',
+  price: 'w-28',
+  amount: 'w-28',
+  actions: 'w-16',
+} as const
+
+/** Header mini của giỏ: nhãn cột số. Bán nhanh: đủ cột; Bán thường: khớp hàng dưới (SL · đơn giá · thành tiền). */
+export function CartLinesHeader({ layout }: { layout: 'normal' | 'quick' }) {
+  const h = 'shrink-0 truncate'
+  return (
+    <div className='bg-background text-muted-foreground sticky top-0 z-10 rounded-md border px-[17px] py-1.5 text-xs font-medium'>
+      {layout === 'quick' ? (
+        <div className='flex items-center gap-4'>
+          <span className={cn(h, CART_COL.stt)}>#</span>
+          <span className={cn(h, CART_COL.trash)} />
+          <span className={cn(h, CART_COL.code)}>Mã hàng</span>
+          <span className='min-w-0 flex-1 truncate'>Tên hàng</span>
+          <span className={cn(h, CART_COL.unit)}>ĐVT</span>
+          <span className={cn(h, CART_COL.qty, 'text-center')}>Số lượng</span>
+          <span className={cn(h, CART_COL.price, 'text-end')}>Đơn giá</span>
+          <span className={cn(h, CART_COL.amount, 'text-end')}>Thành tiền</span>
+          <span className={cn(h, CART_COL.actions)} />
+        </div>
+      ) : (
+        <div className='flex items-center gap-4 ps-[4.75rem]'>
+          <span className={cn(h, CART_COL.qty, 'text-center')}>Số lượng</span>
+          <div className='flex-1' />
+          <span className={cn(h, CART_COL.price, 'text-end')}>Đơn giá</span>
+          <span className={cn(h, CART_COL.amount, 'text-end')}>Thành tiền</span>
+          <span className={cn(h, CART_COL.actions)} />
+        </div>
+      )}
+    </div>
+  )
+}
+
 /**
  * Ô số lượng gạch chân kiểu KiotViet; nút − + chỉ hiện khi dòng đang chọn.
  * Giữ chuỗi đang gõ ("2." hay rỗng) tách khỏi số trong giỏ: chỉ ghi khi > 0.
@@ -33,7 +75,7 @@ export function PosQtyStepper({
   const step = (d: number) => qty + d > 0 && onChange(qty + d)
 
   return (
-    <div className='flex shrink-0 items-center gap-1'>
+    <div className={cn('flex shrink-0 items-center gap-1', CART_COL.qty)}>
       <StepButton hidden={!showSteppers} disabled={disabled || qty <= 1} onClick={() => step(-1)} label='Giảm 1'>
         <Minus className='size-3.5' />
       </StepButton>
@@ -94,7 +136,7 @@ export function PosLineActions({
   onDetail: () => void
 }) {
   return (
-    <div className='flex shrink-0 items-center'>
+    <div className={cn('flex shrink-0 items-center', CART_COL.actions)}>
       <Button type='button' variant='ghost' size='icon' className='size-8' disabled={disabled} onClick={onAddSubLine} aria-label='Thêm dòng'>
         <Plus className='size-5' />
       </Button>

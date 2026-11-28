@@ -19,6 +19,10 @@ type SelectDropdownProps = {
   disabled?: boolean
   className?: string
   isControlled?: boolean
+  /** false: không bọc trigger trong `FormControl` (đặt cạnh ô khác trong cùng FormItem → tránh trùng id). */
+  asFormControl?: boolean
+  /** id nhãn hiển thị ở chỗ khác (không phải FormLabel) — để trình đọc màn hình đọc tên ô. */
+  'aria-labelledby'?: string
 }
 
 export function SelectDropdown({
@@ -30,17 +34,20 @@ export function SelectDropdown({
   disabled,
   className = '',
   isControlled = false,
+  asFormControl = true,
+  'aria-labelledby': ariaLabelledBy,
 }: SelectDropdownProps) {
   const defaultState = isControlled
     ? { value: defaultValue, onValueChange }
     : { defaultValue, onValueChange }
+  const trigger = (
+    <SelectTrigger disabled={disabled} className={cn(className)} aria-labelledby={ariaLabelledBy}>
+      <SelectValue placeholder={placeholder ?? 'Chọn'} />
+    </SelectTrigger>
+  )
   return (
     <Select {...defaultState}>
-      <FormControl>
-        <SelectTrigger disabled={disabled} className={cn(className)}>
-          <SelectValue placeholder={placeholder ?? 'Chọn'} />
-        </SelectTrigger>
-      </FormControl>
+      {asFormControl ? <FormControl>{trigger}</FormControl> : trigger}
       <SelectContent>
         {isPending ? (
           <SelectItem disabled value='loading' className='h-14'>

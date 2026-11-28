@@ -16,7 +16,9 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
-import { ExcelButton, ExcelEmptyBlock } from '@/components/stock-doc/doc-excel-import-ui'
+import { DocDrugPicker, DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
+import { stockRowsIndex } from '@/components/stock-doc/doc-drug-picker-filter'
+import { DocExcelMenu } from '@/components/stock-doc/doc-excel-import-ui'
 import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
 import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
 import { InternalUseEditorActions } from './internal-use-editor-actions'
@@ -24,6 +26,12 @@ import { InternalUseEditorTable } from './internal-use-editor-table'
 import { InternalUseSidePanel } from './internal-use-side-panel'
 import { downloadIuTemplate, useInternalUseExcelImport } from './use-internal-use-excel-import'
 import { useInternalUseEditor } from './use-internal-use-editor'
+
+/** Danh sách chọn hàng: Nhóm hàng, chỉ hàng còn tồn (bật sẵn). */
+const PICKER: Pick<DocDrugPickerProps, 'filters' | 'defaultFilters'> = {
+  filters: { category: true, inStock: true },
+  defaultFilters: { inStock: true },
+}
 
 /** /internal-uses/new (id undefined, có thể ?copyFrom=) và /internal-uses/$id. */
 export function InternalUseEditorPage({ id, copyFrom }: { id?: string; copyFrom?: string }) {
@@ -65,7 +73,7 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
   const branchId = doc?.branchId ?? pinnedBranch
   const mayCreate = !!session && !!branchId && canCreateInternalUse(session, { branchId })
   const mayComplete = !!session && !!branchId && canCompleteInternalUse(session, { branchId })
-  // BE không có PUT: phiếu nháp đã lưu chỉ đọc (R6) — chỉ còn Hoàn thành / Hủy.
+  // BE không có PUT: phiếu nháp đã lưu chỉ đọc (R6) — chỉ còn Hoàn thành / Huỷ.
   const readOnly = (doc ? doc.status !== 'draft' : false) || !mayCreate
   const editor = useInternalUseEditor(doc, branchId, me?.id ?? '', readOnly)
   const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
@@ -88,7 +96,7 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
       editor.restoreDraft(s)
     },
   })
-  /** Lưu/hoàn thành/hủy xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
+  /** Lưu/hoàn thành/huỷ xong, sắp điều hướng: bỏ nháp + cho qua chặn rời trang. */
   const leaveAfterSave = () => {
     draft.clear()
     allowNextLeave()
@@ -99,7 +107,7 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
     if (!doc && pinnedBranch && selectedBranch && selectedBranch !== pinnedBranch) navigate({ to: '/internal-uses' })
   }, [doc, pinnedBranch, selectedBranch, navigate])
 
-  // Phiếu vừa bị người khác hoàn thành / hủy: bỏ số chưa lưu để trang chỉ xem hiện đúng server.
+  // Phiếu vừa bị người khác hoàn thành / huỷ: bỏ số chưa lưu để trang chỉ xem hiện đúng server.
   const { dirty, resetLocal } = editor
   useEffect(() => {
     if (doc && doc.status !== 'draft' && dirty) resetLocal()
@@ -134,6 +142,16 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
     if (r.noStock.length) toast.error(`${d.name} không còn lô tồn còn hạn ở chi nhánh`)
     else focusDrug(d.id)
   }
+  // Danh sách chọn: cùng `addDrugs` của ô tìm (+1 mỗi hàng) — gọi MỘT lần cho cả nhóm vì addDrugs không cộng dồn qua nhiều lần gọi liền.
+  const pickMany = (ds: PickedDrug[]) => {
+    const r = editor.addDrugs(Object.fromEntries(ds.map((d) => [d.id, 1])))
+    const miss = ds.filter((d) => r.noStock.includes(d.id))
+    if (miss.length) toast.error(`${miss.map((d) => d.name).join(', ')} không còn lô tồn còn hạn ở chi nhánh`)
+    const first = ds.find((d) => !r.noStock.includes(d.id))
+    if (first) focusDrug(first.id)
+  }
+  // Lô còn hạn (như `usableLots` của phiếu: không xuất lô hết hạn).
+  const pickerProps = { branchId, addedIds: editor.groups.map((g) => g.drugId), onAdd: pickMany, inStockIds: stockRowsIndex(editor.stockRows, false).inStockIds, ...PICKER }
 
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
@@ -149,21 +167,19 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
           {!readOnly && (
             <>
               <DocDrugSearch branchId={branchId} onPick={pick} />
-              {editor.groups.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
+              {editor.groups.length > 0 && <DocDrugPickerButton {...pickerProps} />}
+              <DocExcelMenu open={excel.open} busy={excel.busy} onTemplate={downloadIuTemplate} />
             </>
           )}
         </div>
-        <InternalUseEditorTable
+        {!readOnly && editor.groups.length === 0 ? <DocDrugPicker className='flex-1' {...pickerProps} /> : <InternalUseEditorTable
           groups={editor.groups}
           readOnly={readOnly}
           highlightId={highlight}
           onTotal={editor.setTotal}
           onLot={editor.setLotQty}
           onRemove={editor.removeDrug}
-          emptyContent={
-            <ExcelEmptyBlock open={excel.open} busy={excel.busy} onTemplate={downloadIuTemplate} hint='hoặc thêm hàng bằng ô tìm kiếm (F3)' />
-          }
-        />
+        />}
       </section>
       <DocCollapsiblePanel storageKey='internal-use-panel-collapsed'>
         <InternalUseSidePanel

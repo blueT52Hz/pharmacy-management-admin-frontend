@@ -15,7 +15,7 @@ import { MoneyInput } from '@/features/suppliers/components/amount-input'
 import { BeInvoiceDateRow, BeVatRow } from './goods-receipt-be-panel-rows'
 import { DiscountPopover } from './goods-receipt-discount-popover'
 import { ExpenseDialog } from './goods-receipt-expense-dialog'
-import { FieldBox, MoneyLink, PanelRow, PanelValue, PayMethodSelect, ReceiptDateField, money } from './goods-receipt-panel-rows'
+import { MoneyLink, PanelRow, PanelValue, PayMethodSelect, ReceiptDateField, money } from './goods-receipt-panel-rows'
 import type { GoodsReceiptEditor } from './use-goods-receipt-editor'
 
 /** Panel phải màn nhập hàng (KiotViet). F4 = chọn NCC, F8 = Tiền trả NCC. */
@@ -28,7 +28,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
 }) {
   const h = editor.header
   const be = editor.beMode
-  // Phiếu chỉ xem (đã xác nhận/hủy/không quyền ghi): hiện số ĐÃ LƯU, không tính lại ở client (spec §5).
+  // Phiếu chỉ xem (đã xác nhận/huỷ/không quyền ghi): hiện số ĐÃ LƯU, không tính lại ở client (spec §5).
   const saved = readOnly && doc ? doc : null
   const a = saved
     ? { goodsAmount: saved.goodsAmount, discount: saved.discount, supplierExpense: saved.supplierExpense, otherExpense: saved.otherExpense, payable: saved.totalAmount }
@@ -91,21 +91,21 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
 
         <div className='space-y-0.5'>
           <PanelRow label='Mã phiếu nhập'>
-            {doc?.code ? <PanelValue>{doc.code}</PanelValue> : <FieldBox muted>Mã phiếu tự động</FieldBox>}
+            {doc?.code ? <PanelValue>{doc.code}</PanelValue> : <PanelValue className='text-muted-foreground'>Mã phiếu tự động</PanelValue>}
           </PanelRow>
           <PanelRow label='Trạng thái'><PanelValue>{GOODS_RECEIPT_STATUS_LABELS[doc?.status ?? 'draft']}</PanelValue></PanelRow>
           <PanelRow label='Số hóa đơn đầu vào'>
             {readOnly ? <PanelValue>{h.invoiceNo || '—'}</PanelValue> : (
-              <Input className='bg-background h-9 w-full text-end' aria-label='Số hóa đơn đầu vào' maxLength={50} value={h.invoiceNo}
+              <Input className='bg-background h-9 w-full px-2.5 text-end' aria-label='Số hóa đơn đầu vào' maxLength={50} value={h.invoiceNo}
                 onChange={(e) => editor.setHeader({ invoiceNo: e.target.value })} />
             )}
           </PanelRow>
           {be && <BeInvoiceDateRow editor={editor} readOnly={readOnly} />}
-          <PanelRow label={`Tổng tiền hàng (${editor.items.length})`}>{money(a.goodsAmount)}</PanelRow>
+          <PanelRow label={`Tổng tiền hàng (${editor.items.length})`}><PanelValue>{money(a.goodsAmount)}</PanelValue></PanelRow>
           <PanelRow label='Giảm giá'>
             <DiscountPopover valueType={h.discountType} value={h.discountValue} base={a.goodsAmount} ariaLabel='Giảm giá phiếu'
               disabled={readOnly} onChange={(discountType, discountValue) => editor.setHeader({ discountType, discountValue })}>
-              {readOnly ? <span>{money(a.discount)}</span> : (
+              {readOnly ? <PanelValue>{money(a.discount)}</PanelValue> : (
                 <button type='button' className='bg-background hover:bg-accent h-9 w-full rounded-md border px-2.5 text-end'>{money(a.discount)}</button>
               )}
             </DiscountPopover>
@@ -114,23 +114,22 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
           {showExpenses && (
             <PanelRow label='Chi phí nhập trả NCC'><MoneyLink value={a.supplierExpense} disabled={readOnly} onClick={() => setExpenseKind('supplier')} /></PanelRow>
           )}
-          <PanelRow label='Cần trả nhà cung cấp' bold>{money(a.payable)}</PanelRow>
+          <PanelRow label='Cần trả nhà cung cấp' bold><PanelValue>{money(a.payable)}</PanelValue></PanelRow>
           {!readOnly && editor.items.length > 0 && (
             <>
-              <PanelRow label={
-                <div className='flex flex-col items-start gap-0.5 py-1'>
-                  <span>Tiền trả nhà cung cấp (F8)</span>
-                  <PayMethodSelect value={h.payMethod} onChange={(payMethod) => editor.setHeader({ payMethod })} />
-                </div>
-              }>
+              <PanelRow label='Tiền trả nhà cung cấp (F8)'>
                 <div ref={payRef} className='w-full'>
-                  <MoneyInput className='bg-background h-9 w-full text-end' aria-label='Tiền trả nhà cung cấp' placeholder='0'
-                    value={editor.payNow || undefined}
+                  <MoneyInput className='bg-background h-9 w-full px-2.5 text-end' aria-label='Tiền trả nhà cung cấp' emptyValue={0}
+                    value={editor.payNow}
                     onChange={(v) => editor.setHeader({ payNow: be ? Math.min(v ?? 0, a.payable) : v ?? 0 })} />
                 </div>
               </PanelRow>
+              {/* Dòng riêng (như chế độ chỉ xem) thay vì chen dưới nhãn tiền trả. */}
+              <PanelRow label='Hình thức trả'>
+                <PayMethodSelect value={h.payMethod} onChange={(payMethod) => editor.setHeader({ payMethod })} />
+              </PanelRow>
               <PanelRow label='Tính vào công nợ'>
-                <span className={editor.payNow - a.payable < 0 ? 'text-destructive' : undefined}>{money(editor.payNow - a.payable)}</span>
+                <PanelValue className={editor.payNow - a.payable < 0 ? 'text-destructive' : undefined}>{money(editor.payNow - a.payable)}</PanelValue>
               </PanelRow>
             </>
           )}
@@ -141,11 +140,11 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
           )}
           {readOnly && doc?.status === 'confirmed' && canSeeDebt && (
             <>
-              <PanelRow label='Tiền đã trả NCC'>{money(doc.paidAmount)}</PanelRow>
+              <PanelRow label='Tiền đã trả NCC'><PanelValue>{money(doc.paidAmount)}</PanelValue></PanelRow>
               <PanelRow label='Hình thức trả'>
                 <PanelValue>{SUPPLIER_PAYMENT_METHOD_LABELS[doc.payMethod]}</PanelValue>
               </PanelRow>
-              <PanelRow label='Còn nợ'><span className='text-destructive'>{money(doc.debtAmount)}</span></PanelRow>
+              <PanelRow label='Còn nợ'><PanelValue className='text-destructive'>{money(doc.debtAmount)}</PanelValue></PanelRow>
             </>
           )}
           {showExpenses && (

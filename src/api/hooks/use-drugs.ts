@@ -6,7 +6,7 @@ import {
 import { api } from '@/api/client'
 
 // summary optional: các màn khác cũng gọi /drugs và không cần dòng tổng.
-const drugPageSchema = paginatedSchema(drugListItemSchema).extend({ summary: drugListSummarySchema.optional() })
+export const drugPageSchema = paginatedSchema(drugListItemSchema).extend({ summary: drugListSummarySchema.optional() })
 
 export interface UseDrugsParams extends DrugListQuery {
   page?: number
@@ -18,7 +18,7 @@ export interface UseDrugsParams extends DrugListQuery {
  * buộc handler phải đọc key có ngoặc vuông — dễ sai và khó đọc trên URL.
  * Nối bằng dấu phẩy cho gọn: `categoryIds=a,b`. Boolean truyền chuỗi 'true'|'false'.
  */
-function toRequestParams(p: UseDrugsParams) {
+export function toRequestParams(p: UseDrugsParams) {
   const {
     categoryIds, dosageForms, statuses, types, supplierIds, locationIds,
     isPrescriptionOnly, trackLots, ...rest

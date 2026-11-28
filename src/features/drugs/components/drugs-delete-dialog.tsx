@@ -23,7 +23,7 @@ export function DrugsDeleteDialog({ open, onOpenChange, currentRow }: Props) {
     try {
       if (beMode) await deleteProduct.mutateAsync(currentRow.id)
       else await mutation.mutateAsync(currentRow.id)
-      toast.success(`Đã xóa ${currentRow.name}`)
+      toast.success(`Đã xoá ${currentRow.name}`)
       onOpenChange(false)
     } catch (error) {
       toast.error(getApiError(error)?.message ?? 'Đã có lỗi xảy ra!')
@@ -38,21 +38,21 @@ export function DrugsDeleteDialog({ open, onOpenChange, currentRow }: Props) {
       handleConfirm={handleConfirm}
       isLoading={beMode ? deleteProduct.isPending : mutation.isPending}
       className='max-w-md'
-      title={`Xóa ${currentRow.name}?`}
+      title={`Xoá ${currentRow.name}?`}
       desc={
         beMode ? (
           <>
-            Hàng <strong>{currentRow.code}</strong> sẽ bị xóa khỏi danh mục (xóa mềm, mã hàng không dùng lại được).
+            Hàng <strong>{currentRow.code}</strong> sẽ bị xoá khỏi danh mục (xoá mềm, mã hàng không dùng lại được).
             Hàng còn tồn hoặc còn chứng từ dở sẽ bị từ chối; hàng đã nhập/bán hãy dùng Ngừng kinh doanh.
           </>
         ) : (
           <>
-            Hàng <strong>{currentRow.code}</strong> sẽ bị xóa vĩnh viễn khỏi danh mục, không thể khôi phục.
-            Chỉ xóa được hàng chưa có phát sinh giao dịch; hàng đã nhập/bán hãy dùng Ngừng kinh doanh.
+            Hàng <strong>{currentRow.code}</strong> sẽ bị xoá vĩnh viễn khỏi danh mục, không thể khôi phục.
+            Chỉ xoá được hàng chưa có phát sinh giao dịch; hàng đã nhập/bán hãy dùng Ngừng kinh doanh.
           </>
         )
       }
-      confirmText='Xóa'
+      confirmText='Xoá'
     />
   )
 }
