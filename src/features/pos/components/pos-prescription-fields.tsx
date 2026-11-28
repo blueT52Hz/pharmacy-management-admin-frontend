@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { SalePrescription } from '@/api/contract'
 import { useCartStore } from '@/stores/cart-store'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -9,7 +10,11 @@ import { FieldHint } from '@/components/field-hint'
 const EMPTY: SalePrescription = { doctorName: '' }
 
 /** Ô tích "Bán thuốc theo đơn" của KiotViet nhà thuốc + thông tin đơn ghi vào hoá đơn. */
-export function PosPrescriptionFields({ disabled }: { disabled?: boolean }) {
+export function PosPrescriptionFields({ disabled, action }: {
+  disabled?: boolean
+  /** Nút đặt bên phải hàng ô tích (vd "Thông tin bệnh nhân"). */
+  action?: ReactNode
+}) {
   const prescription = useCartStore((s) => s.prescription)
   const setPrescription = useCartStore((s) => s.setPrescription)
   const patch = (p: Partial<SalePrescription>) =>
@@ -18,7 +23,7 @@ export function PosPrescriptionFields({ disabled }: { disabled?: boolean }) {
   const text = (v: string) => (v.trim() ? v : undefined)
 
   return (
-    <div className='min-w-0 flex-1 space-y-2'>
+    <div className='min-w-0 space-y-2'>
       <div className='flex items-center gap-2'>
         <Checkbox
           id='pos-rx-sale'
@@ -27,9 +32,10 @@ export function PosPrescriptionFields({ disabled }: { disabled?: boolean }) {
           onCheckedChange={(v) => setPrescription(v ? EMPTY : undefined)}
         />
         <Label htmlFor='pos-rx-sale' className='font-normal'>Bán thuốc theo đơn</Label>
+        {action && <div className='ms-auto shrink-0'>{action}</div>}
       </div>
       {prescription && (
-        <div className='grid grid-cols-2 gap-2 rounded-md border p-2'>
+        <div className='grid grid-cols-2 items-end gap-2 rounded-md border p-2'>
           <FieldHint label='Mã đơn thuốc' caption='Mã đơn thuốc' value={prescription.code}>
             <Input
               className='h-8'

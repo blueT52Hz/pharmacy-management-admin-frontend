@@ -21,4 +21,22 @@ describe('PosPrescriptionFields', () => {
     await userEvent.hover(getByPlaceholder('Chẩn đoán'))
     await expect.element(page.getByRole('tooltip')).toHaveTextContent(`Chẩn đoán${diagnosis}`)
   })
+
+  // Bề ngang nội dung khung thanh toán: drawer 512px (trừ lề) và cột Bán nhanh hẹp nhất.
+  it.each([400, 340])('khung đơn thuốc rộng hết khung, nhãn một dòng, ô cùng cao ở %ipx', async (width) => {
+    useCartStore.getState().setPrescription({ doctorName: '', prescribedAt: '2026-11-28' })
+    const { container } = await render(
+      <div style={{ width }}>
+        <PosPrescriptionFields action={<button type='button'>Thông tin bệnh nhân</button>} />
+      </div>,
+    )
+    const wrap = container.firstElementChild as HTMLElement
+    const box = wrap.querySelector('.rounded-md.border') as HTMLElement
+    expect(box.getBoundingClientRect().width).toBe(width)
+    wrap.querySelectorAll('span.truncate').forEach((c) => expect(c.getBoundingClientRect().height).toBeLessThan(20))
+    const heights = [...box.querySelectorAll('input')].map((i) => Math.round(i.getBoundingClientRect().height))
+    expect(new Set(heights).size).toBe(1)
+    const date = box.querySelector('input[aria-label="Ngày kê đơn"]') as HTMLInputElement
+    expect(date.scrollWidth).toBeLessThanOrEqual(date.clientWidth)
+  })
 })

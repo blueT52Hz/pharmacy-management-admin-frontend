@@ -60,10 +60,11 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
         <p className='text-lg font-bold'>{sale.compliance.customer?.name ?? 'Khách lẻ'}</p>
       )}
 
-      <div className='flex items-start justify-between gap-2'>
-        <PosPrescriptionFields disabled={disabled} />
-        <PatientContextPopover patient={patient} onChange={setPatient} onReset={resetPatient} />
-      </div>
+      {/* Hàng 1: ô tích + nút bệnh nhân; khung đơn thuốc xuống dòng riêng, rộng hết khung. */}
+      <PosPrescriptionFields
+        disabled={disabled}
+        action={<PatientContextPopover patient={patient} onChange={setPatient} onReset={resetPatient} />}
+      />
 
       <div className='min-h-0 flex-1 space-y-4 overflow-y-auto border-t border-dashed pt-4 text-sm'>
         <Row label='Tổng SL'>
