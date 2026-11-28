@@ -149,10 +149,10 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
         )}
         <NationalLinkStatus form={form} isUpdate={isUpdate} />
         <div className={cardGrid}>
-          <TextField form={form} name='registrationNumber' label='Số đăng ký' required={!beMode} locked={locked} placeholder={lockedPlaceholder} />
-          <TextField form={form} name='genericName' label='Hoạt chất' required={!beMode} locked={locked} placeholder={lockedPlaceholder} />
-          <TextField form={form} name='strength' label='Hàm lượng' required={!beMode} locked={locked} placeholder={lockedPlaceholder} />
-          <TextField form={form} name='packaging' label='Quy cách đóng gói' required={!beMode} placeholder='Bắt buộc' />
+          <TextField hint form={form} name='registrationNumber' label='Số đăng ký' required={!beMode} locked={locked} placeholder={lockedPlaceholder} />
+          <TextField hint form={form} name='genericName' label='Hoạt chất' required={!beMode} locked={locked} placeholder={lockedPlaceholder} />
+          <TextField hint form={form} name='strength' label='Hàm lượng' required={!beMode} locked={locked} placeholder={lockedPlaceholder} />
+          <TextField hint form={form} name='packaging' label='Quy cách đóng gói' required={!beMode} placeholder='Bắt buộc' />
           <RequiredSelectField
             form={form}
             name='dosageForm'
@@ -165,6 +165,7 @@ export function DrugFormNationalFields({ form, units, isUpdate, onBaseUnitChange
           <DrugFormRouteField form={form} />
           <DrugFormManufacturerField form={form} locked={locked} />
           <TextField
+            hint
             form={form}
             name='countryOfOrigin'
             label='Nước sản xuất'
@@ -189,9 +190,9 @@ export function GoodsFormOriginFields({ form }: { form: DrugForm }) {
       <div className={cardGrid}>
         <DrugFormManufacturerField form={form} />
         {!isProductFromBe() && (
-          <TextField form={form} name='countryOfOrigin' label='Nước sản xuất' placeholder='Nhập nước sản xuất' />
+          <TextField hint form={form} name='countryOfOrigin' label='Nước sản xuất' placeholder='Nhập nước sản xuất' />
         )}
-        <TextField form={form} name='packaging' label='Quy cách' placeholder='VD: Hộp 50 cái' />
+        <TextField hint form={form} name='packaging' label='Quy cách' placeholder='VD: Hộp 50 cái' />
       </div>
     </DrugFormSectionCard>
   )
