@@ -202,6 +202,31 @@ export type SupplierReport = z.infer<typeof supplierReportSchema>
 export type SupplierReportRow = SupplierReport['bySupplier'][number]
 export type SupplierReportBranchRow = SupplierReport['byBranch'][number]
 
+/**
+ * Phiếu nhập tạo nên báo cáo NCC (BE `GET /reports/supplier/receipts`): cùng điều kiện cột "Phiếu nhập" nên `total` = số
+ * phiếu ở bảng. `paidAmount`/`remaining` null khi thiếu `supplier-debt:read`. `returnAmount` = trả hàng gắn với phiếu.
+ */
+export const supplierReceiptsSchema = z.object({
+  items: z.array(
+    z.object({
+      id: idSchema,
+      code: z.string(),
+      confirmedAt: z.string(),
+      supplierId: idSchema,
+      supplierName: z.string(),
+      branchId: idSchema,
+      branchName: z.string(),
+      totalAmount: z.number(),
+      paidAmount: debtField,
+      returnAmount: z.number(),
+      remaining: debtField,
+    })
+  ),
+  total: z.number().int(),
+})
+export type SupplierReportReceipts = z.infer<typeof supplierReceiptsSchema>
+export type SupplierReportReceiptItem = SupplierReportReceipts['items'][number]
+
 export const inventoryReportSchema = z.object({
   lotCount: z.number().int(),
   drugCount: z.number().int(),
