@@ -1,19 +1,14 @@
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  ExcelButton,
-  ExcelEmptyBlock,
-  ImportResultDialog,
-  type ImportResult,
-} from '@/components/stock-doc/doc-excel-import-ui'
+import { ImportResultDialog, type ImportResult } from '@/components/stock-doc/doc-excel-import-ui'
 import { downloadCountTemplate, readCountFile, resolveCountRows } from './count-excel'
 import type { StockCountEditor } from './use-stock-count-editor'
 
-const downloadTemplate = () => void downloadCountTemplate().catch(() => toast.error('Tải file mẫu thất bại'))
+export const downloadCountExcelTemplate = () => void downloadCountTemplate().catch(() => toast.error('Tải file mẫu thất bại'))
 
 /**
- * "Thêm sản phẩm từ file excel" như KiotViet. Ô chọn file + hộp kết quả sống ở cấp TRANG
- * (`element`) — khối trống của bảng biến mất ngay khi nhập xong, không được giữ hộp kết quả.
+ * "Nhập từ Excel" (nút phụ `DocExcelMenu` trên thanh công cụ). Ô chọn file + hộp kết quả sống ở cấp TRANG
+ * (`element`) — danh sách chọn hàng của phiếu trống biến mất ngay khi nhập xong, không được giữ hộp kết quả.
  */
 export function useCountExcelImport(editor: StockCountEditor) {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -50,28 +45,9 @@ export function useCountExcelImport(editor: StockCountEditor) {
         className='hidden'
         onChange={(e) => void onFile(e.target.files?.[0])}
       />
-      <ImportResultDialog result={result} onClose={() => setResult(null)} onTemplate={downloadTemplate} />
+      <ImportResultDialog result={result} onClose={() => setResult(null)} onTemplate={downloadCountExcelTemplate} />
     </>
   )
 
   return { open: () => inputRef.current?.click(), busy, element }
-}
-
-type Trigger = { open: () => void; busy: boolean }
-
-/** Khối giữa bảng khi phiếu chưa có hàng (KiotViet). */
-export function CountExcelEmptyBlock({ open, busy }: Trigger) {
-  return (
-    <ExcelEmptyBlock
-      open={open}
-      busy={busy}
-      onTemplate={downloadTemplate}
-      hint='hoặc thêm hàng bằng ô tìm kiếm (F3) / nút Chọn nhóm hàng'
-    />
-  )
-}
-
-/** Nút nhỏ cạnh ô tìm khi phiếu đã có hàng — nhập thêm từ file. */
-export function CountExcelButton({ open, busy }: Trigger) {
-  return <ExcelButton open={open} busy={busy} />
 }
