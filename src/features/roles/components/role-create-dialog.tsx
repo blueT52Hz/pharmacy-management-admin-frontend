@@ -14,6 +14,7 @@ import {
 import {
   Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage,
 } from '@/components/ui/form'
+import { NumberInput } from '@/components/number-input'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { PermissionGroupPicker } from './permission-group-picker'
@@ -100,12 +101,10 @@ export function RoleCreateDialog({ open, onOpenChange }: Props) {
                   <FormItem>
                     <FormLabel>Cấp độ *</FormLabel>
                     <FormControl>
-                      <Input
-                        type='number'
-                        min={minLevel}
-                        max={maxLevel}
-                        value={Number.isNaN(field.value) ? '' : field.value}
-                        onChange={(e) => field.onChange(e.target.valueAsNumber)}
+                      <NumberInput
+                        emptyValue={0}
+                        value={Number.isNaN(field.value) ? 0 : field.value}
+                        onValueChange={field.onChange}
                       />
                     </FormControl>
                     <FormDescription>

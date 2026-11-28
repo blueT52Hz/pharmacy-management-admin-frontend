@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { createRef, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
@@ -70,5 +70,58 @@ describe('NumberInput decimal', () => {
     await userEvent.click(input)
     await userEvent.keyboard('2.5')
     await expect.element(getByTestId('value')).toHaveTextContent('2.5')
+  })
+})
+
+describe('NumberInput clearable', () => {
+  function C({ decimal }: { decimal?: boolean }) {
+    const [v, setV] = useState(1500)
+    return (
+      <>
+        <NumberInput aria-label='SL' clearable decimal={decimal} value={v} onValueChange={setV} />
+        <span data-testid='value'>{String(v)}</span>
+      </>
+    )
+  }
+
+  it.each([false, true])('X clears to emptyValue and refocuses (decimal=%s)', async (decimal) => {
+    const { getByLabelText, getByRole, getByTestId } = await render(<C decimal={decimal} />)
+    const input = getByLabelText('SL')
+    await userEvent.click(getByRole('button', { name: 'Xoá' }))
+    await expect.element(input).toHaveValue(decimal ? null : '')
+    await expect.element(getByTestId('value')).toHaveTextContent('0')
+    await expect.element(input).toHaveFocus()
+    expect(getByRole('button', { name: 'Xoá' }).elements()).toHaveLength(0)
+  })
+})
+
+describe('NumberInput không đổi độ lớn khi dán số lẻ', () => {
+  it('rejects "12.5", accepts "1.969.500"', async () => {
+    const { getByLabelText, getByTestId } = await render(<Harness initial={7} />)
+    const input = getByLabelText('Định mức')
+    await userEvent.fill(input, '12.5')
+    await expect.element(input).toHaveValue('7')
+    await expect.element(getByTestId('value')).toHaveTextContent('7')
+    await userEvent.fill(input, '1.969.500')
+    await expect.element(input).toHaveValue('1.969.500')
+    await expect.element(getByTestId('value')).toHaveTextContent('1969500')
+  })
+
+  it.each([false, true])('passes the caller ref to the input element (clearable=%s)', async (clearable) => {
+    const ref = createRef<HTMLInputElement>()
+    const { getByLabelText } = await render(
+      <NumberInput aria-label='Định mức' ref={ref} clearable={clearable} value={5} onValueChange={() => {}} />)
+    await expect.element(getByLabelText('Định mức')).toBeVisible()
+    expect(ref.current).toBe(getByLabelText('Định mức').element())
+  })
+
+  it('selecting part of a formatted number and typing a digit edits it', async () => {
+    const { getByLabelText, getByTestId } = await render(<Harness initial={1_969_500} />)
+    const input = getByLabelText('Định mức')
+    const el = input.element() as HTMLInputElement
+    await userEvent.click(input)
+    el.setSelectionRange(2, 5) // "969"
+    await userEvent.keyboard('1')
+    await expect.element(getByTestId('value')).toHaveTextContent('11500')
   })
 })

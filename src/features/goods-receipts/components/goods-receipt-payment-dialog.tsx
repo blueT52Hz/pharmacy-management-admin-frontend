@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { useUpdateGoodsReceiptPayment } from '@/api/hooks/use-goods-receipts'
 import { getApiError } from '@/lib/get-api-error'
+import { MoneyInput } from '@/components/amount-input'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
@@ -21,10 +21,11 @@ interface Props {
  */
 export function GoodsReceiptPaymentDialog({ open, onOpenChange, receipt }: Props) {
   const update = useUpdateGoodsReceiptPayment()
-  // Chưa trả (0) → ô trống, số 0 mờ; để trống = 0.
-  const [text, setText] = useState(receipt.paidAmount ? String(receipt.paidAmount) : '')
-  const paid = text.trim() === '' ? 0 : Number(text)
-  const valid = Number.isInteger(paid) && paid >= 0 && paid <= receipt.totalAmount
+  // Điền sẵn Cần trả (= trả hết, còn nợ 0); xoá trắng = 0. Số gửi đi chính là số đang hiển thị.
+  // Chi tiết phiếu của BE chưa trả "tiền trả hàng gắn phiếu" nên không tự trừ được — xem cảnh báo bên dưới.
+  const total = Math.round(receipt.totalAmount)
+  const [paid, setPaid] = useState<number>(total)
+  const valid = Number.isInteger(paid) && paid >= 0 && paid <= total
 
   const submit = async () => {
     try {
@@ -45,10 +46,13 @@ export function GoodsReceiptPaymentDialog({ open, onOpenChange, receipt }: Props
         </DialogHeader>
         <div className='space-y-1.5'>
           <Label htmlFor='gr-paid-total'>Tổng đã trả NCC</Label>
-          <Input id='gr-paid-total' type='number' min={0} max={receipt.totalAmount} step={1} placeholder='0' value={text}
-            onChange={(e) => setText(e.target.value)} />
+          <MoneyInput id='gr-paid-total' clearable emptyValue={0} className='h-9' value={paid} onChange={(v) => setPaid(v ?? 0)} />
           <p className={valid ? 'text-muted-foreground text-xs' : 'text-destructive text-xs'}>
-            {valid ? `Còn nợ: ${money(receipt.totalAmount - paid)}` : `Nhập số nguyên từ 0 đến ${money(receipt.totalAmount)}`}
+            {valid ? `Còn nợ: ${money(total - paid)}` : `Nhập số nguyên từ 0 đến ${money(total)}`}
+          </p>
+          <p className='text-xs text-amber-700 dark:text-amber-400'>
+            Nếu phiếu này có phiếu trả hàng NCC gắn với nó, khoản nợ thật thấp hơn Cần trả (đã trừ tiền trả hàng) — kiểm tra Công nợ NCC
+            và nhập đúng số cần trả; trả vượt nợ sẽ bị từ chối hoặc lập phiếu chi dư.
           </p>
           {valid && paid < receipt.paidAmount && (
             <p className='text-xs text-amber-700 dark:text-amber-400'>

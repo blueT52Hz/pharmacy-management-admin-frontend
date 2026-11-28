@@ -75,3 +75,58 @@ describe('MoneyInput emptyValue', () => {
     await expect.element(input).toHaveValue('')
   })
 })
+
+describe('MoneyInput clearable', () => {
+  function Clearable() {
+    const [v, setV] = useState<number | undefined>(1_969_500)
+    return (
+      <>
+        <MoneyInput aria-label='Tiền' clearable emptyValue={0} value={v} onChange={setV} />
+        <span data-testid='value'>{String(v)}</span>
+      </>
+    )
+  }
+
+  it('X appears only with text, clears to emptyValue and refocuses', async () => {
+    const { getByLabelText, getByRole, getByTestId } = await render(<Clearable />)
+    const input = getByLabelText('Tiền')
+    await expect.element(input).toHaveValue('1.969.500')
+    await userEvent.click(getByRole('button', { name: 'Xoá' }))
+    await expect.element(input).toHaveValue('')
+    await expect.element(getByTestId('value')).toHaveTextContent('0')
+    await expect.element(input).toHaveFocus()
+    expect(getByRole('button', { name: 'Xoá' }).elements()).toHaveLength(0)
+  })
+
+  it('no X without the clearable prop', async () => {
+    const { getByRole } = await render(<Controlled initial={5} />)
+    expect(getByRole('button', { name: 'Xoá' }).elements()).toHaveLength(0)
+  })
+})
+
+describe('MoneyInput không đổi độ lớn khi dán số lẻ', () => {
+  it('rejects decimal-looking paste, accepts "1.969.500" and "1969500"', async () => {
+    const { getByLabelText } = await render(<Controlled initial={7} />)
+    const input = getByLabelText('Đơn giá')
+    await userEvent.fill(input, '12.5')
+    await expect.element(input).toHaveValue('7')
+    await userEvent.fill(input, '1969500.50')
+    await expect.element(input).toHaveValue('7')
+    await userEvent.fill(input, '1,5')
+    await expect.element(input).toHaveValue('7')
+    await userEvent.fill(input, '1.969.500')
+    await expect.element(input).toHaveValue('1.969.500')
+    await userEvent.fill(input, '1969500')
+    await expect.element(input).toHaveValue('1.969.500')
+  })
+
+  it('typing digit by digit past 4 digits still works (regrouped text)', async () => {
+    const { getByLabelText } = await render(<Controlled />)
+    const input = getByLabelText('Đơn giá')
+    await userEvent.click(input)
+    await userEvent.keyboard('1969500')
+    await expect.element(input).toHaveValue('1.969.500')
+    await userEvent.keyboard('{Backspace}')
+    await expect.element(input).toHaveValue('196.950')
+  })
+})

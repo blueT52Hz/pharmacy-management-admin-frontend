@@ -6,6 +6,8 @@ import { formatIsoDate } from '@/lib/format-display'
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { getApiError } from '@/lib/get-api-error'
 import { ExpiryBadge } from '@/components/expiry-badge'
+import { parseAmount } from '@/lib/int-input'
+import { MoneyInput } from '@/components/amount-input'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -156,16 +158,12 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
                       {l.qtyInBase.toLocaleString('vi-VN')}
                     </TableCell>
                     <TableCell>
-                      <Input
-                        type='number'
-                        min={0}
-                        max={l.qtyInBase}
-                        step={1}
+                      <MoneyInput
                         placeholder={l.qtyInBase.toLocaleString('vi-VN')}
-                        value={entry.qty}
-                        className='text-end tabular-nums'
+                        value={parseAmount(entry.qty)}
+                        className='h-9 text-end'
                         aria-invalid={!!errors[i]}
-                        onChange={(e) => patch(l.id, { qty: e.target.value })}
+                        onChange={(v) => patch(l.id, { qty: v === undefined ? '' : String(v) })}
                       />
                       {errors[i] && (
                         <p className='text-destructive mt-1 text-end text-xs'>{errors[i]}</p>
