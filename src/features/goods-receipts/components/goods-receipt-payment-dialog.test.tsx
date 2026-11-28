@@ -49,9 +49,30 @@ describe('GoodsReceiptPaymentDialog', () => {
     await expect.element(getByRole('button', { name: 'Lưu' })).toBeEnabled()
   })
 
-  it('warns that linked supplier returns lower the real debt (prefill stays at Cần trả)', async () => {
-    const { getByText, getByLabelText } = await renderDialog()
-    await expect.element(getByText(/có phiếu trả hàng NCC gắn với nó/)).toBeVisible()
-    await expect.element(getByLabelText('Tổng đã trả NCC')).toHaveValue('1.969.500')
+  it('with supplier returns: prefills the real debt (net), shows the return line, caps at net', async () => {
+    const { getByLabelText, getByText, getByRole } = await render(
+      <GoodsReceiptPaymentDialog open onOpenChange={() => {}} receipt={{ ...receipt, returnedAmount: 469_500 }} />)
+    await expect.element(getByLabelText('Tổng đã trả NCC')).toHaveValue('1.500.000')
+    await expect.element(getByText('Còn nợ: 0')).toBeVisible()
+    await expect.element(getByText(/Trả hàng NCC: 469\.500/)).toBeVisible()
+    await userEvent.fill(getByLabelText('Tổng đã trả NCC'), '1500001')
+    await expect.element(getByText('Nhập số nguyên từ 0 đến 1.500.000')).toBeVisible()
+    await expect.element(getByRole('button', { name: 'Lưu' })).toBeDisabled()
+    await userEvent.fill(getByLabelText('Tổng đã trả NCC'), '1500000')
+    await userEvent.click(getByRole('button', { name: 'Lưu' }))
+    expect(mutateAsync).toHaveBeenCalledWith({ id: 'r1', paidAmount: 1_500_000 })
+  })
+
+  it('without returns: no return line is shown', async () => {
+    const { getByText } = await renderDialog()
+    await expect.element(getByText(/Trả hàng NCC:/)).not.toBeInTheDocument()
+  })
+
+  it('real debt already paid (return confirmed after full payment): shows settled note and disables Lưu', async () => {
+    const { getByText, getByRole } = await render(
+      <GoodsReceiptPaymentDialog open onOpenChange={() => {}}
+        receipt={{ ...receipt, paidAmount: 1_969_500, returnedAmount: 469_500 }} />)
+    await expect.element(getByText('Đã trả đủ (đã trừ trả hàng)')).toBeVisible()
+    await expect.element(getByRole('button', { name: 'Lưu' })).toBeDisabled()
   })
 })
