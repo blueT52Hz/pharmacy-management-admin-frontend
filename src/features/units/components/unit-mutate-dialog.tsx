@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
@@ -16,16 +17,18 @@ import {
 import { Form } from '@/components/ui/form'
 import { UnitFormFields } from './unit-form-fields'
 import {
-  unitFormSchema, toCreateInput, toFormValues, toUpdateInput, type UnitFormValues,
+  unitFormSchema, suggestUnitCode, toCreateInput, toFormValues, toUpdateInput, type UnitFormValues,
 } from './unit-form-schema'
 
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   currentRow?: Unit
+  /** Tạo nhanh từ nơi khác (vd. ô chọn đơn vị của hàng hoá): gọi sau khi tạo xong để tự chọn đơn vị mới. */
+  onCreated?: (unit: Unit) => void
 }
 
-export function UnitMutateDialog({ open, onOpenChange, currentRow }: Props) {
+export function UnitMutateDialog({ open, onOpenChange, currentRow, onCreated }: Props) {
   const isCreate = !currentRow
   const initial = toFormValues(currentRow)
   const create = useCreateUnit()
@@ -35,6 +38,17 @@ export function UnitMutateDialog({ open, onOpenChange, currentRow }: Props) {
     resolver: zodResolver(unitFormSchema),
     defaultValues: initial,
   })
+
+  // Tạo mới: mã tự gợi ý theo tên cho đến khi người dùng tự gõ mã.
+  useEffect(() => {
+    if (!isCreate) return
+    const sub = form.watch((v, { name }) => {
+      if (name === 'name' && !form.getFieldState('code').isDirty) {
+        form.setValue('code', suggestUnitCode(v.name ?? ''), { shouldValidate: form.formState.isSubmitted })
+      }
+    })
+    return () => sub.unsubscribe()
+  }, [form, isCreate])
 
   const close = () => {
     onOpenChange(false)
@@ -46,6 +60,7 @@ export function UnitMutateDialog({ open, onOpenChange, currentRow }: Props) {
       if (!currentRow) {
         const created = await create.mutateAsync(toCreateInput(values))
         toast.success(`Đã thêm đơn vị ${created.name}`)
+        onCreated?.(created)
       } else {
         const input = toUpdateInput(values, initial)
         // Không đổi gì: khỏi gọi API (BE từ chối body rỗng).
@@ -86,7 +101,11 @@ export function UnitMutateDialog({ open, onOpenChange, currentRow }: Props) {
         <Form {...form}>
           <form
             id='unit-form'
-            onSubmit={form.handleSubmit(submit)}
+            onSubmit={(e) => {
+              // Dialog nằm trong <form> của form hàng hoá (portal vẫn nổi sự kiện submit theo cây React).
+              e.stopPropagation()
+              return form.handleSubmit(submit)(e)
+            }}
             className='relative grid max-h-[65vh] gap-4 overflow-y-auto px-1'
           >
             <UnitFormFields control={form.control} />

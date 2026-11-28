@@ -1,8 +1,10 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { INPUT_LIMITS, type DrugConversionInput, type Unit } from '@/api/contract'
 import { formatMoney } from '@/lib/format-display'
 import { validateConversions } from '@/lib/unit-conversion'
+import { useCan } from '@/hooks/use-can'
+import { UnitMutateDialog } from '@/features/units/components/unit-mutate-dialog'
 import { MoneyInput } from '@/components/amount-input'
 import { NumberInput } from '@/components/number-input'
 import { Button } from '@/components/ui/button'
@@ -15,7 +17,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { BASE_UNIT_LABEL_ID, changedSavedUnits, describeConversion, suggestedSellPrice } from './drug-unit-conversion-utils'
+import {
+  BASE_UNIT_LABEL_ID, CREATE_UNIT_LABEL, CREATE_UNIT_VALUE, changedSavedUnits, describeConversion, suggestedSellPrice,
+} from './drug-unit-conversion-utils'
 
 interface Props {
   value: DrugConversionInput[]
@@ -58,6 +62,9 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
     () => (baseUnitId ? validateConversions(baseUnitId, value.map((r, i) => (r.factor > 0 ? r : { ...r, factor: -(i + 1) }))) : []),
     [baseUnitId, value]
   )
+  const canCreateUnit = useCan('unit:create')
+  // Dòng đang tạo đơn vị mới từ ô chọn (index trong `value`); đơn vị mới được chọn vào đúng dòng này.
+  const [creatingIndex, setCreatingIndex] = useState<number | null>(null)
   const usedUnitIds = new Set(value.map((r) => r.unitId).filter(Boolean))
   const availableUnits = units.filter((u) => !usedUnitIds.has(u.id))
 
@@ -123,9 +130,16 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
       </div>
 
       {others.length > 0 && (
-        <p className={`${GROUP_TITLE} pt-1`}>
-          Đơn vị lớn hơn <span className='text-muted-foreground font-normal'>(vỉ, hộp... gồm nhiều {baseName || 'đơn vị nhỏ nhất'})</span>
-        </p>
+        <div className='space-y-0.5 pt-1'>
+          <p className={GROUP_TITLE}>
+            Đơn vị lớn hơn <span className='text-muted-foreground font-normal'>(vỉ, hộp... gồm nhiều {baseName || 'đơn vị nhỏ nhất'})</span>
+          </p>
+          {canCreateUnit && (
+            <p className='text-muted-foreground text-xs'>
+              Cùng một thuốc có nhiều loại hộp? Tạo đơn vị riêng như “Hộp 5 vỉ”, “Hộp 10 vỉ”.
+            </p>
+          )}
+        </div>
       )}
       {others.map(({ row, index }, i) => {
         const name = unitName(row.unitId).toLowerCase()
@@ -139,7 +153,7 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
               <Select
                 value={row.unitId}
                 disabled={disabled}
-                onValueChange={(unitId) => patch(index, { unitId })}
+                onValueChange={(unitId) => (unitId === CREATE_UNIT_VALUE ? setCreatingIndex(index) : patch(index, { unitId }))}
               >
                 <SelectTrigger className='min-w-0 flex-1' aria-label={`Tên đơn vị lớn thứ ${i + 1}`}>
                   <SelectValue placeholder='Chọn đơn vị' />
@@ -149,6 +163,7 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
                   {[...availableUnits, ...units.filter((u) => u.id === row.unitId)].map((u) => (
                     <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
                   ))}
+                  {canCreateUnit && <SelectItem value={CREATE_UNIT_VALUE}>{CREATE_UNIT_LABEL}</SelectItem>}
                 </SelectContent>
               </Select>
             </div>
@@ -240,6 +255,14 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
       >
         <Plus className='size-4' /> Thêm đơn vị lớn hơn
       </Button>
+
+      {creatingIndex !== null && (
+        <UnitMutateDialog
+          open
+          onOpenChange={(o) => !o && setCreatingIndex(null)}
+          onCreated={(u) => patch(creatingIndex, { unitId: u.id })}
+        />
+      )}
 
       {changedSavedUnits(value, savedFactors).map((r) => (
         <p key={r.unitId} className='text-amber-700 dark:text-amber-400 text-sm'>

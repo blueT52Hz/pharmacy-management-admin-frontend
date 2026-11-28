@@ -1,10 +1,15 @@
+import { useState } from 'react'
 import type { DrugConversionInput, Unit } from '@/api/contract'
+import { useCan } from '@/hooks/use-can'
+import { UnitMutateDialog } from '@/features/units/components/unit-mutate-dialog'
 import { FormField, FormItem } from '@/components/ui/form'
 import { SelectDropdown } from '@/components/select-dropdown'
 import type { DrugForm } from './drug-form-inputs'
 import { DrugFormSectionCard } from './drug-form-section-card'
 import { DrugUnitConversionEditor } from './drug-unit-conversion-editor'
-import { BASE_UNIT_FIELD_ID, BASE_UNIT_LABEL_ID, rowsAfterBaseUnitChange } from './drug-unit-conversion-utils'
+import {
+  BASE_UNIT_FIELD_ID, CREATE_UNIT_LABEL, CREATE_UNIT_VALUE, BASE_UNIT_LABEL_ID, rowsAfterBaseUnitChange,
+}  from './drug-unit-conversion-utils'
 
 type Props = {
   form: DrugForm
@@ -28,6 +33,8 @@ export function DrugFormUnitsSection({
     form.setValue('baseUnitId', unitId, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
     onConversionsChange(rowsAfterBaseUnitChange(form.getValues('conversions'), old, unitId))
   }
+  const canCreateUnit = useCan('unit:create')
+  const [creating, setCreating] = useState(false)
   // Đơn vị đã dùng ở dòng quy đổi khác không được chọn làm đơn vị nhỏ nhất.
   const taken = new Set(conversions.filter((c) => c.unitId && c.unitId !== baseUnitId).map((c) => c.unitId))
 
@@ -52,10 +59,13 @@ export function DrugFormUnitsSection({
                 <SelectDropdown
                   isControlled
                   defaultValue={field.value ?? ''}
-                  onValueChange={changeBaseUnit}
+                  onValueChange={(v) => (v === CREATE_UNIT_VALUE ? setCreating(true) : changeBaseUnit(v))}
                   placeholder='Chọn đơn vị nhỏ nhất'
                   aria-labelledby={BASE_UNIT_LABEL_ID}
-                  items={units.filter((u) => !taken.has(u.id)).map((u) => ({ value: u.id, label: u.name }))}
+                  items={[
+                    ...units.filter((u) => !taken.has(u.id)).map((u) => ({ value: u.id, label: u.name })),
+                    ...(canCreateUnit ? [{ value: CREATE_UNIT_VALUE, label: CREATE_UNIT_LABEL }] : []),
+                  ]}
                   className='w-full'
                 />
                 {fieldState.error && (
@@ -72,6 +82,13 @@ export function DrugFormUnitsSection({
         <ul className='text-destructive mt-2 space-y-1 text-sm'>
           {errors.map((e) => <li key={e}>{e}</li>)}
         </ul>
+      )}
+      {creating && (
+        <UnitMutateDialog
+          open
+          onOpenChange={(o) => !o && setCreating(false)}
+          onCreated={(u) => changeBaseUnit(u.id)}
+        />
       )}
     </DrugFormSectionCard>
   )

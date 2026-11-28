@@ -68,3 +68,7 @@ export function focusBaseUnitSelect() {
     setTimeout(() => select.classList.remove(...ring), 1200)
   })
 }
+
+/** Giá trị đặc biệt trong ô chọn đơn vị: mở hộp thoại tạo đơn vị mới thay vì chọn. */
+export const CREATE_UNIT_VALUE = '__create_unit__'
+export const CREATE_UNIT_LABEL = '+ Tạo đơn vị mới…'
