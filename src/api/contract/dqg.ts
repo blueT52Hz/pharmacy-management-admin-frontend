@@ -108,8 +108,10 @@ export type DqgNationalDrug= z.infer<typeof dqgNationalDrugSchema>
 /** Dòng màn tra cứu danh mục Dược quốc gia: linkedDrugId = hàng của ta đã gắn mã này. */
 export const nationalDrugRowSchema = dqgNationalDrugSchema.extend({
   linkedDrugId: z.string().optional(),
-  /** Nguồn thuốc trong danh mục của BE (`GET /drug`): 'MANUAL' = thuốc nhập tay từ tờ HDSD, hiện nhãn "Nhập tay". */
+  /** Nguồn thuốc trong danh mục của BE (`GET /drug`): 'MANUAL' = thuốc tự thêm, hiện nhãn "Tự thêm". */
   source: z.enum(['DQG', 'MANUAL']).optional(),
+  /** Id thuốc của BE (uuid) - dùng cho Sửa / Xoá thuốc tự thêm. Chế độ mock không có. */
+  drugId: z.string().optional(),
 })
 export type NationalDrugRow = z.infer<typeof nationalDrugRowSchema>
 

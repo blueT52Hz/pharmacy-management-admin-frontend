@@ -5,6 +5,7 @@ import type { NationalDrugRow } from '@/api/contract'
 import { useCan } from '@/hooks/use-can'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { NationalDrugRowActions } from './national-drug-row-actions'
 
 /** Nút "Thêm vào hàng hóa": chuyển sang /products, nơi drawer tạo thuốc tự mở và điền sẵn từ DQG. */
 function AddToProductsButton({ row }: { row: NationalDrugRow }) {
@@ -52,11 +53,11 @@ export const nationalDrugsColumns: ColumnDef<NationalDrugRow>[] = [
     header: 'Tên thuốc',
     // Cột định danh chính — không cho ẩn.
     enableHiding: false,
-    // Thuốc nhập tay (từ tờ HDSD) nằm chung danh mục với thuốc DQG - gắn nhãn để phân biệt.
+    // Thuốc tự thêm nằm chung danh mục với thuốc DQG - gắn nhãn để phân biệt (lọc được ở ô "Nguồn").
     cell: ({ row }) => (
       <span className='inline-flex items-center gap-2'>
         <span className='font-medium'>{row.original.name}</span>
-        {row.original.source === 'MANUAL' && <Badge variant='secondary'>Nhập tay</Badge>}
+        {row.original.source === 'MANUAL' && <Badge variant='secondary'>Tự thêm</Badge>}
       </span>
     ),
   },
@@ -104,5 +105,11 @@ export const nationalDrugsColumns: ColumnDef<NationalDrugRow>[] = [
       ) : (
         <AddToProductsButton row={row.original} />
       ),
+  },
+  {
+    id: 'actions',
+    header: () => <span className='sr-only'>Thao tác</span>,
+    enableHiding: false,
+    cell: ({ row }) => <NationalDrugRowActions row={row.original} />,
   },
 ]

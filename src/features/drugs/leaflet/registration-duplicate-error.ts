@@ -6,6 +6,12 @@ export type RegistrationDuplicateError =
   | { code: 'DRUG_REGISTRATION_DUPLICATE_DQG'; message: string; drugs: DrugBrief[] }
   | { code: 'DRUG_REGISTRATION_DUPLICATE_MANUAL'; message: string; drug: ManualDrugBrief }
 
+/** 1617: trùng thuốc tự thêm - lỗi duy nhất cho phép ghi đè (modal `RegistrationDuplicateDialog`). */
+export type ManualRegistrationDuplicateError = Extract<
+  RegistrationDuplicateError,
+  { code: 'DRUG_REGISTRATION_DUPLICATE_MANUAL' }
+>
+
 /** Lỗi bất kỳ (axios) -> lỗi trùng số đăng ký; null nếu không phải hoặc `details` sai hình (caller xử lý như lỗi thường). */
 export function toRegistrationDuplicateError(error: unknown): RegistrationDuplicateError | null {
   const apiError = getApiError(error)

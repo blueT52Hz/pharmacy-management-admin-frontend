@@ -12,19 +12,22 @@ import { LeafletFileList } from './leaflet-file-list'
 import { leafletErrorMessage } from './leaflet-error-message'
 import { LEAFLET_ACCEPT, validateLeafletFiles } from './leaflet-file-validation'
 import { unwatchLeafletDraft, watchLeafletDraft } from './use-leaflet-ready-toast'
-import { useOpenLeafletDraft } from './use-open-leaflet-draft'
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void }
+type Props = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Bản nháp READY trong lúc dialog mở: mở drawer thêm thuốc điền từ bản nháp. */
+  onOpenDraft: (draftId: string) => void
+}
 
-/** Chọn 1-20 ảnh HDSD, gửi lên rồi chờ OCR; READY thì tự mở drawer tạo thuốc. */
-export function LeafletUploadDialog({ open, onOpenChange }: Props) {
+/** Chọn 1-20 ảnh HDSD, gửi lên rồi chờ OCR; READY thì tự mở drawer thêm thuốc đã điền sẵn. */
+export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft }: Props) {
   const [files, setFiles] = useState<File[]>([])
   const [draftId, setDraftId] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const create = useCreateDrugLeafletDraft()
   const retry = useRetryDrugLeafletDraft()
-  const openDraft = useOpenLeafletDraft()
   const draft = useDrugLeafletDraft(open ? draftId : null)
   const status = draft.data?.status
 
@@ -84,9 +87,9 @@ export function LeafletUploadDialog({ open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className='sm:max-w-lg'>
         <DialogHeader>
-          <DialogTitle>Thuốc từ ảnh HDSD</DialogTitle>
+          <DialogTitle>Nhập thuốc từ ảnh HDSD</DialogTitle>
           <DialogDescription>
-            Tải 1-20 ảnh tờ hướng dẫn sử dụng (JPEG, PNG, WebP, HEIC; mỗi ảnh tối đa 5 MB).
+            Tải 1-20 ảnh tờ hướng dẫn sử dụng (JPEG, PNG, WebP, HEIC; mỗi ảnh tối đa 5 MB). Đọc xong sẽ tự điền form thuốc.
           </DialogDescription>
         </DialogHeader>
 

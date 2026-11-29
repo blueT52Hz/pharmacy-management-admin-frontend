@@ -59,7 +59,7 @@ export function DrugFormCatalogDrugPicker({ onPick, selectedLabel }: Props) {
                     <div className='flex flex-col gap-0.5'>
                       <span className='flex items-center gap-2'>
                         {drug.name}
-                        {drug.source === 'MANUAL' && <Badge variant='secondary'>Nhập tay</Badge>}
+                        {drug.source === 'MANUAL' && <Badge variant='secondary'>Tự thêm</Badge>}
                         {drug.isPrescription && <Badge variant='outline'>Kê đơn</Badge>}
                       </span>
                       <span className='text-muted-foreground text-xs'>

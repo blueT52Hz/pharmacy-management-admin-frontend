@@ -11,14 +11,15 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { LeafletDraftRow } from './leaflet-draft-row'
 import { leafletErrorMessage } from './leaflet-error-message'
 import { useLeafletReadyToast } from './use-leaflet-ready-toast'
-import { useOpenLeafletDraft } from './use-open-leaflet-draft'
 
-/** Nút "Bản nháp từ ảnh (N)" + popover danh sách; cũng là nơi theo dõi PROCESSING -> READY để báo toast. */
-export function LeafletDraftsButton() {
+/**
+ * Nút "Bản nháp từ ảnh (N)" + popover danh sách; cũng là nơi theo dõi PROCESSING -> READY để báo toast.
+ * `onOpenDraft`: mở drawer thêm thuốc điền từ bản nháp (màn Danh sách thuốc).
+ */
+export function LeafletDraftsButton({ onOpenDraft: openDraft }: { onOpenDraft: (draftId: string) => void }) {
   const { data: drafts } = useDrugLeafletDrafts()
   const retry = useRetryDrugLeafletDraft()
   const discard = useDiscardDrugLeafletDraft()
-  const openDraft = useOpenLeafletDraft()
   const [popoverOpen, setPopoverOpen] = useState(false)
   const [discarding, setDiscarding] = useState<DrugLeafletDraftSummary | null>(null)
 
@@ -42,7 +43,7 @@ export function LeafletDraftsButton() {
     <>
       <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
         <PopoverTrigger asChild>
-          <Button variant='outline'><FileText className='size-4' /> Bản nháp từ ảnh ({list.length})</Button>
+          <Button variant='outline' size='sm'><FileText className='size-4' /> Bản nháp từ ảnh ({list.length})</Button>
         </PopoverTrigger>
         <PopoverContent align='end' className='w-96 max-w-[90vw]'>
           <ul className='divide-y max-h-96 overflow-y-auto'>

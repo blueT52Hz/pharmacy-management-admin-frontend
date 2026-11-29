@@ -23,7 +23,7 @@ export const beCatalogDrugSchema = z.object({
   isPrescription: z.boolean(),
   /** Loại kiểm soát đặc biệt (gây nghiện, hướng thần…); có giá trị → hàng liên kết luôn bật cờ kiểm soát (D3). */
   controlType: z.string().nullish(),
-  /** 'MANUAL' = thuốc nhập tay từ tờ HDSD (hiện badge "Nhập tay"); thiếu = coi như DQG. */
+  /** 'MANUAL' = thuốc tự thêm ở Danh sách thuốc (hiện badge "Tự thêm"); thiếu = coi như DQG. */
   source: z.enum(['DQG', 'MANUAL']).nullish(),
   indications: z.string().nullish(),
   dosage: z.string().nullish(),
@@ -37,6 +37,29 @@ export type BeCatalogDrug = z.infer<typeof beCatalogDrugSchema>
 
 export const beCatalogDrugPageSchema = bePageSchema(beCatalogDrugSchema)
 const pageSchema = beCatalogDrugPageSchema
+
+/** Chi tiết thuốc (`GET /drug/:id`) đủ mọi trường form Sửa thuốc tự thêm cần (khớp `ManualDrugInput` của BE). */
+export const beCatalogDrugDetailSchema = beCatalogDrugSchema.extend({
+  dosageFormText: z.string().nullish(),
+  contraindications: z.string().nullish(),
+  sideEffects: z.string().nullish(),
+  warnings: z.string().nullish(),
+  interactions: z.string().nullish(),
+  pregnancyLactation: z.string().nullish(),
+  overdose: z.string().nullish(),
+  shelfLife: z.string().nullish(),
+  drugGroup: z.string().nullish(),
+})
+export type BeCatalogDrugDetail = z.infer<typeof beCatalogDrugDetailSchema>
+
+/** Một thuốc theo id (BE); `id = null` thì không gọi. */
+export function useCatalogDrugDetail(id: string | null) {
+  return useQuery({
+    queryKey: ['catalog-drug', id],
+    enabled: id !== null,
+    queryFn: async () => beCatalogDrugDetailSchema.parse((await api.get(`/drug/${id}`)).data),
+  })
+}
 
 /** Đúng một thuốc theo mã DQG: BE tìm "chứa" nên lọc lại đúng mã. */
 export async function fetchCatalogDrugByCode(code: string): Promise<BeCatalogDrug | undefined> {
