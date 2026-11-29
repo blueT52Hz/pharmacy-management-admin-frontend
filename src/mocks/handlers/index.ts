@@ -20,6 +20,7 @@ import { purchaseReturnHandlers } from './purchase-returns'
 import { lotHandlers } from './lots'
 import { manufacturerHandlers } from './manufacturers'
 import { nationalDrugHandlers } from './national-drugs'
+import { ocrSettingsHandlers } from './ocr-settings'
 import { priceBookHandlers } from './price-books'
 import { purchaseExpenseTypeHandlers } from './purchase-expense-types'
 import { storeSettingsHandlers } from './store-settings'
@@ -55,6 +56,7 @@ const handlersByDomain: [MockDomain, RequestHandler[]][] = [
   ['national-drug', nationalDrugHandlers],
   ['price-book', priceBookHandlers],
   ['store-settings', storeSettingsHandlers],
+  ['system-setting', ocrSettingsHandlers],
   ['purchase-expense-type', purchaseExpenseTypeHandlers],
   ['supplier', [...supplierHandlers, ...supplierGroupHandlers]],
   [
