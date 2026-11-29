@@ -36,7 +36,7 @@ export function SettingsPurchase() {
     <ContentSection wide title='Mua hàng' desc='Thiết lập nhập hàng, chi phí nhập hàng.'>
       <>
       <div className='space-y-4'>
-        <div className='flex items-start justify-between gap-6 rounded-lg border p-4'>
+        <div data-tour='settings-purchase-expense-toggle' className='flex items-start justify-between gap-6 rounded-lg border p-4'>
           <div className='space-y-1'>
             <label htmlFor='purchase-expense-enabled' className='text-sm font-medium'>Quản lý chi phí nhập hàng</label>
             <p className='text-muted-foreground text-sm'>Theo dõi các loại chi phí nhập hàng phát sinh như phí dịch vụ, phí lưu kho.</p>
@@ -51,9 +51,9 @@ export function SettingsPurchase() {
           <div className='min-w-0 space-y-2'>
             <div className='flex items-center justify-between'>
               <h3 className='text-sm font-semibold'>Chi phí nhập hàng</h3>
-              {canEdit && <Button size='sm' onClick={() => setDialog({})}><Plus className='size-4' /> Tạo chi phí nhập hàng</Button>}
+              {canEdit && <Button data-tour='settings-purchase-expense-add' size='sm' onClick={() => setDialog({})}><Plus className='size-4' /> Tạo chi phí nhập hàng</Button>}
             </div>
-            <div className='max-w-full overflow-x-auto rounded-md border'>
+            <div data-tour='settings-purchase-expense-table' className='max-w-full overflow-x-auto rounded-md border'>
               <Table className='min-w-max'>
                 <TableHeader>
                   <TableRow>

@@ -18,7 +18,7 @@ export function NationalDrugs() {
         <ProfileDropdown />
       </Header>
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='national-drugs-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Danh sách thuốc</h2>
           <p className='text-muted-foreground'>
             Danh mục thuốc nhà thuốc được phép bán: thuốc đồng bộ từ CSDL Dược quốc gia và thuốc tự thêm. Thêm vào hàng

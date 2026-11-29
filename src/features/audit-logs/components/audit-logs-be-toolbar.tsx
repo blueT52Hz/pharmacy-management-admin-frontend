@@ -120,6 +120,7 @@ function SearchFilter({ table }: { table: Table<AuditLog> }) {
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => e.key === 'Enter' && commit()}
+      data-tour='audit-logs-search'
       placeholder='Tìm mã chứng từ, đối tượng, lý do...'
       title='Tìm theo mã chứng từ, tên/mã đối tượng, lý do (≥ 3 ký tự, khoảng ngày ≤ 90 ngày)'
       className='h-8 w-full sm:w-64'
@@ -149,12 +150,14 @@ export function AuditLogsBeToolbar({ table, onRefresh, refreshing }: {
       <SingleSelectFilter
         table={table}
         columnId='entityType'
+        tourKey='audit-logs-entity-filter'
         placeholder='Mọi đối tượng'
         options={toOptions(BE_AUDIT_ENTITY_LABELS, Object.keys(BE_AUDIT_ENTITY_LABELS))}
       />
       <SingleSelectFilter
         table={table}
         columnId='action'
+        tourKey='audit-logs-action-filter'
         placeholder='Mọi hành động'
         options={toOptions(AUDIT_ACTION_LABELS, BE_AUDIT_ACTIONS)}
       />
@@ -195,7 +198,7 @@ export function AuditLogsBeToolbar({ table, onRefresh, refreshing }: {
       <DateFilter table={table} columnId='fromDate' label='Từ' />
       <DateFilter table={table} columnId='toDate' label='Đến' />
       {onRefresh && (
-        <Button variant='outline' size='sm' className='h-8' onClick={onRefresh} disabled={refreshing}>
+        <Button data-tour='audit-logs-refresh' variant='outline' size='sm' className='h-8' onClick={onRefresh} disabled={refreshing}>
           <RotateCw className={cn('size-4', refreshing && 'animate-spin')} />
           Làm mới
         </Button>

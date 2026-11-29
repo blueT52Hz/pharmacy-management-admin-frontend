@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
  */
 export function DqgMappingIncompleteBanner({ unmappedDrugCount }: { unmappedDrugCount: number }) {
   return (
-    <Alert className='border-amber-500/60 bg-amber-500/10'>
+    <Alert data-tour='dqg-connections-mapping-banner' className='border-amber-500/60 bg-amber-500/10'>
       <TriangleAlert />
       <AlertTitle>Chưa hoàn thành liên kết thuốc</AlertTitle>
       <AlertDescription className='flex flex-wrap items-center justify-between gap-2'>

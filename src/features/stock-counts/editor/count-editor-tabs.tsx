@@ -10,7 +10,7 @@ export function CountEditorTabs({ value, counts, onChange }: {
   onChange: (tab: CountTab) => void
 }) {
   return (
-    <div role='tablist' className='flex gap-1 border-b'>
+    <div role='tablist' data-tour='stock-count-editor-tabs' className='flex gap-1 border-b'>
       {TABS.map((t) => (
         <button
           key={t}

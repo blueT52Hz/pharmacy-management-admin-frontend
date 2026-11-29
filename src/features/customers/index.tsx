@@ -19,7 +19,7 @@ export function Customers() {
       </Header>
       {/* fixed: trang không cuộn — chỉ bảng và cột lọc cuộn bên trong. */}
       <Main fixed className='gap-3 px-3 py-3 @3xl/content:px-4 @5xl/content:px-4'>
-        <div>
+        <div data-tour='customers-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Khách hàng</h2>
           <p className='text-muted-foreground'>Danh sách khách hàng, nhóm, địa chỉ nhận hàng và tổng giá trị mua.</p>
         </div>

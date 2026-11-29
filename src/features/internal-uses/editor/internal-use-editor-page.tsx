@@ -159,7 +159,7 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
       {leaveDialog}
       {draft.dialog}
       <section className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
-        <div className='flex flex-wrap items-center gap-2'>
+        <div data-tour='internal-uses-editor-header' className='flex flex-wrap items-center gap-2'>
           <Button variant='ghost' size='icon' aria-label='Về danh sách phiếu xuất dùng nội bộ' onClick={() => navigate({ to: '/internal-uses' })}>
             <ArrowLeft className='size-5' />
           </Button>

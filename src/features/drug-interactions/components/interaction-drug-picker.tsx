@@ -66,7 +66,7 @@ export function InteractionDrugPicker({
         )}
       </CardHeader>
 
-      <CardContent className='space-y-3'>
+      <CardContent data-tour='drug-interactions-drugs' className='space-y-3'>
         <DrugCombobox
           drugs={drugs.filter((d) => !selected.some((s) => s.id === d.id))}
           value=''
@@ -107,7 +107,7 @@ export function InteractionDrugPicker({
 
         <Separator />
 
-        <div className='space-y-2'>
+        <div data-tour='drug-interactions-patient' className='space-y-2'>
           <Label
             htmlFor='patient-text'
             className='flex items-center gap-2 text-sm font-medium'
@@ -138,6 +138,7 @@ export function InteractionDrugPicker({
 
       <CardFooter>
         <Button
+          data-tour='drug-interactions-submit'
           className='w-full'
           disabled={selected.length === 0 || isPending}
           onClick={onSubmit}

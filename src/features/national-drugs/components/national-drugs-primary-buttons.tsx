@@ -18,6 +18,7 @@ export function NationalDrugsPrimaryButtons() {
     <>
       {isLeafletImportEnabled() && <LeafletDraftsButton onOpenDraft={openLeafletDraft} />}
       <Button
+        data-tour='national-drugs-add'
         size='sm'
         onClick={() => {
           setCurrentRow(null)

@@ -10,7 +10,7 @@ export function UnitsPrimaryButtons() {
   if (!canCreate) return null
 
   return (
-    <Button className='space-x-1' onClick={() => setOpen('create')}>
+    <Button data-tour='units-add' className='space-x-1' onClick={() => setOpen('create')}>
       <span>Thêm đơn vị</span> <Plus size={18} />
     </Button>
   )

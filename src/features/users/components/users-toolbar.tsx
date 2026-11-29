@@ -48,6 +48,7 @@ export function UsersToolbar() {
   return (
     <div className='flex flex-wrap items-center gap-2'>
       <Input
+        data-tour='users-search'
         placeholder='Tìm theo tên, SĐT, email...'
         value={input}
         onChange={(e) => setInput(e.target.value)}
@@ -57,7 +58,7 @@ export function UsersToolbar() {
         value={search.roleCode ?? ALL}
         onValueChange={(v) => patch({ roleCode: v === ALL ? undefined : v })}
       >
-        <SelectTrigger size='sm' className='w-44'>
+        <SelectTrigger data-tour='users-role-filter' size='sm' className='w-44'>
           <SelectValue placeholder='Vai trò' />
         </SelectTrigger>
         <SelectContent>
@@ -75,7 +76,7 @@ export function UsersToolbar() {
         value={search.status ?? ALL}
         onValueChange={(v) => patch({ status: v === ALL ? undefined : (v as UserStatus) })}
       >
-        <SelectTrigger size='sm' className='w-40'>
+        <SelectTrigger data-tour='users-status-filter' size='sm' className='w-40'>
           <SelectValue placeholder='Trạng thái' />
         </SelectTrigger>
         <SelectContent>

@@ -122,7 +122,7 @@ export function ProductsFilterPanel() {
   }
   return (
     // Cao bằng vùng nội dung (trang không cuộn); panel tự cuộn riêng bên trong.
-    <aside className={cn('relative hidden min-h-0 shrink-0 flex-col transition-[width] lg:flex', collapsed ? 'w-0' : 'w-64')}>
+    <aside data-tour='products-filters' className={cn('relative hidden min-h-0 shrink-0 flex-col transition-[width] lg:flex', collapsed ? 'w-0' : 'w-64')}>
       {/* Nút tròn ở giữa mép phải panel (theo chiều dọc); khi thu gọn vẫn lộ ra ở khe giữa panel và bảng */}
       <Button
         variant='outline'

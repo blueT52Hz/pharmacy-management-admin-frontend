@@ -70,7 +70,7 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
   return (
     <div className='flex h-full min-h-0 flex-col gap-4'>
       <div className='flex items-center gap-2'>
-        <div className='min-w-0 flex-1' data-pos-customer>
+        <div className='min-w-0 flex-1' data-pos-customer data-tour='pos-customer'>
           <CustomerCombobox value={customerId} onChange={setCustomerId} disabled={!sale.canSell} />
         </div>
         <Button variant='ghost' size='icon' className={iconBtn} title={view === 'grid' ? 'Dạng danh sách' : 'Dạng lưới'}
@@ -100,7 +100,7 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
         </Button>
       </div>
 
-      <div className='min-h-0 flex-1 overflow-y-auto pt-4'>
+      <div data-tour='pos-product-grid' className='min-h-0 flex-1 overflow-y-auto pt-4'>
         <PosProductGrid items={data?.items ?? []} isLoading={isLoading} view={view} showImages={showImages} disabled={!sale.canSell} />
       </div>
 
@@ -116,7 +116,7 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
             <ChevronRight className='size-4' />
           </Button>
         </div>
-        <Button size='lg' className='h-[61px] flex-1 rounded-xl text-lg font-medium uppercase' disabled={!sale.canSell}
+        <Button size='lg' data-tour='pos-pay-button' className='h-[61px] flex-1 rounded-xl text-lg font-medium uppercase' disabled={!sale.canSell}
           onClick={() => onPayOpenChange(true)}>
           Thanh toán
         </Button>

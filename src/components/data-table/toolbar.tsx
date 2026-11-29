@@ -30,10 +30,11 @@ export function DataTableToolbar<TData>({
     table.getState().columnFilters.length > 0 || table.getState().globalFilter
 
   return (
-    <div className='flex items-center justify-between'>
+    <div data-tour='table-toolbar' className='flex items-center justify-between'>
       <div className='flex flex-1 flex-col-reverse items-start gap-y-2 sm:flex-row sm:items-center sm:space-x-2'>
         {searchKey ? (
           <Input
+            data-tour='table-search'
             placeholder={searchPlaceholder}
             value={
               (table.getColumn(searchKey)?.getFilterValue() as string) ?? ''
@@ -45,13 +46,15 @@ export function DataTableToolbar<TData>({
           />
         ) : (
           <Input
+            data-tour='table-search'
             placeholder={searchPlaceholder}
             value={table.getState().globalFilter ?? ''}
             onChange={(event) => table.setGlobalFilter(event.target.value)}
             className='h-8 w-37.5 lg:w-62.5'
           />
         )}
-        <div className='flex gap-x-2'>
+        {/* Chỉ gắn mốc khi có bộ lọc, tránh trỏ vào vùng trống. */}
+        <div data-tour={filters.length > 0 ? 'table-filters' : undefined} className='flex gap-x-2'>
           {filters.map((filter) => {
             const column = table.getColumn(filter.columnId)
             if (!column) return null

@@ -29,12 +29,13 @@ export function DrugCategoriesTable() {
   return (
     <div className='flex flex-1 flex-col gap-4'>
       <Input
+        data-tour='drug-categories-search'
         placeholder='Tìm nhóm hàng...'
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         className='h-9 sm:max-w-xs'
       />
-      <div className='rounded-md border p-2'>
+      <div data-tour='drug-categories-tree' className='rounded-md border p-2'>
         {isLoading ? (
           <Skeleton className='h-40 w-full' />
         ) : error && data.length === 0 ? (

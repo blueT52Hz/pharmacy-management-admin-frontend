@@ -36,7 +36,7 @@ export function Overview({ scope }: { scope: BranchViewScope }) {
     (draftCounts?.total ?? 0)
 
   return (
-    <section className='space-y-2'>
+    <section data-tour='dashboard-overview' className='space-y-2'>
       <h2 className='text-base font-semibold'>Vận hành</h2>
       <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
         <KpiCard

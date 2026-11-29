@@ -43,7 +43,7 @@ export function LeafletDraftsButton({ onOpenDraft: openDraft }: { onOpenDraft: (
     <>
       <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
         <PopoverTrigger asChild>
-          <Button variant='outline' size='sm'><FileText className='size-4' /> Bản nháp từ ảnh ({list.length})</Button>
+          <Button data-tour='national-drugs-drafts' variant='outline' size='sm'><FileText className='size-4' /> Bản nháp từ ảnh ({list.length})</Button>
         </PopoverTrigger>
         <PopoverContent align='end' className='w-96 max-w-[90vw]'>
           <ul className='divide-y max-h-96 overflow-y-auto'>

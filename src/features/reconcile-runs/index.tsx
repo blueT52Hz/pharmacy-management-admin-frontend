@@ -75,7 +75,7 @@ function RunNowCard() {
   }
 
   return (
-    <Card>
+    <Card data-tour='reconcile-run-now'>
       <CardHeader>
         <CardTitle>Chạy đối soát ngay</CardTitle>
         <CardDescription>
@@ -137,7 +137,7 @@ export function ReconcileRuns() {
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='reconcile-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Đối soát doanh thu</h2>
           <p className='text-muted-foreground'>Kiểm tra sổ tổng hợp doanh thu có khớp với hoá đơn gốc không.</p>
         </div>
@@ -145,7 +145,7 @@ export function ReconcileRuns() {
           <ForbiddenNotice what='đối soát doanh thu' />
         ) : (
           <>
-            <div className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
+            <div data-tour='reconcile-info' className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
               <Info className='mt-0.5 size-4 shrink-0' />
               <p>
                 Hệ thống tự đối soát mỗi đêm. Lần chạy có chỗ lệch vẫn là "Thành công" vì đã tự sửa — các dòng đó được tô
@@ -155,7 +155,7 @@ export function ReconcileRuns() {
 
             <RunNowCard />
 
-            <div className='flex flex-wrap items-center gap-2'>
+            <div data-tour='reconcile-filters' className='flex flex-wrap items-center gap-2'>
               <Select value={status ?? ALL} onValueChange={(v) => { setStatus(v === ALL ? undefined : (v as ReconcileStatus)); setPage(1) }}>
                 <SelectTrigger size='sm' className='h-8 w-40' aria-label='Trạng thái'>
                   <SelectValue />
@@ -190,7 +190,7 @@ export function ReconcileRuns() {
                 </Alert>
               )
             ) : (
-              <div className='overflow-hidden rounded-md border'>
+              <div data-tour='reconcile-table' className='overflow-hidden rounded-md border'>
                 <Table className='min-w-xl'>
                   <TableHeader>
                     <TableRow>
@@ -255,7 +255,7 @@ export function ReconcileRuns() {
             )}
 
             {!error && data && data.total > 0 && (
-              <div className='flex items-center justify-between text-sm'>
+              <div data-tour='reconcile-pagination' className='flex items-center justify-between text-sm'>
                 <span className='text-muted-foreground'>{data.total} lần đối soát</span>
                 <div className='flex items-center gap-2'>
                   <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Trước</Button>

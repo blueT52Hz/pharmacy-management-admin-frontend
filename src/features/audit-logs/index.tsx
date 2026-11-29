@@ -25,7 +25,7 @@ export function AuditLogs() {
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='audit-logs-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Nhật ký thao tác</h2>
           <p className='text-muted-foreground'>
             Ai đã đổi gì, lúc nào. Tên đối tượng được lưu đúng như lúc xảy ra.
@@ -34,7 +34,7 @@ export function AuditLogs() {
         {canView ? (
           <>
             {/* Nói rõ phạm vi để người dùng không đi tìm biến động tồn ở đây rồi tưởng hệ thống thiếu. */}
-            <div className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
+            <div data-tour='audit-logs-scope-note' className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
               <Info className='mt-0.5 size-4 shrink-0' />
               {realMode ? (
                 <p>

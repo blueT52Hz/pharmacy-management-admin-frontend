@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
+import { HelpTourButton } from '@/features/guided-tour'
 import { ChainViewBadge } from '@/components/chain-view/chain-view-badge'
 
 type HeaderProps = React.HTMLAttributes<HTMLElement> & {
@@ -48,6 +49,7 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
         <Separator orientation='vertical' className='h-6' />
         <ChainViewBadge />
         {children}
+        <HelpTourButton />
       </div>
     </header>
   )
