@@ -8,6 +8,7 @@ import { AppSidebar } from '@/components/layout/app-sidebar'
 import { useSyncWorkingBranch } from '@/components/layout/use-sync-working-branch'
 import { SkipToMain } from '@/components/skip-to-main'
 import { ChainViewGate } from '@/components/chain-view/chain-view-gate'
+import { GuidedTourProvider } from '@/features/guided-tour'
 import { CatalogBridgeBanner } from './catalog-bridge-banner'
 
 type AuthenticatedLayoutProps = {
@@ -28,12 +29,13 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   // Toàn chuỗi: màn ngoài CHAIN_VIEW_ROUTES (POS, editor, báo cáo…) bị thay bằng thẻ chọn chi nhánh.
   if (fullscreen)
     return (
-      <>
+      <GuidedTourProvider>
         <CatalogBridgeBanner />
         <ChainViewGate>{children ?? <Outlet />}</ChainViewGate>
-      </>
+      </GuidedTourProvider>
     )
   return (
+    <GuidedTourProvider>
     <SearchProvider>
       <LayoutProvider>
         <SidebarProvider defaultOpen={defaultOpen}>
@@ -59,5 +61,6 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
         </SidebarProvider>
       </LayoutProvider>
     </SearchProvider>
+    </GuidedTourProvider>
   )
 }
