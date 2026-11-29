@@ -165,7 +165,7 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
       {leaveDialog}
       {draft.dialog}
       <section className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
-        <div className='flex flex-wrap items-center gap-2'>
+        <div data-tour='purchase-returns-editor-header' className='flex flex-wrap items-center gap-2'>
           <Button variant='ghost' size='icon' aria-label='Về danh sách phiếu trả hàng nhập' onClick={() => navigate({ to: '/purchase-returns' })}>
             <ArrowLeft className='size-5' />
           </Button>

@@ -31,7 +31,7 @@ export function DisposalsToolbar({ table, params }: { table: Table<DisposalSumma
 
   return (
     <div role='toolbar' className='flex flex-wrap items-center gap-2'>
-      <div className='relative w-full max-w-md'>
+      <div data-tour='disposals-search' className='relative w-full max-w-md'>
         <Search className='text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2' />
         <div className='absolute top-0 right-0'>
           <DisposalsAdvancedSearch />
@@ -54,7 +54,7 @@ export function DisposalsToolbar({ table, params }: { table: Table<DisposalSumma
       )}
       <div className='ms-auto flex flex-wrap items-center gap-2'>
         {canCreate && (
-          <Button size='sm' asChild>
+          <Button size='sm' asChild data-tour='disposals-add'>
             <Link to='/disposals/new'>
               <Plus className='size-4' /> Xuất huỷ
             </Link>
