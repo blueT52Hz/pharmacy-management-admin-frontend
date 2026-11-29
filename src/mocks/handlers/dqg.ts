@@ -19,7 +19,7 @@ import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 import { dqgConnectionHandlers } from './dqg-connection-handlers'
 import { dqgMappingHandlers } from './dqg-mapping-handlers'
-import { canWriteDqg, currentMode, DISABLED, FORBIDDEN_WRITE } from './dqg-shared'
+import { canConnectDqg, canWriteDqg, currentMode, DISABLED, FORBIDDEN_CONNECT, FORBIDDEN_WRITE } from './dqg-shared'
 
 /**
  * `/api/integrations/dqg/*` — contract mà backend thật sẽ expose. Frontend chỉ
@@ -109,7 +109,8 @@ export const dqgHandlers = [
     const docId = url.searchParams.get('docId')
     const branchId = url.searchParams.get('branchId')
     const page = Math.max(1, Number(url.searchParams.get('page')) || 1)
-    const pageSize = Math.min(100, Math.max(1, Number(url.searchParams.get('pageSize')) || 20))
+    const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 20))
+    const search = url.searchParams.get('search')?.trim().toLowerCase()
 
     if (branchId && !canAccessBranch(auth.session, branchId)) {
       return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem chi nhánh này')
@@ -120,6 +121,7 @@ export const dqgHandlers = [
       .filter((t) => (branchId ? t.branchId === branchId : allowed.includes(t.branchId)))
       .filter((t) => !docType || t.docType === docType)
       .filter((t) => !docId || t.docId === docId)
+      .filter((t) => !search || t.docCode.toLowerCase().includes(search) || (t.transactionId ?? '').toLowerCase().includes(search))
     // Trạng thái đổi theo thời gian: làm mới trước khi lọc theo `status`.
     matched.forEach((t) => refreshStatus(t))
 
@@ -128,7 +130,22 @@ export const dqgHandlers = [
       .filter((t) => !status || t.status === status)
       .reverse() // mới tạo trước
       .map((t) => toTransactionDto(t, includePayload))
-    return HttpResponse.json(paginate(sorted, page, pageSize))
+    const p = paginate(sorted, page, limit)
+    return HttpResponse.json({
+      hits: p.items,
+      total: p.total,
+      page: p.page,
+      totalPages: Math.ceil(p.total / limit),
+      limit,
+    })
+  }),
+
+  // Quét ngay: mock không có sổ kho thật để quét nên không tạo gì.
+  http.post('/api/integrations/dqg/transactions/scan', ({ request }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!canConnectDqg(auth.session)) return FORBIDDEN_CONNECT()
+    return HttpResponse.json({ created: 0 })
   }),
 
   http.get('/api/integrations/dqg/transactions/:id', ({ request, params }) => {

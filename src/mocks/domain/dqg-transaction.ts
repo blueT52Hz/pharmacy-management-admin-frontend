@@ -220,6 +220,7 @@ export function toTransactionDto(
     lastCheckedAt: rec.lastCheckedAt,
     checkCount: rec.checkCount,
     messages: rec.messages,
+    warnings: [],
     payloadSnapshot: includePayload ? rec.payloadSnapshot : undefined,
   }
 }

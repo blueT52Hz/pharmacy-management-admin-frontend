@@ -8,7 +8,7 @@ import {
   dqgStatusSummarySchema,
   dqgSyncResultSchema,
   dqgTransactionSchema,
-  paginatedSchema,
+  bePageSchema,
   type DqgDocType,
   type DqgMappingRow,
   type DqgMappingSuggestion,
@@ -33,7 +33,8 @@ const KEY_MAPPINGS = ['dqg-mappings']
 const KEY_NATIONAL = ['dqg-national']
 export const KEY_TRANSACTIONS = ['dqg-transactions']
 
-const transactionPageSchema = paginatedSchema(dqgTransactionSchema)
+/** Phân trang chuẩn BE: `{ hits, total, page, totalPages, limit }`. */
+const transactionPageSchema = bePageSchema(dqgTransactionSchema)
 const mappingListSchema = z.array(dqgMappingRowSchema)
 const suggestionListSchema = z.array(dqgMappingSuggestionSchema)
 const nationalDrugListSchema = z.array(dqgNationalDrugSchema)
@@ -137,8 +138,13 @@ export interface UseDqgTransactionsParams {
   /** Tìm bản ghi liên thông của đúng một chứng từ (dùng cho khối trạng thái trên chứng từ). */
   docId?: string
   branchId?: string
+  /** Mã chứng từ / mã giao dịch DQG. */
+  search?: string
+  /** Ngày (YYYY-MM-DD), gồm cả hai đầu. */
+  from?: string
+  to?: string
   page?: number
-  pageSize?: number
+  limit?: number
 }
 
 /**
@@ -154,11 +160,11 @@ export function useDqgTransactions(
     queryKey: [...KEY_TRANSACTIONS, 'list', params],
     queryFn: async () =>
       transactionPageSchema.parse(
-        (await api.get(`${BASE}/transactions`, { params })).data
+        (await api.get(`${BASE}/transactions`, { params: { ...params, search: params.search || undefined } })).data
       ),
     refetchInterval: (query) =>
       options.pollWhilePending &&
-      query.state.data?.items.some((t) => isPending(t.status))
+      query.state.data?.hits.some((t) => isPending(t.status))
         ? POLL_INTERVAL_MS
         : false,
     refetchIntervalInBackground: false,
@@ -207,6 +213,21 @@ export function useCheckDqgTransaction() {
       dqgTransactionSchema.parse(
         (await api.post(`${BASE}/transactions/${id}/check`)).data
       ),
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+/**
+ * Quét ngay sổ kho thành phiếu liên thông (`POST /transactions/scan`, quyền `dqg:connect`). Chạy được cả khi cron
+ * gửi phiếu tắt. Thân phản hồi không dùng; danh sách tải lại sau khi quét.
+ */
+export function useScanDqgTransactions() {
+  const invalidate = useInvalidateTransactions()
+  return useMutation({
+    mutationFn: async () => {
+      await api.post(`${BASE}/transactions/scan`)
+    },
     onSuccess: invalidate,
     onError: handledByCaller,
   })

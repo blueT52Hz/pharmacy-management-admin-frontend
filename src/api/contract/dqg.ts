@@ -73,13 +73,16 @@ export const dqgTransactionSchema = z.object({
   branchId: idSchema,
   status: dqgTxStatusSchema,
   /** Mã giao dịch do DQG trả về (`transaction_id`). Rỗng khi chưa gửi. */
-  transactionId: z.string().optional(),
-  sentAt: z.string().optional(),
-  lastCheckedAt: z.string().optional(),
-  checkCount: z.number().int().nonnegative(),
-  /** Thông điệp lỗi từ DQG (`messages` của API trạng thái), nếu có. */
-  messages: z.array(z.string()),
-  /** Ảnh chụp payload đã gửi — chỉ manager/owner xem được; vai khác nhận undefined. */
+  transactionId: z.string().nullish(),
+  sentAt: z.string().nullish(),
+  lastCheckedAt: z.string().nullish(),
+  checkCount: z.number().int().nonnegative().default(0),
+  /** Lý do từ chối / lỗi nguyên văn từ DQG (`messages` của API trạng thái), nếu có. */
+  messages: z.array(z.string()).nullish().transform((v) => v ?? []),
+  /** Cảnh báo kèm phiếu (không chặn gửi). */
+  warnings: z.array(z.string()).nullish().transform((v) => v ?? []),
+  branchName: z.string().nullish(),
+  /** Ảnh chụp payload đã gửi — chỉ vai trò toàn chuỗi xem được; vai khác không có field này. */
   payloadSnapshot: z.unknown().optional(),
 })
 export type DqgTransaction = z.infer<typeof dqgTransactionSchema>

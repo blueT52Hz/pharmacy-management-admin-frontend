@@ -50,9 +50,22 @@ export function DqgQueueDetailDialog({ id, onOpenChange }: Props) {
 
             {tx.messages.length > 0 && (
               <section className='space-y-1'>
-                <h3 className='text-destructive text-sm font-semibold'>Thông điệp lỗi từ DQG</h3>
-                <ul className='list-disc space-y-0.5 ps-5 text-sm'>
+                <h3 className='text-destructive text-sm font-semibold'>
+                  {tx.status === 'rejected' ? 'Lý do từ chối (nguyên văn từ DQG)' : 'Thông điệp từ DQG'}
+                </h3>
+                <ul className='list-disc space-y-0.5 ps-5 text-sm break-words'>
                   {tx.messages.map((m, i) => (
+                    <li key={i}>{m}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {tx.warnings.length > 0 && (
+              <section className='space-y-1'>
+                <h3 className='text-sm font-semibold text-amber-700 dark:text-amber-400'>Cảnh báo</h3>
+                <ul className='list-disc space-y-0.5 ps-5 text-sm break-words'>
+                  {tx.warnings.map((m, i) => (
                     <li key={i}>{m}</li>
                   ))}
                 </ul>

@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-table'
 import type { DqgTransaction } from '@/api/contract'
 import { useDqgTransactions } from '@/api/hooks/use-dqg'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { getApiError } from '@/lib/get-api-error'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { SimpleDataTable } from '@/components/data-table'
@@ -22,14 +23,20 @@ export function DqgQueueTable({ initialBranchId }: { initialBranchId?: string })
     pageSize: 10,
   })
   const [detailId, setDetailId] = useState<string>()
+  const debouncedSearch = useDebouncedValue(filters.search?.trim() ?? '', 300)
 
   // Handler trả mới nhất trước. Poll 10s chỉ khi còn bản ghi accepted/processing
   // và tab đang hiện (xem useDqgTransactions).
   const { data, isLoading, error } = useDqgTransactions(
     {
-      ...filters,
+      status: filters.status,
+      docType: filters.docType,
+      branchId: filters.branchId,
+      from: filters.from || undefined,
+      to: filters.to || undefined,
+      search: debouncedSearch || undefined,
       page: pagination.pageIndex + 1,
-      pageSize: pagination.pageSize,
+      limit: pagination.pageSize,
     },
     { pollWhilePending: true }
   )
@@ -38,9 +45,9 @@ export function DqgQueueTable({ initialBranchId }: { initialBranchId?: string })
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data: data?.items ?? EMPTY_ROWS,
+    data: data?.hits ?? EMPTY_ROWS,
     columns,
-    pageCount: Math.ceil((data?.total ?? 0) / pagination.pageSize),
+    pageCount: data?.totalPages ?? 0,
     manualPagination: true,
     state: { pagination },
     onPaginationChange: setPagination,
@@ -58,7 +65,7 @@ export function DqgQueueTable({ initialBranchId }: { initialBranchId?: string })
     )
   }
 
-  const isFiltered = !!(filters.status || filters.docType || filters.branchId)
+  const isFiltered = !!(filters.status || filters.docType || filters.branchId || filters.search || filters.from || filters.to)
 
   return (
     <>

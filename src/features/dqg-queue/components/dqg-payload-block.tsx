@@ -17,12 +17,12 @@ export function DqgPayloadBlock({ payload }: { payload: unknown }) {
       <h3 className='text-sm font-semibold'>Payload đã gửi</h3>
       <p className='text-muted-foreground flex items-start gap-1.5 text-xs'>
         <Lock className='mt-0.5 size-3 shrink-0' />
-        Chỉ quản lý và chủ nhà thuốc xem được vì payload chứa giá và thông tin
+        Chỉ vai trò toàn chuỗi xem được vì payload chứa giá và thông tin
         thuốc kiểm soát.
       </p>
       {canView &&
         (payload === undefined || payload === null ? (
-          <p className='text-muted-foreground text-sm'>Chưa có payload.</p>
+          <p className='text-muted-foreground text-sm'>Chưa có payload hoặc tài khoản không thuộc vai trò toàn chuỗi.</p>
         ) : (
           <>
             <Button

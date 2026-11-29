@@ -17,6 +17,11 @@ export function dqgQueueColumns(
       cell: ({ row }) => DQG_DOC_TYPE_LABELS[row.original.docType],
     },
     {
+      accessorKey: 'branchName',
+      header: 'Chi nhánh',
+      cell: ({ row }) => row.original.branchName ?? '—',
+    },
+    {
       accessorKey: 'docCode',
       header: 'Mã chứng từ',
       cell: ({ row }) => <span className='font-medium'>{row.original.docCode}</span>,

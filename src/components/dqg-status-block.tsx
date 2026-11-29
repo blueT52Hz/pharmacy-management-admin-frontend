@@ -20,7 +20,7 @@ export function DqgStatusBlock({ docType, docId }: Props) {
     { docType, docId },
     { pollWhilePending: true }
   )
-  const tx = data?.items[0]
+  const tx = data?.hits[0]
 
   return (
     <section className='space-y-2 rounded-md border p-3 text-sm'>
