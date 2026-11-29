@@ -48,24 +48,26 @@ export function DqgCredentialFields({ form, isEdit }: FieldsProps & { isEdit: bo
   )
 }
 
-/** Chuỗi nhà thuốc: mã chi nhánh (`store_id`) + số GCN (`practice_license_code`). */
-export function DqgChainBranchFields({ form }: FieldsProps) {
+/** Số GCN (bắt buộc, mọi loại) + mã chi nhánh (`store_id`, tuỳ chọn, chỉ chuỗi). */
+export function DqgBranchLicenseFields({ form, showStoreId }: FieldsProps & { showStoreId: boolean }) {
   return (
     <div className='space-y-2'>
       <div className='grid gap-4 sm:grid-cols-2'>
-        <FormField
-          control={form.control}
-          name='storeId'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Mã chi nhánh trên CSDL Dược</FormLabel>
-              <FormControl>
-                <Input {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        {showStoreId && (
+          <FormField
+            control={form.control}
+            name='storeId'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Mã chi nhánh trên CSDL Dược (không bắt buộc)</FormLabel>
+                <FormControl>
+                  <Input {...field} value={field.value ?? ''} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
         <FormField
           control={form.control}
           name='practiceLicenseCode'
@@ -73,7 +75,7 @@ export function DqgChainBranchFields({ form }: FieldsProps) {
             <FormItem>
               <FormLabel>Số GCN đủ điều kiện KD dược</FormLabel>
               <FormControl>
-                <Input {...field} />
+                <Input {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -81,8 +83,7 @@ export function DqgChainBranchFields({ form }: FieldsProps) {
         />
       </div>
       <FormDescription>
-        Đặc tả không có API tra danh sách chi nhánh — nhập theo thông tin đã đăng ký với
-        CSDL Dược.
+        Số GCN của riêng chi nhánh này, nhập đúng như đã đăng ký với CSDL Dược (bắt buộc trên mọi phiếu liên thông).
       </FormDescription>
     </div>
   )

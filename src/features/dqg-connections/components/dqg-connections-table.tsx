@@ -83,7 +83,7 @@ export function DqgConnectionsTable({ data, isLoading }: Props) {
         <DqgConnectDialog
           key={editing.branchId}
           row={editing}
-          chainAccount={data?.chainAccount}
+          chainAccount={data?.chainAccount ?? undefined}
           onOpenChange={(open) => !open && setEditing(undefined)}
           onConnected={(r) => {
             setEditing(undefined)

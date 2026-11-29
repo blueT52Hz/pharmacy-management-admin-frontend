@@ -13,7 +13,6 @@ import { DqgModeBanner } from '@/features/dqg-queue/components/dqg-mode-banner'
 import { DqgChainAccountCard } from './components/dqg-chain-account-card'
 import { DqgChainPasswordDialog } from './components/dqg-chain-password-dialog'
 import { DqgConnectionsTable } from './components/dqg-connections-table'
-import { DqgDemoAccountsHint } from './components/dqg-demo-accounts-hint'
 import { DqgMappingIncompleteBanner } from './components/dqg-mapping-incomplete-banner'
 
 const GUIDE_URL = 'https://docs-sandbox.csdlduoc.com.vn/xac-thuc-bang-tai-khoan/'
@@ -54,7 +53,6 @@ export function DqgConnections() {
           </p>
         </div>
         <DqgModeBanner />
-        {data?.demoAccounts && <DqgDemoAccountsHint accounts={data.demoAccounts} />}
         {anyConnected && data && data.unmappedDrugCount > 0 && (
           <DqgMappingIncompleteBanner unmappedDrugCount={data.unmappedDrugCount} />
         )}

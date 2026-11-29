@@ -13,6 +13,7 @@ import {
 } from '@/api/contract'
 import { useConnectDqgBranch } from '@/api/hooks/use-dqg-connections'
 import { getApiError } from '@/lib/get-api-error'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -26,7 +27,7 @@ import {
 } from '@/components/ui/dialog'
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { DqgChainBranchFields, DqgCredentialFields } from './dqg-connect-form-fields'
+import { DqgBranchLicenseFields, DqgCredentialFields } from './dqg-connect-form-fields'
 
 const REGISTER_URL = 'https://csdlduoc.com.vn/'
 
@@ -45,6 +46,8 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
   const isNew = row.status === 'not_connected'
   const connect = useConnectDqgBranch()
   const [serverError, setServerError] = useState<string>()
+  // Hộp xác nhận tồn đầu: chỉ khi kết nối mới và chọn đẩy tồn đầu kỳ.
+  const [pendingInput, setPendingInput] = useState<ConnectDqgBranchInput>()
 
   // username/password bắt buộc hay không phụ thuộc trạng thái server → refine riêng ở form.
   const schema = useMemo(
@@ -79,7 +82,13 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
   const pushOpening = form.watch('pushOpeningBalance')
 
   const onSubmit = (input: ConnectDqgBranchInput) => {
+    if (isNew && input.pushOpeningBalance) setPendingInput(input)
+    else doConnect(input)
+  }
+
+  const doConnect = (input: ConnectDqgBranchInput) => {
     setServerError(undefined)
+    setPendingInput(undefined)
     connect.mutate(
       { branchId: row.branchId, input },
       {
@@ -131,7 +140,7 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
               <DqgCredentialFields form={form} isEdit={!isNew && row.connectionType === type} />
             )}
 
-            {type === 'chain' && <DqgChainBranchFields form={form} />}
+            <DqgBranchLicenseFields form={form} showStoreId={type === 'chain'} />
 
             <p className='text-sm'>
               Bạn chưa có tài khoản?{' '}
@@ -189,6 +198,26 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
           </Button>
         </DialogFooter>
       </DialogContent>
+      <ConfirmDialog
+        open={!!pendingInput}
+        onOpenChange={(o) => !o && !connect.isPending && setPendingInput(undefined)}
+        title='Xác nhận đẩy tồn đầu kỳ'
+        desc={
+          <span className='space-y-2'>
+            <span className='block'>
+              Hệ thống sẽ chụp tồn kho hiện tại của chi nhánh "{row.branchName}" và gửi lên CSDL Dược làm phiếu tồn đầu
+              kỳ. Các phiếu khác của chi nhánh chờ phiếu tồn đầu hoàn tất mới được gửi.
+            </span>
+            <span className='block'>
+              CSDL Dược không có API xoá: chỉ xác nhận nếu tài khoản này chưa có tồn đầu kỳ, nếu không tồn sẽ bị nhân
+              đôi. Kết nối lại chi nhánh đã từng gửi tồn đầu sẽ không gửi lần hai.
+            </span>
+          </span>
+        }
+        confirmText='Xác nhận và kết nối'
+        isLoading={connect.isPending}
+        handleConfirm={() => pendingInput && doConnect(pendingInput)}
+      />
     </Dialog>
   )
 }

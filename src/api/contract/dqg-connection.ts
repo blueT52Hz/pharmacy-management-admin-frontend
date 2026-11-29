@@ -3,16 +3,15 @@ import { idSchema } from './common'
 
 /**
  * Liên kết tài khoản CSDL Dược theo chi nhánh (spec 2026-10-12).
- * Mật khẩu chỉ đi MỘT CHIỀU form → backend. Không DTO nào trả mật khẩu/token,
- * trừ `demoAccounts` (tài khoản sandbox MẪU, chỉ ở chế độ mô phỏng).
+ * Mật khẩu chỉ đi MỘT CHIỀU form → backend. Không DTO nào trả mật khẩu/token.
+ * Loại kết nối chỉ `retail` / `chain` (bản bán buôn đã bỏ, BE từ chối).
  */
 
-export const dqgConnectionTypeSchema = z.enum(['retail', 'wholesale', 'chain'])
+export const dqgConnectionTypeSchema = z.enum(['retail', 'chain'])
 export type DqgConnectionType = z.infer<typeof dqgConnectionTypeSchema>
 
 export const DQG_CONNECTION_TYPE_LABELS: Record<DqgConnectionType, string> = {
   retail: 'Dành cho cơ sở bán lẻ',
-  wholesale: 'Dành cho cơ sở bán buôn, phân phối thuốc',
   chain: 'Dành cho chuỗi nhà thuốc',
 }
 
@@ -36,13 +35,16 @@ export const dqgBranchConnectionSchema = z.object({
   branchId: idSchema,
   branchName: z.string(),
   status: dqgConnectionStatusSchema,
-  connectionType: dqgConnectionTypeSchema.optional(),
-  /** MST che bớt. Chuỗi → MST của tài khoản cơ sở chính. */
-  usernameMasked: z.string().optional(),
-  /** Chỉ chuỗi: `store_id` (tr.35) và `practice_license_code` (tr.24/30/36). */
-  storeId: z.string().optional(),
-  practiceLicenseCode: z.string().optional(),
-  connectedAt: z.string().optional(),
+  connectionType: dqgConnectionTypeSchema.nullish(),
+  /** MST che bớt. Chuỗi → MST của tài khoản chuỗi. */
+  usernameMasked: z.string().nullish(),
+  /** Tuỳ chọn, chỉ lưu tham khảo (không gửi lên phiếu liên thông). */
+  storeId: z.string().nullish(),
+  /** Số GCN của chi nhánh (`practice_license_code`) — bắt buộc với cả retail và chain. */
+  practiceLicenseCode: z.string().nullish(),
+  connectedAt: z.string().nullish(),
+  /** Lý do lỗi nguyên văn của lần đăng nhập / tồn đầu / phiếu gần nhất (BE); không lỗi → rỗng. */
+  lastError: z.string().nullish(),
   /** Số giao dịch `rejected`/`error` của chi nhánh. */
   errorCount: z.number().int().nonnegative(),
 })
@@ -52,22 +54,16 @@ export const dqgChainAccountSchema = z.object({
   usernameMasked: z.string(),
   connectedAt: z.string(),
   branchCount: z.number().int().nonnegative(),
+  /** `LOGIN_FAILED` = đăng nhập lỗi, việc gửi phiếu của các chi nhánh dùng tài khoản này tạm dừng. */
+  status: z.enum(['ACTIVE', 'LOGIN_FAILED']).nullish(),
+  lastLoginError: z.string().nullish(),
 })
 export type DqgChainAccount = z.infer<typeof dqgChainAccountSchema>
 
-export const dqgDemoAccountSchema = z.object({
-  username: z.string(),
-  password: z.string(),
-  label: z.string(),
-})
-export type DqgDemoAccount = z.infer<typeof dqgDemoAccountSchema>
-
 export const dqgConnectionListSchema = z.object({
   items: z.array(dqgBranchConnectionSchema),
-  chainAccount: dqgChainAccountSchema.optional(),
+  chainAccount: dqgChainAccountSchema.nullish(),
   unmappedDrugCount: z.number().int().nonnegative(),
-  /** CHỈ chế độ simulated. Backend thật không có field này. */
-  demoAccounts: z.array(dqgDemoAccountSchema).optional(),
 })
 export type DqgConnectionList = z.infer<typeof dqgConnectionListSchema>
 
@@ -89,10 +85,7 @@ export const connectDqgBranchSchema = z
     pushOpeningBalance: z.boolean(),
   })
   .superRefine((v, ctx) => {
-    if (v.connectionType !== 'chain') return
-    if (!v.storeId) {
-      ctx.addIssue({ code: 'custom', path: ['storeId'], message: 'Nhập mã chi nhánh trên CSDL Dược' })
-    }
+    // Sandbox đòi `practice_license_code` trên mọi phiếu, cả retail lẫn chain.
     if (!v.practiceLicenseCode) {
       ctx.addIssue({
         code: 'custom',
@@ -108,8 +101,8 @@ export const dqgConnectResultSchema = z.object({
   /** Chứng từ `not_sent` chuyển sang `skipped` lúc kết nối. */
   skippedCount: z.number().int().nonnegative(),
   openingBalance: z
-    .object({ txId: idSchema, lineCount: z.number().int().positive() })
-    .optional(),
+    .object({ txId: idSchema, lineCount: z.number().int().nonnegative() })
+    .nullish(),
   /**
    * Chi nhánh đã từng gửi phiếu tồn đầu kỳ (kết nối lại sau khi huỷ) → KHÔNG đẩy
    * lần hai: DQG không có API xoá, đẩy lại là nhân đôi tồn.

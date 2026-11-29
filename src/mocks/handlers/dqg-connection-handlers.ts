@@ -17,7 +17,6 @@ import {
 } from '@/mocks/domain/dqg-connection'
 import { countUnmappedDrugs } from '@/mocks/domain/dqg-mapping'
 import { apiError } from '@/mocks/lib/crud-handlers'
-import { DQG_SANDBOX_ACCOUNTS } from '@/mocks/seed/dqg-connections'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 import { canConnectDqg, currentMode, DISABLED, FORBIDDEN_CONNECT } from './dqg-shared'
@@ -64,9 +63,6 @@ export const dqgConnectionHandlers = [
       items: visibleBranchIds(auth.session, active).map((id) => toConnectionDto(id, unmapped)),
       chainAccount: chainAccountDto(),
       unmappedDrugCount: unmapped,
-      // Chỉ mô phỏng: tài khoản sandbox MẪU để người xem demo thử. Backend thật không có.
-      demoAccounts:
-        currentMode() === 'simulated' ? DQG_SANDBOX_ACCOUNTS.map((a) => ({ ...a })) : undefined,
     }
     return HttpResponse.json(body)
   }),
