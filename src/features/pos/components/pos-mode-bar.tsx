@@ -11,7 +11,7 @@ const MODES: { value: SaleMode; label: string; icon: typeof Zap }[] = [
 /** Thanh chế độ dưới đáy màn bán, giống KiotViet. */
 export function PosModeBar({ mode, onChange }: { mode: SaleMode; onChange: (m: SaleMode) => void }) {
   return (
-    <nav className='bg-card flex h-[60px] shrink-0 items-stretch gap-2 px-3'>
+    <nav data-tour='pos-mode-bar' className='bg-card flex h-[60px] shrink-0 items-stretch gap-2 px-3'>
       {MODES.map(({ value, label, icon: Icon }) => {
         const active = value === mode
         return (

@@ -40,11 +40,11 @@ export function CustomersToolbar({ table, params }: { table: Table<CustomerListI
       {selected.length > 0 && <CustomersBulkActions selected={selected} onDone={() => table.resetRowSelection()} />}
       <div className='ms-auto flex flex-wrap items-center gap-2'>
         {canCreate && (
-          <Button size='sm' onClick={() => setCreating(true)}>
+          <Button size='sm' data-tour='customers-add' onClick={() => setCreating(true)}>
             <Plus className='size-4' /> Khách hàng
           </Button>
         )}
-        <Button variant='outline' size='sm' disabled={exporting} onClick={exportFile}>
+        <Button variant='outline' size='sm' data-tour='customers-export' disabled={exporting} onClick={exportFile}>
           <FileDown className='size-4' /> Xuất file
         </Button>
         <DataTableViewOptions table={table} />
