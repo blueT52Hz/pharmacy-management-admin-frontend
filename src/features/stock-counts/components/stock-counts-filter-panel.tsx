@@ -25,7 +25,7 @@ function FilterContent() {
   }
 
   return (
-    <div className='space-y-3'>
+    <div data-tour='stock-counts-filters' className='space-y-3'>
       <div className='flex items-center justify-between'>
         <span className='text-sm font-semibold'>Bộ lọc</span>
         {activeCount > 0 && (

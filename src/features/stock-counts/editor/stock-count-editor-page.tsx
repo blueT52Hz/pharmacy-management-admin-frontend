@@ -168,11 +168,11 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
       {leaveDialog}
       {draft.dialog}
       <section className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
-        <div className='flex flex-wrap items-center gap-2'>
+        <div data-tour='stock-count-editor-toolbar' className='flex flex-wrap items-center gap-2'>
           <Button variant='ghost' size='icon' aria-label='Về danh sách phiếu kiểm kho' onClick={() => navigate({ to: '/stock-counts' })}>
             <ArrowLeft className='size-5' />
           </Button>
-          <h2 className='me-2 text-xl font-bold tracking-tight'>Kiểm kho</h2>
+          <h2 data-tour='stock-count-editor-header' className='me-2 text-xl font-bold tracking-tight'>Kiểm kho</h2>
           {!fieldsLocked && (
             <>
               <DocDrugSearch branchId={branchId} onPick={pick} restrictToIds={lotDrugIds} />

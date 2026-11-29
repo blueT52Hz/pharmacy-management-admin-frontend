@@ -29,7 +29,7 @@ export function StockCountsToolbar({ table, params }: Props) {
       )}
       <div className='ms-auto flex flex-wrap items-center gap-2'>
         {canCount && (
-          <Button size='sm' asChild>
+          <Button size='sm' asChild data-tour='stock-counts-add'>
             <Link to='/stock-counts/new'>
               <Plus className='size-4' /> Kiểm kho
             </Link>

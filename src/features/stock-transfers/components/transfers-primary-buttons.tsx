@@ -14,7 +14,7 @@ export function TransfersPrimaryButtons() {
   if (!session || !branchId || !canDraft(session, { fromBranchId: branchId })) return null
 
   return (
-    <Button className='space-x-1' onClick={() => setOpen('create')}>
+    <Button data-tour='stock-transfers-create' className='space-x-1' onClick={() => setOpen('create')}>
       <span>Tạo phiếu điều chuyển</span> <Plus size={18} />
     </Button>
   )

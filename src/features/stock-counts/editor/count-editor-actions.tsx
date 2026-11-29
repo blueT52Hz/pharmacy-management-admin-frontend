@@ -138,7 +138,7 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
   )
 
   return (
-    <div className='space-y-2'>
+    <div data-tour='stock-count-editor-actions' className='space-y-2'>
       <div className={showSave ? 'grid grid-cols-2 gap-2' : 'grid gap-2'}>
         {showSave && (
           <Button
