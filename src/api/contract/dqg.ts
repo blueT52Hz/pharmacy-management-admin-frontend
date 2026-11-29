@@ -195,3 +195,32 @@ export const dqgSyncResultSchema = z.object({
   unitCount: z.number().int().nonnegative().nullish(),
 })
 export type DqgSyncResult = z.infer<typeof dqgSyncResultSchema>
+
+/** Phiếu bị bỏ qua khi gửi hàng loạt kèm lý do (vd "cần gửi PN... trước"). */
+export const dqgSkippedItemSchema = z.object({
+  id: idSchema,
+  docCode: z.string(),
+  reason: z.string(),
+})
+export type DqgSkippedItem = z.infer<typeof dqgSkippedItemSchema>
+
+/** Kết quả `POST /transactions/send` (gửi đã chọn / gửi tất cả). `results`: kết quả từng phiếu, UI không dùng chi tiết. */
+export const dqgSendResultSchema = z.object({
+  sent: z.number().int().nonnegative(),
+  skipped: z.array(dqgSkippedItemSchema).nullish().transform((v) => v ?? []),
+  results: z.array(z.unknown()).nullish().transform((v) => v ?? []),
+})
+export type DqgSendResult = z.infer<typeof dqgSendResultSchema>
+
+/** Kết quả `POST /transactions/check` (kiểm tra tất cả phiếu đang chờ). */
+export const dqgCheckResultSchema = z.object({
+  checked: z.number().int().nonnegative(),
+  results: z.array(z.unknown()).nullish().transform((v) => v ?? []),
+})
+export type DqgCheckResult = z.infer<typeof dqgCheckResultSchema>
+
+/** Body gửi/kiểm tra hàng loạt: `ids` hoặc `branchId` (không có `ids` = toàn bộ trong phạm vi). */
+export interface DqgBatchInput {
+  ids?: string[]
+  branchId?: string
+}

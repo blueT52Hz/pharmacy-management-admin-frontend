@@ -4,7 +4,6 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
-import { DqgScanButton } from './components/dqg-scan-button'
 import { DqgModeBanner } from './components/dqg-mode-banner'
 import { DqgQueueTable } from './components/dqg-queue-table'
 
@@ -23,11 +22,10 @@ export function DqgQueue({ initialBranchId }: { initialBranchId?: string }) {
           <div data-tour='dqg-queue-header'>
             <h2 className='text-2xl font-bold tracking-tight'>Nhật ký liên thông</h2>
             <p className='text-muted-foreground'>
-              Hàng đợi chứng từ gửi lên CSDL Dược Quốc gia. Một chứng từ chỉ nên gửi
-              một lần: nghi ngờ thì tra trạng thái, đừng gửi lại.
+              Phiếu liên thông được lập sẵn từ sổ kho ở trạng thái Chưa gửi. Bạn bấm Gửi
+              (từng phiếu, đã chọn hoặc tất cả) rồi bấm Kiểm tra để lấy kết quả cuối từ CSDL Dược Quốc gia.
             </p>
           </div>
-          <DqgScanButton />
         </div>
         <DqgModeBanner />
         {/* key: đổi branchId trên URL thì khởi tạo lại bộ lọc. */}

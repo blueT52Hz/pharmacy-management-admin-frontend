@@ -5,15 +5,20 @@ import {
   dqgMappingSuggestionSchema,
   dqgNationalDrugSchema,
   dqgNationalUnitSchema,
+  dqgCheckResultSchema,
+  dqgSendResultSchema,
   dqgStatusSummarySchema,
   dqgSyncResultSchema,
   dqgTransactionSchema,
   bePageSchema,
+  type DqgBatchInput,
+  type DqgCheckResult,
   type DqgDocType,
   type DqgMappingRow,
   type DqgMappingSuggestion,
   type DqgNationalDrug,
   type DqgNationalUnit,
+  type DqgSendResult,
   type DqgStatusSummary,
   type DqgSyncResult,
   type DqgTransaction,
@@ -209,7 +214,7 @@ function useInvalidateTransactions() {
 
 /**
  * Gửi lên DQG. Lỗi UNMAPPED_DRUGS (kèm tên thuốc ở `details`) do caller hiển thị.
- * Một chứng từ gửi đúng một lần: UI chỉ cho gọi khi `not_sent` hoặc `rejected`.
+ * UI chỉ cho gọi khi `not_sent` / `rejected` / `error`.
  */
 export function useSendDqgTransaction() {
   const invalidate = useInvalidateTransactions()
@@ -236,8 +241,8 @@ export function useCheckDqgTransaction() {
 }
 
 /**
- * Quét ngay sổ kho thành phiếu liên thông (`POST /transactions/scan`, quyền `dqg:connect`). Chạy được cả khi cron
- * gửi phiếu tắt. Thân phản hồi không dùng; danh sách tải lại sau khi quét.
+ * Làm mới danh sách: `POST /transactions/scan` (quyền `dqg:connect`) chỉ lập phiếu "Chưa gửi" từ sổ kho, KHÔNG gửi.
+ * Thân phản hồi không dùng; danh sách tải lại sau khi quét.
  */
 export function useScanDqgTransactions() {
   const invalidate = useInvalidateTransactions()
@@ -245,6 +250,28 @@ export function useScanDqgTransactions() {
     mutationFn: async () => {
       await api.post(`${BASE}/transactions/scan`)
     },
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+/** Gửi nhiều phiếu: có `ids` = gửi các phiếu đó; không có = tất cả phiếu chưa gửi (theo `branchId` nếu có). */
+export function useSendDqgBatch() {
+  const invalidate = useInvalidateTransactions()
+  return useMutation<DqgSendResult, unknown, DqgBatchInput>({
+    mutationFn: async (input) =>
+      dqgSendResultSchema.parse((await api.post(`${BASE}/transactions/send`, input)).data),
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+/** Kiểm tra nhiều phiếu đang chờ: có `ids` = các phiếu đó; không có = tất cả phiếu đang chờ (theo `branchId`). */
+export function useCheckDqgBatch() {
+  const invalidate = useInvalidateTransactions()
+  return useMutation<DqgCheckResult, unknown, DqgBatchInput>({
+    mutationFn: async (input) =>
+      dqgCheckResultSchema.parse((await api.post(`${BASE}/transactions/check`, input)).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })

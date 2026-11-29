@@ -124,11 +124,11 @@ export type TransitionResult =
   | { ok: false; code: string; error: string; details?: unknown }
 
 /** Trạng thái được phép GỬI. Mọi trạng thái khác chỉ được tra, không gửi lại. */
-const SENDABLE: DqgTxStatus[] = ['not_sent', 'rejected']
+const SENDABLE: DqgTxStatus[] = ['not_sent', 'rejected', 'error']
 
 /**
  * Gửi (hoặc gửi lại) lên DQG.
- *  - Chỉ `not_sent` / `rejected`. Đã tiếp nhận thì tra trạng thái, không gửi lại:
+ *  - Chỉ `not_sent` / `rejected` / `error`. Đã tiếp nhận thì tra trạng thái, không gửi lại:
  *    DQG không có API xoá, gửi trùng = hai chứng từ không rút lại được.
  *  - Mọi dòng phải ghép mã quốc gia, không thì `UNMAPPED_DRUGS` kèm tên thuốc.
  */
