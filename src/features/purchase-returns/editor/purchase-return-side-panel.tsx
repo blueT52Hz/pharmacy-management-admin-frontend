@@ -47,7 +47,7 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
   const fixedSupplier = readOnly || !!receiptCode
 
   return (
-    <aside className='bg-muted/30 flex min-h-0 w-full flex-col rounded-md lg:w-[25rem]'>
+    <aside data-tour='purchase-returns-editor-panel' className='bg-muted/30 flex min-h-0 w-full flex-col rounded-md lg:w-[25rem]'>
       <div className='flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3'>
         <div>
           <div className='flex items-center gap-2'>
@@ -87,7 +87,7 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
           </div>
         )}
 
-        <div className='space-y-0.5'>
+        <div data-tour='purchase-returns-editor-amounts' className='space-y-0.5'>
           {receiptCode && (
             <PanelRow label='Mã nhập hàng'>
               <Link to='/goods-receipts' search={{ code: receiptCode }} className='text-primary truncate pe-[11px] hover:underline'>{receiptCode}</Link>
@@ -141,7 +141,7 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
             value={h.note} onChange={(e) => editor.setHeader({ note: e.target.value })} />
         )}
       </div>
-      <footer className='px-4 py-3 empty:hidden'>{actions}</footer>
+      <footer data-tour='purchase-returns-editor-actions' className='px-4 py-3 empty:hidden'>{actions}</footer>
       {!fixedSupplier && canCreateSupplier && (
         <SupplierFormDialog open={creatingSupplier} onOpenChange={setCreatingSupplier}
           onCreated={(s) => editor.setHeader({ supplierId: s.id })} />

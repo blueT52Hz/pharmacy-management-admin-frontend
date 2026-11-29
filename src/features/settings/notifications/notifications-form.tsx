@@ -57,7 +57,7 @@ export function NotificationsForm() {
           control={form.control}
           name='type'
           render={({ field }) => (
-            <FormItem className='relative space-y-3'>
+            <FormItem data-tour='settings-notifications-type' className='relative space-y-3'>
               <FormLabel>Thông báo cho tôi về...</FormLabel>
               <FormControl>
                 <RadioGroup
@@ -93,7 +93,7 @@ export function NotificationsForm() {
             </FormItem>
           )}
         />
-        <div className='relative'>
+        <div data-tour='settings-notifications-email' className='relative'>
           <h3 className='mb-4 text-lg font-medium'>Thông báo qua email</h3>
           <div className='space-y-4'>
             <FormField
@@ -212,7 +212,7 @@ export function NotificationsForm() {
             </FormItem>
           )}
         />
-        <Button type='submit'>Cập nhật thông báo</Button>
+        <Button data-tour='settings-notifications-submit' type='submit'>Cập nhật thông báo</Button>
       </form>
     </Form>
   )

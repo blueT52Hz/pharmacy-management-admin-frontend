@@ -53,7 +53,7 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
   const totalQty = editor.groups.reduce((s, g) => s + g.total, 0)
 
   return (
-    <aside className='bg-card flex min-h-0 w-full flex-col rounded-md border lg:w-[22rem]'>
+    <aside data-tour='disposals-editor-panel' className='bg-card flex min-h-0 w-full flex-col rounded-md border lg:w-[22rem]'>
       <header className='flex items-center justify-between gap-2 border-b px-4 py-3'>
         <h3 className='text-sm font-semibold'>Thông tin phiếu</h3>
         <DisposalStatusBadge status={doc?.status ?? 'draft'} />
@@ -94,7 +94,7 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
         </div>
 
         {/* Tổng kết tách khối riêng — con số người dùng nhìn trước khi bấm Hoàn thành. */}
-        <div className='bg-muted/40 space-y-1.5 rounded-md border px-3 py-2.5'>
+        <div data-tour='disposals-editor-summary' className='bg-muted/40 space-y-1.5 rounded-md border px-3 py-2.5'>
           <Total label='Số mặt hàng' value={money(editor.groups.length)} />
           <Total label='Tổng SL huỷ' value={money(totalQty)} />
           <div className='border-t pt-1.5'>
@@ -127,7 +127,7 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
         {!real && doc?.status === 'completed' && <DqgStatusBlock docType='stock_out' docId={doc.id} />}
       </div>
 
-      <footer className='border-t px-4 py-3 empty:hidden'>{actions}</footer>
+      <footer data-tour='disposals-editor-actions' className='border-t px-4 py-3 empty:hidden'>{actions}</footer>
     </aside>
   )
 }

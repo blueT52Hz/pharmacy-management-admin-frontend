@@ -100,7 +100,7 @@ export function InteractionResultPanel({ result, isPending, isError }: Props) {
   }
 
   return (
-    <Card className='gap-4'>
+    <Card data-tour='drug-interactions-result' className='gap-4'>
       <CardHeader>
         <CardTitle className='text-base'>Kết quả phân tích</CardTitle>
         {result && (

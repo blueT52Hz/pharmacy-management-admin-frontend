@@ -18,7 +18,7 @@ export function DrugInteractions() {
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='drug-interactions-header'>
           <h2 className='text-2xl font-bold tracking-tight'>
             Phân tích thuốc
           </h2>

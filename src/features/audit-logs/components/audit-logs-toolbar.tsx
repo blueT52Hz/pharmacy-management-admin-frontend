@@ -24,12 +24,15 @@ export function SingleSelectFilter({
   placeholder,
   options,
   disabled,
+  tourKey,
 }: {
   table: Table<AuditLog>
   columnId: string
   placeholder: string
   options: { value: string; label: string }[]
   disabled?: boolean
+  /** Khoá data-tour cho hướng dẫn trang (tuỳ chọn). */
+  tourKey?: string
 }) {
   const current = (table.getState().columnFilters.find((f) => f.id === columnId)
     ?.value ?? ALL) as string
@@ -42,7 +45,7 @@ export function SingleSelectFilter({
 
   return (
     <Select value={current} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger size='sm' className='h-8 w-44'>
+      <SelectTrigger data-tour={tourKey} size='sm' className='h-8 w-44'>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -80,6 +83,7 @@ export function AuditLogsToolbar({ table }: { table: Table<AuditLog> }) {
   return (
     <div className='flex flex-1 flex-col-reverse items-start gap-y-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2'>
       <Input
+        data-tour='audit-logs-search'
         placeholder='Tìm theo người thực hiện, đối tượng, nội dung...'
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -88,6 +92,7 @@ export function AuditLogsToolbar({ table }: { table: Table<AuditLog> }) {
       <SingleSelectFilter
         table={table}
         columnId='entityType'
+        tourKey='audit-logs-entity-filter'
         placeholder='Mọi đối tượng'
         options={Object.entries(ENTITY_TYPE_LABELS).map(([value, label]) => ({
           value,
@@ -97,6 +102,7 @@ export function AuditLogsToolbar({ table }: { table: Table<AuditLog> }) {
       <SingleSelectFilter
         table={table}
         columnId='action'
+        tourKey='audit-logs-action-filter'
         placeholder='Mọi hành động'
         options={Object.entries(AUDIT_ACTION_LABELS).map(([value, label]) => ({
           value,

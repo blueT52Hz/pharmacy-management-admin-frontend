@@ -115,6 +115,7 @@ export function PosPendingOrders() {
         variant='ghost'
         size='sm'
         className='relative shrink-0 gap-1.5 hover:bg-primary-foreground/15 hover:text-primary-foreground'
+        data-tour='pos-pending-orders'
         title={listTitle}
         onClick={() => {
           setOpen(true)

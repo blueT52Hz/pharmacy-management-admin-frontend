@@ -43,7 +43,7 @@ export function CountEditorSidePanel({ count, editor, readOnly, showActions, cre
   // Lý do kiểm kho chỉ BE có (bắt buộc khi lưu).
   const be = isRealDomain('stock-count')
   return (
-    <aside className='bg-card flex min-h-0 w-full flex-col gap-3 rounded-md border p-3 lg:w-[22rem]'>
+    <aside data-tour='stock-count-editor-side-panel' className='bg-card flex min-h-0 w-full flex-col gap-3 rounded-md border p-3 lg:w-[22rem]'>
       {/* Người tạo một hàng riêng — không bị ô ngày giờ chen làm cắt tên. */}
       <div className='flex items-center gap-2 border-b pb-3'>
         <span className='bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-full'>

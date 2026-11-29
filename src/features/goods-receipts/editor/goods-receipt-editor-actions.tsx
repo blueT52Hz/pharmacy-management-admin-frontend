@@ -109,7 +109,7 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
   const a = editor.amounts
 
   return (
-    <div className='space-y-2'>
+    <div data-tour='goods-receipt-editor-actions' className='space-y-2'>
       <div className='grid grid-cols-2 gap-2'>
         <Button variant='outline' className='h-12 rounded-xl border-[#0070f4] text-base font-semibold text-[#0070f4] hover:bg-[#0070f4]/10 hover:text-[#0070f4]' disabled={busy || !!editor.saveIssue || (!!doc && !editor.dirty)}
           onClick={() => void save().then((s) => s && toast.success(`Đã lưu phiếu tạm ${s.code}`))}>

@@ -12,7 +12,7 @@ type ContentSectionProps = {
 export function ContentSection({ title, desc, children, wide }: ContentSectionProps) {
   return (
     <div className='flex flex-1 flex-col'>
-      <div className='flex-none'>
+      <div data-tour='settings-section-title' className='flex-none'>
         <h3 className='text-lg font-medium'>{title}</h3>
         <p className='text-sm text-muted-foreground'>{desc}</p>
       </div>

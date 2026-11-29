@@ -37,7 +37,7 @@ export function Drugs() {
               value={deletedView ? 'deleted' : 'active'}
               onValueChange={(v) => navigate({ search: v === 'deleted' ? { view: 'deleted' } : {}, replace: true })}
             >
-              <TabsList>
+              <TabsList data-tour='products-deleted-tab'>
                 <TabsTrigger value='active'>Hàng hoá</TabsTrigger>
                 <TabsTrigger value='deleted'>Đã xoá</TabsTrigger>
               </TabsList>

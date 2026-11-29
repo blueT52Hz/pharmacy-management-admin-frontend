@@ -68,7 +68,7 @@ export function StockLedger() {
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='stock-ledger-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Sổ kho</h2>
           <p className='text-muted-foreground'>Mọi lần nhập, bán, chuyển, điều chỉnh, xuất huỷ… làm thay đổi tồn kho.</p>
         </div>
@@ -82,7 +82,7 @@ export function StockLedger() {
           </Alert>
         ) : (
           <>
-            <div className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
+            <div data-tour='stock-ledger-note' className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
               <Info className='mt-0.5 size-4 shrink-0' />
               <p>
                 Mới nhất ở trên. "Tồn lô sau" là tồn của riêng lô ở dòng đó. Chọn một hàng (và một chi nhánh) để xem
@@ -90,7 +90,7 @@ export function StockLedger() {
               </p>
             </div>
 
-            <div className='flex flex-wrap items-center gap-2'>
+            <div data-tour='stock-ledger-filters' className='flex flex-wrap items-center gap-2'>
               <Select value={branchValue} onValueChange={setBranchPick}>
                 <SelectTrigger size='sm' className='h-8 w-48' aria-label='Chi nhánh'>
                   <SelectValue />
@@ -145,7 +145,7 @@ export function StockLedger() {
             {rangeError && <p className='text-destructive text-sm'>{rangeError}</p>}
 
             {!rangeError && (
-              <div className='overflow-x-auto rounded-md border p-2'>
+              <div data-tour='stock-ledger-table' className='overflow-x-auto rounded-md border p-2'>
                 <StockMovementsList
                   branchId={branchId}
                   productId={product?.id}

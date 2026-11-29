@@ -50,7 +50,7 @@ export function NationalDrugsSyncButton() {
 
   return (
     <>
-      <Button variant='outline' size='sm' onClick={() => run(false)} disabled={sync.isPending}>
+      <Button data-tour='national-drugs-sync' variant='outline' size='sm' onClick={() => run(false)} disabled={sync.isPending}>
         {sync.isPending ? <Loader2 className='size-4 animate-spin' /> : <RefreshCw className='size-4' />}
         {sync.isPending ? 'Đang đồng bộ...' : 'Đồng bộ CSDL Dược'}
       </Button>

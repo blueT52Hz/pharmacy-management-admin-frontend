@@ -45,7 +45,7 @@ export function StockCountsAdvancedSearch() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <div className='border-input dark:bg-input/30 focus-within:border-ring focus-within:ring-ring/50 flex h-8 w-full items-center gap-2 rounded-md border bg-transparent ps-2.5 pe-1 text-sm shadow-xs focus-within:ring-[3px] sm:max-w-md'>
+        <div data-tour='stock-counts-search' className='border-input dark:bg-input/30 focus-within:border-ring focus-within:ring-ring/50 flex h-8 w-full items-center gap-2 rounded-md border bg-transparent ps-2.5 pe-1 text-sm shadow-xs focus-within:ring-[3px] sm:max-w-md'>
           <Search className='text-muted-foreground size-4 shrink-0' />
           <input
             value={text}

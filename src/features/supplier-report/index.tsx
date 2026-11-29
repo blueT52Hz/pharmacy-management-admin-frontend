@@ -49,7 +49,7 @@ export function SupplierReportPage() {
         <ProfileDropdown />
       </Header>
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='supplier-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Báo cáo nhà cung cấp</h2>
           <p className='text-muted-foreground'>Nhập hàng, trả hàng và công nợ với từng nhà cung cấp</p>
         </div>
@@ -84,7 +84,7 @@ function SupplierReportBody({ scopeBranchId }: { scopeBranchId: string | null })
 
   return (
     <>
-      <div className='flex flex-wrap items-center gap-2'>
+      <div data-tour='supplier-filters' className='flex flex-wrap items-center gap-2'>
         <DateRangeFilter range={range} onChange={setRange} />
         {branches.length > 1 && <BranchMultiSelect branches={branches} selected={effective} onChange={setPicked} />}
         <Select value={supplierId ?? ALL} onValueChange={(v) => setSupplierId(v === ALL ? undefined : v)}>
@@ -149,7 +149,7 @@ export function SupplierReportContent({ report, query }: { report: SupplierRepor
 
   return (
     <div className='space-y-4'>
-      <div className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
+      <div data-tour='supplier-note' className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
         <Info className='mt-0.5 size-4 shrink-0' />
         <p>
           Nợ cuối kỳ = nợ đầu kỳ + tiền nhập − trả hàng − đã trả ± điều chỉnh. Khi "Đến ngày" là hôm nay, nợ cuối kỳ bằng
@@ -158,7 +158,7 @@ export function SupplierReportContent({ report, query }: { report: SupplierRepor
         </p>
       </div>
 
-      <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+      <div data-tour='supplier-kpis' className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
         <KpiCard
           label='Tiền nhập hàng'
           value={formatMoney(totals.purchaseAmount)}
@@ -178,7 +178,7 @@ export function SupplierReportContent({ report, query }: { report: SupplierRepor
         />
       </div>
 
-      <Card>
+      <Card data-tour='supplier-table'>
         <CardHeader>
           <CardTitle>Theo nhà cung cấp</CardTitle>
           <CardDescription>Bấm tiêu đề cột để sắp xếp (giảm dần); bấm một dòng để xem các phiếu nhập</CardDescription>
@@ -277,7 +277,7 @@ export function SupplierReportContent({ report, query }: { report: SupplierRepor
 
       {report.byBranch.length > 1 && <SupplierByBranch report={report} query={query} />}
 
-      <Card>
+      <Card data-tour='supplier-top-products'>
         <CardHeader>
           <CardTitle>Top 10 sản phẩm nhập nhiều nhất</CardTitle>
           <CardDescription>Theo tiền nhập; số lượng tính theo đơn vị gốc</CardDescription>
@@ -318,7 +318,7 @@ function SupplierByBranch({ report, query }: { report: SupplierReport; query?: R
   const { totals } = report
   const [openBranch, setOpenBranch] = useState<string | null>(null)
   return (
-    <Card>
+    <Card data-tour='supplier-branch-table'>
       <CardHeader>
         <CardTitle>Theo chi nhánh</CardTitle>
         <CardDescription>Nhập, trả hàng và công nợ nhà cung cấp của từng chi nhánh; đã trả tính theo phiếu nhập được thanh toán</CardDescription>

@@ -70,7 +70,7 @@ export function DisplayForm() {
           control={form.control}
           name='items'
           render={() => (
-            <FormItem>
+            <FormItem data-tour='settings-display-sidebar-items'>
               <div className='mb-4'>
                 <FormLabel className='text-base'>Thanh bên</FormLabel>
                 <FormDescription>
@@ -114,7 +114,7 @@ export function DisplayForm() {
             </FormItem>
           )}
         />
-        <Button type='submit'>Cập nhật hiển thị</Button>
+        <Button data-tour='settings-display-submit' type='submit'>Cập nhật hiển thị</Button>
       </form>
     </Form>
   )

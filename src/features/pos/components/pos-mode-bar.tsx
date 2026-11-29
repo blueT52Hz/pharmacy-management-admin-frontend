@@ -1,5 +1,6 @@
 import { Clock, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { HelpTourButton } from '@/features/guided-tour'
 import type { SaleMode } from '../lib/use-sale-mode'
 
 const MODES: { value: SaleMode; label: string; icon: typeof Zap }[] = [
@@ -10,7 +11,7 @@ const MODES: { value: SaleMode; label: string; icon: typeof Zap }[] = [
 /** Thanh chế độ dưới đáy màn bán, giống KiotViet. */
 export function PosModeBar({ mode, onChange }: { mode: SaleMode; onChange: (m: SaleMode) => void }) {
   return (
-    <nav className='bg-card flex h-[60px] shrink-0 items-stretch gap-2 px-3'>
+    <nav data-tour='pos-mode-bar' className='bg-card flex h-[60px] shrink-0 items-stretch gap-2 px-3'>
       {MODES.map(({ value, label, icon: Icon }) => {
         const active = value === mode
         return (
@@ -31,6 +32,7 @@ export function PosModeBar({ mode, onChange }: { mode: SaleMode; onChange: (m: S
           </button>
         )
       })}
+      <HelpTourButton className='ms-auto self-center' />
     </nav>
   )
 }
