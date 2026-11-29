@@ -16,7 +16,7 @@ export const rolesColumns: ColumnDef<Role>[] = [
     accessorKey: 'name',
     header: header('Vai trò'),
     cell: ({ row }) => (
-      <Badge variant={row.original.isSystem ? 'default' : 'secondary'} className='gap-1'>
+      <Badge data-tour='roles-name' variant={row.original.isSystem ? 'default' : 'secondary'} className='gap-1'>
         <ShieldCheck className='size-3.5' />
         {row.original.name}
       </Badge>
@@ -36,7 +36,7 @@ export const rolesColumns: ColumnDef<Role>[] = [
   {
     accessorKey: 'permissionCount',
     header: header('Số quyền'),
-    cell: ({ row }) => <span className='tabular-nums'>{row.original.permissionCount}</span>,
+    cell: ({ row }) => <span data-tour='roles-permission-count' className='tabular-nums'>{row.original.permissionCount}</span>,
   },
   {
     accessorKey: 'userCount',
