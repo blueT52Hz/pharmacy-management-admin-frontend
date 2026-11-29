@@ -10,6 +10,7 @@ let settings: DqgSettings = {
   sourceUrl: 'https://api-sandbox.csdlduoc.com.vn/v2',
   syncConcurrency: 3,
   syncRps: 5,
+  syncCronEnabled: false,
   secretKeyConfigured: true,
 }
 
