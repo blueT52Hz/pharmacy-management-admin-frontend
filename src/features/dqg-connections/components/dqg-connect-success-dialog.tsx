@@ -53,6 +53,12 @@ export function DqgConnectSuccessDialog({ result, onOpenChange }: Props) {
               liên thông.
             </li>
           )}
+          {result.openingBalanceSkippedEmpty && (
+            <li>
+              Kho chi nhánh đang trống, không gửi phiếu tồn đầu. Hàng nhập sau sẽ gửi bằng phiếu
+              nhập.
+            </li>
+          )}
           {result.openingBalanceAlreadySent && (
             <li>
               Chi nhánh đã đẩy tồn đầu kỳ ở lần kết nối trước — không đẩy lại để tránh nhân đôi

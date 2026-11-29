@@ -1,5 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { z } from 'zod'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   nationalDrugRowSchema,
   paginatedSchema,
@@ -10,7 +9,6 @@ import {
 import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
 import { beCatalogDrugPageSchema, type BeCatalogDrug } from './use-catalog-drugs-be'
-import { handledByCaller } from './use-rbac-invalidate'
 
 const pageSchema = paginatedSchema(nationalDrugRowSchema)
 
@@ -37,6 +35,7 @@ export function toNationalDrugRow(drug: BeCatalogDrug): NationalDrugRow {
     linkedDrugId: drug.products[0]?.id,
     source: drug.source ?? undefined,
     drugId: drug.id,
+    specialControlType: drug.specialControlType ?? undefined,
   }
 }
 
@@ -76,33 +75,4 @@ export async function fetchAllNationalDrugRows(p: NationalDrugsQuery) {
   }
   const { data } = await api.get('/national-drugs', { params: { ...p, page: 1, pageSize: 100_000 } })
   return pageSchema.parse(data).items
-}
-
-const drugSyncResultSchema = z.object({
-  total: z.number(),
-  upserted: z.number(),
-  deactivated: z.number(),
-  productsUpdated: z.number(),
-  syncedAt: z.string(),
-})
-export type DrugSyncResult = z.infer<typeof drugSyncResultSchema>
-
-/**
- * Đồng bộ danh mục thuốc từ nguồn CSDL Dược (`POST /drug/sync`, quyền `drug:sync`). Có thể chạy vài chục giây
- * (BE giữ tối đa 120 giây). `force` chỉ gửi sau khi người dùng xác nhận lỗi 1609 (nghi nguồn trả thiếu).
- * Xong thì làm mới mọi màn đọc danh mục thuốc của BE.
- */
-export function useSyncDrugCatalog() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async (force: boolean) =>
-      drugSyncResultSchema.parse((await api.post('/drug/sync', null, { params: force ? { force: true } : {} })).data),
-    onSuccess: () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: ['national-drugs'] }),
-        qc.invalidateQueries({ queryKey: ['catalog-drugs'] }),
-      ]),
-    // Nút tự báo lỗi theo mã (1607/1608/1609) — tắt toast toàn cục để khỏi báo hai lần.
-    onError: handledByCaller,
-  })
 }

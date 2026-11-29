@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { LeafletDrugFields, ManualDrugInput } from '@/api/contract'
+import { specialControlTypeSchema, type LeafletDrugFields, type ManualDrugInput } from '@/api/contract'
 import type { BeCatalogDrugDetail } from '@/api/hooks/use-catalog-drugs-be'
 
 /** Chuỗi tuỳ chọn, tối đa `max` ký tự (độ dài cột bảng `drugs` của BE; vượt thì BE trả 400). */
@@ -24,7 +24,7 @@ export const catalogDrugFormSchema = z.object({
   route: optional('Đường dùng', 100),
   drugGroup: optional('Nhóm thuốc', 100),
   shelfLife: optional('Hạn dùng', 100),
-  controlType: optional('Loại kiểm soát đặc biệt', 100),
+  specialControlType: specialControlTypeSchema,
   isPrescription: z.boolean(),
   indications: optional('Chỉ định'),
   dosage: optional('Liều dùng'),
@@ -39,13 +39,18 @@ export const catalogDrugFormSchema = z.object({
 export type CatalogDrugFormValues = z.infer<typeof catalogDrugFormSchema>
 
 /** Các ô văn bản (mọi khoá trừ cờ kê đơn). */
-type TextKey = Exclude<keyof CatalogDrugFormValues, 'isPrescription'>
-const TEXT_KEYS = Object.keys(catalogDrugFormSchema.shape).filter((k) => k !== 'isPrescription') as TextKey[]
+type TextKey = Exclude<keyof CatalogDrugFormValues, 'isPrescription' | 'specialControlType'>
+const TEXT_KEYS = Object.keys(catalogDrugFormSchema.shape).filter(
+  (k) => k !== 'isPrescription' && k !== 'specialControlType'
+) as TextKey[]
 
 /** Ô trống trên form; null/undefined từ BE hoặc OCR thành ''. */
-function fill(source: Partial<Record<TextKey, string | null | undefined>>, isPrescription: boolean): CatalogDrugFormValues {
+function fill(
+  source: Partial<Record<TextKey, string | null | undefined>> & { specialControlType?: number | null },
+  isPrescription: boolean
+): CatalogDrugFormValues {
   const text = Object.fromEntries(TEXT_KEYS.map((k) => [k, source[k] ?? ''])) as Record<TextKey, string>
-  return { ...text, isPrescription }
+  return { ...text, isPrescription, specialControlType: source.specialControlType ?? 0 }
 }
 
 export const emptyCatalogDrugForm = (): CatalogDrugFormValues => fill({}, false)
@@ -68,5 +73,6 @@ export function toManualDrugInput(v: CatalogDrugFormValues): ManualDrugInput {
     name: v.name.trim(),
     ingredients: v.ingredients.trim(),
     isPrescription: v.isPrescription,
+    specialControlType: v.specialControlType,
   }
 }

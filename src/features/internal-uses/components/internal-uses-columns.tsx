@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { InternalUseStatusBadge } from './internal-use-status-badge'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
 const dash = <span className='text-muted-foreground'>—</span>
@@ -111,7 +112,12 @@ export function buildInternalUsesColumns({ sort, onSort, onToggleFavourite }: Op
       header: 'Trạng thái',
       enableHiding: false,
       meta: { label: 'Trạng thái' },
-      cell: ({ row }) => <InternalUseStatusBadge status={row.original.status} />,
+      cell: ({ row }) => (
+        <span className='inline-flex flex-wrap items-center gap-1.5'>
+          <InternalUseStatusBadge status={row.original.status} />
+          <DqgLockedBadge doc={row.original} />
+        </span>
+      ),
     },
   ]
 }

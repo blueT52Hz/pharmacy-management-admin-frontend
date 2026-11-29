@@ -32,6 +32,7 @@ export const PERMISSION_MODULES = [
   { key: 'audit-log', label: 'Nhật ký thao tác' },
   { key: 'security-event', label: 'Sự kiện bảo mật' },
   { key: 'dqg', label: 'Liên thông Dược Quốc gia' },
+  { key: 'system-setting', label: 'Cấu hình hệ thống' },
 ] as const
 export type PermissionModule = (typeof PERMISSION_MODULES)[number]['key']
 
@@ -65,6 +66,8 @@ export const PERMISSIONS = [
   { code: 'product:delete', label: 'Xoá sản phẩm' },
   { code: 'drug:read', label: 'Xem danh mục thuốc CSDL Dược' },
   { code: 'drug:sync', label: 'Đồng bộ danh mục thuốc từ CSDL Dược' },
+  { code: 'drug:conflict:read', label: 'Xem xung đột dữ liệu thuốc' },
+  { code: 'drug:conflict:resolve', label: 'Duyệt xung đột dữ liệu thuốc' },
   { code: 'supplier:read', label: 'Xem nhà cung cấp' },
   { code: 'supplier:create', label: 'Tạo nhà cung cấp' },
   { code: 'supplier:update', label: 'Sửa nhà cung cấp' },
@@ -108,6 +111,8 @@ export const PERMISSIONS = [
   { code: 'dqg:read', label: 'Xem ghép mã và nhật ký liên thông Dược Quốc gia' },
   { code: 'dqg:write', label: 'Ghép mã, gửi liên thông Dược Quốc gia' },
   { code: 'dqg:connect', label: 'Kết nối / huỷ kết nối tài khoản CSDL Dược' },
+  { code: 'system-setting:read', label: 'Xem cấu hình hệ thống' },
+  { code: 'system-setting:update', label: 'Sửa cấu hình hệ thống' },
 ] as const satisfies readonly { code: `${PermissionModule}:${string}`; label: string }[]
 
 export type PermissionCode = (typeof PERMISSIONS)[number]['code']

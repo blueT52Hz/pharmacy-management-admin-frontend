@@ -23,6 +23,7 @@ import {
 import { TransferStatusBadge } from './transfer-status-badge'
 import { useTransfersContext } from './transfers-provider'
 import { useTransferLineInfo } from './use-transfer-line-info'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 type Props = {
   open: boolean
@@ -80,6 +81,7 @@ export function TransferDetailDialog({ open, onOpenChange, transfer }: Props) {
           <DialogTitle className='flex items-center gap-2'>
             Phiếu {transfer.code}
             <TransferStatusBadge status={transfer.status} />
+            <DqgLockedBadge doc={transfer} />
           </DialogTitle>
           <DialogDescription>
             {branchName(transfer.fromBranchId)} → {branchName(transfer.toBranchId)}

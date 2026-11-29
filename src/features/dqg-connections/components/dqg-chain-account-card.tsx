@@ -40,6 +40,12 @@ export function DqgChainAccountCard({ account, onChangePassword }: Props) {
         <span className='text-muted-foreground'>
           {' '}· kết nối lúc {formatDateTime(account.connectedAt)}
         </span>
+        {account.status === 'LOGIN_FAILED' && (
+          <p className='text-destructive mt-2 break-words'>
+            Đăng nhập CSDL Dược lỗi, việc gửi phiếu của các chi nhánh chuỗi đang tạm dừng
+            {account.lastLoginError ? `: ${account.lastLoginError}` : '.'} Hãy đổi mật khẩu để đăng nhập lại.
+          </p>
+        )}
       </CardContent>
     </Card>
   )

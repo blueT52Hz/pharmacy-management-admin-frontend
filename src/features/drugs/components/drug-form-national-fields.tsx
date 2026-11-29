@@ -7,6 +7,7 @@ import {
 } from '@/api/contract'
 import { Badge } from '@/components/ui/badge'
 import { isProductFromBe } from '@/api/contract/be-missing-fields'
+import { specialControlTypeName } from '@/api/contract/special-control-type'
 import { Button } from '@/components/ui/button'
 import { DqgNationalDrugPicker } from '@/features/dqg-mapping/components/dqg-national-drug-picker'
 import {
@@ -209,15 +210,15 @@ export function GoodsFormOriginFields({ form }: { form: DrugForm }) {
 }
 
 /**
- * BE 20/11 (D3): thuốc liên kết có `controlType` → cờ kiểm soát luôn bật, khoá, ghi chú theo danh mục; không có thì
+ * BE 20/11 (D3): thuốc liên kết có `specialControlType` > 0 → cờ kiểm soát luôn bật, khoá, ghi chú theo danh mục; không có thì
  * dược sĩ tự bật / tắt như cũ.
  */
 function ControlledSwitch({ form }: { form: DrugForm }) {
-  const controlType = form.watch('catalogControlType')
+  const controlType = form.watch('catalogSpecialControlType')
   return (
     <div className='space-y-1'>
       <SwitchField form={form} name='isControlled' label='Thuốc kiểm soát đặc biệt' locked={Boolean(controlType)} />
-      {controlType && <p className='text-muted-foreground text-xs'>Theo danh mục thuốc: {controlType}</p>}
+      {controlType && <p className='text-muted-foreground text-xs'>Theo danh mục thuốc: {specialControlTypeName(controlType)}</p>}
     </div>
   )
 }

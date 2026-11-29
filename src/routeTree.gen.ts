@@ -42,7 +42,9 @@ import { Route as AuthenticatedInternalUsesIndexRouteImport } from './routes/_au
 import { Route as AuthenticatedGoodsReceiptsIndexRouteImport } from './routes/_authenticated/goods-receipts/index'
 import { Route as AuthenticatedEndOfDayReportIndexRouteImport } from './routes/_authenticated/end-of-day-report/index'
 import { Route as AuthenticatedDrugsIndexRouteImport } from './routes/_authenticated/drugs/index'
+import { Route as AuthenticatedDrugSyncIndexRouteImport } from './routes/_authenticated/drug-sync/index'
 import { Route as AuthenticatedDrugInteractionsIndexRouteImport } from './routes/_authenticated/drug-interactions/index'
+import { Route as AuthenticatedDrugConflictsIndexRouteImport } from './routes/_authenticated/drug-conflicts/index'
 import { Route as AuthenticatedDrugCategoriesIndexRouteImport } from './routes/_authenticated/drug-categories/index'
 import { Route as AuthenticatedDrugCatalogIndexRouteImport } from './routes/_authenticated/drug-catalog/index'
 import { Route as AuthenticatedDqgQueueIndexRouteImport } from './routes/_authenticated/dqg-queue/index'
@@ -58,7 +60,9 @@ import { Route as AuthenticatedStockCountsNewRouteImport } from './routes/_authe
 import { Route as AuthenticatedStockCountsIdRouteImport } from './routes/_authenticated/stock-counts/$id'
 import { Route as AuthenticatedSettingsPurchaseRouteImport } from './routes/_authenticated/settings/purchase'
 import { Route as AuthenticatedSettingsProductsRouteImport } from './routes/_authenticated/settings/products'
+import { Route as AuthenticatedSettingsOcrRouteImport } from './routes/_authenticated/settings/ocr'
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
+import { Route as AuthenticatedSettingsDqgRouteImport } from './routes/_authenticated/settings/dqg'
 import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
 import { Route as AuthenticatedSettingsCustomersRouteImport } from './routes/_authenticated/settings/customers'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
@@ -257,10 +261,22 @@ const AuthenticatedDrugsIndexRoute = AuthenticatedDrugsIndexRouteImport.update({
   path: '/drugs/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDrugSyncIndexRoute =
+  AuthenticatedDrugSyncIndexRouteImport.update({
+    id: '/drug-sync/',
+    path: '/drug-sync/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDrugInteractionsIndexRoute =
   AuthenticatedDrugInteractionsIndexRouteImport.update({
     id: '/drug-interactions/',
     path: '/drug-interactions/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDrugConflictsIndexRoute =
+  AuthenticatedDrugConflictsIndexRouteImport.update({
+    id: '/drug-conflicts/',
+    path: '/drug-conflicts/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedDrugCategoriesIndexRoute =
@@ -353,10 +369,22 @@ const AuthenticatedSettingsProductsRoute =
     path: '/products',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
+const AuthenticatedSettingsOcrRoute =
+  AuthenticatedSettingsOcrRouteImport.update({
+    id: '/ocr',
+    path: '/ocr',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
 const AuthenticatedSettingsNotificationsRoute =
   AuthenticatedSettingsNotificationsRouteImport.update({
     id: '/notifications',
     path: '/notifications',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedSettingsDqgRoute =
+  AuthenticatedSettingsDqgRouteImport.update({
+    id: '/dqg',
+    path: '/dqg',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
 const AuthenticatedSettingsDisplayRoute =
@@ -468,7 +496,9 @@ export interface FileRoutesByFullPath {
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
+  '/settings/dqg': typeof AuthenticatedSettingsDqgRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/settings/ocr': typeof AuthenticatedSettingsOcrRoute
   '/settings/products': typeof AuthenticatedSettingsProductsRoute
   '/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
@@ -484,7 +514,9 @@ export interface FileRoutesByFullPath {
   '/dqg-queue/': typeof AuthenticatedDqgQueueIndexRoute
   '/drug-catalog/': typeof AuthenticatedDrugCatalogIndexRoute
   '/drug-categories/': typeof AuthenticatedDrugCategoriesIndexRoute
+  '/drug-conflicts/': typeof AuthenticatedDrugConflictsIndexRoute
   '/drug-interactions/': typeof AuthenticatedDrugInteractionsIndexRoute
+  '/drug-sync/': typeof AuthenticatedDrugSyncIndexRoute
   '/drugs/': typeof AuthenticatedDrugsIndexRoute
   '/end-of-day-report/': typeof AuthenticatedEndOfDayReportIndexRoute
   '/goods-receipts/': typeof AuthenticatedGoodsReceiptsIndexRoute
@@ -532,7 +564,9 @@ export interface FileRoutesByTo {
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
+  '/settings/dqg': typeof AuthenticatedSettingsDqgRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/settings/ocr': typeof AuthenticatedSettingsOcrRoute
   '/settings/products': typeof AuthenticatedSettingsProductsRoute
   '/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
@@ -548,7 +582,9 @@ export interface FileRoutesByTo {
   '/dqg-queue': typeof AuthenticatedDqgQueueIndexRoute
   '/drug-catalog': typeof AuthenticatedDrugCatalogIndexRoute
   '/drug-categories': typeof AuthenticatedDrugCategoriesIndexRoute
+  '/drug-conflicts': typeof AuthenticatedDrugConflictsIndexRoute
   '/drug-interactions': typeof AuthenticatedDrugInteractionsIndexRoute
+  '/drug-sync': typeof AuthenticatedDrugSyncIndexRoute
   '/drugs': typeof AuthenticatedDrugsIndexRoute
   '/end-of-day-report': typeof AuthenticatedEndOfDayReportIndexRoute
   '/goods-receipts': typeof AuthenticatedGoodsReceiptsIndexRoute
@@ -599,7 +635,9 @@ export interface FileRoutesById {
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
+  '/_authenticated/settings/dqg': typeof AuthenticatedSettingsDqgRoute
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/_authenticated/settings/ocr': typeof AuthenticatedSettingsOcrRoute
   '/_authenticated/settings/products': typeof AuthenticatedSettingsProductsRoute
   '/_authenticated/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
   '/_authenticated/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
@@ -615,7 +653,9 @@ export interface FileRoutesById {
   '/_authenticated/dqg-queue/': typeof AuthenticatedDqgQueueIndexRoute
   '/_authenticated/drug-catalog/': typeof AuthenticatedDrugCatalogIndexRoute
   '/_authenticated/drug-categories/': typeof AuthenticatedDrugCategoriesIndexRoute
+  '/_authenticated/drug-conflicts/': typeof AuthenticatedDrugConflictsIndexRoute
   '/_authenticated/drug-interactions/': typeof AuthenticatedDrugInteractionsIndexRoute
+  '/_authenticated/drug-sync/': typeof AuthenticatedDrugSyncIndexRoute
   '/_authenticated/drugs/': typeof AuthenticatedDrugsIndexRoute
   '/_authenticated/end-of-day-report/': typeof AuthenticatedEndOfDayReportIndexRoute
   '/_authenticated/goods-receipts/': typeof AuthenticatedGoodsReceiptsIndexRoute
@@ -666,7 +706,9 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/customers'
     | '/settings/display'
+    | '/settings/dqg'
     | '/settings/notifications'
+    | '/settings/ocr'
     | '/settings/products'
     | '/settings/purchase'
     | '/stock-counts/$id'
@@ -682,7 +724,9 @@ export interface FileRouteTypes {
     | '/dqg-queue/'
     | '/drug-catalog/'
     | '/drug-categories/'
+    | '/drug-conflicts/'
     | '/drug-interactions/'
+    | '/drug-sync/'
     | '/drugs/'
     | '/end-of-day-report/'
     | '/goods-receipts/'
@@ -730,7 +774,9 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/customers'
     | '/settings/display'
+    | '/settings/dqg'
     | '/settings/notifications'
+    | '/settings/ocr'
     | '/settings/products'
     | '/settings/purchase'
     | '/stock-counts/$id'
@@ -746,7 +792,9 @@ export interface FileRouteTypes {
     | '/dqg-queue'
     | '/drug-catalog'
     | '/drug-categories'
+    | '/drug-conflicts'
     | '/drug-interactions'
+    | '/drug-sync'
     | '/drugs'
     | '/end-of-day-report'
     | '/goods-receipts'
@@ -796,7 +844,9 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/customers'
     | '/_authenticated/settings/display'
+    | '/_authenticated/settings/dqg'
     | '/_authenticated/settings/notifications'
+    | '/_authenticated/settings/ocr'
     | '/_authenticated/settings/products'
     | '/_authenticated/settings/purchase'
     | '/_authenticated/stock-counts/$id'
@@ -812,7 +862,9 @@ export interface FileRouteTypes {
     | '/_authenticated/dqg-queue/'
     | '/_authenticated/drug-catalog/'
     | '/_authenticated/drug-categories/'
+    | '/_authenticated/drug-conflicts/'
     | '/_authenticated/drug-interactions/'
+    | '/_authenticated/drug-sync/'
     | '/_authenticated/drugs/'
     | '/_authenticated/end-of-day-report/'
     | '/_authenticated/goods-receipts/'
@@ -1082,11 +1134,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDrugsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/drug-sync/': {
+      id: '/_authenticated/drug-sync/'
+      path: '/drug-sync'
+      fullPath: '/drug-sync/'
+      preLoaderRoute: typeof AuthenticatedDrugSyncIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/drug-interactions/': {
       id: '/_authenticated/drug-interactions/'
       path: '/drug-interactions'
       fullPath: '/drug-interactions/'
       preLoaderRoute: typeof AuthenticatedDrugInteractionsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/drug-conflicts/': {
+      id: '/_authenticated/drug-conflicts/'
+      path: '/drug-conflicts'
+      fullPath: '/drug-conflicts/'
+      preLoaderRoute: typeof AuthenticatedDrugConflictsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/drug-categories/': {
@@ -1194,11 +1260,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsProductsRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/settings/ocr': {
+      id: '/_authenticated/settings/ocr'
+      path: '/ocr'
+      fullPath: '/settings/ocr'
+      preLoaderRoute: typeof AuthenticatedSettingsOcrRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
     '/_authenticated/settings/notifications': {
       id: '/_authenticated/settings/notifications'
       path: '/notifications'
       fullPath: '/settings/notifications'
       preLoaderRoute: typeof AuthenticatedSettingsNotificationsRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/settings/dqg': {
+      id: '/_authenticated/settings/dqg'
+      path: '/dqg'
+      fullPath: '/settings/dqg'
+      preLoaderRoute: typeof AuthenticatedSettingsDqgRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
     '/_authenticated/settings/display': {
@@ -1307,7 +1387,9 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
   AuthenticatedSettingsCustomersRoute: typeof AuthenticatedSettingsCustomersRoute
   AuthenticatedSettingsDisplayRoute: typeof AuthenticatedSettingsDisplayRoute
+  AuthenticatedSettingsDqgRoute: typeof AuthenticatedSettingsDqgRoute
   AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
+  AuthenticatedSettingsOcrRoute: typeof AuthenticatedSettingsOcrRoute
   AuthenticatedSettingsProductsRoute: typeof AuthenticatedSettingsProductsRoute
   AuthenticatedSettingsPurchaseRoute: typeof AuthenticatedSettingsPurchaseRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
@@ -1319,8 +1401,10 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
     AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
     AuthenticatedSettingsCustomersRoute: AuthenticatedSettingsCustomersRoute,
     AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
+    AuthenticatedSettingsDqgRoute: AuthenticatedSettingsDqgRoute,
     AuthenticatedSettingsNotificationsRoute:
       AuthenticatedSettingsNotificationsRoute,
+    AuthenticatedSettingsOcrRoute: AuthenticatedSettingsOcrRoute,
     AuthenticatedSettingsProductsRoute: AuthenticatedSettingsProductsRoute,
     AuthenticatedSettingsPurchaseRoute: AuthenticatedSettingsPurchaseRoute,
     AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
@@ -1357,7 +1441,9 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDqgQueueIndexRoute: typeof AuthenticatedDqgQueueIndexRoute
   AuthenticatedDrugCatalogIndexRoute: typeof AuthenticatedDrugCatalogIndexRoute
   AuthenticatedDrugCategoriesIndexRoute: typeof AuthenticatedDrugCategoriesIndexRoute
+  AuthenticatedDrugConflictsIndexRoute: typeof AuthenticatedDrugConflictsIndexRoute
   AuthenticatedDrugInteractionsIndexRoute: typeof AuthenticatedDrugInteractionsIndexRoute
+  AuthenticatedDrugSyncIndexRoute: typeof AuthenticatedDrugSyncIndexRoute
   AuthenticatedDrugsIndexRoute: typeof AuthenticatedDrugsIndexRoute
   AuthenticatedEndOfDayReportIndexRoute: typeof AuthenticatedEndOfDayReportIndexRoute
   AuthenticatedGoodsReceiptsIndexRoute: typeof AuthenticatedGoodsReceiptsIndexRoute
@@ -1408,8 +1494,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDqgQueueIndexRoute: AuthenticatedDqgQueueIndexRoute,
   AuthenticatedDrugCatalogIndexRoute: AuthenticatedDrugCatalogIndexRoute,
   AuthenticatedDrugCategoriesIndexRoute: AuthenticatedDrugCategoriesIndexRoute,
+  AuthenticatedDrugConflictsIndexRoute: AuthenticatedDrugConflictsIndexRoute,
   AuthenticatedDrugInteractionsIndexRoute:
     AuthenticatedDrugInteractionsIndexRoute,
+  AuthenticatedDrugSyncIndexRoute: AuthenticatedDrugSyncIndexRoute,
   AuthenticatedDrugsIndexRoute: AuthenticatedDrugsIndexRoute,
   AuthenticatedEndOfDayReportIndexRoute: AuthenticatedEndOfDayReportIndexRoute,
   AuthenticatedGoodsReceiptsIndexRoute: AuthenticatedGoodsReceiptsIndexRoute,

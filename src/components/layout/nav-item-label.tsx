@@ -1,9 +1,10 @@
 import { Clock3 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '../ui/badge'
+import { useDrugConflictCount } from '@/api/hooks/use-drug-conflicts'
 import type { NavSubItem } from './types'
 
-type LabelSource = Pick<NavSubItem, 'title' | 'badge' | 'comingSoon'>
+type LabelSource = Pick<NavSubItem, 'title' | 'badge' | 'badgeKey' | 'comingSoon'>
 
 /**
  * Tên mục menu + chỉ báo bên phải. Mục chưa xây dựng (`comingSoon`) hiện chữ mờ
@@ -11,6 +12,12 @@ type LabelSource = Pick<NavSubItem, 'title' | 'badge' | 'comingSoon'>
  * Icon bọc trong span vì nút sidebar ép mọi svg con trực tiếp về 18px.
  */
 export function NavItemLabel({ item }: { item: LabelSource }) {
+  // Chỉ gọi API khi mục khai báo badgeKey (mục này đã được lọc theo quyền ở nav-permission-filter).
+  // Query tắt vẫn trả `data` từ cache chung, nên phải lọc lại theo badgeKey — không thì mục nào cũng hiện số.
+  const isConflictItem = item.badgeKey === 'drug-conflicts'
+  const { data } = useDrugConflictCount(isConflictItem)
+  const conflictCount = isConflictItem ? data : undefined
+  const badge = item.badge ?? (conflictCount ? (conflictCount > 99 ? '99+' : String(conflictCount)) : undefined)
   return (
     <>
       <span
@@ -26,12 +33,12 @@ export function NavItemLabel({ item }: { item: LabelSource }) {
           <Clock3 className='size-3.5' aria-label='Sắp có' />
         </span>
       )}
-      {item.badge && (
+      {badge && (
         <Badge
           variant='secondary'
           className='shrink-0 rounded-full px-1.5 py-0 text-[10px] font-normal'
         >
-          {item.badge}
+          {badge}
         </Badge>
       )}
     </>

@@ -52,7 +52,7 @@ export function DqgTxTimeline({ tx }: { tx: DqgTransaction }) {
       </ol>
       <p className='text-muted-foreground text-xs'>
         Tra lần cuối:{' '}
-        {tx.lastCheckedAt ? formatDateTime(tx.lastCheckedAt) : 'chưa tra'} · {tx.checkCount} lần
+        {tx.lastCheckedAt ? formatDateTime(tx.lastCheckedAt) : 'chưa tra'}
       </p>
     </div>
   )

@@ -20,6 +20,8 @@ type BaseNavItem = {
   operational?: boolean
   title: string
   badge?: string
+  /** Badge số động lấy từ API (xem `useNavBadge`). */
+  badgeKey?: 'drug-conflicts'
   /** Mục chưa xây dựng (trỏ tới trang giữ chỗ) — hiện mờ kèm icon "Sắp có". */
   comingSoon?: boolean
   icon?: React.ElementType

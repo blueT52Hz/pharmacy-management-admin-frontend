@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { beDqgLockSchema, toFeDqgLock } from '@/api/contract/dqg'
 import { DEFAULT_LOT_NUMBER, NO_EXPIRY } from '@/lib/default-lot'
 
 /**
@@ -43,6 +44,7 @@ export const beAdjustmentSummarySchema = z.object({
   totalAmount: num.default(0),
   supplierPaid: num.default(0),
   paymentMethod: z.enum(['CASH', 'BANK_TRANSFER', 'COD']).nullish(),
+  ...beDqgLockSchema,
 })
 export type BeAdjustmentSummary = z.infer<typeof beAdjustmentSummarySchema>
 
@@ -162,6 +164,7 @@ export function beHeaderBase(raw: BeAdjustmentDetail) {
     branchId: raw.branchId,
     branchName: raw.branch.name,
     status: toFeDocStatus(raw.status),
+    ...toFeDqgLock(raw),
     note: raw.note ?? undefined,
     reason: raw.reason ?? undefined,
     cancelReason: raw.cancelReason ?? undefined,

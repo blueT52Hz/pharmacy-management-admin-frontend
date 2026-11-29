@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { idSchema } from './common'
+import { dqgLockShape } from './dqg'
 import {
   interactionOverrideInputSchema,
   interactionOverrideSchema,
@@ -107,6 +108,7 @@ export const salesOrderLineSchema = z.object({
 export type SalesOrderLine= z.infer<typeof salesOrderLineSchema>
 
 export const salesOrderSchema = z.object({
+  ...dqgLockShape,
   id: idSchema,
   code: z.string().min(1),
   branchId: idSchema,

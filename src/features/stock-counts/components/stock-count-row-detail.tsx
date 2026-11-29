@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Ban, ExternalLink, FileDown } from 'lucide-react'
 import { toast } from 'sonner'
-import type { StockCountDetail } from '@/api/contract'
+import { isDqgLocked, type StockCountDetail } from '@/api/contract'
 import { useCancelStockCount, useStockCount } from '@/api/hooks/use-stock-counts'
 import { useSession, useCanSeeCost } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
@@ -18,6 +18,7 @@ import { StockCountStatusBadge } from './stock-count-status-badge'
 import { diffClass, formatDiff, lineDiff } from './stock-count-stats'
 import { downloadStockCountDetailsCsv } from './stock-counts-export'
 import { formatCountDateTime } from './stock-counts-columns'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 const num = (n: number) => Math.round(n).toLocaleString('vi-VN')
 
@@ -78,7 +79,7 @@ export function StockCountRowDetail({ id }: { id: string }) {
 
   if (isLoading || !c) return <Skeleton className='m-3 h-40' />
   const rows = byDrug(c)
-  const mayCancel = c.status === 'draft' && !!session && canCount(session, c) && (!be || can(session, 'stock-adjustment:cancel'))
+  const mayCancel = c.status === 'draft' && !isDqgLocked(c) && !!session && canCount(session, c) && (!be || can(session, 'stock-adjustment:cancel'))
 
   return (
     // Nền xám nhạt + vạch xanh bên trái: tách khối chi tiết khỏi các dòng phiếu xung quanh.
@@ -86,7 +87,7 @@ export function StockCountRowDetail({ id }: { id: string }) {
       <div className='grid gap-x-8 gap-y-2 md:grid-cols-3'>
         <Info label='Mã kiểm kho'>{c.code}</Info>
         <Info label={be ? 'Ngày lập phiếu' : 'Thời gian'}>{formatCountDateTime(c.countDate)}</Info>
-        <Info label='Trạng thái'><StockCountStatusBadge status={c.status} /></Info>
+        <Info label='Trạng thái'><span className='inline-flex flex-wrap items-center gap-1.5'><StockCountStatusBadge status={c.status} /><DqgLockedBadge doc={c} /></span></Info>
         <Info label='Người tạo'>{c.createdByName}</Info>
         <Info label='Ngày cân bằng'>{formatCountDateTime(c.completedAt)}</Info>
         <Info label='Người cân bằng'>{c.completedByName ?? '—'}</Info>

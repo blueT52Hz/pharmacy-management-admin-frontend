@@ -6,6 +6,7 @@ import { isRealDomain } from '@/api/real-domains'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 import { GoodsReceiptStatusBadge } from './goods-receipt-status-badge'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
 const dash = <span className='text-muted-foreground'>—</span>
@@ -105,7 +106,12 @@ export function buildGoodsReceiptsColumns({ sort, onSort, showPaid, seeCost = tr
     num('itemCount', 'SL mặt hàng'),
     {
       accessorKey: 'status', header: 'Trạng thái', enableHiding: false, meta: { label: 'Trạng thái' },
-      cell: ({ row }) => <GoodsReceiptStatusBadge status={row.original.status} />,
+      cell: ({ row }) => (
+        <span className='inline-flex flex-wrap items-center gap-1.5'>
+          <GoodsReceiptStatusBadge status={row.original.status} />
+          <DqgLockedBadge doc={row.original} />
+        </span>
+      ),
     },
   ]
   return withoutCostColumns(cols, seeCost, MONEY_COLUMN_IDS)

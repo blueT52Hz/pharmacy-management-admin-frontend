@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { INTERNAL_USE_CANCELLABLE_DQG, type InternalUseSummary, type Session } from '@/api/contract'
+import { INTERNAL_USE_CANCELLABLE_DQG, isDqgLocked, type InternalUseSummary, type Session } from '@/api/contract'
 import { useCancelInternalUse } from '@/api/hooks/use-internal-uses'
 import { isRealDomain } from '@/api/real-domains'
 import { can, canAccessBranch } from '@/lib/authz'
@@ -15,10 +15,10 @@ import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-
  * Chế độ BE: quyền `stock-adjustment:cancel`; phiếu đã xác nhận huỷ được (BE đảo bút toán, hoàn tồn về lô).
  */
 export function canCancelInternalUse(s: Session | null, d: InternalUseSummary): boolean {
-  if (!s || d.status === 'cancelled') return false
+  if (!s || d.status === 'cancelled' || isDqgLocked(d)) return false
   if (isRealDomain('internal-use')) return can(s, 'stock-adjustment:cancel') && canAccessBranch(s, d.branchId)
   if (d.status === 'draft') return canCreateInternalUse(s, d)
-  return canCompleteInternalUse(s, d) && (!d.dqgStatus || INTERNAL_USE_CANCELLABLE_DQG.includes(d.dqgStatus))
+  return canCompleteInternalUse(s, d) && (!d.dqgStatus || (d.dqgStatus !== 'sent' && INTERNAL_USE_CANCELLABLE_DQG.includes(d.dqgStatus)))
 }
 
 /** Hộp xác nhận huỷ dùng chung cho danh sách và trang phiếu. BE: dialog nhập lý do (bắt buộc ≤500). */

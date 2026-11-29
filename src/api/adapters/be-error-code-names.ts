@@ -63,6 +63,14 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1617: 'DRUG_REGISTRATION_DUPLICATE_MANUAL',
   1618: 'DRUG_NOT_MANUAL',
   1619: 'DRUG_IN_USE',
+  // Liên thông CSDL Dược (1641/1642 = luật R08 về mã đơn vị cơ bản)
+  1620: 'DQG_LOGIN_FAILED',
+  1621: 'DQG_CHAIN_ACCOUNT_EXISTS',
+  1622: 'SYSTEM_SETTINGS_NOT_SEEDED',
+  1623: 'DQG_DOCUMENT_ALREADY_SENT',
+  1640: 'DQG_ACCOUNT_NOT_CONFIGURED',
+  1641: 'DQG_BASE_UNIT_CODE_REQUIRED',
+  1642: 'DQG_BASE_UNIT_CODE_NOT_IN_PACKAGING',
 
   // Kho (tên enum BE): 1709 từ đợt 3 (sản phẩm đã phát sinh kho), 1700–1712 đủ bộ từ đợt 4 (NCC, phiếu nhập; 1713–1714 công nợ NCC)
   1700: 'INSUFFICIENT_STOCK',

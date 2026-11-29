@@ -11,7 +11,7 @@ import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import {
-  CONFIRMED_NO_CANCEL_HINT, canCancelDisposal, disposalErrorMessage, useCancelDisposalDialog,
+  cancelBlockedHint, canCancelDisposal, disposalErrorMessage, useCancelDisposalDialog,
 } from '../components/use-cancel-disposal'
 import type { DisposalEditor } from './use-disposal-editor'
 
@@ -118,7 +118,7 @@ export function DisposalEditorActions({ doc, editor, branchId, canCreate, canCom
   if (!draft) {
     // BE: phiếu đã xác nhận không huỷ được (1701) — nút khoá kèm lý do.
     if (real && doc?.status === 'completed') {
-      return <Button variant='outline' className='w-full' disabled title={CONFIRMED_NO_CANCEL_HINT}>Huỷ phiếu</Button>
+      return <Button variant='outline' className='w-full' disabled title={cancelBlockedHint(doc)}>Huỷ phiếu</Button>
     }
     // Chỉ xem: còn mỗi nút Huỷ (phiếu Hoàn thành, DQG chưa ghi nhận, có quyền).
     return doc && canCancelDisposal(session, doc) ? (

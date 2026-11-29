@@ -11,7 +11,7 @@ const product = {
   category: { id: 'c1', code: null, name: 'Giảm đau' }, manufacturer: { id: 'm1', code: 'NSX0001', name: 'DHG' },
   baseUnit: { id: 'u1', code: 'VIEN', name: 'Viên' },
   drug: { id: 'd1', code: 'VD-1', name: 'Paracetamol', ingredients: 'Paracetamol', strength: '500mg',
-    registrationNumber: 'VD-1', countryOfOrigin: 'Việt Nam', controlType: null },
+    registrationNumber: 'VD-1', countryOfOrigin: 'Việt Nam', specialControlType: 0 },
   units: [{ id: 'pu1', conversionRate: 1, salePrice: 1000, barcode: null, isBaseUnit: true, allowLooseSale: true,
     nationalUnitCode: null, status: 'ACTIVE', unit: { id: 'u1', code: 'VIEN', name: 'Viên' } }],
   locations: [{ location: { id: 'l1', name: 'Kệ A1' } }],

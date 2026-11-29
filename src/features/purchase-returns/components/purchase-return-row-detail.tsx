@@ -15,6 +15,7 @@ import { PurchaseReturnStatusBadge } from './purchase-return-status-badge'
 import { money } from './purchase-returns-columns'
 import { downloadPurchaseReturnDetailsCsv } from './purchase-returns-export'
 import { canCancelPurchaseReturn, useCancelPurchaseReturnDialog } from './use-cancel-purchase-return'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -52,7 +53,7 @@ export function PurchaseReturnRowDetail({ id }: { id: string }) {
       <div className='grid gap-x-8 gap-y-2 md:grid-cols-3'>
         <Info label='Mã trả hàng nhập'>{d.code}</Info>
         <Info label='Thời gian'>{formatDocDateTime(d.returnedAt)}</Info>
-        <Info label='Trạng thái'><PurchaseReturnStatusBadge status={d.status} /></Info>
+        <Info label='Trạng thái'><span className='inline-flex flex-wrap items-center gap-1.5'><PurchaseReturnStatusBadge status={d.status} /><DqgLockedBadge doc={d} /></span></Info>
         <Info label='Nhà cung cấp'>{d.supplierName} <span className='text-muted-foreground'>({d.supplierCode})</span></Info>
         <Info label='Người trả'>{d.returnerName || '—'}</Info>
         <Info label='Người tạo'>{d.createdByName}</Info>

@@ -13,6 +13,7 @@ import { InternalUseStatusBadge } from './internal-use-status-badge'
 import { money } from './internal-uses-columns'
 import { downloadInternalUseDetailsCsv } from './internal-uses-export'
 import { canCancelInternalUse, useCancelInternalUseDialog } from './use-cancel-internal-use'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -41,7 +42,7 @@ export function InternalUseRowDetail({ id }: { id: string }) {
       <div className='grid gap-x-8 gap-y-2 md:grid-cols-3'>
         <Info label='Mã phiếu'>{d.code}</Info>
         <Info label='Thời gian'>{formatDocDateTime(d.usedAt)}</Info>
-        <Info label='Trạng thái'><InternalUseStatusBadge status={d.status} /></Info>
+        <Info label='Trạng thái'><span className='inline-flex flex-wrap items-center gap-1.5'><InternalUseStatusBadge status={d.status} /><DqgLockedBadge doc={d} /></span></Info>
         {/* Chế độ BE: loại xuất / người xuất / người nhận chưa có → minh hoạ đỏ gạch ngang. */}
         <Info label='Loại xuất'>{d.typeName ?? '—'}</Info>
         <Info label='Người xuất'>{d.issuerName || '—'}</Info>

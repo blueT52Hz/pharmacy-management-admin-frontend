@@ -5,15 +5,20 @@ import {
   dqgMappingSuggestionSchema,
   dqgNationalDrugSchema,
   dqgNationalUnitSchema,
+  dqgCheckResultSchema,
+  dqgSendResultSchema,
   dqgStatusSummarySchema,
   dqgSyncResultSchema,
   dqgTransactionSchema,
-  paginatedSchema,
+  bePageSchema,
+  type DqgBatchInput,
+  type DqgCheckResult,
   type DqgDocType,
   type DqgMappingRow,
   type DqgMappingSuggestion,
   type DqgNationalDrug,
   type DqgNationalUnit,
+  type DqgSendResult,
   type DqgStatusSummary,
   type DqgSyncResult,
   type DqgTransaction,
@@ -33,11 +38,28 @@ const KEY_MAPPINGS = ['dqg-mappings']
 const KEY_NATIONAL = ['dqg-national']
 export const KEY_TRANSACTIONS = ['dqg-transactions']
 
-const transactionPageSchema = paginatedSchema(dqgTransactionSchema)
-const mappingListSchema = z.array(dqgMappingRowSchema)
+/** Phân trang chuẩn BE: `{ hits, total, page, totalPages, limit }`. */
+const transactionPageSchema = bePageSchema(dqgTransactionSchema)
+/** Danh sách trả mảng trơn; nhận cả dạng phân trang `{ hits }` của BE và quy về mảng. */
+const listOf = <T extends z.ZodTypeAny>(item: T) =>
+  z.union([z.array(item), bePageSchema(item).transform((p) => p.hits)])
+const mappingListSchema = listOf(dqgMappingRowSchema)
 const suggestionListSchema = z.array(dqgMappingSuggestionSchema)
-const nationalDrugListSchema = z.array(dqgNationalDrugSchema)
-const nationalUnitListSchema = z.array(dqgNationalUnitSchema)
+/** BE trả `null` cho trường trống; contract dùng `optional`/chuỗi rỗng nên đổi null → bỏ trường / ''. */
+const nullsToBlank = (v: unknown) =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(
+        Object.entries(v).map(([k, x]) => [k, x === null ? (k === 'registrationNumber' || k === 'activeIngredient' || k === 'strength' ? '' : undefined) : x])
+      )
+    : v
+const nationalDrugListSchema = z.preprocess(
+  (v) => {
+    const list = Array.isArray(v) ? v : v && typeof v === 'object' && 'hits' in v ? (v as { hits: unknown[] }).hits : v
+    return Array.isArray(list) ? list.map(nullsToBlank) : list
+  },
+  z.array(dqgNationalDrugSchema)
+)
+const nationalUnitListSchema = listOf(dqgNationalUnitSchema)
 
 /** main.tsx có mutations.onError toàn cục bật toast; caller tự xử lý nên tắt. */
 const handledByCaller = () => {}
@@ -126,6 +148,7 @@ export function useSyncMasterData() {
         qc.invalidateQueries({ queryKey: KEY_NATIONAL }),
         qc.invalidateQueries({ queryKey: KEY_MAPPINGS }),
         qc.invalidateQueries({ queryKey: KEY_STATUS }),
+        qc.invalidateQueries({ queryKey: ['drug-sync'] }),
       ]),
     onError: handledByCaller,
   })
@@ -137,8 +160,13 @@ export interface UseDqgTransactionsParams {
   /** Tìm bản ghi liên thông của đúng một chứng từ (dùng cho khối trạng thái trên chứng từ). */
   docId?: string
   branchId?: string
+  /** Mã chứng từ / mã giao dịch DQG. */
+  search?: string
+  /** Ngày (YYYY-MM-DD), gồm cả hai đầu. */
+  from?: string
+  to?: string
   page?: number
-  pageSize?: number
+  limit?: number
 }
 
 /**
@@ -154,11 +182,11 @@ export function useDqgTransactions(
     queryKey: [...KEY_TRANSACTIONS, 'list', params],
     queryFn: async () =>
       transactionPageSchema.parse(
-        (await api.get(`${BASE}/transactions`, { params })).data
+        (await api.get(`${BASE}/transactions`, { params: { ...params, search: params.search || undefined } })).data
       ),
     refetchInterval: (query) =>
       options.pollWhilePending &&
-      query.state.data?.items.some((t) => isPending(t.status))
+      query.state.data?.hits.some((t) => isPending(t.status))
         ? POLL_INTERVAL_MS
         : false,
     refetchIntervalInBackground: false,
@@ -186,7 +214,7 @@ function useInvalidateTransactions() {
 
 /**
  * Gửi lên DQG. Lỗi UNMAPPED_DRUGS (kèm tên thuốc ở `details`) do caller hiển thị.
- * Một chứng từ gửi đúng một lần: UI chỉ cho gọi khi `not_sent` hoặc `rejected`.
+ * UI chỉ cho gọi khi `not_sent` / `rejected` / `error`.
  */
 export function useSendDqgTransaction() {
   const invalidate = useInvalidateTransactions()
@@ -207,6 +235,43 @@ export function useCheckDqgTransaction() {
       dqgTransactionSchema.parse(
         (await api.post(`${BASE}/transactions/${id}/check`)).data
       ),
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+/**
+ * Làm mới danh sách: `POST /transactions/scan` (quyền `dqg:connect`) chỉ lập phiếu "Chưa gửi" từ sổ kho, KHÔNG gửi.
+ * Thân phản hồi không dùng; danh sách tải lại sau khi quét.
+ */
+export function useScanDqgTransactions() {
+  const invalidate = useInvalidateTransactions()
+  return useMutation({
+    mutationFn: async () => {
+      await api.post(`${BASE}/transactions/scan`)
+    },
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+/** Gửi nhiều phiếu: có `ids` = gửi các phiếu đó; không có = tất cả phiếu chưa gửi (theo `branchId` nếu có). */
+export function useSendDqgBatch() {
+  const invalidate = useInvalidateTransactions()
+  return useMutation<DqgSendResult, unknown, DqgBatchInput>({
+    mutationFn: async (input) =>
+      dqgSendResultSchema.parse((await api.post(`${BASE}/transactions/send`, input)).data),
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+/** Kiểm tra nhiều phiếu đang chờ: có `ids` = các phiếu đó; không có = tất cả phiếu đang chờ (theo `branchId`). */
+export function useCheckDqgBatch() {
+  const invalidate = useInvalidateTransactions()
+  return useMutation<DqgCheckResult, unknown, DqgBatchInput>({
+    mutationFn: async (input) =>
+      dqgCheckResultSchema.parse((await api.post(`${BASE}/transactions/check`, input)).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })

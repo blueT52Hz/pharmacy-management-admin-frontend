@@ -2,6 +2,7 @@
  * Dựng nhãn đối tượng + tóm tắt thay đổi cho nhật ký BE. BE chỉ lưu before/after (jsonb) nên FE tự mô tả.
  * before/after có thể null hoặc hình dạng lạ → mọi truy cập đều phòng thủ, không bao giờ throw.
  */
+import { BE_AUDIT_SYSTEM_SETTING_FIELD_LABELS } from './be-audit-system-setting-labels'
 
 export const BE_AUDIT_ENTITY_LABELS: Record<string, string> = {
   products: 'Hàng hóa',
@@ -27,6 +28,7 @@ export const BE_AUDIT_ENTITY_LABELS: Record<string, string> = {
   roles: 'Vai trò',
   price_books: 'Bảng giá',
   drugs: 'Danh mục thuốc CSDL Dược',
+  system_setting: 'Cấu hình hệ thống',
 }
 
 /** `PENDING` đổi nghĩa theo loại: phiếu điều chuyển "Chờ gửi", hoá đơn "Chờ thanh toán". */
@@ -91,6 +93,7 @@ const FIELD_LABELS: Record<string, string> = {
   branchId: 'Chi nhánh',
   refundAmount: 'Số tiền hoàn',
   refundMethod: 'Hình thức hoàn',
+  ...BE_AUDIT_SYSTEM_SETTING_FIELD_LABELS,
 }
 
 /** Enum BE `AdjustmentType` (cùng nghĩa DEFAULT_ADJUSTMENT_REASON). */
@@ -110,6 +113,7 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
 
 /** Nhãn giá trị enum đã biết (method/paymentStatus/type); null nếu không có. */
 export function beEnumValueLabel(key: string, v: unknown): string | null {
+  if (key === 'sectionSplit.enabled' && typeof v === 'boolean') return v ? 'Bật' : 'Tắt'
   return typeof v === 'string' ? (VALUE_LABELS[key]?.[v] ?? null) : null
 }
 
@@ -262,7 +266,11 @@ export function describeBeAudit(i: DescribeBeAuditInput): { entityLabel: string;
       case 'DELETE': return { entityLabel, summary: (codeOrName ? `Xoá ${codeOrName}` : 'Xoá') + tail }
       case 'STATUS_CHANGE':
         return { entityLabel, summary: summarizeStatusChange(i.entityType, before, after) + tail }
-      case 'UPDATE': return { entityLabel, summary: summarizeUpdate(typeLabel, before, after) + tail }
+      case 'UPDATE': {
+        // Chỉ đổi API key thì BE gửi `before: null`: coi như rỗng để tóm tắt vẫn nêu tên trường.
+        const previous = i.entityType === 'system_setting' ? (before ?? {}) : before
+        return { entityLabel, summary: summarizeUpdate(typeLabel, previous, after) + tail }
+      }
       default: return { entityLabel, summary: `Cập nhật ${typeLabel}${tail}` }
     }
   } catch {

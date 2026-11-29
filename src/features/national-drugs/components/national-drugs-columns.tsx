@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { ColumnDef, VisibilityState } from '@tanstack/react-table'
 import { Check, Plus } from 'lucide-react'
-import type { NationalDrugRow } from '@/api/contract'
+import { specialControlTypeName, type NationalDrugRow } from '@/api/contract'
 import { useCan } from '@/hooks/use-can'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -87,6 +87,15 @@ export const nationalDrugsColumns: ColumnDef<NationalDrugRow>[] = [
     header: 'ĐVT',
     meta: { label: 'ĐVT' },
     cell: ({ row }) => orDash(row.original.unitName),
+  },
+  {
+    accessorKey: 'specialControlType',
+    header: 'Kiểm soát đặc biệt',
+    meta: { label: 'Kiểm soát đặc biệt' },
+    cell: ({ row }) => {
+      const name = specialControlTypeName(row.original.specialControlType)
+      return name ? <Badge variant='outline'>{name}</Badge> : <span className='text-muted-foreground/60'>—</span>
+    },
   },
   {
     id: 'inStore',

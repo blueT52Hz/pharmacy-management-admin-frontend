@@ -79,6 +79,9 @@ export function mapDrugApiError(
   return true
 }
 
+/** Luật R08 của BE: đơn vị cơ bản thiếu mã CSDL Dược (1641) hoặc mã không thuộc quy cách đóng gói (1642). */
+const NATIONAL_UNIT_ERROR_CODES = new Set(['DQG_BASE_UNIT_CODE_REQUIRED', 'DQG_BASE_UNIT_CODE_NOT_IN_PACKAGING'])
+
 /**
  * Lỗi của BE `/product`: trùng mã (1601 DUPLICATE_CODE) → ô mã hàng, hoặc ô mã vạch nếu message nhắc barcode.
  * Tạo mới (mã tự sinh): trùng mã → toast "Không sinh được mã hàng". Mã khác (INVALID_REFERENCE…) trả false để caller toast nguyên message BE.
@@ -88,6 +91,14 @@ export function mapBeProductError(
   apiError: ApiError | null | undefined,
   creating = false
 ): boolean {
+  // Liên thông CSDL Dược (R08): đơn vị cơ bản của hàng gắn thuốc quốc gia thiếu mã CSDL Dược, hoặc mã không thuộc
+  // quy cách đóng gói của thuốc. Nhận diện theo mã lỗi BE (1641/1642) và gắn vào ô đơn vị cơ bản; người dùng sửa
+  // ở màn Đơn vị tính (cột "Mã CSDL Dược").
+  if (apiError && NATIONAL_UNIT_ERROR_CODES.has(apiError.code)) {
+    form.setError('baseUnitId', { type: 'server', message: apiError.message })
+    toast.error(apiError.message)
+    return true
+  }
   if (apiError?.code !== 'DUPLICATE_CODE') return false
   // Trùng mã vạch: BE báo "Mã vạch X đã được dùng ở sản phẩm/đơn vị bán khác" — có thể là mã vạch của hàng
   // hoặc của một dòng đơn vị, không biết ô nào → để caller toast nguyên câu BE (có kèm mã vạch bị trùng).

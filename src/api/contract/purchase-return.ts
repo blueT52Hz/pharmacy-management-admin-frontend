@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { idSchema } from './common'
-import { dqgTxStatusSchema } from './dqg'
+import { dqgLockShape } from './dqg'
 import { paginatedSchema } from './pagination'
 import { amountValueTypeSchema } from './purchase-expense-type'
 import { supplierPaymentMethodSchema } from './supplier-payment'
@@ -54,6 +54,7 @@ export const purchaseReturnExpenseSchema = z.object({
 export type PurchaseReturnExpense = z.infer<typeof purchaseReturnExpenseSchema>
 
 export const purchaseReturnSchema = z.object({
+  ...dqgLockShape,
   id: idSchema,
   code: z.string().min(1),
   branchId: idSchema,
@@ -109,7 +110,6 @@ export const purchaseReturnSummarySchema = purchaseReturnSchema.extend({
   /** Tổng SL (đơn vị gốc) và số mặt hàng (thuốc, không đếm lô). */
   totalQty: z.number(),
   itemCount: z.number().int(),
-  dqgStatus: dqgTxStatusSchema.optional(),
 })
 export type PurchaseReturnSummary = z.infer<typeof purchaseReturnSummarySchema>
 

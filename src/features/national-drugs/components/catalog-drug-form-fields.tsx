@@ -1,6 +1,8 @@
 import type { UseFormReturn } from 'react-hook-form'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SPECIAL_CONTROL_TYPE_OPTIONS } from '@/api/contract/special-control-type'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { cardGrid } from '@/features/drugs/components/drug-form-inputs'
@@ -8,7 +10,7 @@ import { DrugFormSectionCard } from '@/features/drugs/components/drug-form-secti
 import type { CatalogDrugFormValues } from './catalog-drug-form-schema'
 
 type CatalogDrugForm = UseFormReturn<CatalogDrugFormValues>
-type TextName = Exclude<keyof CatalogDrugFormValues, 'isPrescription'>
+type TextName = Exclude<keyof CatalogDrugFormValues, 'isPrescription' | 'specialControlType'>
 
 /** Ô chữ một dòng (`multiline` = ô nhiều dòng cho các mục nội dung tờ HDSD). Dấu * cho trường bắt buộc. */
 function TextInputField({ form, name, label, placeholder, required, multiline, disabled }: {
@@ -76,7 +78,30 @@ export function CatalogDrugFormFields({ form, disabled }: { form: CatalogDrugFor
             {text('manufacturerName', 'Hãng sản xuất')}
             {text('countryOfOrigin', 'Nước sản xuất')}
             {text('shelfLife', 'Hạn dùng', { placeholder: 'VD: 36 tháng kể từ ngày sản xuất' })}
-            {text('controlType', 'Loại kiểm soát đặc biệt', { placeholder: 'Để trống nếu không thuộc diện kiểm soát' })}
+            <FormField
+              control={form.control}
+              name='specialControlType'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Loại kiểm soát đặc biệt</FormLabel>
+                  <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))} disabled={disabled}>
+                    <FormControl>
+                      <SelectTrigger className='w-full'>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {SPECIAL_CONTROL_TYPE_OPTIONS.map((o) => (
+                        <SelectItem key={o.value} value={String(o.value)}>
+                          {o.value} - {o.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
           <FormField
             control={form.control}

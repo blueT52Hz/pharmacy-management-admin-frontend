@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { idSchema } from './common'
-import { dqgTxStatusSchema, type DqgTxStatus } from './dqg'
+import { type DqgTxStatus, dqgLockShape } from './dqg'
 import { paginatedSchema } from './pagination'
 
 /** 3 trạng thái như KiotViet: Phiếu tạm (sửa được) → Hoàn thành (đã trừ tồn) | Đã huỷ. */
@@ -54,6 +54,7 @@ export const internalUseLineViewSchema = internalUseLineSchema.extend({
 export type InternalUseLineView = z.infer<typeof internalUseLineViewSchema>
 
 export const internalUseSchema = z.object({
+  ...dqgLockShape,
   id: idSchema,
   code: z.string().min(1),
   branchId: idSchema,
@@ -89,8 +90,6 @@ export const internalUseSummarySchema = internalUseSchema.extend({
   lineCount: z.number().int(),
   totalQty: z.number().int(),
   totalValue: z.number(),
-  /** Trạng thái liên thông DQG nếu đã xếp hàng đợi. */
-  dqgStatus: dqgTxStatusSchema.optional(),
 })
 export type InternalUseSummary = z.infer<typeof internalUseSummarySchema>
 
