@@ -28,7 +28,7 @@ export const pageTours: PageTour[] = [
         target: 'table-pagination',
         title: 'Phân trang',
         content:
-          'Chuyển trang để xem các bản ghi cũ hơn, bản ghi mới nhất nằm ở đầu bảng. Ở mỗi dòng, "Xem chi tiết" mở dòng thời gian và thông điệp lỗi từ DQG. "Tra trạng thái", "Gửi" và "Gửi lại" tuỳ trạng thái và chỉ hiện với tài khoản có quyền ghi liên thông.',
+          'Chuyển trang để xem thêm bản ghi khi danh sách dài. Ở mỗi dòng, "Xem chi tiết" mở dòng thời gian và thông điệp lỗi từ DQG. "Tra trạng thái", "Gửi" và "Gửi lại" tuỳ trạng thái và chỉ hiện với tài khoản có quyền ghi liên thông.',
         placement: 'top',
       },
     ],
