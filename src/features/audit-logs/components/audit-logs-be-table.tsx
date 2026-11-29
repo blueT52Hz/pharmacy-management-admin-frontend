@@ -141,7 +141,7 @@ export function AuditLogsBeTable() {
       )}
       {searchIssue && <p className='text-destructive text-sm'>{searchIssue} — từ khoá đang được bỏ qua.</p>}
       {errorNode ?? (
-        <div className='overflow-hidden rounded-md border'>
+        <div data-tour='audit-logs-table' className='overflow-hidden rounded-md border'>
           <Table className='min-w-xl'>
             <TableHeader>
               {table.getHeaderGroups().map((hg) => (
@@ -164,7 +164,7 @@ export function AuditLogsBeTable() {
         </div>
       )}
       {!error && !isLoading && rows.length > 0 && (
-        <div className='flex items-center justify-center gap-3 text-sm'>
+        <div data-tour='audit-logs-load-more' className='flex items-center justify-center gap-3 text-sm'>
           <span className='text-muted-foreground'>Đã hiện {rows.length} dòng</span>
           {hasNextPage ? (
             <Button variant='outline' size='sm' disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>

@@ -44,6 +44,7 @@ export function BranchesToolbar() {
   return (
     <div className='flex flex-wrap items-center gap-2'>
       <Input
+        data-tour='branches-search'
         placeholder='Tìm theo mã, tên, SĐT...'
         value={input}
         onChange={(e) => setInput(e.target.value)}
@@ -53,7 +54,7 @@ export function BranchesToolbar() {
         value={search.status ?? ALL}
         onValueChange={(v) => patch({ status: v === ALL ? undefined : (v as BranchStatus) })}
       >
-        <SelectTrigger size='sm' className='w-44'>
+        <SelectTrigger data-tour='branches-status-filter' size='sm' className='w-44'>
           <SelectValue placeholder='Trạng thái' />
         </SelectTrigger>
         <SelectContent>
