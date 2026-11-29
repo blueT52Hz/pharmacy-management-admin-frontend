@@ -21,7 +21,7 @@ export function DrugCategories() {
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <div className='flex flex-wrap items-end justify-between gap-2'>
-          <div>
+          <div data-tour='drug-categories-header'>
             <h2 className='text-2xl font-bold tracking-tight'>Nhóm hàng</h2>
             <p className='text-muted-foreground'>
               Quản lý nhóm hàng dạng cây, nhiều cấp cha - con

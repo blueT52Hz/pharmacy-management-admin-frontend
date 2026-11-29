@@ -89,7 +89,7 @@ export function NationalDrugsTable() {
   return (
     <div className='flex min-w-0 flex-1 flex-col gap-4'>
       <div role='toolbar' className='flex flex-wrap items-center gap-2'>
-        <div className='flex h-8 flex-1 items-center rounded-md border sm:max-w-md'>
+        <div data-tour='national-drugs-search' className='flex h-8 flex-1 items-center rounded-md border sm:max-w-md'>
           <Select
             value={field}
             onValueChange={(v) =>
@@ -116,7 +116,7 @@ export function NationalDrugsTable() {
           <DataTableViewOptions table={table} />
         </div>
       </div>
-      <div className='overflow-x-auto rounded-md border'>
+      <div data-tour='national-drugs-table' className='overflow-x-auto rounded-md border'>
         <Table className='min-w-xl'>
           {/* Nền mờ + chữ phụ cho tiêu đề → tách rõ khỏi dữ liệu mà không cần kẻ đậm. */}
           <TableHeader className='bg-muted/50'>
