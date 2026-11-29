@@ -83,7 +83,7 @@ export function DrugsExportAllButton({ screen, params, branchId, disabled }: {
     }
   }
   return (
-    <Button variant='outline' size='sm' onClick={run} disabled={busy || disabled}>
+    <Button variant='outline' size='sm' data-tour='products-export' onClick={run} disabled={busy || disabled}>
       {busy ? <Loader2 className='size-4 animate-spin' /> : <FileDown className='size-4' />} Xuất file
     </Button>
   )

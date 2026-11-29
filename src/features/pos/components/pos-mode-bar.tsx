@@ -1,5 +1,6 @@
 import { Clock, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { HelpTourButton } from '@/features/guided-tour'
 import type { SaleMode } from '../lib/use-sale-mode'
 
 const MODES: { value: SaleMode; label: string; icon: typeof Zap }[] = [
@@ -31,6 +32,7 @@ export function PosModeBar({ mode, onChange }: { mode: SaleMode; onChange: (m: S
           </button>
         )
       })}
+      <HelpTourButton className='ms-auto self-center' />
     </nav>
   )
 }

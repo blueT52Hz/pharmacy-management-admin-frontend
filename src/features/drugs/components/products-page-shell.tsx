@@ -28,7 +28,7 @@ export function ProductsPageShell({ title, description, actions, children }: {
       {/* F14: màn hẹp (điện thoại) bộ lọc + banner chiếm hết chiều cao → cho cả trang cuộn, bảng có chiều cao tối thiểu. */}
       <Main fixed className='gap-3 px-3 py-3 max-md:overflow-y-auto @3xl/content:px-4 @5xl/content:px-4'>
         <div className='flex flex-wrap items-end justify-between gap-2'>
-          <div>
+          <div data-tour='products-header'>
             <h2 className='text-2xl font-bold tracking-tight'>{title}</h2>
             <p className='text-muted-foreground'>{description}</p>
           </div>

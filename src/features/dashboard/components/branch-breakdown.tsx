@@ -49,7 +49,7 @@ function BranchBreakdownTable({
   const hasStock = seeCost && rows.some((r) => r.stockValue !== undefined)
 
   return (
-    <Card>
+    <Card data-tour='dashboard-branch-breakdown'>
       <CardHeader>
         <CardTitle>Theo chi nhánh</CardTitle>
         <CardDescription>
