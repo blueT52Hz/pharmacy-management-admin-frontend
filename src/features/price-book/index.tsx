@@ -54,7 +54,7 @@ export function PriceBookPage() {
       </Header>
       {/* fixed: trang không cuộn — chỉ bảng và cột lọc cuộn bên trong (giống /products). */}
       <Main fixed className='gap-3 px-3 py-3 @3xl/content:px-4 @5xl/content:px-4'>
-        <div>
+        <div data-tour='price-book-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Thiết lập giá</h2>
           <p className='text-muted-foreground'>
             Bảng giá chung và các bảng giá riêng theo chi nhánh, người bán, thời gian

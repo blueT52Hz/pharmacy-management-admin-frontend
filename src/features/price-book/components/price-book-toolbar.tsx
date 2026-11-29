@@ -78,12 +78,13 @@ export function PriceBookToolbar({ table, params, books, total, onCreateBook }: 
       />
       <div className='ms-auto flex flex-wrap items-center gap-2'>
         {canEdit && (
-          <Button size='sm' onClick={onCreateBook}>
+          <Button data-tour='price-book-add' size='sm' onClick={onCreateBook}>
             <Plus className='size-4' /> Bảng giá
           </Button>
         )}
         {canEdit && target && target.editable !== false && (
           <Button
+            data-tour='price-book-formula'
             variant='outline'
             size='sm'
             onClick={() => setConfirmOpen(true)}
@@ -95,7 +96,7 @@ export function PriceBookToolbar({ table, params, books, total, onCreateBook }: 
         )}
         {/* Xuất file lấy mọi dòng (pageSize lớn): BE chỉ cho người có price-book:update (D5), người khác 400. */}
         {canEdit && (
-          <Button variant='outline' size='sm' onClick={exportAll} disabled={exporting}>
+          <Button data-tour='price-book-export' variant='outline' size='sm' onClick={exportAll} disabled={exporting}>
             {exporting ? <Loader2 className='size-4 animate-spin' /> : <FileDown className='size-4' />} Xuất file
           </Button>
         )}

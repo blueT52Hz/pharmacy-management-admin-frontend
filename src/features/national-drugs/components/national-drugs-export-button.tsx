@@ -33,7 +33,7 @@ export function NationalDrugsExportButton({ query }: { query: NationalDrugsQuery
     }
   }
   return (
-    <Button variant='outline' size='sm' onClick={run} disabled={busy}>
+    <Button data-tour='national-drugs-export' variant='outline' size='sm' onClick={run} disabled={busy}>
       {busy ? <Loader2 className='size-4 animate-spin' /> : <FileDown className='size-4' />} Xuất file
     </Button>
   )

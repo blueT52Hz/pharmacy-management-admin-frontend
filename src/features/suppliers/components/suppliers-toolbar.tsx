@@ -39,11 +39,11 @@ export function SuppliersToolbar({ table, params }: { table: Table<SupplierListI
       {selected.length > 0 && <SuppliersBulkActions selected={selected} onDone={() => table.resetRowSelection()} />}
       <div className='ms-auto flex flex-wrap items-center gap-2'>
         {canCreate && (
-          <Button size='sm' onClick={() => setCreating(true)}>
+          <Button data-tour='suppliers-add' size='sm' onClick={() => setCreating(true)}>
             <Plus className='size-4' /> Nhà cung cấp
           </Button>
         )}
-        <Button variant='outline' size='sm' disabled={exporting} onClick={exportFile}>
+        <Button data-tour='suppliers-export' variant='outline' size='sm' disabled={exporting} onClick={exportFile}>
           <FileDown className='size-4' /> Xuất file
         </Button>
         <DataTableViewOptions table={table} />

@@ -35,6 +35,7 @@ export function UnitsToolbar() {
   return (
     <div className='flex flex-wrap items-center gap-2'>
       <Input
+        data-tour='units-search'
         placeholder='Tìm theo mã, tên...'
         value={input}
         onChange={(e) => setInput(e.target.value)}
