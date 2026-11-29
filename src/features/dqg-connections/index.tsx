@@ -38,7 +38,7 @@ export function DqgConnections() {
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='dqg-connections-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Kết nối CSDL Dược</h2>
           <p className='text-muted-foreground'>
             Kết nối với tài khoản Cơ sở dữ liệu về dược để tự động liên thông dữ liệu theo

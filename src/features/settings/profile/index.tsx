@@ -11,7 +11,7 @@ export function SettingsProfile() {
   ]
   return (
     <ContentSection title='Hồ sơ' desc='Thông tin tài khoản đang đăng nhập.'>
-      <dl className='divide-y rounded-lg border text-sm'>
+      <dl data-tour='settings-profile-info' className='divide-y rounded-lg border text-sm'>
         {rows.map(([label, value]) => (
           <div key={label} className='flex items-center justify-between gap-4 px-4 py-3'>
             <dt className='text-muted-foreground'>{label}</dt>

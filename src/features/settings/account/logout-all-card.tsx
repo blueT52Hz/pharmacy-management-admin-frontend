@@ -23,7 +23,7 @@ export function LogoutAllCard() {
     })
 
   return (
-    <div className='space-y-3'>
+    <div data-tour='settings-account-logout-all' className='space-y-3'>
       <div>
         <h4 className='text-sm font-medium'>Đăng xuất khỏi mọi thiết bị</h4>
         <p className='text-sm text-muted-foreground'>

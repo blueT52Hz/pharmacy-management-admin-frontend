@@ -38,7 +38,7 @@ export function CustomerRequiredFieldsCard({ value, disabled, update }: {
   }
 
   return (
-    <div className='space-y-3 rounded-lg border p-4'>
+    <div data-tour='settings-customers-required-fields' className='space-y-3 rounded-lg border p-4'>
       <div className='space-y-1'>
         <p className='text-sm font-medium'>Thiết lập thông tin bắt buộc</p>
         <p className='text-muted-foreground text-sm'>Thiết lập tính bắt buộc cho các trường thông tin khách hàng.</p>
