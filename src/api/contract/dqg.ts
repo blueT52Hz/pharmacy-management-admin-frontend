@@ -39,6 +39,18 @@ export const dqgLockShape = {
   dqgLocked: z.boolean().nullish(),
 }
 
+/** Schema field khoá liên thông của chứng từ BE (zod), dùng chung các adapter BE → FE. */
+export const beDqgLockSchema = {
+  dqgStatus: z.string().nullish(),
+  dqgLocked: z.boolean().nullish(),
+}
+
+/** Chép `dqgStatus`/`dqgLocked` từ chứng từ BE sang view FE (thiếu → chưa khoá). */
+export const toFeDqgLock = (raw: { dqgStatus?: string | null; dqgLocked?: boolean | null }) => ({
+  dqgStatus: (raw.dqgStatus ?? undefined) as z.infer<typeof dqgLockShape.dqgStatus>,
+  dqgLocked: raw.dqgLocked ?? false,
+})
+
 /** Chứng từ đã gửi CSDL Dược (BE `dqgLocked`) → khoá sửa/huỷ. */
 export const isDqgLocked = (d: { dqgLocked?: boolean | null } | null | undefined): boolean => d?.dqgLocked === true
 
