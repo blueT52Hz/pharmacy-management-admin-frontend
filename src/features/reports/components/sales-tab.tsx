@@ -78,7 +78,7 @@ export function SalesTab({
               </p>
             </div>
           )}
-          <div className={cn('grid gap-3 sm:grid-cols-2', hasProfit ? 'lg:grid-cols-3' : 'lg:grid-cols-4')}>
+          <div data-tour='reports-sales-kpis' className={cn('grid gap-3 sm:grid-cols-2', hasProfit ? 'lg:grid-cols-3' : 'lg:grid-cols-4')}>
             <KpiCard label='Tổng doanh thu' value={formatMoney(data.totalRevenue)} />
             {hasProfit && (
               <KpiCard
@@ -94,7 +94,7 @@ export function SalesTab({
             <BestDay daily={data.daily} />
           </div>
 
-          <Card>
+          <Card data-tour='reports-sales-chart'>
             <CardHeader>
               <CardTitle>Doanh thu theo ngày</CardTitle>
               <CardDescription>Ngày không có hoá đơn được tính 0 đồng</CardDescription>
@@ -134,7 +134,7 @@ export function SalesTab({
             </Card>
           )}
 
-          <Card>
+          <Card data-tour='reports-sales-top-drugs'>
             <CardHeader>
               <CardTitle>{topBy === 'grossProfit' ? 'Top 10 thuốc lãi cao nhất' : 'Top 10 thuốc bán chạy'}</CardTitle>
               <CardDescription>
