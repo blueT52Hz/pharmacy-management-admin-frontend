@@ -10,7 +10,7 @@ export function BranchesPrimaryButtons() {
   if (!canCreate) return null
 
   return (
-    <Button className='space-x-1' onClick={() => setOpen('create')}>
+    <Button data-tour='branches-add' className='space-x-1' onClick={() => setOpen('create')}>
       <span>Thêm chi nhánh</span> <Plus size={18} />
     </Button>
   )

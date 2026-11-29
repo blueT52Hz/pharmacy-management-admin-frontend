@@ -64,7 +64,7 @@ export function RoleRowActions({ role }: { role: Role }) {
   const editBlock = useRoleEditBlock(role)
 
   return (
-    <div className='flex justify-end gap-1'>
+    <div data-tour='roles-row-actions' className='flex justify-end gap-1'>
       <ActionButton
         label={editBlock ? `Xem quyền — ${editBlock}` : 'Sửa quyền'}
         reason={null}

@@ -113,7 +113,7 @@ export function AuditLogsTable() {
   return (
     <div className='flex flex-1 flex-col gap-4'>
       <AuditLogsToolbar table={table} />
-      <div className='overflow-hidden rounded-md border'>
+      <div data-tour='audit-logs-table' className='overflow-hidden rounded-md border'>
         <Table className='min-w-xl'>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

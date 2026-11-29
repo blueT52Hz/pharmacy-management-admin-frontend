@@ -32,7 +32,7 @@ export function Users() {
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <div className='flex flex-wrap items-end justify-between gap-2'>
-          <div>
+          <div data-tour='users-header'>
             <h2 className='text-2xl font-bold tracking-tight'>Người dùng</h2>
             <p className='text-muted-foreground'>
               Quản lý tài khoản, vai trò và chi nhánh được làm việc
@@ -45,7 +45,7 @@ export function Users() {
             value={deletedView ? 'deleted' : 'active'}
             onValueChange={(v) => navigate({ search: { view: v === 'deleted' ? 'deleted' : undefined }, replace: true })}
           >
-            <TabsList>
+            <TabsList data-tour='users-deleted-tab'>
               <TabsTrigger value='active'>Người dùng</TabsTrigger>
               <TabsTrigger value='deleted'>Đã xoá</TabsTrigger>
             </TabsList>
