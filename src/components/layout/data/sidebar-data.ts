@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Pill, ShoppingCart, Package, Truck, ReceiptText, Users,
   Stethoscope, IdCard, Wallet, BarChart3, Landmark, PlugZap, Link2, RefreshCw,
-  ScrollText, Settings, ShieldAlert, Store, DatabaseZap,
+  ScrollText, Settings, ShieldAlert, Store, DatabaseZap, GitCompareArrows,
 } from 'lucide-react'
 import { type NavSubItem, type SidebarData } from '../types'
 
@@ -34,7 +34,6 @@ export const sidebarData: SidebarData = {
             { title: 'Danh mục hàng hoá', url: '/products', group: 'Hàng hóa', permission: 'product:read' },
             { title: 'Hàng hoá chi nhánh', url: '/branch-products', group: 'Hàng hóa', permission: 'stock:read' },
             { title: 'Danh sách thuốc', url: '/drug-catalog', group: 'Hàng hóa', permission: 'product:read' },
-            { title: 'Xung đột dữ liệu thuốc', url: '/drug-conflicts', group: 'Hàng hóa', permission: 'drug:conflict:read', badgeKey: 'drug-conflicts' },
             { title: 'Nhóm hàng', url: '/drug-categories', group: 'Hàng hóa', permission: 'category:read' },
             { title: 'Đơn vị tính', url: '/units', group: 'Hàng hóa', permission: 'unit:read' },
             { title: 'Nhà sản xuất', url: '/manufacturers', group: 'Hàng hóa', permission: 'manufacturer:read' },
@@ -114,6 +113,7 @@ export const sidebarData: SidebarData = {
       items: [
         { title: 'Kết nối CSDL Dược', url: '/dqg-connections', icon: PlugZap, permission: 'dqg:read' },
         { title: 'Đồng bộ CSDL Dược', url: '/drug-sync', icon: DatabaseZap, permission: 'drug:sync' },
+        { title: 'Xung đột dữ liệu thuốc', url: '/drug-conflicts', icon: GitCompareArrows, permission: 'drug:conflict:read', badgeKey: 'drug-conflicts' },
         { title: 'Ghép mã thuốc', url: '/dqg-mapping', icon: Link2, permission: 'dqg:read' },
         { title: 'Nhật ký liên thông', url: '/dqg-queue', icon: RefreshCw, permission: 'dqg:read' },
       ],
