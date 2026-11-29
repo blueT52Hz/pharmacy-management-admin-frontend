@@ -132,17 +132,17 @@ export const dqgMappingRowSchema = z.object({
   drugId: idSchema,
   drugCode: z.string(),
   drugName: z.string(),
-  genericName: z.string(),
-  strength: z.string(),
-  registrationNumber: z.string(),
-  nationalDrugId: z.string().optional(),
+  genericName: z.string().nullish().transform((v) => v ?? ''),
+  strength: z.string().nullish().transform((v) => v ?? ''),
+  registrationNumber: z.string().nullish().transform((v) => v ?? ''),
+  nationalDrugId: z.string().nullish(),
   /** Các đơn vị của thuốc và mã quốc gia tương ứng. */
   units: z.array(
     z.object({
       unitId: idSchema,
       unitName: z.string(),
       factor: z.number().int(),
-      nationalUnitId: z.string().optional(),
+      nationalUnitId: z.string().nullish(),
     })
   ),
   isFullyMapped: z.boolean(),
@@ -153,8 +153,8 @@ export type DqgMappingRow = z.infer<typeof dqgMappingRowSchema>
 export const dqgMappingSuggestionSchema = z.object({
   nationalDrugId: z.string(),
   nationalName: z.string(),
-  nationalRegistrationNumber: z.string(),
-  nationalManufacturer: z.string().optional(),
+  nationalRegistrationNumber: z.string().nullish().transform((v) => v ?? ''),
+  nationalManufacturer: z.string().nullish(),
   /** 0..1. Khớp số đăng ký cho điểm cao nhất. */
   score: z.number().min(0).max(1),
   /** Vì sao gợi ý, hiện cho người dùng. */
@@ -179,14 +179,18 @@ export const dqgStatusSummarySchema = z.object({
   unmappedDrugCount: z.number().int().nonnegative(),
   pendingCount: z.number().int().nonnegative(),
   rejectedCount: z.number().int().nonnegative(),
-  masterDataSyncedAt: z.string().optional(),
+  masterDataSyncedAt: z.string().nullish(),
 })
 export type DqgStatusSummary = z.infer<typeof dqgStatusSummarySchema>
 
-/** Kết quả nút "Đồng bộ danh mục". */
+/**
+ * Kết quả nút "Đồng bộ danh mục": BE tạo run nền và trả `runId` (theo dõi ở màn Đồng bộ CSDL Dược), hoặc trả số liệu
+ * ngay khi đã xong (mock).
+ */
 export const dqgSyncResultSchema = z.object({
-  syncedAt: z.string(),
-  drugCount: z.number().int().nonnegative(),
-  unitCount: z.number().int().nonnegative(),
+  runId: z.string().nullish(),
+  syncedAt: z.string().nullish(),
+  drugCount: z.number().int().nonnegative().nullish(),
+  unitCount: z.number().int().nonnegative().nullish(),
 })
 export type DqgSyncResult = z.infer<typeof dqgSyncResultSchema>

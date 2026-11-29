@@ -10,8 +10,10 @@ import type { DqgMappingRow } from '@/api/contract'
 import { useDqgMappings, useDqgStatus } from '@/api/hooks/use-dqg'
 import { createTextGlobalFilter } from '@/lib/client-table-filters'
 import { useCan } from '@/hooks/use-can'
+import { formatDateTime } from '@/features/dqg-queue/components/dqg-queue-columns'
 import { Button } from '@/components/ui/button'
 import { ClientTableToolbar, SimpleDataTable } from '@/components/data-table'
+import { DqgSyncMasterButton } from './dqg-sync-master-button'
 import { dqgMappingColumns } from './dqg-mapping-columns'
 import { DqgMappingSheet } from './dqg-mapping-sheet'
 
@@ -65,6 +67,11 @@ export function DqgMappingTable() {
           ) : (
             'Tất cả thuốc đã ghép mã đầy đủ.'
           )}
+          {status?.masterDataSyncedAt && (
+            <span className='text-muted-foreground'>
+              {' '}Danh mục quốc gia đồng bộ lúc {formatDateTime(status.masterDataSyncedAt)}.
+            </span>
+          )}
         </p>
       )}
       <SimpleDataTable
@@ -84,6 +91,7 @@ export function DqgMappingTable() {
                 placeholder='Tìm theo mã, tên, hoạt chất, số đăng ký...'
               />
             </div>
+            {canEdit && <DqgSyncMasterButton />}
             <Button
               data-tour='dqg-mapping-only-unmapped'
               variant='outline'

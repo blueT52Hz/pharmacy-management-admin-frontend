@@ -35,10 +35,26 @@ export const KEY_TRANSACTIONS = ['dqg-transactions']
 
 /** Phân trang chuẩn BE: `{ hits, total, page, totalPages, limit }`. */
 const transactionPageSchema = bePageSchema(dqgTransactionSchema)
-const mappingListSchema = z.array(dqgMappingRowSchema)
+/** Danh sách trả mảng trơn; nhận cả dạng phân trang `{ hits }` của BE và quy về mảng. */
+const listOf = <T extends z.ZodTypeAny>(item: T) =>
+  z.union([z.array(item), bePageSchema(item).transform((p) => p.hits)])
+const mappingListSchema = listOf(dqgMappingRowSchema)
 const suggestionListSchema = z.array(dqgMappingSuggestionSchema)
-const nationalDrugListSchema = z.array(dqgNationalDrugSchema)
-const nationalUnitListSchema = z.array(dqgNationalUnitSchema)
+/** BE trả `null` cho trường trống; contract dùng `optional`/chuỗi rỗng nên đổi null → bỏ trường / ''. */
+const nullsToBlank = (v: unknown) =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(
+        Object.entries(v).map(([k, x]) => [k, x === null ? (k === 'registrationNumber' || k === 'activeIngredient' || k === 'strength' ? '' : undefined) : x])
+      )
+    : v
+const nationalDrugListSchema = z.preprocess(
+  (v) => {
+    const list = Array.isArray(v) ? v : v && typeof v === 'object' && 'hits' in v ? (v as { hits: unknown[] }).hits : v
+    return Array.isArray(list) ? list.map(nullsToBlank) : list
+  },
+  z.array(dqgNationalDrugSchema)
+)
+const nationalUnitListSchema = listOf(dqgNationalUnitSchema)
 
 /** main.tsx có mutations.onError toàn cục bật toast; caller tự xử lý nên tắt. */
 const handledByCaller = () => {}
@@ -127,6 +143,7 @@ export function useSyncMasterData() {
         qc.invalidateQueries({ queryKey: KEY_NATIONAL }),
         qc.invalidateQueries({ queryKey: KEY_MAPPINGS }),
         qc.invalidateQueries({ queryKey: KEY_STATUS }),
+        qc.invalidateQueries({ queryKey: ['drug-sync'] }),
       ]),
     onError: handledByCaller,
   })
