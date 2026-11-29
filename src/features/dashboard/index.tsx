@@ -35,7 +35,7 @@ export function Dashboard() {
       </Header>
 
       <Main className='space-y-6'>
-        <div>
+        <div data-tour='dashboard-header'>
           <h1 className='text-2xl font-bold tracking-tight'>Tổng quan</h1>
           <p className='text-muted-foreground'>{dashboardDescription(scope)}</p>
         </div>

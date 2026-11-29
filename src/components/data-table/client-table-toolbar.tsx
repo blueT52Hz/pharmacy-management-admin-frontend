@@ -29,21 +29,27 @@ export function ClientTableToolbar<TData>({
     table.getState().columnFilters.length > 0 || globalFilter !== ''
 
   return (
-    <div className='flex items-center justify-between'>
+    <div data-tour='table-toolbar' className='flex items-center justify-between'>
       <div className='flex flex-1 flex-col-reverse items-start gap-y-2 sm:flex-row sm:items-center sm:space-x-2'>
         <Input
+          data-tour='table-search'
           placeholder={placeholder}
           value={globalFilter}
           onChange={(e) => table.setGlobalFilter(e.target.value)}
           className='h-8 w-full sm:w-72'
         />
-        {filters}
-        {statusOptions && (
-          <DataTableFacetedFilter
-            column={table.getColumn('isActive')}
-            title='Trạng thái'
-            options={statusOptions}
-          />
+        {/* Gom cụm lọc vào một phần tử để gắn mốc hướng dẫn; không render khi không có bộ lọc nào. */}
+        {(filters || statusOptions) && (
+          <div data-tour='table-filters' className='flex flex-wrap items-center gap-2'>
+            {filters}
+            {statusOptions && (
+              <DataTableFacetedFilter
+                column={table.getColumn('isActive')}
+                title='Trạng thái'
+                options={statusOptions}
+              />
+            )}
+          </div>
         )}
         {isFiltered && (
           <Button

@@ -34,7 +34,7 @@ export function Analytics({ scope, label }: { scope: BranchViewScope; label: str
   if (isLoading || !sales) return <Skeleton className='h-80 w-full' />
 
   return (
-    <section className='space-y-3'>
+    <section data-tour='dashboard-analytics' className='space-y-3'>
       <h2 className='text-base font-semibold'>Doanh thu & tồn kho</h2>
       <div className={seeCost ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3 sm:grid-cols-2'}>
         <KpiCard

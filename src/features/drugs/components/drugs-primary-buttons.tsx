@@ -28,7 +28,7 @@ export function DrugsPrimaryButtons() {
       {leafletEnabled && <LeafletDraftsButton />}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button><Plus className='size-4' /> Tạo mới <ChevronDown className='size-4' /></Button>
+          <Button data-tour='products-add'><Plus className='size-4' /> Tạo mới <ChevronDown className='size-4' /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
           <DropdownMenuItem onClick={() => start('drug')}>Thuốc</DropdownMenuItem>
