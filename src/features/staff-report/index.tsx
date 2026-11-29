@@ -53,7 +53,7 @@ export function StaffReportPage() {
         <ProfileDropdown />
       </Header>
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='staff-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Báo cáo nhân viên</h2>
           <p className='text-muted-foreground'>Doanh thu, số hoá đơn và lãi gộp theo nhân viên bán hàng</p>
         </div>
@@ -87,7 +87,7 @@ function StaffReportBody({ scopeBranchId }: { scopeBranchId: string | null }) {
 
   return (
     <>
-      <div className='flex flex-wrap items-center gap-2'>
+      <div data-tour='staff-filters' className='flex flex-wrap items-center gap-2'>
         <DateRangeFilter range={range} onChange={setRange} />
         {branches.length > 1 && <BranchMultiSelect branches={branches} selected={effective} onChange={setPicked} />}
         {isFetching && !isLoading && <Loader2 className='text-muted-foreground size-4 animate-spin' />}
@@ -134,7 +134,7 @@ export function StaffReportContent({ report }: { report: StaffReport }) {
 
   return (
     <div className='space-y-4'>
-      <div className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
+      <div data-tour='staff-note' className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
         <Info className='mt-0.5 size-4 shrink-0' />
         <p>
           Tính theo người lập hoá đơn. Doanh thu là tiền thực giữ lại: hoá đơn huỷ sau khi thu bị trừ số tiền đã hoàn vào
@@ -142,7 +142,7 @@ export function StaffReportContent({ report }: { report: StaffReport }) {
         </p>
       </div>
 
-      <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+      <div data-tour='staff-kpis' className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
         <KpiCard label='Doanh thu' value={formatMoney(totals.revenue)} note={`${qty(report.byStaff.length)} nhân viên`} />
         <KpiCard label='Số hoá đơn' value={totals.orderCount} />
         <KpiCard
@@ -159,7 +159,7 @@ export function StaffReportContent({ report }: { report: StaffReport }) {
         />
       </div>
 
-      <Card>
+      <Card data-tour='staff-table'>
         <CardHeader>
           <CardTitle>Theo nhân viên</CardTitle>
           <CardDescription>Bấm tiêu đề cột để sắp xếp (giảm dần)</CardDescription>
