@@ -99,7 +99,6 @@ export function Pos() {
             variant='ghost'
             size='icon'
             className='hover:bg-primary-foreground/15 hover:text-primary-foreground shrink-0'
-            data-tour='pos-nlu-search'
             title='Tìm thuốc bằng câu hỏi'
             aria-label='Tìm thuốc bằng câu hỏi'
             onClick={() => setNluOpen(true)}
@@ -110,7 +109,6 @@ export function Pos() {
             variant='ghost'
             size='icon'
             className='hover:bg-primary-foreground/15 hover:text-primary-foreground shrink-0'
-            data-tour='pos-assistant'
             title='Trợ lý hỏi đáp thuốc'
             aria-label='Trợ lý hỏi đáp thuốc'
             onClick={() => setAssistantOpen(true)}
