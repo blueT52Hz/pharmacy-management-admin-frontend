@@ -31,7 +31,7 @@ export function StockTransfers() {
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <div className='flex flex-wrap items-end justify-between gap-2'>
-          <div>
+          <div data-tour='stock-transfers-header'>
             <h2 className='text-2xl font-bold tracking-tight'>Điều chuyển</h2>
             <p className='text-muted-foreground'>
               {isRealDomain('stock-transfer')
@@ -44,14 +44,14 @@ export function StockTransfers() {
 
         {/* Hai tab vì hai luồng khác hẳn: bên gửi duyệt (BE: gửi hàng)/huỷ, bên nhận nhận hàng. */}
         <Tabs defaultValue='outgoing' className='flex flex-1 flex-col gap-4'>
-          <TabsList>
+          <TabsList data-tour='stock-transfers-tabs'>
             <TabsTrigger value='outgoing'>Chuyển đi</TabsTrigger>
             <TabsTrigger value='incoming'>Chuyển đến</TabsTrigger>
           </TabsList>
-          <TabsContent value='outgoing' className='flex flex-1 flex-col'>
+          <TabsContent value='outgoing' data-tour='stock-transfers-table' className='flex flex-1 flex-col'>
             <TransfersTable direction='outgoing' />
           </TabsContent>
-          <TabsContent value='incoming' className='flex flex-1 flex-col'>
+          <TabsContent value='incoming' data-tour='stock-transfers-table' className='flex flex-1 flex-col'>
             <TransfersTable direction='incoming' />
           </TabsContent>
         </Tabs>

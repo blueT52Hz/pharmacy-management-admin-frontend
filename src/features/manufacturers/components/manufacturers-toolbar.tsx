@@ -44,6 +44,7 @@ export function ManufacturersToolbar() {
   return (
     <div className='flex flex-wrap items-center gap-2'>
       <Input
+        data-tour='manufacturers-search'
         placeholder='Tìm theo mã, tên, quốc gia...'
         value={input}
         onChange={(e) => setInput(e.target.value)}
@@ -53,7 +54,7 @@ export function ManufacturersToolbar() {
         value={search.status ?? ALL}
         onValueChange={(v) => patch({ status: v === ALL ? undefined : (v as BranchStatus) })}
       >
-        <SelectTrigger size='sm' className='w-44'>
+        <SelectTrigger data-tour='manufacturers-status-filter' size='sm' className='w-44'>
           <SelectValue placeholder='Trạng thái' />
         </SelectTrigger>
         <SelectContent>

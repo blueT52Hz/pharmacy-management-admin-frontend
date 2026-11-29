@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table'
-import type { NationalDrugRow, NationalSearchField } from '@/api/contract'
+import type { DrugSourceFilter, NationalDrugRow, NationalSearchField } from '@/api/contract'
 import { useNationalDrugRows } from '@/api/hooks/use-national-drugs'
+import { isRealDomain } from '@/api/real-domains'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { Input } from '@/components/ui/input'
@@ -16,9 +17,10 @@ import { DataTableViewOptions } from '@/components/data-table/view-options'
 import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
 import { NATIONAL_DRUGS_DEFAULT_HIDDEN_COLUMNS, nationalDrugsColumns as columns } from './national-drugs-columns'
 import { NationalDrugsExportButton } from './national-drugs-export-button'
+import { NationalDrugsPrimaryButtons } from './national-drugs-primary-buttons'
 import { NationalDrugsSyncButton } from './national-drugs-sync-button'
 
-const route = getRouteApi('/_authenticated/national-drugs/')
+const route = getRouteApi('/_authenticated/drug-catalog/')
 
 const EMPTY_ROWS: NationalDrugRow[] = []
 
@@ -29,10 +31,18 @@ const SEARCH_FIELD_LABELS: Record<NationalSearchField, string> = {
   manufacturer: 'Hãng SX',
 }
 
+/** Bộ lọc nguồn: 'all' chỉ có ở ô chọn, trên URL là không có `source`. */
+const SOURCE_LABELS: Record<DrugSourceFilter | 'all', string> = {
+  all: 'Tất cả nguồn',
+  DQG: 'CSDL Dược QG',
+  MANUAL: 'Tự thêm',
+}
+
 export function NationalDrugsTable() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
   const field: NationalSearchField = search.searchField ?? 'name'
+  const source = search.source
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility(
     'national-drugs-columns',
     NATIONAL_DRUGS_DEFAULT_HIDDEN_COLUMNS,
@@ -56,6 +66,7 @@ export function NationalDrugsTable() {
   const { data, isLoading } = useNationalDrugRows({
     q: globalFilter ?? '',
     searchField: field,
+    source,
     // pageIndex đếm từ 0, API đếm từ 1.
     page: pagination.pageIndex + 1,
     pageSize: pagination.pageSize,
@@ -89,7 +100,7 @@ export function NationalDrugsTable() {
   return (
     <div className='flex min-w-0 flex-1 flex-col gap-4'>
       <div role='toolbar' className='flex flex-wrap items-center gap-2'>
-        <div className='flex h-8 flex-1 items-center rounded-md border sm:max-w-md'>
+        <div data-tour='national-drugs-search' className='flex h-8 flex-1 items-center rounded-md border sm:max-w-md'>
           <Select
             value={field}
             onValueChange={(v) =>
@@ -110,13 +121,32 @@ export function NationalDrugsTable() {
             className='h-full border-0 shadow-none focus-visible:ring-0'
           />
         </div>
+        {/* Chế độ mock: handler không lọc theo nguồn, ẩn ô để khỏi gây hiểu nhầm. */}
+        {isRealDomain('national-drug') && <Select
+          value={source ?? 'all'}
+          onValueChange={(v) =>
+            // Đổi nguồn: về trang 1 (trang hiện tại có thể vượt số trang của nguồn mới).
+            navigate({
+              search: (prev) => ({ ...prev, source: v === 'all' ? undefined : (v as DrugSourceFilter), page: undefined }),
+              replace: true,
+            })
+          }
+        >
+          <SelectTrigger data-tour='national-drugs-source' size='sm' className='w-40' aria-label='Lọc theo nguồn'><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {(Object.entries(SOURCE_LABELS) as [DrugSourceFilter | 'all', string][]).map(([v, l]) => (
+              <SelectItem key={v} value={v}>{l}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>}
         <div className='ms-auto flex flex-wrap items-center gap-2'>
+          <NationalDrugsPrimaryButtons />
           <NationalDrugsSyncButton />
-          <NationalDrugsExportButton query={{ q: globalFilter ?? '', searchField: field }} />
+          <NationalDrugsExportButton query={{ q: globalFilter ?? '', searchField: field, source }} />
           <DataTableViewOptions table={table} />
         </div>
       </div>
-      <div className='overflow-x-auto rounded-md border'>
+      <div data-tour='national-drugs-table' className='overflow-x-auto rounded-md border'>
         <Table className='min-w-xl'>
           {/* Nền mờ + chữ phụ cho tiêu đề → tách rõ khỏi dữ liệu mà không cần kẻ đậm. */}
           <TableHeader className='bg-muted/50'>

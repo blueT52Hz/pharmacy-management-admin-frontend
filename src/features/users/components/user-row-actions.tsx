@@ -35,7 +35,7 @@ export function UserRowActions({ user }: { user: User }) {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button variant='ghost' className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'>
+        <Button data-tour='users-row-actions' variant='ghost' className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'>
           <DotsHorizontalIcon className='h-4 w-4' />
           <span className='sr-only'>Mở menu</span>
         </Button>

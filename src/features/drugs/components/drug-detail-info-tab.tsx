@@ -115,8 +115,8 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
               <Row label='Đường dùng' beField='routeId'>{routeName}</Row>
               <Row label='Mã DQG'>
                 {drug.drugSource === 'MANUAL' ? (
-                  // Thuốc nhập tay từ tờ HDSD: mã MANUAL-xxxxxx không phải mã liên thông quốc gia.
-                  <Badge variant='secondary'>Nhập tay</Badge>
+                  // Thuốc tự thêm: mã MANUAL-xxxxxx không phải mã liên thông quốc gia.
+                  <Badge variant='secondary'>Tự thêm</Badge>
                 ) : drug.nationalDrugId ? (
                   <BeMissingIf field='nationalDrugId'>
                     <Badge variant='outline' className='border-emerald-600 text-emerald-600'>Đã liên thông</Badge>

@@ -24,7 +24,7 @@ export function SettingsProducts() {
     <ContentSection title='Hàng hóa' desc='Thiết lập cách quản lý hàng hóa và tồn kho của cửa hàng.'>
       <div className='space-y-4'>
         <h3 className='text-sm font-semibold'>Giá vốn, tồn kho</h3>
-        <div className='flex items-start justify-between gap-6 rounded-lg border p-4'>
+        <div data-tour='settings-products-track-lots' className='flex items-start justify-between gap-6 rounded-lg border p-4'>
           <div className='space-y-1'>
             <label htmlFor='track-lots-enabled' className='text-sm font-medium'>
               Quản lý tồn kho theo Lô, hạn sử dụng

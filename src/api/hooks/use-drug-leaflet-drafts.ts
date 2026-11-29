@@ -5,21 +5,20 @@ import {
   drugLeafletDraftDetailSchema, drugLeafletDraftSummarySchema,
   type DrugLeafletDraftDetail, type DrugLeafletDraftSummary,
 } from '@/api/contract'
-import type { BeProductPayload } from '@/api/adapters/be-product-payload'
 import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
-import { useAfterWrite } from './use-products-be'
 import { handledByCaller } from './use-rbac-invalidate'
 
 /**
- * Nhập thuốc từ ảnh tờ HDSD (BE `/drug-leaflet-draft`). Cần OCR service thật nên KHÔNG có mock: tính năng chỉ bật
+ * Nhập thuốc từ ảnh tờ HDSD (BE `/drug-leaflet-draft`): OCR đọc ảnh để điền form thuốc ở Danh sách thuốc; lưu đi qua
+ * `POST /drug` kèm `leafletDraftId` (`use-manual-drugs.ts`). Cần OCR service thật nên KHÔNG có mock: tính năng chỉ bật
  * khi domain sản phẩm chạy BE thật (`isLeafletImportEnabled()`).
  */
 const KEY = 'drug-leaflet-drafts'
 const IMAGE_KEY = 'drug-leaflet-images'
 const POLL_MS = 5000
 
-/** Bật nút "Thuốc từ ảnh HDSD" / "Bản nháp từ ảnh" và các hook ở đây: chỉ khi domain `product` dùng BE thật. */
+/** Bật nút "Nhập từ ảnh" / "Bản nháp từ ảnh" và các hook ở đây: chỉ khi domain `product` dùng BE thật. */
 export const isLeafletImportEnabled = () => isRealDomain('product')
 
 export function useDrugLeafletDrafts() {
@@ -74,37 +73,6 @@ export function useDiscardDrugLeafletDraft() {
   return useMutation({
     mutationFn: async (id: string) => (await api.post(`/drug-leaflet-draft/${id}/discard`)).data,
     onSuccess: () => qc.invalidateQueries({ queryKey: [KEY] }),
-    onError: handledByCaller,
-  })
-}
-
-/** Payload lưu: như `POST /product` bỏ `drugId`, kèm khối `drug`, `rating` (1-5) và `resolution` khi gửi lại. */
-export type SaveDrugLeafletDraftInput = Omit<BeProductPayload, 'drugId' | 'drug' | 'resolution'> &
-  Required<Pick<BeProductPayload, 'drug'>> & {
-    rating: number
-    resolution?: BeProductPayload['resolution']
-  }
-
-/**
- * Lưu bản nháp READY thành thuốc MANUAL (hoặc liên kết/ghi đè theo `resolution`) + sản phẩm. Lỗi do caller xử lý
- * (1616/1617 mở modal trùng số đăng ký, 1614 báo bản nháp đã đóng). Xong thì làm mới danh sách bản nháp, sản phẩm
- * và danh mục thuốc.
- */
-export function useSaveDrugLeafletDraft() {
-  const qc = useQueryClient()
-  const afterProductWrite = useAfterWrite()
-  return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: SaveDrugLeafletDraftInput }) =>
-      z.object({ id: z.string() }).parse((await api.post(`/drug-leaflet-draft/${id}/save`, input)).data),
-    onSuccess: async (product, { id }) => {
-      // Bản nháp đã SAVED: GET chi tiết giờ trả 1614 -> bỏ khỏi cache để lần invalidate dưới không tải lại nó.
-      qc.removeQueries({ queryKey: [KEY, id], exact: true })
-      await Promise.all([
-        afterProductWrite(product.id),
-        qc.invalidateQueries({ queryKey: [KEY] }),
-        qc.invalidateQueries({ queryKey: ['catalog-drugs'] }),
-      ])
-    },
     onError: handledByCaller,
   })
 }

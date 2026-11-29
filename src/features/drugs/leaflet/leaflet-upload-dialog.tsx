@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Loader2, Upload } from 'lucide-react'
+import { Loader2, ScanText } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useCreateDrugLeafletDraft, useDrugLeafletDraft, useRetryDrugLeafletDraft,
@@ -8,23 +8,29 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
+import { LeafletDropzone } from './leaflet-dropzone'
 import { LeafletFileList } from './leaflet-file-list'
 import { leafletErrorMessage } from './leaflet-error-message'
 import { LEAFLET_ACCEPT, validateLeafletFiles } from './leaflet-file-validation'
+import { LeafletReadStatus } from './leaflet-read-status'
 import { unwatchLeafletDraft, watchLeafletDraft } from './use-leaflet-ready-toast'
-import { useOpenLeafletDraft } from './use-open-leaflet-draft'
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void }
+type Props = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Bản nháp READY trong lúc dialog mở: mở drawer thêm thuốc điền từ bản nháp. */
+  onOpenDraft: (draftId: string) => void
+}
 
-/** Chọn 1-20 ảnh HDSD, gửi lên rồi chờ OCR; READY thì tự mở drawer tạo thuốc. */
-export function LeafletUploadDialog({ open, onOpenChange }: Props) {
+/** Chọn 1-20 ảnh HDSD, gửi lên rồi chờ OCR; READY thì tự mở drawer thêm thuốc đã điền sẵn. */
+export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft }: Props) {
   const [files, setFiles] = useState<File[]>([])
   const [draftId, setDraftId] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const create = useCreateDrugLeafletDraft()
   const retry = useRetryDrugLeafletDraft()
-  const openDraft = useOpenLeafletDraft()
   const draft = useDrugLeafletDraft(open ? draftId : null)
   const status = draft.data?.status
 
@@ -37,6 +43,7 @@ export function LeafletUploadDialog({ open, onOpenChange }: Props) {
     setFiles([])
     setDraftId(null)
     setSubmitError(null)
+    setDragging(false)
   }
 
   // Bản nháp READY trong lúc dialog mở: đóng dialog và mở drawer (như nút "Mở").
@@ -80,18 +87,35 @@ export function LeafletUploadDialog({ open, onOpenChange }: Props) {
     retry.mutate(draftId, { onError: (e) => toast.error(leafletErrorMessage(e)) })
   }
 
+  const pick = () => inputRef.current?.click()
+  // Chỉ nhận thả file khi còn ở bước chọn ảnh và không đang gửi.
+  const canDrop = draftId === null && !create.isPending
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className='sm:max-w-lg'>
-        <DialogHeader>
-          <DialogTitle>Thuốc từ ảnh HDSD</DialogTitle>
-          <DialogDescription>
-            Tải 1-20 ảnh tờ hướng dẫn sử dụng (JPEG, PNG, WebP, HEIC; mỗi ảnh tối đa 5 MB).
-          </DialogDescription>
+      <DialogContent
+        className='sm:max-w-xl'
+        // Nhận kéo-thả trên toàn dialog; luôn chặn mặc định để thả lệch không làm trình duyệt mở file, mất trang.
+        onDragOver={(e) => {
+          e.preventDefault()
+          if (canDrop) setDragging(true)
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
+        }}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDragging(false)
+          if (canDrop && e.dataTransfer.files.length) addFiles(e.dataTransfer.files)
+        }}
+      >
+        <DialogHeader className='text-start'>
+          <DialogTitle>Nhập thuốc từ ảnh HDSD</DialogTitle>
+          <DialogDescription>Tải ảnh tờ hướng dẫn sử dụng, đọc xong sẽ tự điền form thuốc.</DialogDescription>
         </DialogHeader>
 
         {draftId === null ? (
-          <div className='space-y-3'>
+          <div className='min-w-0 space-y-3'>
             <input
               ref={inputRef}
               type='file'
@@ -100,36 +124,34 @@ export function LeafletUploadDialog({ open, onOpenChange }: Props) {
               className='hidden'
               onChange={(e) => addFiles(e.target.files)}
             />
-            <Button type='button' variant='outline' disabled={create.isPending} onClick={() => inputRef.current?.click()}>
-              <Upload className='size-4' /> Chọn ảnh
-            </Button>
-            {files.length > 0 && (
-              <LeafletFileList
-                files={files}
-                errorOf={(f) => errorMap.get(f)}
-                onRemove={(f) => setFiles((prev) => prev.filter((x) => x !== f))}
-                disabled={create.isPending}
-              />
+            {files.length === 0 ? (
+              <LeafletDropzone dragging={dragging} onPick={pick} />
+            ) : (
+              <div className={dragging ? 'ring-primary rounded-lg ring-2 ring-offset-4' : undefined}>
+                <LeafletFileList
+                  files={files}
+                  errorOf={(f) => errorMap.get(f)}
+                  onRemove={(f) => setFiles((prev) => prev.filter((x) => x !== f))}
+                  onClear={() => setFiles([])}
+                  onAdd={pick}
+                  disabled={create.isPending}
+                />
+              </div>
             )}
             {files.length > 0 && validation.general && <p className='text-destructive text-sm'>{validation.general}</p>}
             {submitError && <p className='text-destructive text-sm'>{submitError}</p>}
           </div>
-        ) : status === 'FAILED' ? (
-          <div className='space-y-2'>
-            <p className='text-destructive text-sm'>{draft.data?.error ?? 'Không đọc được ảnh.'}</p>
-          </div>
         ) : (
-          <div className='text-muted-foreground flex items-center gap-2 py-4 text-sm'>
-            <Loader2 className='size-4 animate-spin' /> Đang đọc ảnh...
-          </div>
+          <LeafletReadStatus failed={status === 'FAILED'} error={draft.data?.error} />
         )}
 
         <DialogFooter>
           {draftId === null ? (
             <>
-              <Button variant='outline' disabled={create.isPending} onClick={() => handleClose(false)}>Hủy</Button>
+              <Button variant='outline' disabled={create.isPending} onClick={() => handleClose(false)}>Huỷ</Button>
               <Button disabled={!canSubmit} onClick={submit}>
-                {create.isPending && <Loader2 className='size-4 animate-spin' />} Gửi
+                {create.isPending ? <Loader2 className='size-4 animate-spin' /> : <ScanText className='size-4' />}
+                {files.length > 0 ? `Đọc ${files.length} ảnh` : 'Đọc ảnh'}
               </Button>
             </>
           ) : (

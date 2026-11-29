@@ -17,7 +17,7 @@ export function DqgMapping() {
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='dqg-mapping-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Ghép mã thuốc</h2>
           <p className='text-muted-foreground'>
             Ghép thuốc và đơn vị của nhà thuốc với mã trong danh mục CSDL Dược Quốc gia

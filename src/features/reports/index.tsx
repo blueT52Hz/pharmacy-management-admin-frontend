@@ -42,7 +42,7 @@ export function Reports() {
         <ProfileDropdown />
       </Header>
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='reports-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Báo cáo</h2>
           <p className='text-muted-foreground'>{reportsDescription(scope)}</p>
         </div>
@@ -102,7 +102,7 @@ function ReportsContent() {
       className='space-y-4'
     >
       <div className='flex flex-wrap items-center justify-between gap-3'>
-        <TabsList>
+        <TabsList data-tour='reports-tabs'>
           <TabsTrigger value='sales'>Doanh thu</TabsTrigger>
           <TabsTrigger value='inventory'>Tồn kho</TabsTrigger>
           {(!isBe || canStock) && <TabsTrigger value='expiring'>Cận hạn</TabsTrigger>}
@@ -113,7 +113,7 @@ function ReportsContent() {
             </>
           )}
         </TabsList>
-        <div className='flex flex-wrap items-center gap-2'>
+        <div data-tour='reports-filters' className='flex flex-wrap items-center gap-2'>
           {/* Khoảng ngày: doanh thu + xuất nhập tồn (dùng chung); tồn kho và cận hạn là ảnh chụp hiện tại. */}
           {(tab === 'sales' || tab === 'movement') && (
             <DateRangeFilter range={range} onChange={setRange} />
@@ -136,7 +136,7 @@ function ReportsContent() {
         </div>
       </div>
 
-      <TabsContent value='sales'>
+      <TabsContent value='sales' data-tour='reports-content'>
         <SalesTab
           range={range}
           branchIds={branchIds}
@@ -144,17 +144,17 @@ function ReportsContent() {
           onRangeChange={setRange}
         />
       </TabsContent>
-      <TabsContent value='inventory'>
+      <TabsContent value='inventory' data-tour='reports-content'>
         <InventoryTab branchIds={branchIds} />
       </TabsContent>
-      <TabsContent value='expiring'>
+      <TabsContent value='expiring' data-tour='reports-content'>
         {isBe && !canStock ? (
           <ForbiddenNotice what='báo cáo kho' />
         ) : (
           <ExpiringTab branchIds={branchIds} branchId={stockBranchId} />
         )}
       </TabsContent>
-      <TabsContent value='low-stock'>
+      <TabsContent value='low-stock' data-tour='reports-content'>
         {!canStock ? (
           <ForbiddenNotice what='báo cáo kho' />
         ) : stockValue === ALL_BRANCHES ? (
@@ -164,7 +164,7 @@ function ReportsContent() {
           <LowStockTab branchId={stockValue || undefined} />
         )}
       </TabsContent>
-      <TabsContent value='movement'>
+      <TabsContent value='movement' data-tour='reports-content'>
         {canStock ? (
           <MovementSummaryTab range={range} branchId={stockBranchId} />
         ) : (

@@ -1,6 +1,6 @@
 import {
   MAX_STOCK_DEFAULT,
-  type DrugConversionInput, type DuplicateResolution, type ManualDrugInput, type UpdateDrugInput,
+  type DrugConversionInput, type UpdateDrugInput,
 } from '@/api/contract'
 import { toBeDosageForm, type BeDosageForm } from './dosage-form-map'
 
@@ -55,10 +55,6 @@ export type BeProductPayload = {
   /** Thay toàn bộ ảnh (đường dẫn BE). */
   imageUrls?: string[]
   units?: BeProductUnitInput[]
-  /** Chỉ PATCH: sửa thuốc nhập tay (MANUAL) đang gắn, dùng chung cho mọi sản phẩm cùng thuốc. */
-  drug?: ManualDrugInput
-  /** Chỉ PATCH: gửi lại sau lỗi trùng số đăng ký (1616/1617) khi đổi số đăng ký trong khối `drug`. */
-  resolution?: DuplicateResolution
 }
 
 /** Đơn vị gốc là dòng có `unitId === baseUnitId` (form đã ép hệ số 1). BE nhận giá nguyên đồng. */
@@ -129,9 +125,7 @@ export function toBeProductPatch(
   v: UpdateDrugInput,
   initial: UpdateDrugInput,
   /** Có = ảnh đã đổi (caller so `v.images` với `initial.images` rồi mới tải lên). */
-  imageUrls?: string[],
-  /** Thuốc nhập tay: khối `drug` (+ `resolution` khi gửi lại sau lỗi trùng) đi kèm PATCH khi có. */
-  manual?: { drug?: ManualDrugInput; resolution?: DuplicateResolution }
+  imageUrls?: string[]
 ): BeProductPayload {
   const next = scalarFields(v)
   const prev = scalarFields(initial)
@@ -141,8 +135,6 @@ export function toBeProductPatch(
   }
   if (!sameIds(v.locationIds, initial.locationIds)) out.locationIds = v.locationIds
   if (imageUrls) out.imageUrls = imageUrls
-  if (manual?.drug) out.drug = manual.drug
-  if (manual?.drug && manual.resolution) out.resolution = manual.resolution
   const units = toBeUnits(v.conversions, v.baseUnitId)
   if (JSON.stringify(units) !== JSON.stringify(toBeUnits(initial.conversions, initial.baseUnitId))) {
     out.units = units

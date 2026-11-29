@@ -63,7 +63,7 @@ export const drugLeafletDraftDetailSchema = drugLeafletDraftSummarySchema.extend
 })
 export type DrugLeafletDraftDetail = z.infer<typeof drugLeafletDraftDetailSchema>
 
-/** Khối thông tin thuốc MANUAL gửi lên khi lưu bản nháp hoặc sửa thuốc nhập tay (`ManualDrugInput` của BE). */
+/** Thông tin thuốc tự thêm (MANUAL) gửi lên `POST/PATCH /drug` (`ManualDrugInput` của BE). */
 export type ManualDrugInput = {
   registrationNumber: string
   name: string
@@ -89,9 +89,9 @@ export type ManualDrugInput = {
   route?: string | null
 }
 
-/** Cách xử lý trùng số đăng ký, gửi lại sau lỗi 1616 (`LINK_DQG`) / 1617 (`OVERWRITE_MANUAL`). */
+/** Gửi lại `POST /drug` sau lỗi 1617: ghi đè thuốc tự thêm trùng số đăng ký (BE không nhận cách khác). */
 export type DuplicateResolution = {
-  type: 'LINK_DQG' | 'OVERWRITE_MANUAL'
+  type: 'OVERWRITE_MANUAL'
   drugId: string
 }
 

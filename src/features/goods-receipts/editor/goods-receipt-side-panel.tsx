@@ -57,7 +57,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
   }, [readOnly])
 
   return (
-    <aside className='bg-muted/30 flex min-h-0 w-full flex-col rounded-md lg:w-[25rem]'>
+    <aside data-tour='goods-receipt-editor-panel' className='bg-muted/30 flex min-h-0 w-full flex-col rounded-md lg:w-[25rem]'>
       <div className='flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3'>
         <div className='flex items-center gap-2'>
           <User className='text-muted-foreground size-4 shrink-0' />
@@ -76,7 +76,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
           <PanelRow label='Nhà cung cấp'><PanelValue>{supplierOptions.find((o) => o.value === h.supplierId)?.label ?? (doc ? `${doc.supplierName} (${doc.supplierCode})` : '—')}</PanelValue></PanelRow>
         ) : (
           <div className='flex items-center gap-2'>
-            <div ref={supplierRef} className='min-w-0 flex-1'>
+            <div ref={supplierRef} data-tour='goods-receipt-editor-supplier' className='min-w-0 flex-1'>
               <DocSearchSelect ariaLabel='Nhà cung cấp' placeholder='Tìm nhà cung cấp (F4)' emptyText='Không tìm thấy nhà cung cấp'
                 options={supplierOptions} value={h.supplierId} onChange={(supplierId) => editor.setHeader({ supplierId })} />
             </div>
@@ -118,7 +118,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
           {!readOnly && editor.items.length > 0 && (
             <>
               <PanelRow label='Tiền trả nhà cung cấp (F8)'>
-                <div ref={payRef} className='w-full'>
+                <div ref={payRef} data-tour='goods-receipt-editor-payment' className='w-full'>
                   <MoneyInput className='bg-background h-9 w-full px-2.5 text-end' aria-label='Tiền trả nhà cung cấp' emptyValue={0}
                     value={editor.payNow}
                     onChange={(v) => editor.setHeader({ payNow: be ? Math.min(v ?? 0, a.payable) : v ?? 0 })} />

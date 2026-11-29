@@ -5,7 +5,6 @@ import type {
 import useDialogState from '@/hooks/use-dialog-state'
 
 type DrugsDialogType = 'create' | 'update' | 'deactivate' | 'activate' | 'delete'
-  | 'leaflet-upload'
 
 type DrugsContextType = {
   open: DrugsDialogType | null
@@ -21,9 +20,6 @@ type DrugsContextType = {
   /** Thuốc DQG điền sẵn khi "Thêm vào hàng hóa" từ màn tra cứu (Task 10). */
   prefillNational: DqgNationalDrug | null
   setPrefillNational: React.Dispatch<React.SetStateAction<DqgNationalDrug | null>>
-  /** Bản nháp từ ảnh HDSD đang mở trong drawer tạo (Task 10 điền sẵn form từ bản nháp này). */
-  leafletDraftId: string | null
-  setLeafletDraftId: React.Dispatch<React.SetStateAction<string | null>>
 }
 
 const DrugsContext = React.createContext<DrugsContextType | null>(null)
@@ -34,7 +30,6 @@ export function DrugsProvider({ children }: { children: React.ReactNode }) {
   const [createType, setCreateType] = useState<DrugType>('drug')
   const [prefill, setPrefill] = useState<UpdateDrugInput | null>(null)
   const [prefillNational, setPrefillNational] = useState<DqgNationalDrug | null>(null)
-  const [leafletDraftId, setLeafletDraftId] = useState<string | null>(null)
 
   return (
     <DrugsContext
@@ -42,7 +37,6 @@ export function DrugsProvider({ children }: { children: React.ReactNode }) {
         open, setOpen, currentRow, setCurrentRow,
         createType, setCreateType, prefill, setPrefill,
         prefillNational, setPrefillNational,
-        leafletDraftId, setLeafletDraftId,
       }}
     >
       {children}

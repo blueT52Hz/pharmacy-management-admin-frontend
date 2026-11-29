@@ -62,7 +62,7 @@ export function InternalUseEditorTable({ groups, readOnly, highlightId, onTotal,
     })
 
   return (
-    <div className='min-h-0 flex-1 overflow-hidden rounded-md border'>
+    <div data-tour='internal-uses-editor-lines' className='min-h-0 flex-1 overflow-hidden rounded-md border'>
       <Table className='min-w-3xl' containerClassName='h-full overflow-auto'>
         <TableHeader className='sticky top-0 z-10 [&_th]:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))] [&_tr]:border-0 [&_tr>*]:shadow-[inset_0_-1px_0_var(--color-border)]'>
           <TableRow className='hover:bg-transparent'>

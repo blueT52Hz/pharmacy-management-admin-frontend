@@ -41,6 +41,7 @@ export function DataTableRowActions({ row }: Props) {
       <DropdownMenuTrigger asChild>
         <Button
           variant='ghost'
+          data-tour='sales-orders-row-actions'
           className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'
         >
           <DotsHorizontalIcon className='h-4 w-4' />

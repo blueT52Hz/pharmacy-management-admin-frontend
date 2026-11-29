@@ -37,7 +37,6 @@ import { Route as AuthenticatedPurchaseReturnsIndexRouteImport } from './routes/
 import { Route as AuthenticatedProductsIndexRouteImport } from './routes/_authenticated/products/index'
 import { Route as AuthenticatedPriceBookIndexRouteImport } from './routes/_authenticated/price-book/index'
 import { Route as AuthenticatedPosIndexRouteImport } from './routes/_authenticated/pos/index'
-import { Route as AuthenticatedNationalDrugsIndexRouteImport } from './routes/_authenticated/national-drugs/index'
 import { Route as AuthenticatedManufacturersIndexRouteImport } from './routes/_authenticated/manufacturers/index'
 import { Route as AuthenticatedInternalUsesIndexRouteImport } from './routes/_authenticated/internal-uses/index'
 import { Route as AuthenticatedGoodsReceiptsIndexRouteImport } from './routes/_authenticated/goods-receipts/index'
@@ -45,6 +44,7 @@ import { Route as AuthenticatedEndOfDayReportIndexRouteImport } from './routes/_
 import { Route as AuthenticatedDrugsIndexRouteImport } from './routes/_authenticated/drugs/index'
 import { Route as AuthenticatedDrugInteractionsIndexRouteImport } from './routes/_authenticated/drug-interactions/index'
 import { Route as AuthenticatedDrugCategoriesIndexRouteImport } from './routes/_authenticated/drug-categories/index'
+import { Route as AuthenticatedDrugCatalogIndexRouteImport } from './routes/_authenticated/drug-catalog/index'
 import { Route as AuthenticatedDqgQueueIndexRouteImport } from './routes/_authenticated/dqg-queue/index'
 import { Route as AuthenticatedDqgMappingIndexRouteImport } from './routes/_authenticated/dqg-mapping/index'
 import { Route as AuthenticatedDqgConnectionsIndexRouteImport } from './routes/_authenticated/dqg-connections/index'
@@ -228,12 +228,6 @@ const AuthenticatedPosIndexRoute = AuthenticatedPosIndexRouteImport.update({
   path: '/pos/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedNationalDrugsIndexRoute =
-  AuthenticatedNationalDrugsIndexRouteImport.update({
-    id: '/national-drugs/',
-    path: '/national-drugs/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedManufacturersIndexRoute =
   AuthenticatedManufacturersIndexRouteImport.update({
     id: '/manufacturers/',
@@ -273,6 +267,12 @@ const AuthenticatedDrugCategoriesIndexRoute =
   AuthenticatedDrugCategoriesIndexRouteImport.update({
     id: '/drug-categories/',
     path: '/drug-categories/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDrugCatalogIndexRoute =
+  AuthenticatedDrugCatalogIndexRouteImport.update({
+    id: '/drug-catalog/',
+    path: '/drug-catalog/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedDqgQueueIndexRoute =
@@ -482,6 +482,7 @@ export interface FileRoutesByFullPath {
   '/dqg-connections/': typeof AuthenticatedDqgConnectionsIndexRoute
   '/dqg-mapping/': typeof AuthenticatedDqgMappingIndexRoute
   '/dqg-queue/': typeof AuthenticatedDqgQueueIndexRoute
+  '/drug-catalog/': typeof AuthenticatedDrugCatalogIndexRoute
   '/drug-categories/': typeof AuthenticatedDrugCategoriesIndexRoute
   '/drug-interactions/': typeof AuthenticatedDrugInteractionsIndexRoute
   '/drugs/': typeof AuthenticatedDrugsIndexRoute
@@ -489,7 +490,6 @@ export interface FileRoutesByFullPath {
   '/goods-receipts/': typeof AuthenticatedGoodsReceiptsIndexRoute
   '/internal-uses/': typeof AuthenticatedInternalUsesIndexRoute
   '/manufacturers/': typeof AuthenticatedManufacturersIndexRoute
-  '/national-drugs/': typeof AuthenticatedNationalDrugsIndexRoute
   '/pos/': typeof AuthenticatedPosIndexRoute
   '/price-book/': typeof AuthenticatedPriceBookIndexRoute
   '/products/': typeof AuthenticatedProductsIndexRoute
@@ -546,6 +546,7 @@ export interface FileRoutesByTo {
   '/dqg-connections': typeof AuthenticatedDqgConnectionsIndexRoute
   '/dqg-mapping': typeof AuthenticatedDqgMappingIndexRoute
   '/dqg-queue': typeof AuthenticatedDqgQueueIndexRoute
+  '/drug-catalog': typeof AuthenticatedDrugCatalogIndexRoute
   '/drug-categories': typeof AuthenticatedDrugCategoriesIndexRoute
   '/drug-interactions': typeof AuthenticatedDrugInteractionsIndexRoute
   '/drugs': typeof AuthenticatedDrugsIndexRoute
@@ -553,7 +554,6 @@ export interface FileRoutesByTo {
   '/goods-receipts': typeof AuthenticatedGoodsReceiptsIndexRoute
   '/internal-uses': typeof AuthenticatedInternalUsesIndexRoute
   '/manufacturers': typeof AuthenticatedManufacturersIndexRoute
-  '/national-drugs': typeof AuthenticatedNationalDrugsIndexRoute
   '/pos': typeof AuthenticatedPosIndexRoute
   '/price-book': typeof AuthenticatedPriceBookIndexRoute
   '/products': typeof AuthenticatedProductsIndexRoute
@@ -613,6 +613,7 @@ export interface FileRoutesById {
   '/_authenticated/dqg-connections/': typeof AuthenticatedDqgConnectionsIndexRoute
   '/_authenticated/dqg-mapping/': typeof AuthenticatedDqgMappingIndexRoute
   '/_authenticated/dqg-queue/': typeof AuthenticatedDqgQueueIndexRoute
+  '/_authenticated/drug-catalog/': typeof AuthenticatedDrugCatalogIndexRoute
   '/_authenticated/drug-categories/': typeof AuthenticatedDrugCategoriesIndexRoute
   '/_authenticated/drug-interactions/': typeof AuthenticatedDrugInteractionsIndexRoute
   '/_authenticated/drugs/': typeof AuthenticatedDrugsIndexRoute
@@ -620,7 +621,6 @@ export interface FileRoutesById {
   '/_authenticated/goods-receipts/': typeof AuthenticatedGoodsReceiptsIndexRoute
   '/_authenticated/internal-uses/': typeof AuthenticatedInternalUsesIndexRoute
   '/_authenticated/manufacturers/': typeof AuthenticatedManufacturersIndexRoute
-  '/_authenticated/national-drugs/': typeof AuthenticatedNationalDrugsIndexRoute
   '/_authenticated/pos/': typeof AuthenticatedPosIndexRoute
   '/_authenticated/price-book/': typeof AuthenticatedPriceBookIndexRoute
   '/_authenticated/products/': typeof AuthenticatedProductsIndexRoute
@@ -680,6 +680,7 @@ export interface FileRouteTypes {
     | '/dqg-connections/'
     | '/dqg-mapping/'
     | '/dqg-queue/'
+    | '/drug-catalog/'
     | '/drug-categories/'
     | '/drug-interactions/'
     | '/drugs/'
@@ -687,7 +688,6 @@ export interface FileRouteTypes {
     | '/goods-receipts/'
     | '/internal-uses/'
     | '/manufacturers/'
-    | '/national-drugs/'
     | '/pos/'
     | '/price-book/'
     | '/products/'
@@ -744,6 +744,7 @@ export interface FileRouteTypes {
     | '/dqg-connections'
     | '/dqg-mapping'
     | '/dqg-queue'
+    | '/drug-catalog'
     | '/drug-categories'
     | '/drug-interactions'
     | '/drugs'
@@ -751,7 +752,6 @@ export interface FileRouteTypes {
     | '/goods-receipts'
     | '/internal-uses'
     | '/manufacturers'
-    | '/national-drugs'
     | '/pos'
     | '/price-book'
     | '/products'
@@ -810,6 +810,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dqg-connections/'
     | '/_authenticated/dqg-mapping/'
     | '/_authenticated/dqg-queue/'
+    | '/_authenticated/drug-catalog/'
     | '/_authenticated/drug-categories/'
     | '/_authenticated/drug-interactions/'
     | '/_authenticated/drugs/'
@@ -817,7 +818,6 @@ export interface FileRouteTypes {
     | '/_authenticated/goods-receipts/'
     | '/_authenticated/internal-uses/'
     | '/_authenticated/manufacturers/'
-    | '/_authenticated/national-drugs/'
     | '/_authenticated/pos/'
     | '/_authenticated/price-book/'
     | '/_authenticated/products/'
@@ -1047,13 +1047,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPosIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/national-drugs/': {
-      id: '/_authenticated/national-drugs/'
-      path: '/national-drugs'
-      fullPath: '/national-drugs/'
-      preLoaderRoute: typeof AuthenticatedNationalDrugsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/manufacturers/': {
       id: '/_authenticated/manufacturers/'
       path: '/manufacturers'
@@ -1101,6 +1094,13 @@ declare module '@tanstack/react-router' {
       path: '/drug-categories'
       fullPath: '/drug-categories/'
       preLoaderRoute: typeof AuthenticatedDrugCategoriesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/drug-catalog/': {
+      id: '/_authenticated/drug-catalog/'
+      path: '/drug-catalog'
+      fullPath: '/drug-catalog/'
+      preLoaderRoute: typeof AuthenticatedDrugCatalogIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dqg-queue/': {
@@ -1355,6 +1355,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDqgConnectionsIndexRoute: typeof AuthenticatedDqgConnectionsIndexRoute
   AuthenticatedDqgMappingIndexRoute: typeof AuthenticatedDqgMappingIndexRoute
   AuthenticatedDqgQueueIndexRoute: typeof AuthenticatedDqgQueueIndexRoute
+  AuthenticatedDrugCatalogIndexRoute: typeof AuthenticatedDrugCatalogIndexRoute
   AuthenticatedDrugCategoriesIndexRoute: typeof AuthenticatedDrugCategoriesIndexRoute
   AuthenticatedDrugInteractionsIndexRoute: typeof AuthenticatedDrugInteractionsIndexRoute
   AuthenticatedDrugsIndexRoute: typeof AuthenticatedDrugsIndexRoute
@@ -1362,7 +1363,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGoodsReceiptsIndexRoute: typeof AuthenticatedGoodsReceiptsIndexRoute
   AuthenticatedInternalUsesIndexRoute: typeof AuthenticatedInternalUsesIndexRoute
   AuthenticatedManufacturersIndexRoute: typeof AuthenticatedManufacturersIndexRoute
-  AuthenticatedNationalDrugsIndexRoute: typeof AuthenticatedNationalDrugsIndexRoute
   AuthenticatedPosIndexRoute: typeof AuthenticatedPosIndexRoute
   AuthenticatedPriceBookIndexRoute: typeof AuthenticatedPriceBookIndexRoute
   AuthenticatedProductsIndexRoute: typeof AuthenticatedProductsIndexRoute
@@ -1406,6 +1406,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDqgConnectionsIndexRoute: AuthenticatedDqgConnectionsIndexRoute,
   AuthenticatedDqgMappingIndexRoute: AuthenticatedDqgMappingIndexRoute,
   AuthenticatedDqgQueueIndexRoute: AuthenticatedDqgQueueIndexRoute,
+  AuthenticatedDrugCatalogIndexRoute: AuthenticatedDrugCatalogIndexRoute,
   AuthenticatedDrugCategoriesIndexRoute: AuthenticatedDrugCategoriesIndexRoute,
   AuthenticatedDrugInteractionsIndexRoute:
     AuthenticatedDrugInteractionsIndexRoute,
@@ -1414,7 +1415,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGoodsReceiptsIndexRoute: AuthenticatedGoodsReceiptsIndexRoute,
   AuthenticatedInternalUsesIndexRoute: AuthenticatedInternalUsesIndexRoute,
   AuthenticatedManufacturersIndexRoute: AuthenticatedManufacturersIndexRoute,
-  AuthenticatedNationalDrugsIndexRoute: AuthenticatedNationalDrugsIndexRoute,
   AuthenticatedPosIndexRoute: AuthenticatedPosIndexRoute,
   AuthenticatedPriceBookIndexRoute: AuthenticatedPriceBookIndexRoute,
   AuthenticatedProductsIndexRoute: AuthenticatedProductsIndexRoute,

@@ -75,22 +75,15 @@ export function useCreateProduct() {
 }
 
 /**
- * PATCH: chỉ trường đã đổi; có `units` thì BE thay toàn bộ cấu hình đơn vị. `drugId` = thuốc đang gắn lúc mở form:
- * gửi khối `drug` / `resolution` thì nạp lại cả sản phẩm khác gắn thuốc cũ / thuốc đích.
+ * PATCH: chỉ trường đã đổi; có `units` thì BE thay toàn bộ cấu hình đơn vị. Thông tin thuốc không sửa ở đây (sửa ở
+ * Danh sách thuốc) nên không cần nạp lại sản phẩm khác gắn cùng thuốc.
  */
 export function useUpdateProduct() {
   const afterWrite = useAfterWrite()
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: BeProductPayload; drugId?: string }) =>
+    mutationFn: async ({ id, input }: { id: string; input: BeProductPayload }) =>
       idOnly.parse((await api.patch(`/product/${id}`, input)).data),
-    onSuccess: (p, { input, drugId }) =>
-      afterWrite(
-        p.id,
-        false,
-        input.drug || input.resolution
-          ? [drugId, input.resolution?.drugId].filter((d): d is string => !!d)
-          : undefined
-      ),
+    onSuccess: (p) => afterWrite(p.id),
     onError: handledByCaller,
   })
 }

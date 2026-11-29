@@ -92,3 +92,7 @@ export const DRUG_SEARCH_FIELD_LABELS: Record<DrugSearchField, string> = {
 /** Trường tìm ở màn tra cứu danh mục Dược quốc gia. */
 export const nationalSearchFieldSchema = z.enum(['name', 'registration', 'generic', 'manufacturer'])
 export type NationalSearchField = z.infer<typeof nationalSearchFieldSchema>
+
+/** Lọc nguồn ở màn Danh sách thuốc: DQG = đồng bộ từ CSDL Dược quốc gia, MANUAL = thuốc tự thêm. */
+export const drugSourceFilterSchema = z.enum(['DQG', 'MANUAL'])
+export type DrugSourceFilter = z.infer<typeof drugSourceFilterSchema>

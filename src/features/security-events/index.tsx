@@ -103,7 +103,7 @@ export function SecurityEvents() {
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='security-events-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Sự kiện bảo mật</h2>
           <p className='text-muted-foreground'>Đăng nhập, đổi mật khẩu, thu hồi phiên và các dấu hiệu dò mật khẩu.</p>
         </div>
@@ -111,7 +111,7 @@ export function SecurityEvents() {
           <ForbiddenNotice what='sự kiện bảo mật' />
         ) : (
           <>
-            <div className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
+            <div data-tour='security-events-scope-note' className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
               <Info className='mt-0.5 size-4 shrink-0' />
               <p>
                 Chỉ ghi sự kiện của nhân viên (không có khách hàng). Quản trị viên không thấy sự kiện của tài khoản
@@ -120,7 +120,7 @@ export function SecurityEvents() {
             </div>
 
             <div className='flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center'>
-              <div className='w-64'>
+              <div data-tour='security-events-type-filter' className='w-64'>
                 <MultiSelectFilter
                   placeholder='Mọi loại sự kiện'
                   options={SECURITY_EVENT_TYPES.map((t) => ({ value: t, label: SECURITY_EVENT_TYPE_LABELS[t] }))}
@@ -129,7 +129,7 @@ export function SecurityEvents() {
                 />
               </div>
               <Select value={outcome ?? ALL} onValueChange={(v) => setOutcome(v === ALL ? undefined : (v as SecurityOutcome))}>
-                <SelectTrigger size='sm' className='h-8 w-40' aria-label='Kết quả'>
+                <SelectTrigger data-tour='security-events-outcome-filter' size='sm' className='h-8 w-40' aria-label='Kết quả'>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -144,6 +144,7 @@ export function SecurityEvents() {
               {/* BE không lọc sự kiện theo chi nhánh: danh sách nhân viên nhóm theo chi nhánh để chọn nhanh. */}
               <ActorFilter value={actorId} onChange={setActorId} />
               <Input
+                data-tour='security-events-ip-filter'
                 value={ipDraft}
                 onChange={(e) => setIpDraft(e.target.value)}
                 onBlur={() => setIp(ipDraft.trim())}
@@ -152,7 +153,7 @@ export function SecurityEvents() {
                 maxLength={45}
                 className='h-8 w-44'
               />
-              <label className='text-muted-foreground flex items-center gap-1 text-sm'>
+              <label data-tour='security-events-date-range' className='text-muted-foreground flex items-center gap-1 text-sm'>
                 Từ
                 <DateInput aria-label='Từ ngày' value={fromDate} onChange={setFromDate} size='sm' className='w-36' />
               </label>
@@ -160,7 +161,7 @@ export function SecurityEvents() {
                 Đến
                 <DateInput aria-label='Đến ngày' value={toDate} onChange={setToDate} size='sm' className='w-36' />
               </label>
-              <Button variant='outline' size='sm' className='h-8' onClick={refresh} disabled={refreshing}>
+              <Button data-tour='security-events-refresh' variant='outline' size='sm' className='h-8' onClick={refresh} disabled={refreshing}>
                 <RotateCw className={cn('size-4', refreshing && 'animate-spin')} />
                 Làm mới
               </Button>
@@ -182,7 +183,7 @@ export function SecurityEvents() {
                 </Alert>
               )
             ) : (
-              <div className='overflow-hidden rounded-md border'>
+              <div data-tour='security-events-table' className='overflow-hidden rounded-md border'>
                 <Table className='min-w-xl'>
                   <TableHeader>
                     <TableRow>
@@ -245,7 +246,7 @@ export function SecurityEvents() {
               </div>
             )}
             {!error && !isLoading && rows.length > 0 && (
-              <div className='flex items-center justify-center gap-3 text-sm'>
+              <div data-tour='security-events-load-more' className='flex items-center justify-center gap-3 text-sm'>
                 <span className='text-muted-foreground'>Đã hiện {rows.length} sự kiện</span>
                 {hasNextPage ? (
                   <Button variant='outline' size='sm' disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>

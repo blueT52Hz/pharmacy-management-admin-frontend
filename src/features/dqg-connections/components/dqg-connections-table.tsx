@@ -68,7 +68,7 @@ export function DqgConnectionsTable({ data, isLoading }: Props) {
         isLoading={isLoading}
         emptyText='Không có chi nhánh nào ở trạng thái này'
         toolbar={
-          <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
+          <Tabs data-tour='dqg-connections-status-tabs' value={tab} onValueChange={(v) => setTab(v as Tab)}>
             <TabsList className='h-auto flex-wrap'>
               {TABS.map((t) => (
                 <TabsTrigger key={t} value={t}>

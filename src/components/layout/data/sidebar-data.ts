@@ -33,7 +33,7 @@ export const sidebarData: SidebarData = {
           items: [
             { title: 'Danh mục hàng hoá', url: '/products', group: 'Hàng hóa', permission: 'product:read' },
             { title: 'Hàng hoá chi nhánh', url: '/branch-products', group: 'Hàng hóa', permission: 'stock:read' },
-            { title: 'Danh sách thuốc', url: '/national-drugs', group: 'Hàng hóa', permission: 'product:read' },
+            { title: 'Danh sách thuốc', url: '/drug-catalog', group: 'Hàng hóa', permission: 'product:read' },
             { title: 'Nhóm hàng', url: '/drug-categories', group: 'Hàng hóa', permission: 'category:read' },
             { title: 'Đơn vị tính', url: '/units', group: 'Hàng hóa', permission: 'unit:read' },
             { title: 'Nhà sản xuất', url: '/manufacturers', group: 'Hàng hóa', permission: 'manufacturer:read' },

@@ -150,7 +150,7 @@ export function DrugsTable() {
         />
         {!branchScreen && <DqgUnmappedBanner />}
         {/* Chỉ vùng này cuộn; header + dòng tổng ghim trên cùng. */}
-        <div className='min-h-0 flex-1 overflow-hidden rounded-md border max-md:min-h-[65svh] max-md:flex-none'>
+        <div data-tour='products-table' className='min-h-0 flex-1 overflow-hidden rounded-md border max-md:min-h-[65svh] max-md:flex-none'>
           <Table className='min-w-xl' containerClassName='h-full overflow-auto'>
             {/* Nền thead không che được tbody khi sticky → tô nền đặc từng ô (dòng tổng = muted/50 pha nền).
                 border-collapse không vẽ border khi sticky (để lộ khe 1px) → bỏ border, kẻ viền bằng inset shadow. */}

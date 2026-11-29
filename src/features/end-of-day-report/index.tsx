@@ -38,7 +38,7 @@ export function EndOfDayReportPage() {
         <ProfileDropdown />
       </Header>
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='end-of-day-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Báo cáo cuối ngày</h2>
           <p className='text-muted-foreground'>Chốt két: tiền thu, hoàn, chi nhà cung cấp trong một ngày</p>
         </div>
@@ -71,7 +71,7 @@ function EndOfDayBody({ scopeBranchId }: { scopeBranchId: string | null }) {
 
   return (
     <>
-      <div className='flex flex-wrap items-center gap-2'>
+      <div data-tour='end-of-day-date' className='flex flex-wrap items-center gap-2'>
         <Button variant='outline' size='icon' className='size-8' aria-label='Ngày trước' onClick={() => setDate(shiftDate(date, -1))}>
           <ChevronLeft className='size-4' />
         </Button>

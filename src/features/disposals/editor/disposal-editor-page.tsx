@@ -156,7 +156,7 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
       {leaveDialog}
       {draft.dialog}
       <section className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
-        <div className='flex flex-wrap items-center gap-2'>
+        <div data-tour='disposals-editor-header' className='flex flex-wrap items-center gap-2'>
           <Button variant='ghost' size='icon' aria-label='Về danh sách phiếu xuất huỷ' onClick={() => navigate({ to: '/disposals' })}>
             <ArrowLeft className='size-5' />
           </Button>

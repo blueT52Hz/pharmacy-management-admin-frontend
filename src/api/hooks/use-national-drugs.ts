@@ -3,6 +3,7 @@ import { z } from 'zod'
 import {
   nationalDrugRowSchema,
   paginatedSchema,
+  type DrugSourceFilter,
   type NationalDrugRow,
   type NationalSearchField,
 } from '@/api/contract'
@@ -13,7 +14,8 @@ import { handledByCaller } from './use-rbac-invalidate'
 
 const pageSchema = paginatedSchema(nationalDrugRowSchema)
 
-export type NationalDrugsQuery = { q: string; searchField: NationalSearchField }
+/** `source` trống = mọi nguồn. */
+export type NationalDrugsQuery = { q: string; searchField: NationalSearchField; source?: DrugSourceFilter }
 
 /** BE nhận tối đa 100 dòng/trang. */
 const BE_MAX_LIMIT = 100
@@ -34,6 +36,7 @@ export function toNationalDrugRow(drug: BeCatalogDrug): NationalDrugRow {
     countryOfOrigin: drug.countryOfOrigin ?? undefined,
     linkedDrugId: drug.products[0]?.id,
     source: drug.source ?? undefined,
+    drugId: drug.id,
   }
 }
 
@@ -43,7 +46,7 @@ export function toNationalDrugRow(drug: BeCatalogDrug): NationalDrugRow {
  */
 async function fetchBePage(p: NationalDrugsQuery & { page: number; pageSize: number }) {
   const { data } = await api.get('/drug', {
-    params: { search: p.q || undefined, page: p.page, limit: Math.min(p.pageSize, BE_MAX_LIMIT) },
+    params: { search: p.q || undefined, source: p.source, page: p.page, limit: Math.min(p.pageSize, BE_MAX_LIMIT) },
   })
   const page = beCatalogDrugPageSchema.parse(data)
   return { items: page.hits.map(toNationalDrugRow), total: page.total, page: page.page, pageSize: page.limit }
