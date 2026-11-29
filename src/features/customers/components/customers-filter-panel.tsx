@@ -31,7 +31,7 @@ function FilterContent() {
   const salesActive =
     salesMin !== undefined || salesMax !== undefined || Boolean(salesDate.period || salesDate.from || salesDate.to)
   return (
-    <div className='space-y-3'>
+    <div data-tour='customers-filters' className='space-y-3'>
       <div className='flex items-center justify-between'>
         <span className='text-sm font-semibold'>Bộ lọc</span>
         {activeCount > 0 && (

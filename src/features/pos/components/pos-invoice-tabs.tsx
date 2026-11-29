@@ -26,7 +26,7 @@ export function PosInvoiceTabs() {
   const confirmNo = tabs.find((t) => t.id === confirmId)?.no
 
   return (
-    <div className='flex min-w-0 items-end gap-1 self-stretch'>
+    <div data-tour='pos-invoice-tabs' className='flex min-w-0 items-end gap-1 self-stretch'>
       <div className='flex min-w-0 items-end gap-1 self-stretch overflow-x-auto'>
       {tabs.map((t) => {
         const active = t.id === activeTabId

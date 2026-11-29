@@ -12,7 +12,7 @@ export function CustomersSearchBox() {
   useEffect(() => setText(search.q ?? ''), [search.q])
 
   return (
-    <div className='relative w-full max-w-md'>
+    <div data-tour='customers-search' className='relative w-full max-w-md'>
       <Search className='text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2' />
       <Input
         className='h-8 ps-8 pe-9'

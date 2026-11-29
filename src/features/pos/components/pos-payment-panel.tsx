@@ -53,7 +53,7 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
       <Row label='Bảng giá'><PriceBookSelect disabled={disabled} /></Row>
 
       {variant === 'panel' ? (
-        <div data-pos-customer>
+        <div data-pos-customer data-tour='pos-customer'>
           <CustomerCombobox value={customerId} onChange={setCustomerId} disabled={disabled} />
         </div>
       ) : (
@@ -159,7 +159,7 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
             {sale.blockers.map((b) => <li key={b}>• {b}</li>)}
           </ul>
         )}
-        <Button size='lg' className='h-[61px] w-full rounded-xl text-lg font-medium uppercase'
+        <Button size='lg' data-tour='pos-pay-button' className='h-[61px] w-full rounded-xl text-lg font-medium uppercase'
           disabled={disabled || checkout.busy} onClick={onPay}>
           {checkout.busy ? 'Đang xử lý...' : 'Thanh toán'}
         </Button>
