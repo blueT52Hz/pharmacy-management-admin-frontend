@@ -134,11 +134,21 @@ export function DqgSettingsForm({ settings }: { settings: DqgSettings }) {
   const form = useForm<FormValues, unknown, FormOutput>({
     resolver: zodResolver(formSchema),
     defaultValues: values,
-    values,
-    resetOptions: { keepDirtyValues: true },
     mode: 'onChange',
   })
-  const { isDirty } = form.formState
+  // Tự so với giá trị đang lưu thay vì `formState.isDirty`: dùng `values` + `keepDirtyValues` làm isDirty không bật
+  // nên nút "Hủy thay đổi"/"Lưu" bị khoá dù đã sửa.
+  const watched = form.watch()
+  const isDirty =
+    watched.sourceUrl !== values.sourceUrl ||
+    watched.syncConcurrency !== values.syncConcurrency ||
+    watched.syncRps !== values.syncRps
+
+  // Dữ liệu tải lại (sau khi lưu / refetch) mà người dùng chưa sửa gì → đồng bộ form theo giá trị mới.
+  const { reset } = form
+  useEffect(() => {
+    reset(values)
+  }, [reset, values])
 
   // Giá trị đang lưu mà sai luật (sửa bằng SQL) hiện lỗi ngay ở đúng ô.
   const { trigger } = form
@@ -147,7 +157,7 @@ export function DqgSettingsForm({ settings }: { settings: DqgSettings }) {
   }, [trigger, values])
 
   const discardChanges = () => {
-    form.reset(values)
+    form.reset(values, { keepDefaultValues: false })
     void trigger()
   }
 
