@@ -17,6 +17,11 @@ export const dqgSettingsSchema = z.object({
   sourceUrl: stored,
   syncConcurrency: stored,
   syncRps: stored,
+  /** Lịch tự động đồng bộ thuốc: chỉ đọc (tạm khoá), thiếu thì coi là tắt. */
+  syncCronEnabled: z
+    .boolean()
+    .nullish()
+    .transform((v) => v ?? false),
   secretKeyConfigured: z.boolean(),
 })
 export type DqgSettings = z.infer<typeof dqgSettingsSchema>

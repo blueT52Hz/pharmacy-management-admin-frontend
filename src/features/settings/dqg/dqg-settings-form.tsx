@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 
 const WHOLE_TEXT = /^-?\d+$/
 const DECIMAL_TEXT = /^-?(\d+([.,]\d*)?|[.,]\d+)$/
@@ -121,6 +122,15 @@ function Fields({ settings, canEdit }: { settings: DqgSettings; canEdit: boolean
             inputMode='decimal'
             disabled={!canEdit}
           />
+          <div className='space-y-1'>
+            <div className='flex items-center justify-between gap-2'>
+              <span className='text-sm font-medium'>Lịch tự động đồng bộ thuốc</span>
+              <Switch checked={settings.syncCronEnabled} disabled aria-label='Lịch tự động đồng bộ thuốc' />
+            </div>
+            <p className='text-xs text-muted-foreground'>
+              Tạm khoá, chưa cho bật trên web. Khi bật: đồng bộ thay đổi gần đây 01:00 hằng ngày, đồng bộ đầy đủ 02:00 Chủ nhật.
+            </p>
+          </div>
         </CardContent>
       </Card>
     </>
