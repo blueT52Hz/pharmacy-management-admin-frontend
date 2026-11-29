@@ -12,6 +12,7 @@ import { BeMissing } from '@/components/be-missing'
 import { Badge } from '@/components/ui/badge'
 import { DataTableColumnHeader } from '@/components/data-table'
 import { DataTableRowActions } from './data-table-row-actions'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 const header =
   (title: string, className?: string) =>
@@ -133,12 +134,15 @@ function buildColumns(
       filterFn: 'arrIncludesSome',
       header: header('Trạng thái'),
       cell: ({ row }) => (
-        <Badge
-          variant='outline'
-          className={cn(SALES_ORDER_STATUS_CLASS[row.original.status])}
-        >
-          {salesOrderStatusLabel(row.original.status)}
-        </Badge>
+        <span className='inline-flex flex-wrap items-center gap-1.5'>
+          <Badge
+            variant='outline'
+            className={cn(SALES_ORDER_STATUS_CLASS[row.original.status])}
+          >
+            {salesOrderStatusLabel(row.original.status)}
+          </Badge>
+          <DqgLockedBadge doc={row.original} />
+        </span>
       ),
       enableSorting: false,
     },

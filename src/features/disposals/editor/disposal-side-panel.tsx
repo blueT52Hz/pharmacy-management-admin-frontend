@@ -12,6 +12,7 @@ import { money } from '../components/disposals-columns'
 import type { DisposalEditor } from './use-disposal-editor'
 import { docDateBounds } from '@/lib/doc-date-window'
 import { DocDateIssue } from '@/components/stock-doc/doc-date-issue'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 type Props = {
   doc: DisposalDetail | undefined
@@ -56,7 +57,10 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
     <aside data-tour='disposals-editor-panel' className='bg-card flex min-h-0 w-full flex-col rounded-md border lg:w-[22rem]'>
       <header className='flex items-center justify-between gap-2 border-b px-4 py-3'>
         <h3 className='text-sm font-semibold'>Thông tin phiếu</h3>
-        <DisposalStatusBadge status={doc?.status ?? 'draft'} />
+        <span className='inline-flex items-center gap-1.5'>
+          <DisposalStatusBadge status={doc?.status ?? 'draft'} />
+          <DqgLockedBadge doc={doc} />
+        </span>
       </header>
 
       <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4'>

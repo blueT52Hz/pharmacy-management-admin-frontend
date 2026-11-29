@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { DISPOSAL_CANCELLABLE_DQG, type DisposalSummary, type Session } from '@/api/contract'
+import { DISPOSAL_CANCELLABLE_DQG, DQG_LOCKED_TOOLTIP, isDqgLocked, type DisposalSummary, type Session } from '@/api/contract'
 import { useCancelDisposal } from '@/api/hooks/use-disposals'
 import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
@@ -14,6 +14,10 @@ export function disposalErrorMessage(error: unknown, fallback: string): string {
   return getApiError(error)?.message ?? (error instanceof Error && error.message ? error.message : fallback)
 }
 
+/** Tooltip nút Huỷ khoá của phiếu đã xác nhận: ưu tiên lý do đã gửi CSDL Dược. */
+export const cancelBlockedHint = (d: { dqgLocked?: boolean | null }): string =>
+  d.dqgLocked ? DQG_LOCKED_TOOLTIP : CONFIRMED_NO_CANCEL_HINT
+
 /** Tooltip thay cho nút Huỷ ở phiếu đã xác nhận (chế độ BE). */
 export const CONFIRMED_NO_CANCEL_HINT = 'Phiếu đã xác nhận không huỷ được — lập phiếu bù'
 
@@ -23,10 +27,10 @@ export const CONFIRMED_NO_CANCEL_HINT = 'Phiếu đã xác nhận không huỷ �
  * Chế độ BE: quyền `stock-adjustment:cancel`; phiếu đã xác nhận huỷ được (BE đảo bút toán, hoàn tồn về lô).
  */
 export function canCancelDisposal(s: Session | null, d: DisposalSummary): boolean {
-  if (!s || d.status === 'cancelled') return false
+  if (!s || d.status === 'cancelled' || isDqgLocked(d)) return false
   if (isRealDomain('disposal')) return can(s, 'stock-adjustment:cancel') && canAccessBranch(s, d.branchId)
   if (d.status === 'draft') return canCreateDisposal(s, d)
-  return canCompleteDisposal(s, d) && (!d.dqgStatus || DISPOSAL_CANCELLABLE_DQG.includes(d.dqgStatus))
+  return canCompleteDisposal(s, d) && (!d.dqgStatus || (d.dqgStatus !== 'sent' && DISPOSAL_CANCELLABLE_DQG.includes(d.dqgStatus)))
 }
 
 /** Hộp xác nhận huỷ dùng chung cho danh sách và trang phiếu. BE: dialog nhập lý do (R10). */

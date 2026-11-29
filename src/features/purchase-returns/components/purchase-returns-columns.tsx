@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { PurchaseReturnStatusBadge } from './purchase-return-status-badge'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
 const dash =<span className='text-muted-foreground'>—</span>
@@ -98,7 +99,12 @@ export function buildPurchaseReturnsColumns({ sort, onSort, showPaid, onToggleFa
     ...(showPaid ? [num('supplierPaid', 'NCC đã trả')] : []),
     {
       accessorKey: 'status', header: 'Trạng thái', enableHiding: false, meta: { label: 'Trạng thái' },
-      cell: ({ row }) => <PurchaseReturnStatusBadge status={row.original.status} />,
+      cell: ({ row }) => (
+        <span className='inline-flex flex-wrap items-center gap-1.5'>
+          <PurchaseReturnStatusBadge status={row.original.status} />
+          <DqgLockedBadge doc={row.original} />
+        </span>
+      ),
     },
   ]
   return withoutCostColumns(cols, seeCost, MONEY_COLUMN_IDS)

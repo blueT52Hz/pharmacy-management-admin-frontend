@@ -1,4 +1,4 @@
-import type { Disposal, DisposalDetail, DisposalLine, DisposalSummary } from '@/api/contract'
+import { DISPOSAL_CANCELLABLE_DQG, type Disposal, type DisposalDetail, type DisposalLine, type DisposalSummary } from '@/api/contract'
 import { store } from '@/mocks/store'
 import { getDrugCost } from './drug-cost'
 import { dqgTxOfDisposal } from './disposal'
@@ -22,6 +22,7 @@ export function toDisposalSummary(d: Disposal): DisposalSummary {
     totalQty: lines.reduce((s, l) => s + l.qty, 0),
     totalValue: lines.reduce((s, l) => s + l.qty * costOf(d, l), 0),
     dqgStatus: dqgTxOfDisposal(d.id)?.status,
+    dqgLocked: ![...DISPOSAL_CANCELLABLE_DQG, undefined].includes(dqgTxOfDisposal(d.id)?.status),
   }
 }
 

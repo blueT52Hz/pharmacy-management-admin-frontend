@@ -1,4 +1,4 @@
-import type { PurchaseReturn, PurchaseReturnDetail, PurchaseReturnSummary, Session } from '@/api/contract'
+import { DISPOSAL_CANCELLABLE_DQG, type PurchaseReturn, type PurchaseReturnDetail, type PurchaseReturnSummary, type Session } from '@/api/contract'
 import { can } from '@/lib/authz'
 import { formatLotNumber } from '@/lib/default-lot'
 import { store } from '@/mocks/store'
@@ -25,6 +25,7 @@ export function toPurchaseReturnSummary(d: PurchaseReturn, s: Session): Purchase
     totalQty: lines.reduce((s, l) => s + l.qty, 0),
     itemCount: new Set(lines.map((l) => l.drugId)).size,
     dqgStatus: dqgTxOfPurchaseReturn(d.id)?.status,
+    dqgLocked: ![...DISPOSAL_CANCELLABLE_DQG, undefined].includes(dqgTxOfPurchaseReturn(d.id)?.status),
   }
 }
 

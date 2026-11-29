@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { DisposalStatusBadge } from './disposal-status-badge'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
 const dash = <span className='text-muted-foreground'>—</span>
@@ -102,7 +103,12 @@ export function buildDisposalsColumns({ sort, onSort, onToggleFavourite }: Opts)
       header: 'Trạng thái',
       enableHiding: false,
       meta: { label: 'Trạng thái' },
-      cell: ({ row }) => <DisposalStatusBadge status={row.original.status} />,
+      cell: ({ row }) => (
+        <span className='inline-flex flex-wrap items-center gap-1.5'>
+          <DisposalStatusBadge status={row.original.status} />
+          <DqgLockedBadge doc={row.original} />
+        </span>
+      ),
     },
   ]
 }

@@ -1,5 +1,5 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
-import type { StockTransferDetail } from '@/api/contract'
+import { isDqgLocked, type StockTransferDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
 import { can, canAccessAllBranches, canAccessBranch } from '@/lib/authz'
 import {
@@ -45,7 +45,7 @@ export function TransferRowActions({ transfer, direction }: Props) {
 
   if (outgoing) {
     if (be) {
-      if (transfer.status === 'pending' && canDraft(session, transfer)) actions.push({ type: 'update', label: 'Sửa' })
+      if (transfer.status === 'pending' && !isDqgLocked(transfer) && canDraft(session, transfer)) actions.push({ type: 'update', label: 'Sửa' })
       if (transfer.status === 'pending' && canApproveLike(session, transfer)) {
         actions.push({ type: 'approve', label: 'Gửi hàng' })
       }
@@ -65,15 +65,17 @@ export function TransferRowActions({ transfer, direction }: Props) {
   // BE 19/11 (M5): phiếu đã xuất (đang chuyển) chỉ vai trò toàn chuỗi huỷ được; chi nhánh gọi → 403.
   const beMayCancel =
     outgoing &&
+    !isDqgLocked(transfer) &&
     can(session, 'transfer:cancel') &&
     canAccessBranch(session, transfer.fromBranchId) &&
     (transfer.status === 'pending' || (transfer.status === 'in_transit' && canAccessAllBranches(session)))
   // Bên gửi cấp chi nhánh nhìn phiếu đang chuyển: chỉ ghi chú cách xử lý thay cho nút Huỷ.
   const inTransitHint =
-    be && outgoing && transfer.status === 'in_transit' && can(session, 'transfer:cancel') && !canAccessAllBranches(session)
+    be && outgoing && !isDqgLocked(transfer) && transfer.status === 'in_transit' && can(session, 'transfer:cancel') && !canAccessAllBranches(session)
   const canCancel = be
     ? beMayCancel
     : outgoing &&
+      !isDqgLocked(transfer) &&
       (transfer.status === 'draft' || transfer.status === 'in_transit') &&
       canApproveLike(session, transfer)
 

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { idSchema } from './common'
+import { dqgLockShape } from './dqg'
 import { paginatedSchema } from './pagination'
 
 /** 3 trạng thái như KiotViet: phiếu tạm (đang đếm, sửa được) → cân bằng kho | huỷ. */
@@ -39,6 +40,7 @@ export const stockCountLineViewSchema = stockCountLineSchema.extend({
 export type StockCountLineView = z.infer<typeof stockCountLineViewSchema>
 
 export const stockCountSchema = z.object({
+  ...dqgLockShape,
   id: idSchema,
   code: z.string().min(1),
   branchId: idSchema,

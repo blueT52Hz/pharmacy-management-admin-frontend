@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { DISPOSAL_CANCELLABLE_DQG, type PurchaseReturnSummary, type Session } from '@/api/contract'
+import { DISPOSAL_CANCELLABLE_DQG, isDqgLocked, type PurchaseReturnSummary, type Session } from '@/api/contract'
 import { useCancelPurchaseReturn } from '@/api/hooks/use-purchase-returns'
 import { isRealDomain } from '@/api/real-domains'
 import { getApiError } from '@/lib/get-api-error'
@@ -14,10 +14,10 @@ import { DocCancelReasonDialog } from '@/components/stock-doc/doc-cancel-reason-
  * BE: chỉ huỷ được phiếu nháp (đã xác nhận → BE 1701).
  */
 export function canCancelPurchaseReturn(s: Session | null, d: PurchaseReturnSummary): boolean {
-  if (!s || d.status === 'cancelled' || !canWritePurchaseReturn(s, d)) return false
+  if (!s || d.status === 'cancelled' || isDqgLocked(d) || !canWritePurchaseReturn(s, d)) return false
   // BE: phiếu đã trả huỷ được (BE đảo bút toán, hoàn tồn về lô).
   if (isRealDomain('purchase-return')) return can(s, 'stock-adjustment:cancel')
-  return d.status === 'draft' || !d.dqgStatus || DISPOSAL_CANCELLABLE_DQG.includes(d.dqgStatus)
+  return d.status === 'draft' || !d.dqgStatus || (d.dqgStatus !== 'sent' && DISPOSAL_CANCELLABLE_DQG.includes(d.dqgStatus))
 }
 
 /** Hộp xác nhận huỷ dùng chung cho danh sách và editor. BE: hỏi lý do huỷ (bắt buộc ≤500). */

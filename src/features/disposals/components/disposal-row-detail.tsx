@@ -13,7 +13,8 @@ import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { DisposalStatusBadge } from './disposal-status-badge'
 import { money } from './disposals-columns'
 import { downloadDisposalDetailsCsv } from './disposals-export'
-import { CONFIRMED_NO_CANCEL_HINT, canCancelDisposal, useCancelDisposalDialog } from './use-cancel-disposal'
+import { cancelBlockedHint, canCancelDisposal, useCancelDisposalDialog } from './use-cancel-disposal'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -42,7 +43,7 @@ export function DisposalRowDetail({ id }: { id: string }) {
       <div className='grid gap-x-8 gap-y-2 md:grid-cols-3'>
         <Info label='Mã phiếu'>{d.code}</Info>
         <Info label='Thời gian'>{formatDocDateTime(d.disposedAt)}</Info>
-        <Info label='Trạng thái'><DisposalStatusBadge status={d.status} /></Info>
+        <Info label='Trạng thái'><span className='inline-flex flex-wrap items-center gap-1.5'><DisposalStatusBadge status={d.status} /><DqgLockedBadge doc={d} /></span></Info>
         <Info label='Người xuất huỷ'>{d.issuerName || '—'}</Info>
         <Info label='Người tạo'>{d.createdByName}</Info>
         <Info label='Chi nhánh'>{d.branchName}</Info>
@@ -109,7 +110,7 @@ export function DisposalRowDetail({ id }: { id: string }) {
         )}
         {real && d.status === 'completed' && (
           // BE: phiếu đã xác nhận không huỷ được (1701).
-          <Button variant='outline' size='sm' disabled title={CONFIRMED_NO_CANCEL_HINT}>
+          <Button variant='outline' size='sm' disabled title={cancelBlockedHint(d)}>
             <Ban className='size-4' /> Huỷ
           </Button>
         )}
