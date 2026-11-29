@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   bePageSchema, unitSchema, type BePage, type CreateUnitInput, type Unit, type UnitListQuery,
@@ -65,6 +66,61 @@ export function useDeleteUnit() {
       await api.delete(`/unit/${id}`)
     },
     onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+const nationalUnitSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  isActive: z.boolean().default(true),
+  syncedAt: z.string().nullish(),
+  mappedUnits: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
+  drugCount: z.number().default(0),
+})
+export type NationalUnit = z.infer<typeof nationalUnitSchema>
+
+const unitSuggestionSchema = z.object({
+  unitId: z.string(),
+  unitCode: z.string().nullish(),
+  unitName: z.string(),
+  nationalUnitCode: z.string().nullish(),
+  suggestedCode: z.string().nullish(),
+})
+export type UnitSuggestion = z.infer<typeof unitSuggestionSchema>
+
+/** Danh mục đơn vị quốc gia (`GET /national-units`, không phân trang; kèm đơn vị nội bộ đã ghép và số thuốc). */
+export function useNationalUnits(includeInactive = false) {
+  return useQuery({
+    queryKey: ['national-units', 'list', includeInactive],
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () =>
+      z
+        .array(nationalUnitSchema)
+        .parse((await api.get('/national-units', { params: includeInactive ? { includeInactive: true } : {} })).data),
+  })
+}
+
+/** Gợi ý mã quốc gia cho mọi đơn vị (`GET /national-units/suggestions`). `enabled` false thì không gọi. */
+export function useNationalUnitSuggestions(enabled: boolean) {
+  return useQuery({
+    queryKey: ['national-units', 'suggestions'],
+    enabled,
+    queryFn: async () => z.array(unitSuggestionSchema).parse((await api.get('/national-units/suggestions')).data),
+  })
+}
+
+/** Ghép / bỏ ghép mã đơn vị quốc gia (`PATCH /unit/:id/national-code`, quyền `unit:update`). */
+export function useSetUnitNationalCode() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, nationalUnitCode }: { id: string; nationalUnitCode: string | null }) =>
+      unitSchema.parse((await api.patch(`/unit/${id}/national-code`, { nationalUnitCode })).data),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ['units'] }),
+        qc.invalidateQueries({ queryKey: ['national-units'] }),
+      ]),
     onError: handledByCaller,
   })
 }

@@ -73,13 +73,17 @@ export const dqgTransactionSchema = z.object({
   branchId: idSchema,
   status: dqgTxStatusSchema,
   /** Mã giao dịch do DQG trả về (`transaction_id`). Rỗng khi chưa gửi. */
-  transactionId: z.string().optional(),
-  sentAt: z.string().optional(),
-  lastCheckedAt: z.string().optional(),
-  checkCount: z.number().int().nonnegative(),
-  /** Thông điệp lỗi từ DQG (`messages` của API trạng thái), nếu có. */
-  messages: z.array(z.string()),
-  /** Ảnh chụp payload đã gửi — chỉ manager/owner xem được; vai khác nhận undefined. */
+  transactionId: z.string().nullish(),
+  sentAt: z.string().nullish(),
+  lastCheckedAt: z.string().nullish(),
+  /** BE không đếm số lần tra (luôn 0): UI không hiển thị, chỉ mock dùng. */
+  checkCount: z.number().int().nonnegative().default(0),
+  /** Lý do từ chối / lỗi nguyên văn từ DQG (`messages` của API trạng thái), nếu có. */
+  messages: z.array(z.string()).nullish().transform((v) => v ?? []),
+  /** Cảnh báo kèm phiếu (không chặn gửi). */
+  warnings: z.array(z.string()).nullish().transform((v) => v ?? []),
+  branchName: z.string().nullish(),
+  /** Ảnh chụp payload đã gửi — chỉ vai trò toàn chuỗi xem được; vai khác không có field này. */
   payloadSnapshot: z.unknown().optional(),
 })
 export type DqgTransaction = z.infer<typeof dqgTransactionSchema>
@@ -112,6 +116,8 @@ export const nationalDrugRowSchema = dqgNationalDrugSchema.extend({
   source: z.enum(['DQG', 'MANUAL']).optional(),
   /** Id thuốc của BE (uuid) - dùng cho Sửa / Xoá thuốc tự thêm. Chế độ mock không có. */
   drugId: z.string().optional(),
+  /** Loại kiểm soát đặc biệt 0..6 (BE `GET /drug`); mock không có. */
+  specialControlType: z.number().int().min(0).max(6).optional(),
 })
 export type NationalDrugRow = z.infer<typeof nationalDrugRowSchema>
 
@@ -127,17 +133,17 @@ export const dqgMappingRowSchema = z.object({
   drugId: idSchema,
   drugCode: z.string(),
   drugName: z.string(),
-  genericName: z.string(),
-  strength: z.string(),
-  registrationNumber: z.string(),
-  nationalDrugId: z.string().optional(),
+  genericName: z.string().nullish().transform((v) => v ?? ''),
+  strength: z.string().nullish().transform((v) => v ?? ''),
+  registrationNumber: z.string().nullish().transform((v) => v ?? ''),
+  nationalDrugId: z.string().nullish(),
   /** Các đơn vị của thuốc và mã quốc gia tương ứng. */
   units: z.array(
     z.object({
       unitId: idSchema,
       unitName: z.string(),
       factor: z.number().int(),
-      nationalUnitId: z.string().optional(),
+      nationalUnitId: z.string().nullish(),
     })
   ),
   isFullyMapped: z.boolean(),
@@ -148,8 +154,8 @@ export type DqgMappingRow = z.infer<typeof dqgMappingRowSchema>
 export const dqgMappingSuggestionSchema = z.object({
   nationalDrugId: z.string(),
   nationalName: z.string(),
-  nationalRegistrationNumber: z.string(),
-  nationalManufacturer: z.string().optional(),
+  nationalRegistrationNumber: z.string().nullish().transform((v) => v ?? ''),
+  nationalManufacturer: z.string().nullish(),
   /** 0..1. Khớp số đăng ký cho điểm cao nhất. */
   score: z.number().min(0).max(1),
   /** Vì sao gợi ý, hiện cho người dùng. */
@@ -174,14 +180,47 @@ export const dqgStatusSummarySchema = z.object({
   unmappedDrugCount: z.number().int().nonnegative(),
   pendingCount: z.number().int().nonnegative(),
   rejectedCount: z.number().int().nonnegative(),
-  masterDataSyncedAt: z.string().optional(),
+  masterDataSyncedAt: z.string().nullish(),
 })
 export type DqgStatusSummary = z.infer<typeof dqgStatusSummarySchema>
 
-/** Kết quả nút "Đồng bộ danh mục". */
+/**
+ * Kết quả nút "Đồng bộ danh mục": BE tạo run nền và trả `runId` (theo dõi ở màn Đồng bộ CSDL Dược), hoặc trả số liệu
+ * ngay khi đã xong (mock).
+ */
 export const dqgSyncResultSchema = z.object({
-  syncedAt: z.string(),
-  drugCount: z.number().int().nonnegative(),
-  unitCount: z.number().int().nonnegative(),
+  runId: z.string().nullish(),
+  syncedAt: z.string().nullish(),
+  drugCount: z.number().int().nonnegative().nullish(),
+  unitCount: z.number().int().nonnegative().nullish(),
 })
 export type DqgSyncResult = z.infer<typeof dqgSyncResultSchema>
+
+/** Phiếu bị bỏ qua khi gửi hàng loạt kèm lý do (vd "cần gửi PN... trước"). */
+export const dqgSkippedItemSchema = z.object({
+  id: idSchema,
+  docCode: z.string(),
+  reason: z.string(),
+})
+export type DqgSkippedItem = z.infer<typeof dqgSkippedItemSchema>
+
+/** Kết quả `POST /transactions/send` (gửi đã chọn / gửi tất cả). `results`: kết quả từng phiếu, UI không dùng chi tiết. */
+export const dqgSendResultSchema = z.object({
+  sent: z.number().int().nonnegative(),
+  skipped: z.array(dqgSkippedItemSchema).nullish().transform((v) => v ?? []),
+  results: z.array(z.unknown()).nullish().transform((v) => v ?? []),
+})
+export type DqgSendResult = z.infer<typeof dqgSendResultSchema>
+
+/** Kết quả `POST /transactions/check` (kiểm tra tất cả phiếu đang chờ). */
+export const dqgCheckResultSchema = z.object({
+  checked: z.number().int().nonnegative(),
+  results: z.array(z.unknown()).nullish().transform((v) => v ?? []),
+})
+export type DqgCheckResult = z.infer<typeof dqgCheckResultSchema>
+
+/** Body gửi/kiểm tra hàng loạt: `ids` hoặc `branchId` (không có `ids` = toàn bộ trong phạm vi). */
+export interface DqgBatchInput {
+  ids?: string[]
+  branchId?: string
+}

@@ -25,11 +25,10 @@ export function dqgConnectionsColumns(
         r.usernameMasked ? (
           <div className='space-y-0.5'>
             <div className='font-mono'>{r.usernameMasked}</div>
-            {r.connectionType === 'chain' && (
-              <div className='text-muted-foreground text-xs'>
-                Mã CN: {r.storeId} · GCN: {r.practiceLicenseCode}
-              </div>
-            )}
+            <div className='text-muted-foreground text-xs'>
+              GCN: {r.practiceLicenseCode ?? '—'}
+              {r.storeId ? ` · Mã CN: ${r.storeId}` : ''}
+            </div>
           </div>
         ) : (
           <span className='text-muted-foreground'>—</span>
@@ -51,20 +50,28 @@ export function dqgConnectionsColumns(
     {
       id: 'note',
       header: 'Ghi chú',
-      cell: ({ row: { original: r } }) =>
-        r.errorCount > 0 ? (
-          <Link
-            to='/dqg-queue'
-            search={{ branchId: r.branchId }}
-            className='text-destructive text-sm underline-offset-4 hover:underline'
-          >
-            {r.errorCount} giao dịch lỗi →
-          </Link>
-        ) : r.connectedAt ? (
-          <span className='text-muted-foreground text-sm'>
-            Kết nối lúc {formatDateTime(r.connectedAt)}
-          </span>
-        ) : null,
+      cell: ({ row: { original: r } }) => (
+        <div className='max-w-72 space-y-0.5'>
+          {r.lastError && (
+            <p className='text-destructive line-clamp-3 text-xs break-words' title={r.lastError}>
+              {r.lastError}
+            </p>
+          )}
+          {r.errorCount > 0 ? (
+            <Link
+              to='/dqg-queue'
+              search={{ branchId: r.branchId }}
+              className='text-destructive text-sm underline-offset-4 hover:underline'
+            >
+              {r.errorCount} giao dịch lỗi →
+            </Link>
+          ) : r.connectedAt ? (
+            <span className='text-muted-foreground text-sm'>
+              Kết nối lúc {formatDateTime(r.connectedAt)}
+            </span>
+          ) : null}
+        </div>
+      ),
     },
     {
       id: 'actions',

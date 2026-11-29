@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  dqgChainAccountSchema,
   dqgConnectionListSchema,
   dqgConnectResultSchema,
   type ConnectDqgBranchInput,
@@ -59,8 +58,10 @@ export function useDisconnectDqgBranch() {
 export function useUpdateDqgChainPassword() {
   const invalidate = useInvalidateConnections()
   return useMutation({
-    mutationFn: async (password: string) =>
-      dqgChainAccountSchema.parse((await api.put(`${BASE}/chain-account`, { password })).data),
+    // BE đăng nhập thử bằng mật khẩu mới rồi mới lưu; thân phản hồi không dùng (danh sách được tải lại).
+    mutationFn: async (password: string) => {
+      await api.put(`${BASE}/chain-account`, { password })
+    },
     onSuccess: invalidate,
     onError: handledByCaller,
   })

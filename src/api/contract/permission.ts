@@ -65,6 +65,8 @@ export const PERMISSIONS = [
   { code: 'product:delete', label: 'Xoá sản phẩm' },
   { code: 'drug:read', label: 'Xem danh mục thuốc CSDL Dược' },
   { code: 'drug:sync', label: 'Đồng bộ danh mục thuốc từ CSDL Dược' },
+  { code: 'drug:conflict:read', label: 'Xem xung đột dữ liệu thuốc' },
+  { code: 'drug:conflict:resolve', label: 'Duyệt xung đột dữ liệu thuốc' },
   { code: 'supplier:read', label: 'Xem nhà cung cấp' },
   { code: 'supplier:create', label: 'Tạo nhà cung cấp' },
   { code: 'supplier:update', label: 'Sửa nhà cung cấp' },

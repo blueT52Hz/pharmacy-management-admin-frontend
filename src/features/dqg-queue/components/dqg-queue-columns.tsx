@@ -3,18 +3,55 @@ import { DQG_DOC_TYPE_LABELS, type DqgTransaction } from '@/api/contract'
 import { DqgCopyCode } from '@/components/dqg-copy-code'
 import { DqgTxActions } from '@/components/dqg-tx-actions'
 import { DqgTxStatusBadge } from '@/components/dqg-tx-status-badge'
+import { Checkbox } from '@/components/ui/checkbox'
 
 export const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
 
+/** Phiếu gửi được (chọn để Gửi đã chọn). */
+export const isSendable = (tx: DqgTransaction) =>
+  tx.status === 'not_sent' || tx.status === 'rejected' || tx.status === 'error'
+
 export function dqgQueueColumns(
-  onViewDetail: (tx: DqgTransaction) => void
+  onViewDetail: (tx: DqgTransaction) => void,
+  /** Có = hiện cột checkbox chọn nhiều (người có `dqg:write`). */
+  selectable = false
 ): ColumnDef<DqgTransaction>[] {
+  const selectColumn: ColumnDef<DqgTransaction> = {
+    id: 'select',
+    header: ({ table }) => {
+      const rows = table.getRowModel().rows.filter((r) => r.getCanSelect())
+      const all = rows.length > 0 && rows.every((r) => r.getIsSelected())
+      const some = rows.some((r) => r.getIsSelected())
+      return (
+        <Checkbox
+          aria-label='Chọn tất cả phiếu gửi được'
+          checked={all || (some && 'indeterminate')}
+          disabled={rows.length === 0}
+          onCheckedChange={(v) => rows.forEach((r) => r.toggleSelected(!!v))}
+        />
+      )
+    },
+    cell: ({ row }) => (
+      <Checkbox
+        aria-label={`Chọn ${row.original.docCode}`}
+        checked={row.getIsSelected()}
+        disabled={!row.getCanSelect()}
+        onCheckedChange={(v) => row.toggleSelected(!!v)}
+      />
+    ),
+  }
   return [
+    ...(selectable ? [selectColumn] : []),
     {
       accessorKey: 'docType',
       header: 'Loại chứng từ',
       cell: ({ row }) => DQG_DOC_TYPE_LABELS[row.original.docType],
+    },
+    {
+      accessorKey: 'branchName',
+      header: 'Chi nhánh',
+      cell: ({ row }) => row.original.branchName ?? '—',
     },
     {
       accessorKey: 'docCode',
@@ -23,7 +60,7 @@ export function dqgQueueColumns(
     },
     {
       accessorKey: 'transactionId',
-      header: 'Mã giao dịch DQG',
+      header: 'Mã giao dịch',
       cell: ({ row }) => <DqgCopyCode value={row.original.transactionId} />,
     },
     {
@@ -40,11 +77,6 @@ export function dqgQueueColumns(
         ) : (
           '—'
         ),
-    },
-    {
-      accessorKey: 'checkCount',
-      header: 'Số lần tra',
-      cell: ({ row }) => <span className='tabular-nums'>{row.original.checkCount}</span>,
     },
     {
       id: 'actions',

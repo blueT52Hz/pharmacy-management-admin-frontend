@@ -37,7 +37,7 @@ export interface DqgDraft {
 }
 
 /** Bản ghi trong store: contract + phần nội bộ không trả ra ngoài. */
-export interface DqgTransactionRecord extends DqgTransaction {
+export interface DqgTransactionRecord extends Omit<DqgTransaction, 'warnings'> {
   draft: DqgDraft
   /** Số lần đã gửi (gửi lại tăng lên). Dùng để tính trạng thái tiền định. */
   sendAttempts: number

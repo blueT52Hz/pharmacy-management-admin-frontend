@@ -6,6 +6,7 @@ import {
 } from '@/api/contract'
 import { useBranches } from '@/api/hooks/use-branches'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -18,6 +19,9 @@ export type QueueFilters = {
   status?: DqgTxStatus
   docType?: DqgDocType
   branchId?: string
+  search?: string
+  from?: string
+  to?: string
 }
 
 const ALL = '__all__'
@@ -62,10 +66,17 @@ export function DqgQueueToolbar({
   onChange: (f: QueueFilters) => void
 }) {
   const { data: branches = [] } = useBranches()
-  const isFiltered = !!(filters.status || filters.docType || filters.branchId)
+  const isFiltered = !!(filters.status || filters.docType || filters.branchId || filters.search || filters.from || filters.to)
 
   return (
     <div data-tour='dqg-queue-filters' className='flex flex-wrap items-center gap-2'>
+      <Input
+        aria-label='Tìm chứng từ'
+        placeholder='Tìm mã chứng từ, mã giao dịch...'
+        value={filters.search ?? ''}
+        onChange={(e) => onChange({ ...filters, search: e.target.value || undefined })}
+        className='h-8 w-56'
+      />
       <FilterSelect
         placeholder='Mọi trạng thái'
         value={filters.status}
@@ -83,6 +94,22 @@ export function DqgQueueToolbar({
         value={filters.branchId}
         options={branches.map((b) => ({ value: b.id, label: b.name }))}
         onChange={(v) => onChange({ ...filters, branchId: v })}
+      />
+      <Input
+        type='date'
+        aria-label='Từ ngày'
+        value={filters.from ?? ''}
+        max={filters.to || undefined}
+        onChange={(e) => onChange({ ...filters, from: e.target.value || undefined })}
+        className='h-8 w-36'
+      />
+      <Input
+        type='date'
+        aria-label='Đến ngày'
+        value={filters.to ?? ''}
+        min={filters.from || undefined}
+        onChange={(e) => onChange({ ...filters, to: e.target.value || undefined })}
+        className='h-8 w-36'
       />
       {isFiltered && (
         <Button variant='ghost' size='sm' className='h-8' onClick={() => onChange({})}>

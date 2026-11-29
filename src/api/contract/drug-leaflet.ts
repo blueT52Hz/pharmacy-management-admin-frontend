@@ -83,7 +83,8 @@ export type ManualDrugInput = {
   overdose?: string | null
   shelfLife?: string | null
   isPrescription: boolean
-  controlType?: string | null
+  /** 0..6; bỏ trống khi sửa = giữ giá trị cũ. */
+  specialControlType?: number
   drugGroup?: string | null
   countryOfOrigin?: string | null
   route?: string | null

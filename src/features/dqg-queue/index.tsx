@@ -18,12 +18,14 @@ export function DqgQueue({ initialBranchId }: { initialBranchId?: string }) {
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div data-tour='dqg-queue-header'>
-          <h2 className='text-2xl font-bold tracking-tight'>Nhật ký liên thông</h2>
-          <p className='text-muted-foreground'>
-            Hàng đợi chứng từ gửi lên CSDL Dược Quốc gia. Một chứng từ chỉ nên gửi
-            một lần: nghi ngờ thì tra trạng thái, đừng gửi lại.
-          </p>
+        <div className='flex flex-wrap items-end justify-between gap-2'>
+          <div data-tour='dqg-queue-header'>
+            <h2 className='text-2xl font-bold tracking-tight'>Nhật ký liên thông</h2>
+            <p className='text-muted-foreground'>
+              Phiếu liên thông được lập sẵn từ sổ kho ở trạng thái Chưa gửi. Bạn bấm Gửi
+              (từng phiếu, đã chọn hoặc tất cả) rồi bấm Kiểm tra để lấy kết quả cuối từ CSDL Dược Quốc gia.
+            </p>
+          </div>
         </div>
         <DqgModeBanner />
         {/* key: đổi branchId trên URL thì khởi tạo lại bộ lọc. */}

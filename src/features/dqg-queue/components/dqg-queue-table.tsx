@@ -3,13 +3,17 @@ import {
   getCoreRowModel,
   useReactTable,
   type PaginationState,
+  type RowSelectionState,
 } from '@tanstack/react-table'
 import type { DqgTransaction } from '@/api/contract'
 import { useDqgTransactions } from '@/api/hooks/use-dqg'
+import { useCan } from '@/hooks/use-can'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { getApiError } from '@/lib/get-api-error'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { SimpleDataTable } from '@/components/data-table'
-import { dqgQueueColumns } from './dqg-queue-columns'
+import { DqgQueueActions } from './dqg-queue-actions'
+import { dqgQueueColumns, isSendable } from './dqg-queue-columns'
 import { DqgQueueDetailDialog } from './dqg-queue-detail-dialog'
 import { DqgQueueToolbar, type QueueFilters } from './dqg-queue-toolbar'
 
@@ -22,27 +26,38 @@ export function DqgQueueTable({ initialBranchId }: { initialBranchId?: string })
     pageSize: 10,
   })
   const [detailId, setDetailId] = useState<string>()
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const canWrite = useCan('dqg:write')
+  const debouncedSearch = useDebouncedValue(filters.search?.trim() ?? '', 300)
 
   // Handler trả mới nhất trước. Poll 10s chỉ khi còn bản ghi accepted/processing
   // và tab đang hiện (xem useDqgTransactions).
   const { data, isLoading, error } = useDqgTransactions(
     {
-      ...filters,
+      status: filters.status,
+      docType: filters.docType,
+      branchId: filters.branchId,
+      from: filters.from || undefined,
+      to: filters.to || undefined,
+      search: debouncedSearch || undefined,
       page: pagination.pageIndex + 1,
-      pageSize: pagination.pageSize,
+      limit: pagination.pageSize,
     },
     { pollWhilePending: true }
   )
 
-  const columns = useMemo(() => dqgQueueColumns((tx) => setDetailId(tx.id)), [])
+  const columns = useMemo(() => dqgQueueColumns((tx) => setDetailId(tx.id), canWrite), [canWrite])
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data: data?.items ?? EMPTY_ROWS,
+    data: data?.hits ?? EMPTY_ROWS,
     columns,
-    pageCount: Math.ceil((data?.total ?? 0) / pagination.pageSize),
+    pageCount: data?.totalPages ?? 0,
     manualPagination: true,
-    state: { pagination },
+    state: { pagination, rowSelection },
+    getRowId: (row) => row.id,
+    enableRowSelection: (row) => isSendable(row.original),
+    onRowSelectionChange: setRowSelection,
     onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
   })
@@ -58,7 +73,7 @@ export function DqgQueueTable({ initialBranchId }: { initialBranchId?: string })
     )
   }
 
-  const isFiltered = !!(filters.status || filters.docType || filters.branchId)
+  const isFiltered = !!(filters.status || filters.docType || filters.branchId || filters.search || filters.from || filters.to)
 
   return (
     <>
@@ -72,13 +87,21 @@ export function DqgQueueTable({ initialBranchId }: { initialBranchId?: string })
             : 'Chưa có chứng từ nào cần liên thông'
         }
         toolbar={
-          <DqgQueueToolbar
-            filters={filters}
-            onChange={(f) => {
-              setFilters(f)
-              setPagination((p) => ({ ...p, pageIndex: 0 }))
-            }}
-          />
+          <div className='flex flex-col gap-3'>
+            <DqgQueueActions
+              branchId={filters.branchId}
+              selectedIds={Object.keys(rowSelection)}
+              onSent={() => setRowSelection({})}
+            />
+            <DqgQueueToolbar
+              filters={filters}
+              onChange={(f) => {
+                setFilters(f)
+                setPagination((p) => ({ ...p, pageIndex: 0 }))
+                setRowSelection({})
+              }}
+            />
+          </div>
         }
       />
       <DqgQueueDetailDialog

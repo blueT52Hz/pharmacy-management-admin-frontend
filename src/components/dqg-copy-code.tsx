@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
  * Mã giao dịch DQG kèm nút sao chép. Mã này dùng để đối chiếu với cổng DQG khi
  * có tranh chấp nên phải copy được, không chỉ hiển thị.
  */
-export function DqgCopyCode({ value }: { value?: string }) {
+export function DqgCopyCode({ value }: { value?: string | null }) {
   if (!value) return <span className='text-muted-foreground'>—</span>
 
   const copy = async () => {

@@ -13,6 +13,7 @@ import {
 } from '@/api/contract'
 import { useConnectDqgBranch } from '@/api/hooks/use-dqg-connections'
 import { getApiError } from '@/lib/get-api-error'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -26,7 +27,7 @@ import {
 } from '@/components/ui/dialog'
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { DqgChainBranchFields, DqgCredentialFields } from './dqg-connect-form-fields'
+import { DqgBranchLicenseFields, DqgCredentialFields } from './dqg-connect-form-fields'
 
 const REGISTER_URL = 'https://csdlduoc.com.vn/'
 
@@ -43,8 +44,12 @@ type Props = {
  */
 export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected }: Props) {
   const isNew = row.status === 'not_connected'
+  const openingLotCount = row.openingLotCount ?? 0
+  const hasOpeningStock = openingLotCount > 0
   const connect = useConnectDqgBranch()
   const [serverError, setServerError] = useState<string>()
+  // Hộp xác nhận tồn đầu: chỉ khi kết nối mới và chọn đẩy tồn đầu kỳ.
+  const [pendingInput, setPendingInput] = useState<ConnectDqgBranchInput>()
 
   // username/password bắt buộc hay không phụ thuộc trạng thái server → refine riêng ở form.
   const schema = useMemo(
@@ -76,10 +81,19 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
     },
   })
   const type = form.watch('connectionType')
+  const usesChainAccount = type === 'chain' && !!chainAccount
   const pushOpening = form.watch('pushOpeningBalance')
 
   const onSubmit = (input: ConnectDqgBranchInput) => {
+    // Kho trống: không có gì để gửi, luôn gửi pushOpeningBalance = false.
+    if (isNew && !hasOpeningStock) doConnect({ ...input, pushOpeningBalance: false })
+    else if (isNew && input.pushOpeningBalance) setPendingInput(input)
+    else doConnect(input)
+  }
+
+  const doConnect = (input: ConnectDqgBranchInput) => {
     setServerError(undefined)
+    setPendingInput(undefined)
     connect.mutate(
       { branchId: row.branchId, input },
       {
@@ -122,30 +136,37 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
               )}
             />
 
-            {type === 'chain' && chainAccount ? (
+            {usesChainAccount ? (
               <p className='bg-muted rounded-md p-3 text-sm'>
                 Dùng tài khoản cơ sở chính:{' '}
                 <span className='font-mono'>{chainAccount.usernameMasked}</span>
               </p>
             ) : (
-              <DqgCredentialFields form={form} isEdit={!isNew && row.connectionType === type} />
+              <>
+                <DqgCredentialFields form={form} isEdit={!isNew && row.connectionType === type} />
+                {/* Chỉ gợi ý đăng ký khi phải nhập tài khoản; dùng tài khoản chuỗi có sẵn thì không cần. */}
+                <p className='text-sm'>
+                  Bạn chưa có tài khoản?{' '}
+                  <a
+                    href={REGISTER_URL}
+                    target='_blank'
+                    rel='noreferrer'
+                    className='text-primary font-medium underline underline-offset-4'
+                  >
+                    Đăng ký
+                  </a>
+                </p>
+              </>
             )}
 
-            {type === 'chain' && <DqgChainBranchFields form={form} />}
+            <DqgBranchLicenseFields form={form} showStoreId={type === 'chain'} />
 
-            <p className='text-sm'>
-              Bạn chưa có tài khoản?{' '}
-              <a
-                href={REGISTER_URL}
-                target='_blank'
-                rel='noreferrer'
-                className='text-primary underline-offset-4 hover:underline'
-              >
-                Đăng ký
-              </a>
-            </p>
-
-            {isNew && (
+            {isNew && !hasOpeningStock && (
+              <p className='bg-muted rounded-md p-3 text-sm'>
+                Kho chi nhánh đang trống, không gửi phiếu tồn đầu. Hàng nhập sau sẽ gửi bằng phiếu nhập.
+              </p>
+            )}
+            {isNew && hasOpeningStock && (
               <FormField
                 control={form.control}
                 name='pushOpeningBalance'
@@ -165,7 +186,7 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
                 )}
               />
             )}
-            {isNew && !pushOpening && (
+            {isNew && hasOpeningStock && !pushOpening && (
               <Alert className='border-amber-500/60 bg-amber-500/10'>
                 <AlertDescription>
                   Bạn cần tự kiểm kho / bù trừ để cân bằng dữ liệu tồn giữa hai bên.
@@ -189,6 +210,25 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
           </Button>
         </DialogFooter>
       </DialogContent>
+      <ConfirmDialog
+        open={!!pendingInput}
+        onOpenChange={(o) => !o && !connect.isPending && setPendingInput(undefined)}
+        title='Xác nhận đẩy tồn đầu kỳ'
+        desc={
+          <span className='space-y-2'>
+            <span className='block'>
+              Sẽ gửi phiếu nhập tồn đầu gồm {openingLotCount} lô hiện có. Mỗi cơ sở chỉ khai tồn đầu 1 lần. Các phiếu khác của chi nhánh chờ phiếu tồn đầu hoàn tất mới được gửi.
+            </span>
+            <span className='block'>
+              CSDL Dược không có API xoá: chỉ xác nhận nếu tài khoản này chưa có tồn đầu kỳ, nếu không tồn sẽ bị nhân
+              đôi. Kết nối lại chi nhánh đã từng gửi tồn đầu sẽ không gửi lần hai.
+            </span>
+          </span>
+        }
+        confirmText='Xác nhận và kết nối'
+        isLoading={connect.isPending}
+        handleConfirm={() => pendingInput && doConnect(pendingInput)}
+      />
     </Dialog>
   )
 }

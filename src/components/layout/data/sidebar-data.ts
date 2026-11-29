@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Pill, ShoppingCart, Package, Truck, ReceiptText, Users,
   Stethoscope, IdCard, Wallet, BarChart3, Landmark, PlugZap, Link2, RefreshCw,
-  ScrollText, Settings, ShieldAlert, Store,
+  ScrollText, Settings, ShieldAlert, Store, DatabaseZap, GitCompareArrows,
 } from 'lucide-react'
 import { type NavSubItem, type SidebarData } from '../types'
 
@@ -112,6 +112,8 @@ export const sidebarData: SidebarData = {
       title: 'Liên thông',
       items: [
         { title: 'Kết nối CSDL Dược', url: '/dqg-connections', icon: PlugZap, permission: 'dqg:read' },
+        { title: 'Đồng bộ CSDL Dược', url: '/drug-sync', icon: DatabaseZap, permission: 'drug:sync' },
+        { title: 'Xung đột dữ liệu thuốc', url: '/drug-conflicts', icon: GitCompareArrows, permission: 'drug:conflict:read', badgeKey: 'drug-conflicts' },
         { title: 'Ghép mã thuốc', url: '/dqg-mapping', icon: Link2, permission: 'dqg:read' },
         { title: 'Nhật ký liên thông', url: '/dqg-queue', icon: RefreshCw, permission: 'dqg:read' },
       ],
