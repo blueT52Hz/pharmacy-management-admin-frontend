@@ -16,7 +16,7 @@ export const CHAIN_VIEW_ROUTES: readonly ChainViewRoute[] = [
   // Hàng hoá
   '/products', // Danh mục hàng hoá — vốn không phụ thuộc chi nhánh
   { path: '/branch-products', real: 'branch-product' }, // ▸ từng chi nhánh, đọc phạm vi qua useBranchViewScope
-  '/national-drugs',
+  '/drug-catalog',
   '/drug-interactions',
   // Danh mục chung toàn chuỗi
   '/manufacturers',

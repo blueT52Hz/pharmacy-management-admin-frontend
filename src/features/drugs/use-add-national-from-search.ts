@@ -21,7 +21,7 @@ const route = getRouteApi('/_authenticated/products/')
 export function useAddNationalFromSearch() {
   const { addNational } = route.useSearch()
   const navigate = route.useNavigate()
-  const { setOpen, setCreateType, setPrefill, setPrefillNational, setLeafletDraftId } = useDrugsContext()
+  const { setOpen, setCreateType, setPrefill, setPrefillNational } = useDrugsContext()
   const handled = useRef<string | null>(null)
   const fromBe = isRealDomain('national-drug')
   const mock = useDqgNationalDrugs(addNational ?? '', Boolean(addNational) && !fromBe)
@@ -50,10 +50,9 @@ export function useAddNationalFromSearch() {
     }
     setCreateType('drug')
     setPrefill(null)
-    setLeafletDraftId(null)
     setPrefillNational(found)
     // setOpen là toggle; tới đây drawer đang đóng (mới vào trang) nên sẽ mở.
     setOpen('create')
     clearParam()
-  }, [addNational, data, isSuccess, isError, navigate, setOpen, setCreateType, setPrefill, setPrefillNational, setLeafletDraftId])
+  }, [addNational, data, isSuccess, isError, navigate, setOpen, setCreateType, setPrefill, setPrefillNational])
 }

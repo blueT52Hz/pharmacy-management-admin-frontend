@@ -21,7 +21,7 @@ const TAB = UNDERLINE_TAB
 
 /** Nội dung dòng mở rộng: 4 tab + các thao tác trên hàng hóa. */
 export function DrugDetailPanel({ drug }: { drug: DrugListItem; onClose: () => void }) {
-  const { setOpen, setCurrentRow, setPrefill, setCreateType, setLeafletDraftId } = useDrugsContext()
+  const { setOpen, setCurrentRow, setPrefill, setCreateType } = useDrugsContext()
   const canUpdate = useCan('product:update')
   const canCreate = useCan('product:create')
   const canDelete = useCan('product:delete')
@@ -75,7 +75,6 @@ export function DrugDetailPanel({ drug }: { drug: DrugListItem; onClose: () => v
               className='text-muted-foreground'
               onClick={() => {
                 setCurrentRow(null)
-                setLeafletDraftId(null)
                 setCreateType(drug.type)
                 setPrefill(toCopyValues(drug))
                 setOpen('create')

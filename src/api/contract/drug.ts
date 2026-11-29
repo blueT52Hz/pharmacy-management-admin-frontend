@@ -160,11 +160,6 @@ const drugInputBase = z.object({
   conversions: z.array(drugConversionInputSchema).min(1, 'Phải có ít nhất một đơn vị'),
   nationalDrugId: z.string().optional(),
   openingStock: openingStockInputSchema.optional(),
-  /**
-   * Form "thuốc nhập tay" (chế độ BE): trường thuốc mở khoá, không chọn thuốc danh mục, lưu gửi khối `drug`. Bật khi
-   * tạo từ bản nháp tờ HDSD hoặc sửa sản phẩm gắn thuốc `MANUAL`. Chỉ điều khiển form, không gửi lên.
-   */
-  manualDrug: z.boolean().optional(),
 })
 
 type DrugInputShape = z.infer<typeof drugInputBase>

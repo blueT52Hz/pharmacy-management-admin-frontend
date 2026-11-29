@@ -5,8 +5,6 @@ import type { DrugListItem, UpdateDrugInput } from '@/api/contract'
 import { isProductFromBe } from '@/api/contract/be-missing-fields'
 import { uploadPendingImages } from '@/api/adapters/be-product-images'
 import { toBeProductCreate, toBeProductPatch, type BeProductPayload } from '@/api/adapters/be-product-payload'
-import { toBeLeafletSaveInput, toManualDrugPatch } from '@/api/adapters/be-manual-drug-payload'
-import { useSaveDrugLeafletDraft, type SaveDrugLeafletDraftInput } from '@/api/hooks/use-drug-leaflet-drafts'
 import { createBeOpeningStock, useCreateProduct, useUpdateProduct } from '@/api/hooks/use-products-be'
 import { getApiError } from '@/lib/get-api-error'
 import { useCreateDrug, useUpdateDrug } from '@/api/hooks/use-drugs'
@@ -63,39 +61,22 @@ export function useDrugFormPersist() {
     }
     const patch = await buildUpdatePatch(data, currentRow)
     if (Object.keys(patch).length === 0) return false
-    await savePatch(currentRow.id, patch, currentRow.catalogDrugId)
+    await updateProduct.mutateAsync({ id: currentRow.id, input: patch })
     return {}
   }
 
   /**
-   * Chế độ BE, sửa: PATCH chỉ trường đã đổi so với lúc mở form; rỗng = không có gì để lưu. Sản phẩm gắn thuốc nhập tay
-   * kèm khối `drug` khi trường thuốc đổi (`toManualDrugPatch`). Tải ảnh mới lên trước nên caller giữ body này để gửi lại
-   * kèm `resolution` sau lỗi trùng số đăng ký mà không tải ảnh lần nữa.
+   * Chế độ BE, sửa: PATCH chỉ trường đã đổi so với lúc mở form; rỗng = không có gì để lưu. Thông tin thuốc không bao
+   * giờ đi kèm (sửa ở Danh sách thuốc).
    */
-  const buildUpdatePatch = async (data: UpdateDrugInput, currentRow: DrugListItem): Promise<BeProductPayload> => {
+  async function buildUpdatePatch(data: UpdateDrugInput, currentRow: DrugListItem): Promise<BeProductPayload> {
     const initial = toFormValues(currentRow)
     const imageUrls = sameImages(data.images, initial.images) ? undefined : await uploadPendingImages(data.images)
-    const drug = data.manualDrug && currentRow.drugSource === 'MANUAL'
-      ? toManualDrugPatch(data, initial, currentRow.drugName ?? currentRow.name)
-      : undefined
-    return toBeProductPatch(data, initial, imageUrls, { drug })
+    return toBeProductPatch(data, initial, imageUrls)
   }
-  /** Gửi PATCH đã dựng. Lỗi (1616/1617/1709...) ném cho caller xử lý. */
-  const savePatch = (id: string, patch: BeProductPayload, drugId?: string) =>
-    updateProduct.mutateAsync({ id, input: patch, drugId })
-
-  const saveDraft = useSaveDrugLeafletDraft()
-  /**
-   * Nguồn bản nháp tờ HDSD: tải ảnh sản phẩm mới lên như tạo thường rồi dựng body lưu. Caller giữ body này để gửi lại
-   * kèm `resolution` sau lỗi trùng số đăng ký mà không tải ảnh lần nữa.
-   */
-  const buildLeafletInput = async (data: UpdateDrugInput, rating: number) =>
-    toBeLeafletSaveInput(data, await uploadPendingImages(data.images), rating)
-  /** Lưu bản nháp thành thuốc + sản phẩm. Lỗi (1614/1616/1617...) ném cho caller xử lý. */
-  const saveLeafletDraft = (id: string, input: SaveDrugLeafletDraftInput) => saveDraft.mutateAsync({ id, input })
 
   const isPending =
     createDrug.isPending || updateDrug.isPending || createProduct.isPending || updateProduct.isPending ||
-    openingPending || saveDraft.isPending
-  return { persist, isPending, buildLeafletInput, saveLeafletDraft, buildUpdatePatch, savePatch }
+    openingPending
+  return { persist, isPending }
 }

@@ -11,7 +11,7 @@ export const pageTours: PageTour[] = [
         target: 'products-header',
         title: 'Danh mục hàng hoá',
         content:
-          'Trang này dùng để quản lý thông tin thuốc và hàng hoá của cả chuỗi: tìm, thêm mới, sửa và xuất danh sách. Thông tin ở đây dùng chung cho mọi chi nhánh, chưa gồm số lượng tồn kho.',
+          'Trang này dùng để quản lý hàng hoá (gồm hàng thuốc) của cả chuỗi: tìm, thêm mới, sửa và xuất danh sách. Thông tin ở đây dùng chung cho mọi chi nhánh, chưa gồm số lượng tồn kho.',
       },
       {
         target: 'products-deleted-tab',
@@ -37,7 +37,7 @@ export const pageTours: PageTour[] = [
         target: 'products-add',
         title: 'Tạo mới',
         content:
-          'Bấm "Tạo mới" rồi chọn Thuốc hoặc Hàng hóa, một biểu mẫu sẽ mở ra để bạn nhập thông tin. Nút này chỉ hiện với tài khoản có quyền thêm hàng.',
+          'Bấm "Tạo mới" rồi chọn Thuốc hoặc Hàng hóa, một biểu mẫu sẽ mở ra để bạn nhập thông tin. Hàng thuốc chọn thuốc có sẵn trong danh mục, thuốc chưa có thì thêm ở trang Danh sách thuốc trước. Nút này chỉ hiện với tài khoản có quyền thêm hàng.',
         placement: 'bottom',
       },
       {
@@ -58,7 +58,7 @@ export const pageTours: PageTour[] = [
         target: 'products-table',
         title: 'Bảng hàng hoá',
         content:
-          'Mỗi dòng là một hàng hoá. Tick ô đầu dòng để chọn nhiều hàng, bấm vào một dòng để xem chi tiết ngay bên dưới và sửa thông tin.',
+          'Mỗi dòng là một hàng hoá. Tick ô đầu dòng để chọn nhiều hàng, bấm vào một dòng để xem chi tiết ngay bên dưới và sửa hàng hoá. Thông tin dược của thuốc tự thêm sửa ở trang Danh sách thuốc.',
         placement: 'top',
       },
       {
