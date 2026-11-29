@@ -53,14 +53,14 @@ export const pageTours: PageTour[] = [
         target: 'pos-pay-button',
         title: 'Thanh toán',
         content:
-          'Bấm "Thanh toán" (F9) để chốt hoá đơn. Ở Bán nhanh, khung thanh toán nằm ngay cột phải: nhập "Khách thanh toán" (F8), chọn hình thức thanh toán rồi bấm nút. Ở Bán thường, nút này mở ngăn kéo thanh toán. Thuốc kê đơn hoặc kiểm soát cần dược sĩ xác nhận trước khi thu tiền.',
+          'Bấm "Thanh toán" (F9) để chốt hoá đơn. Ở Bán nhanh, nhập "Khách thanh toán" (F8) và chọn hình thức thanh toán ngay ở cột phải; ở Bán thường, nút này mở ngăn kéo thanh toán. Thuốc kê đơn hoặc kiểm soát cần dược sĩ xác nhận trước khi thu tiền.',
         placement: 'top',
       },
       {
         target: 'pos-mode-bar',
         title: 'Bán nhanh và Bán thường',
         content:
-          'Chuyển chế độ ở đây. Bán nhanh: hoá đơn bên trái, khung thanh toán bên phải. Bán thường: thêm lưới hàng để chọn bằng chuột, thanh toán mở ra khi bấm nút. Bấm nút "?" ở góc phải thanh này để xem lại hướng dẫn bất cứ lúc nào.',
+          'Chuyển chế độ ở đây. Bán nhanh: hoá đơn bên trái, khung thanh toán bên phải. Bán thường: thêm lưới hàng để chọn bằng chuột, thanh toán mở ra khi bấm nút.',
         placement: 'top',
       },
     ],
