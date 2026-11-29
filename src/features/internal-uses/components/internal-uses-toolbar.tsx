@@ -26,7 +26,7 @@ export function InternalUsesToolbar({ table, params }: { table: Table<InternalUs
 
   return (
     <div role='toolbar' className='flex flex-wrap items-center gap-2'>
-      <div className='relative w-full max-w-md'>
+      <div data-tour='internal-uses-search' className='relative w-full max-w-md'>
         <Search className='text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2' />
         <Input
           className='h-8 ps-8'
@@ -46,7 +46,7 @@ export function InternalUsesToolbar({ table, params }: { table: Table<InternalUs
       )}
       <div className='ms-auto flex flex-wrap items-center gap-2'>
         {canCreate && (
-          <Button size='sm' asChild>
+          <Button size='sm' asChild data-tour='internal-uses-add'>
             <Link to='/internal-uses/new'>
               <Plus className='size-4' /> Xuất dùng nội bộ
             </Link>

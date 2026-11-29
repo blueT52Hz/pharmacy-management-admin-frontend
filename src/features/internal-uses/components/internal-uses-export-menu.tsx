@@ -40,7 +40,7 @@ export function InternalUsesExportMenu({ params, selected }: { params: InternalU
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant='outline' size='sm' disabled={busy}>
+        <Button variant='outline' size='sm' disabled={busy} data-tour='internal-uses-export'>
           {busy ? <Loader2 className='size-4 animate-spin' /> : <FileDown className='size-4' />}
           Xuất file{selected.length ? ` (${selected.length})` : ''}
           <ChevronDown className='size-3.5' />
