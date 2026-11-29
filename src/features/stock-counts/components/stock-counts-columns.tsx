@@ -8,6 +8,7 @@ import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { StockCountStatusBadge } from './stock-count-status-badge'
 import { diffClass, formatDiff } from './stock-count-stats'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 /** Giữ tên cũ cho các file Kiểm kho đang import. */
 export const formatCountDateTime = formatDocDateTime
@@ -133,7 +134,12 @@ export function buildStockCountsColumns({ sort, onSort, onToggleFavourite }: Opt
       header: 'Trạng thái',
       meta: { label: 'Trạng thái' },
       enableHiding: false,
-      cell: ({ row }) => <StockCountStatusBadge status={row.original.status} />,
+      cell: ({ row }) => (
+        <span className='inline-flex flex-wrap items-center gap-1.5'>
+          <StockCountStatusBadge status={row.original.status} />
+          <DqgLockedBadge doc={row.original} />
+        </span>
+      ),
     },
   ]
 }

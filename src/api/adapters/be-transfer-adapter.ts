@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { beDqgLockSchema, toFeDqgLock } from '@/api/contract/dqg'
 import type { InTransitRow, StockTransferDetail, TransferStatus } from '@/api/contract'
 import { BE_NO_EXPIRY, DEFAULT_LOT_NUMBER, NO_EXPIRY } from '@/lib/default-lot'
 
@@ -22,6 +23,7 @@ export const beTransferSummarySchema = z.object({
   fromBranch: idName,
   toBranch: idName,
   _count: z.object({ items: z.number() }).optional(),
+  ...beDqgLockSchema,
 })
 export type BeTransferSummary = z.infer<typeof beTransferSummarySchema>
 
@@ -74,6 +76,7 @@ export function toFeTransferDetail(raw: BeTransferDetail): StockTransferDetail {
     fromBranchId: raw.fromBranchId,
     toBranchId: raw.toBranchId,
     status: FE_STATUS[raw.status],
+    ...toFeDqgLock(raw),
     requestedAt: raw.createdAt,
     approvedAt: raw.shippedAt ?? undefined,
     receivedAt: raw.receivedAt ?? undefined,
@@ -111,6 +114,7 @@ export function toFeTransferSummaryRow(raw: BeTransferSummary): StockTransferDet
     fromBranchId: raw.fromBranch.id,
     toBranchId: raw.toBranch.id,
     status: FE_STATUS[raw.status],
+    ...toFeDqgLock(raw),
     requestedAt: raw.createdAt,
     approvedAt: raw.shippedAt ?? undefined,
     receivedAt: raw.receivedAt ?? undefined,

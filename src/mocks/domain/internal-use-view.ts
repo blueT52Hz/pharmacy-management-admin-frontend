@@ -1,4 +1,4 @@
-import type { InternalUse, InternalUseDetail, InternalUseLine, InternalUseSummary } from '@/api/contract'
+import { DISPOSAL_CANCELLABLE_DQG, type InternalUse, type InternalUseDetail, type InternalUseLine, type InternalUseSummary } from '@/api/contract'
 import { store } from '@/mocks/store'
 import { getDrugCost } from './drug-cost'
 import { dqgTxOfInternalUse } from './internal-use'
@@ -24,6 +24,7 @@ export function toInternalUseSummary(d: InternalUse): InternalUseSummary {
     totalQty: lines.reduce((s, l) => s + l.qty, 0),
     totalValue: lines.reduce((s, l) => s + l.qty * costOf(d, l), 0),
     dqgStatus: dqgTxOfInternalUse(d.id)?.status,
+    dqgLocked: ![...DISPOSAL_CANCELLABLE_DQG, undefined].includes(dqgTxOfInternalUse(d.id)?.status),
   }
 }
 

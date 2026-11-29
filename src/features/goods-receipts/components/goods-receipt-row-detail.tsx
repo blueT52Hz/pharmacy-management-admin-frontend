@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isDqgLocked } from '@/api/contract'
 import { useNavigate } from '@tanstack/react-router'
 import { Ban, Copy, ExternalLink, FileDown, Undo2, Wallet } from 'lucide-react'
 import { useGoodsReceipt } from '@/api/hooks/use-goods-receipts'
@@ -18,6 +19,7 @@ import { GoodsReceiptPaymentDialog } from './goods-receipt-payment-dialog'
 import { GoodsReceiptPaymentsTab } from './goods-receipt-payments-tab'
 import { GoodsReceiptStatusBadge } from './goods-receipt-status-badge'
 import { downloadGoodsReceiptDetailsCsv } from './goods-receipts-export'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
 
@@ -58,7 +60,7 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
       <div className='grid gap-x-8 gap-y-2 md:grid-cols-3'>
         <Info label='Mã nhập hàng'>{d.code}</Info>
         <Info label='Thời gian'>{formatDocDateTime(d.receiptDate)}</Info>
-        <Info label='Trạng thái'><GoodsReceiptStatusBadge status={d.status} /></Info>
+        <Info label='Trạng thái'><span className='inline-flex flex-wrap items-center gap-1.5'><GoodsReceiptStatusBadge status={d.status} /><DqgLockedBadge doc={d} /></span></Info>
         <Info label='Nhà cung cấp'>{d.supplierName} <span className='text-muted-foreground'>({d.supplierCode})</span></Info>
         {!metaEditable && <Info label='Người nhập'>{d.receiverName || '—'}</Info>}
         <Info label='Người tạo'>{d.createdByName || '—'}</Info>
@@ -101,7 +103,7 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
 
       <div className='flex flex-wrap items-center justify-end gap-2'>
         {/* BE huỷ được cả phiếu đã nhập (tồn bị đảo); mock chỉ huỷ nháp. */}
-        {(d.status === 'draft' || (real && d.status === 'confirmed')) && canCancel && (
+        {(d.status === 'draft' || (real && d.status === 'confirmed')) && canCancel && !isDqgLocked(d) && (
           <Button variant='outline' size='sm' className='text-destructive' onClick={() => setAsking(true)}>
             <Ban className='size-4' /> Huỷ
           </Button>

@@ -4,6 +4,7 @@ import { formatIsoDate } from '@/lib/format-display'
 import { DataTableColumnHeader } from '@/components/data-table'
 import { TransferRowActions } from './transfer-row-actions'
 import { TransferStatusBadge } from './transfer-status-badge'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 export type TransferDirection = 'outgoing' | 'incoming'
 
@@ -66,7 +67,12 @@ export function createTransfersColumns(
       id: 'status',
       accessorFn: (t) => t.status,
       header: header('Trạng thái'),
-      cell: ({ row }) => <TransferStatusBadge status={row.original.status} />,
+      cell: ({ row }) => (
+        <span className='inline-flex flex-wrap items-center gap-1.5'>
+          <TransferStatusBadge status={row.original.status} />
+          <DqgLockedBadge doc={row.original} />
+        </span>
+      ),
       enableSorting: false,
     },
     {

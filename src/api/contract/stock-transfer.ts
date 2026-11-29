@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { idSchema } from './common'
+import { dqgLockShape } from './dqg'
 
 export const transferStatusSchema = z.enum([
   'draft', 'pending', 'in_transit', 'received', 'cancelled',
@@ -34,6 +35,7 @@ export const stockTransferLineSchema = z.object({
 export type StockTransferLine = z.infer<typeof stockTransferLineSchema>
 
 export const stockTransferSchema = z.object({
+  ...dqgLockShape,
   id: idSchema,
   code: z.string().min(1),
   fromBranchId: idSchema,

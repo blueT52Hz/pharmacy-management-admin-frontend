@@ -12,6 +12,7 @@ import { StockCountStatusBadge } from '../components/stock-count-status-badge'
 import type { RecentItem, StockCountEditor } from './use-stock-count-editor'
 import { docDateBounds } from '@/lib/doc-date-window'
 import { DocDateIssue } from '@/components/stock-doc/doc-date-issue'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 type Props = {
   count: StockCountDetail | undefined
@@ -89,7 +90,10 @@ export function CountEditorSidePanel({ count, editor, readOnly, showActions, cre
         )}
       </Field>
       <Field label='Trạng thái'>
-        <StockCountStatusBadge status={count?.status ?? 'draft'} />
+        <span className='inline-flex items-center gap-1.5'>
+          <StockCountStatusBadge status={count?.status ?? 'draft'} />
+          <DqgLockedBadge doc={count} />
+        </span>
       </Field>
       <Field label='Tổng SL thực tế'>
         <span className='text-base font-semibold tabular-nums'>{totalCounted.toLocaleString('vi-VN')}</span>

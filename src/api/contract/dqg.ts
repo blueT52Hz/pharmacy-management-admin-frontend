@@ -30,6 +30,33 @@ export const dqgTxStatusSchema = z.enum([
 ])
 export type DqgTxStatus = z.infer<typeof dqgTxStatusSchema>
 
+/**
+ * BE thật: `dqgStatus` = `sent` (đã gửi CSDL Dược) | `not_sent` | null (không có phiếu liên thông); `dqgLocked` = đã gửi
+ * → cấm sửa/huỷ. Mock có thể trả thêm trạng thái chi tiết của `dqgTxStatusSchema`. `dqgLocked` là nguồn chính cho UI.
+ */
+export const dqgLockShape = {
+  dqgStatus: dqgTxStatusSchema.or(z.literal('sent')).nullish(),
+  dqgLocked: z.boolean().nullish(),
+}
+
+/** Schema field khoá liên thông của chứng từ BE (zod), dùng chung các adapter BE → FE. */
+export const beDqgLockSchema = {
+  dqgStatus: z.string().nullish(),
+  dqgLocked: z.boolean().nullish(),
+}
+
+/** Chép `dqgStatus`/`dqgLocked` từ chứng từ BE sang view FE (thiếu → chưa khoá). */
+export const toFeDqgLock = (raw: { dqgStatus?: string | null; dqgLocked?: boolean | null }) => ({
+  dqgStatus: (raw.dqgStatus ?? undefined) as z.infer<typeof dqgLockShape.dqgStatus>,
+  dqgLocked: raw.dqgLocked ?? false,
+})
+
+/** Chứng từ đã gửi CSDL Dược (BE `dqgLocked`) → khoá sửa/huỷ. */
+export const isDqgLocked = (d: { dqgLocked?: boolean | null } | null | undefined): boolean => d?.dqgLocked === true
+
+export const DQG_LOCKED_TOOLTIP =
+  'Chứng từ đã gửi CSDL Dược, không sửa/huỷ được. Nếu sai, huỷ phiếu trên cổng CSDL Dược hoặc lập chứng từ điều chỉnh.'
+
 export const DQG_TX_STATUS_LABELS: Record<DqgTxStatus, string> = {
   not_sent: 'Chưa gửi',
   skipped: 'Ngoài phạm vi liên thông',

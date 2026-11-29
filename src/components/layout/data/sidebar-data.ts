@@ -134,6 +134,7 @@ export const sidebarData: SidebarData = {
             { title: 'Hàng hóa', url: '/settings/products' },
             { title: 'Khách hàng', url: '/settings/customers' },
             { title: 'OCR', url: '/settings/ocr', permission: 'system-setting:read' },
+            { title: 'Liên thông CSDL Dược', url: '/settings/dqg', permission: 'system-setting:read' },
             { title: 'Tài khoản', url: '/settings/account' },
             { title: 'Giao diện', url: '/settings/appearance' },
             { title: 'Hiển thị', url: '/settings/display' },

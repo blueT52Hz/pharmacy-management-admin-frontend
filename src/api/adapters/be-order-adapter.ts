@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { beDqgLockSchema, toFeDqgLock } from '@/api/contract/dqg'
 import type { PaymentMethod, SalesOrderDetail, SalesOrderStatus } from '@/api/contract'
 
 /**
@@ -36,6 +37,7 @@ export const beOrderSummarySchema = z.object({
   priceBookId: z.string().nullish(),
   priceBookName: z.string().nullish(),
   _count: z.object({ items: z.number() }).optional(),
+  ...beDqgLockSchema,
 })
 export type BeOrderSummary = z.infer<typeof beOrderSummarySchema>
 
@@ -121,6 +123,7 @@ export function toFeSalesOrderDetail(
     customerId: undefined,
     soldAt: raw.completedAt ?? raw.createdAt,
     status: toFeOrderStatus(raw.status),
+    ...toFeDqgLock(raw),
     subtotal: raw.subtotalAmount,
     discount: raw.discountAmount,
     total: raw.totalAmount,

@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
 import { ExpiryBadge } from '@/components/expiry-badge'
 import { SalesOrderBeInfoRows } from './sales-order-be-info-rows'
@@ -71,6 +72,7 @@ export function SalesOrderDetailDialog({
             >
               {salesOrderStatusLabel(order.status)}
             </Badge>
+            <DqgLockedBadge doc={order} />
           </DialogTitle>
           <DialogDescription>
             {formatDateTime(order.soldAt)} · {customerLabel}

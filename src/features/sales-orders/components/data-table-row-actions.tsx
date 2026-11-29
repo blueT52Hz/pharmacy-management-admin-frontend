@@ -1,6 +1,6 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { type Row } from '@tanstack/react-table'
-import type { SalesOrderDetail } from '@/api/contract'
+import { DQG_LOCKED_TOOLTIP, isDqgLocked, type SalesOrderDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
 import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
@@ -69,7 +69,12 @@ export function DataTableRowActions({ row }: Props) {
         {voidState !== 'hidden' && order.status === 'completed' && (
           <>
             <DropdownMenuSeparator />
-            {voidState === 'too-old' ? (
+            {isDqgLocked(order) ? (
+              <DropdownMenuItem disabled className='flex-col items-start gap-0.5 whitespace-normal' title={DQG_LOCKED_TOOLTIP}>
+                <span>Huỷ hoá đơn</span>
+                <span className='text-muted-foreground text-xs'>Đã gửi CSDL Dược</span>
+              </DropdownMenuItem>
+            ) : voidState === 'too-old' ? (
               <DropdownMenuItem disabled className='flex-col items-start gap-0.5' title={VOID_TOO_OLD_HINT}>
                 <span>Huỷ hoá đơn</span>
                 <span className='text-muted-foreground text-xs'>{VOID_TOO_OLD_HINT}</span>

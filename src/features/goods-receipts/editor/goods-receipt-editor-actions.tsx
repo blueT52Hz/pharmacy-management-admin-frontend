@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Check, Loader2, Save } from 'lucide-react'
 import { toast } from 'sonner'
-import type { GoodsReceiptWithLines } from '@/api/contract'
+import { isDqgLocked, type GoodsReceiptWithLines } from '@/api/contract'
 import { useCancelGoodsReceipt, useConfirmGoodsReceipt, useCreateGoodsReceipt, useUpdateGoodsReceipt } from '@/api/hooks/use-goods-receipts'
 import { getApiError } from '@/lib/get-api-error'
 import { useCan } from '@/hooks/use-can'
@@ -127,7 +127,7 @@ export function GoodsReceiptEditorActions({ doc, editor, branchId, canWrite, all
           <AlertCircle className='size-3.5 shrink-0' /> {block}
         </button>
       )}
-      {doc && canCancel && (
+      {doc && canCancel && !isDqgLocked(doc) && (
         <Button variant='link' size='sm' className='text-destructive h-auto p-0' onClick={() => setAsk('cancel')}>Huỷ phiếu</Button>
       )}
       <ConfirmDialog

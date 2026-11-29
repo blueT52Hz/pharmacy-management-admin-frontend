@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Check, Loader2, Save } from 'lucide-react'
 import { toast } from 'sonner'
-import type { StockCountDetail } from '@/api/contract'
+import { isDqgLocked, type StockCountDetail } from '@/api/contract'
 import {
   useCancelStockCount, useCompleteStockCount, useCreateStockCount, useUpdateStockCount,
 } from '@/api/hooks/use-stock-counts'
@@ -37,7 +37,7 @@ export function CountEditorActions({ count, editor, branchId, canCount, canCompl
   const be = isRealDomain('stock-count')
   const session = useSession()
   // BE: huỷ là quyền riêng `stock-adjustment:cancel` (không dùng chung quyền tạo).
-  const canCancel = canCount && (!be || (!!session && can(session, 'stock-adjustment:cancel')))
+  const canCancel = !isDqgLocked(count) && canCount && (!be || (!!session && can(session, 'stock-adjustment:cancel')))
   const qc = useQueryClient()
   const navigate = useNavigate()
   const create = useCreateStockCount()

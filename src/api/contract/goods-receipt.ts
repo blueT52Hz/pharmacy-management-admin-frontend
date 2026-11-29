@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { idSchema } from './common'
+import { dqgLockShape } from './dqg'
 import { paginatedSchema } from './pagination'
 import { amountValueTypeSchema, receiptExpenseInputSchema, receiptExpenseSchema } from './purchase-expense-type'
 import { debtDocStatusSchema, supplierPaymentMethodSchema } from './supplier-payment'
@@ -34,6 +35,7 @@ export const goodsReceiptLineSchema = z.object({
 export type GoodsReceiptLine = z.infer<typeof goodsReceiptLineSchema>
 
 export const goodsReceiptSchema = z.object({
+  ...dqgLockShape,
   id: idSchema,
   code: z.string().min(1),
   branchId: idSchema,

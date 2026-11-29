@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { beDqgLockSchema, toFeDqgLock } from '@/api/contract/dqg'
 import type { GoodsReceiptStatus, GoodsReceiptSummary, GoodsReceiptWithLines } from '@/api/contract'
 import {
   beReceiptExpensesSchema, beReceiptItemSchema, toFeExpenses, toFeItemNotes, toFeReceiptLines,
@@ -47,6 +48,7 @@ export const beReceiptSummarySchema = z.object({
   /** Chỉ có ở danh sách: Σ số lượng dòng (đơn vị nhập). */
   totalQuantity: money.nullish(),
   _count: z.object({ items: z.number() }).optional(),
+  ...beDqgLockSchema,
 })
 export type BeReceiptSummary = z.infer<typeof beReceiptSummarySchema>
 
@@ -92,6 +94,7 @@ function toFeReceiptHead(raw: BeReceiptSummary): GoodsReceiptSummary {
     // Ngày nhập = ngày nhận thực tế; phiếu nháp chưa nhập ngày thì dùng ngày lập (R8).
     receiptDate: raw.receivedAt ?? raw.createdAt,
     status: FE_STATUS[raw.status],
+    ...toFeDqgLock(raw),
     totalAmount: raw.totalAmount,
     createdBy: raw.createdByUser?.id ?? 'be-unknown',
     // "Tiền trả NCC" FE ↔ paidAmount BE (R6).
