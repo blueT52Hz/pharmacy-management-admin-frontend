@@ -19,7 +19,7 @@ export function StockCounts() {
       </Header>
       {/* fixed: trang không cuộn — chỉ bảng và cột lọc cuộn bên trong (giống /price-book). */}
       <Main fixed className='gap-3 px-3 py-3 @3xl/content:px-4 @5xl/content:px-4'>
-        <div>
+        <div data-tour='stock-counts-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Phiếu kiểm kho</h2>
           <p className='text-muted-foreground'>
             Đếm tồn thực tế theo lô. Thủ kho lưu tạm, quản lý hoàn thành để cân bằng kho.

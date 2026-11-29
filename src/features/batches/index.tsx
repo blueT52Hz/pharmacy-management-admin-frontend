@@ -121,7 +121,7 @@ export function Batches() {
     }
     return (
       <>
-        <div className='overflow-x-auto rounded-md border'>
+        <div data-tour='batches-table' className='overflow-x-auto rounded-md border'>
           <Table className='min-w-4xl'>
             <TableHeader>
               <TableRow>
@@ -211,7 +211,7 @@ export function Batches() {
           </Table>
         </div>
         {data && data.total > 0 && (
-          <div className='flex items-center justify-between text-sm'>
+          <div data-tour='batches-pagination' className='flex items-center justify-between text-sm'>
             <span className='text-muted-foreground'>{qty(data.total)} lô · sắp xếp theo hạn dùng gần nhất</span>
             <div className='flex items-center gap-2'>
               <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
@@ -240,7 +240,7 @@ export function Batches() {
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='batches-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Lô hàng</h2>
           <p className='text-muted-foreground'>Toàn bộ lô trong kho: hạn dùng, tồn, giá nhập, trạng thái cách ly / thu hồi.</p>
         </div>
@@ -249,7 +249,7 @@ export function Batches() {
           <ForbiddenNotice what='lô hàng' />
         ) : (
           <>
-            <div className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
+            <div data-tour='batches-note' className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
               <Info className='mt-0.5 size-4 shrink-0' />
               <p>
                 Lô cách ly hoặc thu hồi vẫn nằm trong kho nhưng không bán được. "Khả dụng" = tồn trừ phần đang giữ cho
@@ -258,7 +258,7 @@ export function Batches() {
             </div>
 
             {real && (
-              <div className='flex flex-wrap items-center gap-2'>
+              <div data-tour='batches-filters' className='flex flex-wrap items-center gap-2'>
                 <Input
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
