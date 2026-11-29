@@ -100,7 +100,7 @@ export const dqgNationalDrugSchema = z.object({
   packaging: z.string().optional(),
   /** Tên đơn vị tính cơ bản — để ghép đơn vị gốc theo tên khi tạo thuốc. */
   unitName: z.string().optional(),
-  /** Nước sản xuất — hiện ở cột "Nước SX" màn /national-drugs. */
+  /** Nước sản xuất — hiện ở cột "Nước SX" màn /drug-catalog. */
   countryOfOrigin: z.string().optional(),
 })
 export type DqgNationalDrug= z.infer<typeof dqgNationalDrugSchema>

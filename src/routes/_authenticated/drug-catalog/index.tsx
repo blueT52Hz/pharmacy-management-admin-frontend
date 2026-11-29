@@ -5,7 +5,7 @@ import { requirePermission } from '@/lib/require-permission'
 import { NationalDrugs } from '@/features/national-drugs'
 
 // Danh sách thuốc: thuốc CSDL Dược quốc gia (chỉ đọc) và thuốc tự thêm (thêm / sửa / xoá).
-export const Route = createFileRoute('/_authenticated/national-drugs/')({
+export const Route = createFileRoute('/_authenticated/drug-catalog/')({
   beforeLoad: requirePermission('product:read'),
   component: NationalDrugs,
   validateSearch: z.object({

@@ -20,7 +20,7 @@ import { NationalDrugsExportButton } from './national-drugs-export-button'
 import { NationalDrugsPrimaryButtons } from './national-drugs-primary-buttons'
 import { NationalDrugsSyncButton } from './national-drugs-sync-button'
 
-const route = getRouteApi('/_authenticated/national-drugs/')
+const route = getRouteApi('/_authenticated/drug-catalog/')
 
 const EMPTY_ROWS: NationalDrugRow[] = []
 
