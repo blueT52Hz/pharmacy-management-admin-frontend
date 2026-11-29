@@ -92,13 +92,14 @@ export function Pos() {
     // Màu xanh KiotViet chỉ áp cho màn bán (biến CSS cục bộ), không đổi theme các trang quản trị.
     <div className='bg-muted/50 flex h-svh flex-col text-sm' style={{ ...POS_THEME, fontFamily: POS_FONT }}>
       <header className='bg-primary text-primary-foreground flex h-14 shrink-0 items-end gap-2 ps-[7px] pe-3 xl:gap-4 xl:pe-4 max-md:h-auto max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-1 max-md:px-2 max-md:pt-2'>
-        <div className='flex min-w-0 shrink items-center gap-2 self-center md:w-[clamp(17.5rem,36vw,30rem)] md:shrink-0 max-md:order-first max-md:w-full max-md:min-w-0'>
+        <div data-tour='pos-search' className='flex min-w-0 shrink items-center gap-2 self-center md:w-[clamp(17.5rem,36vw,30rem)] md:shrink-0 max-md:order-first max-md:w-full max-md:min-w-0'>
           <PosProductSearchBox disabled={!sale.canSell} />
           <div className='flex shrink-0 items-center'>
           <Button
             variant='ghost'
             size='icon'
             className='hover:bg-primary-foreground/15 hover:text-primary-foreground shrink-0'
+            data-tour='pos-nlu-search'
             title='Tìm thuốc bằng câu hỏi'
             aria-label='Tìm thuốc bằng câu hỏi'
             onClick={() => setNluOpen(true)}
@@ -109,6 +110,7 @@ export function Pos() {
             variant='ghost'
             size='icon'
             className='hover:bg-primary-foreground/15 hover:text-primary-foreground shrink-0'
+            data-tour='pos-assistant'
             title='Trợ lý hỏi đáp thuốc'
             aria-label='Trợ lý hỏi đáp thuốc'
             onClick={() => setAssistantOpen(true)}
@@ -155,7 +157,7 @@ export function Pos() {
       </div>
 
       <main className='flex min-h-0 flex-1 gap-3 p-3 max-md:p-2'>
-        <section className={cn('min-w-0 flex-1', mobilePane !== 'cart' && 'max-md:hidden')}>
+        <section data-tour='pos-cart' className={cn('min-w-0 flex-1', mobilePane !== 'cart' && 'max-md:hidden')}>
           <CartPanel sale={sale} layout={mode} onOpenOverride={() => setOverrideOpen(true)} />
         </section>
         {/* Bán nhanh: cột phải hẹp chỉ có khung thanh toán; Bán thường: rộng hơn cho lưới hàng. */}

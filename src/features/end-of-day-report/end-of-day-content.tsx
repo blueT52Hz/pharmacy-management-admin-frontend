@@ -19,7 +19,7 @@ export function EndOfDayContent({ report, onToday }: { report: EndOfDayReport; o
 
   return (
     <div className='space-y-4'>
-      <div className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
+      <div data-tour='end-of-day-note' className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
         <Info className='mt-0.5 size-4 shrink-0' />
         <p>
           Dòng tiền trong ngày {formatIsoDate(report.date)} (giờ Việt Nam): tiền hoàn cho khách tính vào{' '}
@@ -42,7 +42,7 @@ export function EndOfDayContent({ report, onToday }: { report: EndOfDayReport; o
         </Card>
       ) : (
         <>
-          <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
+          <div data-tour='end-of-day-kpis' className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
             <KpiCard label='Thu bán hàng' value={formatMoney(sales.grossAmount)} note={`${qty(sales.orderCount)} hoá đơn`} />
             <KpiCard
               label='Hoàn tiền khách'
@@ -69,7 +69,7 @@ export function EndOfDayContent({ report, onToday }: { report: EndOfDayReport; o
             />
           </div>
 
-          <Card>
+          <Card data-tour='end-of-day-methods'>
             <CardHeader>
               <CardTitle>Theo hình thức thanh toán</CardTitle>
               <CardDescription>Dùng để chốt két và đối chiếu sao kê ngân hàng / máy POS thẻ</CardDescription>
@@ -112,7 +112,7 @@ export function EndOfDayContent({ report, onToday }: { report: EndOfDayReport; o
           {report.byBranch.length > 1 && <EndOfDayByBranch report={report} />}
 
           <div className='grid gap-4 lg:grid-cols-2'>
-            <Card>
+            <Card data-tour='end-of-day-top-products'>
               <CardHeader>
                 <CardTitle>Top 10 sản phẩm bán trong ngày</CardTitle>
                 <CardDescription>Theo tiền bán; số lượng tính theo đơn vị gốc</CardDescription>
@@ -145,7 +145,7 @@ export function EndOfDayContent({ report, onToday }: { report: EndOfDayReport; o
               </CardContent>
             </Card>
 
-            <Card>
+            <Card data-tour='end-of-day-staff'>
               <CardHeader>
                 <CardTitle>Theo nhân viên</CardTitle>
                 <CardDescription>Thực thu = thu − hoàn trong ngày; nhân viên chỉ có hoàn tiền sẽ âm</CardDescription>
@@ -188,7 +188,7 @@ export function EndOfDayContent({ report, onToday }: { report: EndOfDayReport; o
 function EndOfDayByBranch({ report }: { report: EndOfDayReport }) {
   const { sales, supplier } = report
   return (
-    <Card>
+    <Card data-tour='end-of-day-branches'>
       <CardHeader>
         <CardTitle>Theo chi nhánh</CardTitle>
         <CardDescription>

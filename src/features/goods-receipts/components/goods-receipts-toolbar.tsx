@@ -30,7 +30,7 @@ export function GoodsReceiptsToolbar({ table, params }: { table: Table<GoodsRece
 
   return (
     <div role='toolbar' className='flex flex-wrap items-center gap-2'>
-      <div className='relative w-full max-w-md'>
+      <div data-tour='goods-receipts-search' className='relative w-full max-w-md'>
         <Search className='text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2' />
         <div className='absolute top-0 right-0'><GoodsReceiptsAdvancedSearch /></div>
         <Input className='h-8 ps-8 pe-9' placeholder='Theo mã phiếu nhập' aria-label='Tìm theo mã phiếu nhập'
@@ -46,7 +46,7 @@ export function GoodsReceiptsToolbar({ table, params }: { table: Table<GoodsRece
       )}
       <div className='ms-auto flex flex-wrap items-center gap-2'>
         {canWrite && (
-          <Button size='sm' asChild>
+          <Button size='sm' asChild data-tour='goods-receipts-add'>
             <Link to='/goods-receipts/new'><Plus className='size-4' /> Nhập hàng</Link>
           </Button>
         )}
