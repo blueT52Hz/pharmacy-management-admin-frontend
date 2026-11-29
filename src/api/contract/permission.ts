@@ -32,6 +32,7 @@ export const PERMISSION_MODULES = [
   { key: 'audit-log', label: 'Nhật ký thao tác' },
   { key: 'security-event', label: 'Sự kiện bảo mật' },
   { key: 'dqg', label: 'Liên thông Dược Quốc gia' },
+  { key: 'system-setting', label: 'Cấu hình hệ thống' },
 ] as const
 export type PermissionModule = (typeof PERMISSION_MODULES)[number]['key']
 
@@ -110,6 +111,8 @@ export const PERMISSIONS = [
   { code: 'dqg:read', label: 'Xem ghép mã và nhật ký liên thông Dược Quốc gia' },
   { code: 'dqg:write', label: 'Ghép mã, gửi liên thông Dược Quốc gia' },
   { code: 'dqg:connect', label: 'Kết nối / huỷ kết nối tài khoản CSDL Dược' },
+  { code: 'system-setting:read', label: 'Xem cấu hình hệ thống' },
+  { code: 'system-setting:update', label: 'Sửa cấu hình hệ thống' },
 ] as const satisfies readonly { code: `${PermissionModule}:${string}`; label: string }[]
 
 export type PermissionCode = (typeof PERMISSIONS)[number]['code']
