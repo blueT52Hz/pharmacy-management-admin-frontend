@@ -56,7 +56,7 @@ export function DqgMappingTable() {
   return (
     <>
       {unmapped !== undefined && (
-        <p className='text-sm'>
+        <p data-tour='dqg-mapping-summary' className='text-sm'>
           {unmapped > 0 ? (
             <>
               <strong>{unmapped}</strong> thuốc chưa ghép mã đầy đủ. Chứng từ chứa
@@ -85,6 +85,7 @@ export function DqgMappingTable() {
               />
             </div>
             <Button
+              data-tour='dqg-mapping-only-unmapped'
               variant='outline'
               size='sm'
               className='h-8'

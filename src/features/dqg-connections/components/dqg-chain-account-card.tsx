@@ -19,7 +19,7 @@ type Props = {
 /** Tài khoản cơ sở chính: một tài khoản đẩy dữ liệu cho mọi chi nhánh thành viên (spec tr.24). */
 export function DqgChainAccountCard({ account, onChangePassword }: Props) {
   return (
-    <Card>
+    <Card data-tour='dqg-connections-chain-account'>
       <CardHeader className='flex flex-row items-start justify-between gap-2'>
         <div className='space-y-1'>
           <CardTitle className='flex items-center gap-2 text-base'>

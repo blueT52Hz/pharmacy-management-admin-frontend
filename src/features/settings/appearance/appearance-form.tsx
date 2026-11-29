@@ -55,7 +55,7 @@ export function AppearanceForm() {
           control={form.control}
           name='font'
           render={({ field }) => (
-            <FormItem>
+            <FormItem data-tour='settings-appearance-font'>
               <FormLabel>Phông chữ</FormLabel>
               <div className='relative w-max'>
                 <FormControl>
@@ -87,7 +87,7 @@ export function AppearanceForm() {
           control={form.control}
           name='theme'
           render={({ field }) => (
-            <FormItem>
+            <FormItem data-tour='settings-appearance-theme'>
               <FormLabel>Giao diện</FormLabel>
               <FormDescription>
                 Chọn giao diện cho trang quản lý.
@@ -155,7 +155,7 @@ export function AppearanceForm() {
           )}
         />
 
-        <Button type='submit'>Cập nhật tuỳ chọn</Button>
+        <Button data-tour='settings-appearance-submit' type='submit'>Cập nhật tuỳ chọn</Button>
       </form>
     </Form>
   )

@@ -18,7 +18,7 @@ export function DqgQueue({ initialBranchId }: { initialBranchId?: string }) {
       </Header>
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
+        <div data-tour='dqg-queue-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Nhật ký liên thông</h2>
           <p className='text-muted-foreground'>
             Hàng đợi chứng từ gửi lên CSDL Dược Quốc gia. Một chứng từ chỉ nên gửi

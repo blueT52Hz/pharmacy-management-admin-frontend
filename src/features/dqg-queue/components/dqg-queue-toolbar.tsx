@@ -65,7 +65,7 @@ export function DqgQueueToolbar({
   const isFiltered = !!(filters.status || filters.docType || filters.branchId)
 
   return (
-    <div className='flex flex-wrap items-center gap-2'>
+    <div data-tour='dqg-queue-filters' className='flex flex-wrap items-center gap-2'>
       <FilterSelect
         placeholder='Mọi trạng thái'
         value={filters.status}
