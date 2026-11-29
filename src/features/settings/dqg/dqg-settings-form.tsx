@@ -1,0 +1,189 @@
+import { useEffect, useMemo } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm, useFormContext } from 'react-hook-form'
+import { toast } from 'sonner'
+import { z } from 'zod'
+import { dqgFieldRules, type DqgSettings, type UpdateDqgSettingsInput } from '@/api/contract'
+import { useUpdateDqgSettings } from '@/api/hooks/use-dqg-settings'
+import { useCan } from '@/hooks/use-can'
+import { getApiError } from '@/lib/get-api-error'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+
+const WHOLE_TEXT = /^-?\d+$/
+const DECIMAL_TEXT = /^-?(\d+([.,]\d*)?|[.,]\d+)$/
+
+/** Ô số giữ chuỗi trong lúc gõ, đổi sang số khi kiểm; chuỗi sai dạng thành `NaN` để luật của trường báo lỗi. */
+const numeric = (rule: z.ZodNumber, pattern: RegExp) =>
+  z
+    .string()
+    .transform((v) => (pattern.test(v.trim()) ? Number(v.trim().replace(',', '.')) : Number.NaN))
+    .pipe(rule)
+
+const formSchema = z.object({
+  sourceUrl: dqgFieldRules.sourceUrl,
+  syncConcurrency: numeric(dqgFieldRules.syncConcurrency, WHOLE_TEXT),
+  syncRps: numeric(dqgFieldRules.syncRps, DECIMAL_TEXT),
+})
+type FormValues = { sourceUrl: string; syncConcurrency: string; syncRps: string }
+type FormOutput = z.output<typeof formSchema>
+
+const toFormValues = (s: DqgSettings): FormValues => ({
+  sourceUrl: String(s.sourceUrl ?? ''),
+  syncConcurrency: String(s.syncConcurrency ?? ''),
+  syncRps: String(s.syncRps ?? ''),
+})
+
+function buildPatch(loaded: DqgSettings, values: FormOutput): UpdateDqgSettingsInput {
+  const patch: UpdateDqgSettingsInput = {}
+  if (values.sourceUrl !== loaded.sourceUrl) patch.sourceUrl = values.sourceUrl
+  if (values.syncConcurrency !== loaded.syncConcurrency) patch.syncConcurrency = values.syncConcurrency
+  if (values.syncRps !== loaded.syncRps) patch.syncRps = values.syncRps
+  return patch
+}
+
+function TextField({ name, label, hint, unit, inputMode, disabled }: {
+  name: keyof FormValues
+  label: string
+  hint: string
+  unit?: string
+  inputMode?: 'numeric' | 'decimal' | 'url'
+  disabled: boolean
+}) {
+  const { control } = useFormContext<FormValues>()
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <div className='flex items-center gap-2'>
+            <FormControl>
+              <Input {...field} inputMode={inputMode} disabled={disabled} />
+            </FormControl>
+            {unit && <span className='shrink-0 text-sm text-muted-foreground'>{unit}</span>}
+          </div>
+          <p className='text-xs text-muted-foreground'>{hint}</p>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  )
+}
+
+function Fields({ settings, canEdit }: { settings: DqgSettings; canEdit: boolean }) {
+  const configured = settings.secretKeyConfigured
+  return (
+    <>
+      <Card className='gap-4 py-4'>
+        <CardHeader className='px-4'>
+          <CardTitle className='text-sm'>Khoá mã hoá tài khoản</CardTitle>
+        </CardHeader>
+        <CardContent className='space-y-2 px-4'>
+          <div className='flex items-center justify-between gap-2'>
+            <span className='text-sm font-medium'>Khoá mã hoá tài khoản (DQG_SECRET_KEY)</span>
+            <Badge variant={configured ? 'secondary' : 'outline'}>{configured ? 'Đã cấu hình' : 'Chưa cấu hình'}</Badge>
+          </div>
+          <p className='text-xs text-muted-foreground'>
+            Đặt trong biến môi trường server, không sửa được ở đây. Đổi khoá phải nhập lại mật khẩu mọi tài khoản.
+          </p>
+        </CardContent>
+      </Card>
+      <Card className='gap-4 py-4'>
+        <CardHeader className='px-4'>
+          <CardTitle className='text-sm'>Kết nối và đồng bộ</CardTitle>
+        </CardHeader>
+        <CardContent className='space-y-4 px-4'>
+          <TextField
+            name='sourceUrl'
+            label='URL API CSDL Dược'
+            hint='Sandbox: https://api-sandbox.csdlduoc.com.vn/v2. Môi trường thật: dùng URL do CSDL Dược cấp (gồm /v2).'
+            inputMode='url'
+            disabled={!canEdit}
+          />
+          <TextField
+            name='syncConcurrency'
+            label='Số trang tải song song'
+            hint='Tăng quá cao có thể bị CSDL Dược chặn (lỗi 429) và chiếm nhiều kết nối; nên giữ 3.'
+            unit='(1-10)'
+            inputMode='numeric'
+            disabled={!canEdit}
+          />
+          <TextField
+            name='syncRps'
+            label='Số request mỗi giây tối đa'
+            hint='CSDL Dược không công bố ngưỡng; vượt ngưỡng sẽ bị từ chối tạm thời (429). Nên giữ 5.'
+            unit='(1-50)'
+            inputMode='decimal'
+            disabled={!canEdit}
+          />
+        </CardContent>
+      </Card>
+    </>
+  )
+}
+
+export function DqgSettingsForm({ settings }: { settings: DqgSettings }) {
+  const canEdit = useCan('system-setting:update')
+  const update = useUpdateDqgSettings()
+  const values = useMemo(() => toFormValues(settings), [settings])
+  const form = useForm<FormValues, unknown, FormOutput>({
+    resolver: zodResolver(formSchema),
+    defaultValues: values,
+    values,
+    resetOptions: { keepDirtyValues: true },
+    mode: 'onChange',
+  })
+  const { isDirty } = form.formState
+
+  // Giá trị đang lưu mà sai luật (sửa bằng SQL) hiện lỗi ngay ở đúng ô.
+  const { trigger } = form
+  useEffect(() => {
+    void trigger()
+  }, [trigger, values])
+
+  const discardChanges = () => {
+    form.reset(values)
+    void trigger()
+  }
+
+  const onSubmit = (output: FormOutput) => {
+    const patch = buildPatch(settings, output)
+    if (!Object.keys(patch).length) {
+      discardChanges()
+      toast.info('Không có gì thay đổi')
+      return
+    }
+    update.mutate(patch, {
+      onSuccess: (saved) => {
+        form.reset(toFormValues(saved))
+        toast.success('Đã lưu cấu hình liên thông CSDL Dược')
+      },
+      onError: (error) => toast.error(getApiError(error)?.message ?? 'Lưu thất bại'),
+    })
+  }
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-4'>
+        <Fields settings={settings} canEdit={canEdit} />
+        {canEdit ? (
+          <div className='flex justify-end gap-2'>
+            <Button type='button' variant='outline' disabled={!isDirty || update.isPending} onClick={discardChanges}>
+              Hủy thay đổi
+            </Button>
+            <Button type='submit' disabled={!isDirty || update.isPending}>
+              Lưu
+            </Button>
+          </div>
+        ) : (
+          <p className='text-xs text-muted-foreground'>Bạn chỉ xem được thiết lập này.</p>
+        )}
+      </form>
+    </Form>
+  )
+}

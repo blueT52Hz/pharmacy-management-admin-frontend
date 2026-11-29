@@ -13,4 +13,7 @@ export const BE_AUDIT_SYSTEM_SETTING_FIELD_LABELS: Record<string, string> = {
   'image.maxSide': 'Cạnh ảnh tối đa (px)',
   'image.quality': 'Chất lượng WebP',
   'feedback.minorEditThreshold': 'Ngưỡng sửa nhẹ',
+  sourceUrl: 'URL API CSDL Dược',
+  syncConcurrency: 'Số trang tải song song',
+  syncRps: 'Số request mỗi giây tối đa',
 }
