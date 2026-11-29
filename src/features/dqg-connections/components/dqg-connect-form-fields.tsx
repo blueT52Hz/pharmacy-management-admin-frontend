@@ -48,32 +48,36 @@ export function DqgCredentialFields({ form, isEdit }: FieldsProps & { isEdit: bo
   )
 }
 
-/** Số GCN (bắt buộc, mọi loại) + mã chi nhánh (`store_id`, tuỳ chọn, chỉ chuỗi). */
+/**
+ * Số GCN (bắt buộc, mọi loại) đặt trước, rộng hết dòng; mã chi nhánh (`store_id`, tuỳ chọn, chỉ chuỗi) bên dưới.
+ * Xếp dọc thay vì 2 cột: nhãn mã chi nhánh dài xuống dòng làm hai ô lệch nhau.
+ */
 export function DqgBranchLicenseFields({ form, showStoreId }: FieldsProps & { showStoreId: boolean }) {
   return (
-    <div className='space-y-2'>
-      <div className='grid gap-4 sm:grid-cols-2'>
-        {showStoreId && (
-          <FormField
-            control={form.control}
-            name='storeId'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Mã chi nhánh trên CSDL Dược (không bắt buộc)</FormLabel>
-                <FormControl>
-                  <Input {...field} value={field.value ?? ''} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+    <div className='space-y-4'>
+      <FormField
+        control={form.control}
+        name='practiceLicenseCode'
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Số GCN đủ điều kiện kinh doanh dược</FormLabel>
+            <FormControl>
+              <Input {...field} value={field.value ?? ''} />
+            </FormControl>
+            <FormDescription>
+              Số GCN của riêng chi nhánh này, nhập đúng như đã đăng ký với CSDL Dược (bắt buộc trên mọi phiếu liên thông).
+            </FormDescription>
+            <FormMessage />
+          </FormItem>
         )}
+      />
+      {showStoreId && (
         <FormField
           control={form.control}
-          name='practiceLicenseCode'
+          name='storeId'
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Số GCN đủ điều kiện KD dược</FormLabel>
+              <FormLabel>Mã chi nhánh trên CSDL Dược (không bắt buộc)</FormLabel>
               <FormControl>
                 <Input {...field} value={field.value ?? ''} />
               </FormControl>
@@ -81,10 +85,7 @@ export function DqgBranchLicenseFields({ form, showStoreId }: FieldsProps & { sh
             </FormItem>
           )}
         />
-      </div>
-      <FormDescription>
-        Số GCN của riêng chi nhánh này, nhập đúng như đã đăng ký với CSDL Dược (bắt buộc trên mọi phiếu liên thông).
-      </FormDescription>
+      )}
     </div>
   )
 }

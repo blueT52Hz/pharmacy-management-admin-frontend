@@ -81,6 +81,7 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
     },
   })
   const type = form.watch('connectionType')
+  const usesChainAccount = type === 'chain' && !!chainAccount
   const pushOpening = form.watch('pushOpeningBalance')
 
   const onSubmit = (input: ConnectDqgBranchInput) => {
@@ -135,28 +136,30 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
               )}
             />
 
-            {type === 'chain' && chainAccount ? (
+            {usesChainAccount ? (
               <p className='bg-muted rounded-md p-3 text-sm'>
                 Dùng tài khoản cơ sở chính:{' '}
                 <span className='font-mono'>{chainAccount.usernameMasked}</span>
               </p>
             ) : (
-              <DqgCredentialFields form={form} isEdit={!isNew && row.connectionType === type} />
+              <>
+                <DqgCredentialFields form={form} isEdit={!isNew && row.connectionType === type} />
+                {/* Chỉ gợi ý đăng ký khi phải nhập tài khoản; dùng tài khoản chuỗi có sẵn thì không cần. */}
+                <p className='text-sm'>
+                  Bạn chưa có tài khoản?{' '}
+                  <a
+                    href={REGISTER_URL}
+                    target='_blank'
+                    rel='noreferrer'
+                    className='text-primary font-medium underline underline-offset-4'
+                  >
+                    Đăng ký
+                  </a>
+                </p>
+              </>
             )}
 
             <DqgBranchLicenseFields form={form} showStoreId={type === 'chain'} />
-
-            <p className='text-sm'>
-              Bạn chưa có tài khoản?{' '}
-              <a
-                href={REGISTER_URL}
-                target='_blank'
-                rel='noreferrer'
-                className='text-primary underline-offset-4 hover:underline'
-              >
-                Đăng ký
-              </a>
-            </p>
 
             {isNew && !hasOpeningStock && (
               <p className='bg-muted rounded-md p-3 text-sm'>
