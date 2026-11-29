@@ -63,6 +63,7 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1617: 'DRUG_REGISTRATION_DUPLICATE_MANUAL',
   1618: 'DRUG_NOT_MANUAL',
   1619: 'DRUG_IN_USE',
+  1622: 'SYSTEM_SETTINGS_NOT_SEEDED',
 
   // Kho (tên enum BE): 1709 từ đợt 3 (sản phẩm đã phát sinh kho), 1700–1712 đủ bộ từ đợt 4 (NCC, phiếu nhập; 1713–1714 công nợ NCC)
   1700: 'INSUFFICIENT_STOCK',

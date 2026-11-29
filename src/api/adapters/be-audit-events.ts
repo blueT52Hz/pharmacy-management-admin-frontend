@@ -109,6 +109,7 @@ export const AUDIT_EVENT_LABELS: Record<string, string> = {
   'ROLE.CREATED': 'Tạo vai trò',
   'ROLE.DELETED': 'Xoá vai trò',
   'ROLE.PERMISSIONS_CHANGED': 'Sửa quyền của vai trò',
+  'SYSTEM_SETTING.UPDATED': 'Sửa cấu hình hệ thống',
 }
 
 /** Tên đối tượng theo tiền tố event — dùng dịch các event cũ không có trong danh mục. */
@@ -120,7 +121,7 @@ const EVENT_SUBJECT_LABELS: Record<string, string> = {
   TRANSFER: 'phiếu điều chuyển', PRODUCT: 'hàng hoá', PRICE_BOOK: 'bảng giá', DRUG: 'danh mục thuốc',
   CATEGORY: 'nhóm hàng', MANUFACTURER: 'hãng sản xuất', UNIT: 'đơn vị tính', INTERNAL_USE_TYPE: 'loại xuất nội bộ',
   LOCATION: 'vị trí kệ', ROUTE: 'đường dùng', SHELF_LOCATION: 'vị trí kệ', ADMINISTRATION_ROUTE: 'đường dùng',
-  BRANCH: 'chi nhánh', USER: 'người dùng', ROLE: 'vai trò', REPORT: 'báo cáo',
+  BRANCH: 'chi nhánh', USER: 'người dùng', ROLE: 'vai trò', REPORT: 'báo cáo', SYSTEM_SETTING: 'cấu hình hệ thống',
 }
 const EVENT_VERB_LABELS: Record<string, string> = {
   CREATED: 'Tạo', UPDATED: 'Sửa', DELETED: 'Xoá', STATUS_CHANGED: 'Đổi trạng thái', CONFIRMED: 'Hoàn thành',
@@ -150,7 +151,7 @@ const EVENT_GROUPS: { label: string; prefixes: string[] }[] = [
   { label: 'Hàng hoá & giá', prefixes: ['PRODUCT', 'PRICE_BOOK', 'DRUG'] },
   { label: 'Báo cáo', prefixes: ['REPORT'] },
   { label: 'Danh mục', prefixes: ['CATEGORY', 'MANUFACTURER', 'UNIT', 'INTERNAL_USE_TYPE', 'LOCATION', 'ROUTE'] },
-  { label: 'Hệ thống & phân quyền', prefixes: ['BRANCH', 'USER', 'ROLE'] },
+  { label: 'Hệ thống & phân quyền', prefixes: ['BRANCH', 'USER', 'ROLE', 'SYSTEM_SETTING'] },
 ]
 
 /** Lựa chọn lọc event (BE nhận tối đa 20 event mỗi lần lọc). Nhãn kèm nhóm để dễ tìm trong danh sách dài. */
