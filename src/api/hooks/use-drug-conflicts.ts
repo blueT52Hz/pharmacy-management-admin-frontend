@@ -18,6 +18,7 @@ export const CONFLICT_STATUS_LABELS: Record<ConflictStatus, string> = {
 
 /** 13 trường đồng bộ ghi vào `drugs` (tên cột). Nhãn hiển thị luôn ưu tiên `fieldLabel` BE trả. */
 export const CONFLICT_FIELDS: { value: string; label: string }[] = [
+  { value: 'code', label: 'Mã định danh' },
   { value: 'name', label: 'Tên thuốc' },
   { value: 'registrationNumber', label: 'Số đăng ký' },
   { value: 'registeredAt', label: 'Ngày cấp SĐK' },

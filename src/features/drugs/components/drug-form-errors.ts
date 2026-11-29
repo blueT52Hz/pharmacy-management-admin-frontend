@@ -79,7 +79,8 @@ export function mapDrugApiError(
   return true
 }
 
-const NATIONAL_UNIT_ERROR = /đơn vị.*(mã|CSDL Dược|quốc gia)|nationalUnit|packaging/i
+/** Luật R08 của BE: đơn vị cơ bản thiếu mã CSDL Dược (1641) hoặc mã không thuộc quy cách đóng gói (1642). */
+const NATIONAL_UNIT_ERROR_CODES = new Set(['DQG_BASE_UNIT_CODE_REQUIRED', 'DQG_BASE_UNIT_CODE_NOT_IN_PACKAGING'])
 
 /**
  * Lỗi của BE `/product`: trùng mã (1601 DUPLICATE_CODE) → ô mã hàng, hoặc ô mã vạch nếu message nhắc barcode.
@@ -91,9 +92,9 @@ export function mapBeProductError(
   creating = false
 ): boolean {
   // Liên thông CSDL Dược (R08): đơn vị cơ bản của hàng gắn thuốc quốc gia thiếu mã CSDL Dược, hoặc mã không thuộc
-  // quy cách đóng gói của thuốc. Mã lỗi do BE định nghĩa, FE nhận diện theo câu thông báo (nguyên văn BE) và gắn
-  // vào ô đơn vị cơ bản; người dùng sửa ở màn Đơn vị tính (cột "Mã CSDL Dược").
-  if (apiError && apiError.code !== 'DUPLICATE_CODE' && NATIONAL_UNIT_ERROR.test(apiError.message)) {
+  // quy cách đóng gói của thuốc. Nhận diện theo mã lỗi BE (1641/1642) và gắn vào ô đơn vị cơ bản; người dùng sửa
+  // ở màn Đơn vị tính (cột "Mã CSDL Dược").
+  if (apiError && NATIONAL_UNIT_ERROR_CODES.has(apiError.code)) {
     form.setError('baseUnitId', { type: 'server', message: apiError.message })
     toast.error(apiError.message)
     return true

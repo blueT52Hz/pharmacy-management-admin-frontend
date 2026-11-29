@@ -47,11 +47,6 @@ export function dqgQueueColumns(
         ),
     },
     {
-      accessorKey: 'checkCount',
-      header: 'Số lần tra',
-      cell: ({ row }) => <span className='tabular-nums'>{row.original.checkCount}</span>,
-    },
-    {
       id: 'actions',
       header: '',
       cell: ({ row }) => (

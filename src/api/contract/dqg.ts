@@ -76,6 +76,7 @@ export const dqgTransactionSchema = z.object({
   transactionId: z.string().nullish(),
   sentAt: z.string().nullish(),
   lastCheckedAt: z.string().nullish(),
+  /** BE không đếm số lần tra (luôn 0): UI không hiển thị, chỉ mock dùng. */
   checkCount: z.number().int().nonnegative().default(0),
   /** Lý do từ chối / lỗi nguyên văn từ DQG (`messages` của API trạng thái), nếu có. */
   messages: z.array(z.string()).nullish().transform((v) => v ?? []),
