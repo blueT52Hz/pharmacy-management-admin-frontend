@@ -70,7 +70,7 @@ export const pageTours: PageTour[] = [
         target: 'purchase-returns-editor-header',
         title: 'Thêm hàng vào phiếu',
         content:
-          'Nút mũi tên quay về danh sách phiếu. Với phiếu trả nhanh, gõ mã hoặc tên vào ô "Tìm hàng hóa theo mã hoặc tên (F3)" hoặc bấm "Chọn từ danh sách" để thêm hàng, mỗi lần chọn cộng thêm 1. Phiếu tạo từ phiếu nhập gốc có sẵn danh sách hàng và không thêm hay xoá hàng được.',
+          'Nút mũi tên quay về danh sách phiếu. Với phiếu trả nhanh, gõ mã hoặc tên vào ô "Tìm hàng hóa theo mã hoặc tên (F3)" để thêm hàng, mỗi lần chọn cộng thêm 1; phiếu trống thì danh sách hàng hiện sẵn bên dưới, khi đã có hàng thì nút "Chọn từ danh sách" mới hiện để mở lại. Phiếu tạo từ phiếu nhập gốc có sẵn danh sách hàng và không thêm hay xoá hàng được.',
         placement: 'bottom',
       },
       {
