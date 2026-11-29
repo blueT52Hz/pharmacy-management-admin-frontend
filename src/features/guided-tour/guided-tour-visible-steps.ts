@@ -20,6 +20,9 @@ export function selectVisibleSteps(steps: TourStep[]): TourStep[] {
     if (isBodyStep(step)) return true
     const el = document.querySelector(stepSelector(step))
     if (!el) return false
-    return el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
+    if (el.getClientRects().length === 0 || getComputedStyle(el).visibility === 'hidden') return false
+    // Phần tử kích thước 0 (vd cột lọc thu gọn w-0) không có gì để spotlight.
+    const rect = el.getBoundingClientRect()
+    return rect.width > 0 && rect.height > 0
   })
 }

@@ -5,6 +5,8 @@ import { stepSelector } from './guided-tour-visible-steps'
 export const joyrideLocale: Locale = {
   back: 'Quay lại',
   next: 'Tiếp',
+  // Placeholder {current}/{total} do joyride thay (showProgress bật nên nút chính dùng key này).
+  nextWithProgress: 'Tiếp ({current}/{total})',
   skip: 'Bỏ qua',
   last: 'Xong',
   close: 'Đóng',
@@ -13,6 +15,8 @@ export const joyrideLocale: Locale = {
 // Dùng CSS variable của shadcn để tooltip đọc được ở cả theme sáng và tối.
 export const joyrideOptions: Partial<Options> = {
   showProgress: true,
+  // v3: nút "Bỏ qua" chỉ hiện khi 'skip' có trong buttons (mặc định không có).
+  buttons: ['back', 'close', 'skip', 'primary'],
   // Đóng bằng Esc và bấm overlay (action 'close' -> provider dừng tour).
   dismissKeyAction: 'close',
   overlayClickAction: 'close',
