@@ -93,7 +93,7 @@ function scalarFields(v: UpdateDrugInput): Omit<BeProductPayload, 'units' | 'loc
     status: v.status === 'active' ? 'ACTIVE' : 'INACTIVE',
     routeId: v.routeId ?? null,
     // D3: thuốc thuộc danh mục kiểm soát thì BE khoá cờ — luôn gửi true (gửi false → 1002).
-    isControlled: v.catalogControlType ? true : v.isControlled,
+    isControlled: v.catalogSpecialControlType ? true : v.isControlled,
     maxStockLevel: v.maxStock >= MAX_STOCK_DEFAULT ? null : v.maxStock,
     shortName: text(v.shortName),
     weight: v.weight ?? null,

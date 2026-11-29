@@ -112,6 +112,8 @@ export const nationalDrugRowSchema = dqgNationalDrugSchema.extend({
   source: z.enum(['DQG', 'MANUAL']).optional(),
   /** Id thuốc của BE (uuid) - dùng cho Sửa / Xoá thuốc tự thêm. Chế độ mock không có. */
   drugId: z.string().optional(),
+  /** Loại kiểm soát đặc biệt 0..6 (BE `GET /drug`); mock không có. */
+  specialControlType: z.number().int().min(0).max(6).optional(),
 })
 export type NationalDrugRow = z.infer<typeof nationalDrugRowSchema>
 

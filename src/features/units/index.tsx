@@ -4,6 +4,8 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { NationalUnitsTab } from './components/national-units-tab'
 import { UnitsDialogs } from './components/units-dialogs'
 import { UnitsPrimaryButtons } from './components/units-primary-buttons'
 import { UnitsProvider } from './components/units-provider'
@@ -29,7 +31,18 @@ export function Units() {
           </div>
           <UnitsPrimaryButtons />
         </div>
-        <UnitsTable />
+        <Tabs defaultValue='units' className='gap-4'>
+          <TabsList>
+            <TabsTrigger value='units'>Đơn vị tính</TabsTrigger>
+            <TabsTrigger value='national'>Đơn vị CSDL Dược</TabsTrigger>
+          </TabsList>
+          <TabsContent value='units'>
+            <UnitsTable />
+          </TabsContent>
+          <TabsContent value='national'>
+            <NationalUnitsTab />
+          </TabsContent>
+        </Tabs>
       </Main>
 
       <UnitsDialogs />

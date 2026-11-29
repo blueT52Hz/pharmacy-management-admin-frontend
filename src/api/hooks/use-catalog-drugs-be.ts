@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
-import { bePageSchema } from '@/api/contract'
+import { bePageSchema, specialControlTypeSchema } from '@/api/contract'
 import { api } from '@/api/client'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 
@@ -21,8 +21,8 @@ export const beCatalogDrugSchema = z.object({
   /** Tên đường dùng (vd "Uống") — form ghép sang danh mục đường dùng theo tên. */
   route: z.string().nullish(),
   isPrescription: z.boolean(),
-  /** Loại kiểm soát đặc biệt (gây nghiện, hướng thần…); có giá trị → hàng liên kết luôn bật cờ kiểm soát (D3). */
-  controlType: z.string().nullish(),
+  /** Loại kiểm soát đặc biệt 0..6 (0 = không); > 0 → hàng liên kết luôn bật cờ kiểm soát (D3). */
+  specialControlType: specialControlTypeSchema.nullish(),
   /** 'MANUAL' = thuốc tự thêm ở Danh sách thuốc (hiện badge "Tự thêm"); thiếu = coi như DQG. */
   source: z.enum(['DQG', 'MANUAL']).nullish(),
   indications: z.string().nullish(),

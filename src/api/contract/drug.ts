@@ -94,10 +94,10 @@ const drugFields = {
    */
   catalogDrugId: idSchema.optional(),
   /**
-   * BE 20/11 (D3): `controlType` của thuốc liên kết. Có giá trị → hàng luôn là thuốc kiểm soát đặc biệt, BE khoá cờ
-   * (gửi false → 1002). Chỉ để hiển thị, không gửi lên.
+   * BE 20/11 (D3): `specialControlType` (1..6) của thuốc liên kết. Có giá trị → hàng luôn là thuốc kiểm soát đặc biệt,
+   * BE khoá cờ (gửi false → 1002). Chỉ để hiển thị, không gửi lên.
    */
-  catalogControlType: z.string().optional(),
+  catalogSpecialControlType: z.number().int().min(1).max(6).optional(),
   /**
    * Nguồn thuốc liên kết (BE `drug.source`): 'MANUAL' = nhập tay từ tờ HDSD, sửa được trong form; 'DQG' = đồng bộ
    * quốc gia, chỉ đọc. Mock không có. Chỉ để hiển thị/chọn chế độ form, không gửi lên.

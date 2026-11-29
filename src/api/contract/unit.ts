@@ -8,6 +8,8 @@ export const unitSchema = z.object({
   name: z.string().min(1, 'Thiếu tên đơn vị'),
   note: z.string().nullish().transform((v) => v ?? null),
   createdAt: z.string().optional(),
+  /** Mã đơn vị CSDL Dược (BE `GET /unit` trả thêm; mock không có). */
+  nationalUnitCode: z.string().nullish(),
 })
 export type Unit = z.infer<typeof unitSchema>
 

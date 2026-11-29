@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MAX_DRUG_IMAGES, MAX_STOCK_DEFAULT, type Drug, type DrugUnitConversion } from '@/api/contract'
+import { MAX_DRUG_IMAGES, specialControlTypeSchema, MAX_STOCK_DEFAULT, type Drug, type DrugUnitConversion } from '@/api/contract'
 import { toImageSrc } from './be-product-images'
 import { toFeDosageForm } from './dosage-form-map'
 
@@ -21,7 +21,7 @@ const beLinkedDrugSchema = z.object({
   strength: z.string().nullish(),
   registrationNumber: z.string().nullish(),
   countryOfOrigin: z.string().nullish(),
-  controlType: z.string().nullish(),
+  specialControlType: specialControlTypeSchema.nullish(),
   // Chỉ chi tiết sản phẩm mới có các trường dưới; danh sách và dữ liệu cũ thiếu thì để undefined.
   isPrescription: z.boolean().nullish(),
   source: z.enum(['DQG', 'MANUAL']).nullish(),
@@ -113,7 +113,7 @@ export function toBridgedDrug(raw: unknown): { drug: Drug; conversions: DrugUnit
     orderNote: p.orderNote ?? '',
     isFavourite: p.isFavourite,
     catalogDrugId: p.drug?.id,
-    catalogControlType: p.drug?.controlType?.trim() || undefined,
+    catalogSpecialControlType: p.drug?.specialControlType || undefined,
     drugSource: p.drug?.source ?? undefined,
     dosageFormText: p.drug?.dosageFormText ?? undefined,
     interactions: p.drug?.interactions ?? undefined,

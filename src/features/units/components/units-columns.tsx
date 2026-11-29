@@ -1,5 +1,6 @@
 import { type ColumnDef } from '@tanstack/react-table'
 import type { Unit } from '@/api/contract'
+import { UnitNationalCodeCell } from './unit-national-code-cell'
 import { UnitRowActions } from './unit-row-actions'
 
 export const unitsColumns: ColumnDef<Unit>[] = [
@@ -12,6 +13,11 @@ export const unitsColumns: ColumnDef<Unit>[] = [
     id: 'name',
     header: 'Tên đơn vị',
     cell: ({ row }) => <span className='font-medium'>{row.original.name}</span>,
+  },
+  {
+    id: 'nationalUnitCode',
+    header: 'Mã CSDL Dược',
+    cell: ({ row }) => <UnitNationalCodeCell unit={row.original} />,
   },
   {
     id: 'note',
