@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import type { NationalDrugRow } from '@/api/contract'
 import useDialogState from '@/hooks/use-dialog-state'
 
-type NationalDrugsDialogType = 'create' | 'edit' | 'delete' | 'leaflet-upload'
+type NationalDrugsDialogType = 'create' | 'edit' | 'delete'
 
 type NationalDrugsContextType = {
   open: NationalDrugsDialogType | null
@@ -14,6 +14,12 @@ type NationalDrugsContextType = {
   /** Bản nháp tờ HDSD đang điền drawer thêm thuốc; null = thêm thuốc trống. */
   leafletDraftId: string | null
   setLeafletDraftId: React.Dispatch<React.SetStateAction<string | null>>
+  /**
+   * Dialog tải ảnh tờ HDSD - tách khỏi `open` vì nó mở CHỒNG lên drawer thêm thuốc: đóng nó thì drawer và dữ liệu
+   * đang nhập vẫn còn.
+   */
+  uploadOpen: boolean
+  setUploadOpen: React.Dispatch<React.SetStateAction<boolean>>
   /** "Mở" một bản nháp đã READY: mở drawer thêm thuốc điền từ bản nháp đó. */
   openLeafletDraft: (draftId: string) => void
 }
@@ -25,7 +31,10 @@ export function NationalDrugsProvider({ children }: { children: React.ReactNode 
   const [currentRow, setCurrentRow] = useState<NationalDrugRow | null>(null)
   const [leafletDraftId, setLeafletDraftId] = useState<string | null>(null)
 
+  const [uploadOpen, setUploadOpen] = useState(false)
+
   const openLeafletDraft = (draftId: string) => {
+    setUploadOpen(false)
     setLeafletDraftId(draftId)
     setCurrentRow(null)
     // setOpen là toggle: đang 'create' thì phải đóng rồi mở lại để drawer dựng lại theo bản nháp mới.
@@ -39,7 +48,10 @@ export function NationalDrugsProvider({ children }: { children: React.ReactNode 
 
   return (
     <NationalDrugsContext
-      value={{ open, setOpen, currentRow, setCurrentRow, leafletDraftId, setLeafletDraftId, openLeafletDraft }}
+      value={{
+        open, setOpen, currentRow, setCurrentRow, leafletDraftId, setLeafletDraftId, openLeafletDraft,
+        uploadOpen, setUploadOpen,
+      }}
     >
       {children}
     </NationalDrugsContext>

@@ -7,8 +7,10 @@ import { useNationalDrugsContext } from './national-drugs-provider'
 
 /** Mọi dialog của màn Danh sách thuốc: thêm (có thể từ ảnh), sửa, xoá thuốc tự thêm, tải ảnh tờ HDSD. */
 export function NationalDrugsDialogs() {
-  const { open, setOpen, currentRow, setCurrentRow, leafletDraftId, setLeafletDraftId, openLeafletDraft } =
-    useNationalDrugsContext()
+  const {
+    open, setOpen, currentRow, setCurrentRow, leafletDraftId, setLeafletDraftId, openLeafletDraft,
+    uploadOpen, setUploadOpen,
+  } = useNationalDrugsContext()
   // Giữ currentRow thêm 500ms để animation đóng không bị nháy nội dung. Trong 500ms đó người dùng mở lại Sửa / Xoá
   // (dialog đang mở) thì không xoá dòng của lần mở mới - đọc `open` mới nhất qua ref, không phải giá trị lúc đóng.
   const openRef = useRef(open)
@@ -34,16 +36,11 @@ export function NationalDrugsDialogs() {
         }}
         mode={{ type: 'create' }}
         leafletDraftId={leafletDraftId}
-        // 'create' -> 'leaflet-upload': setOpen chỉ đóng khi gọi lại cùng giá trị nên chuyển thẳng được.
-        onImportFromImage={() => setOpen('leaflet-upload')}
+        onImportFromImage={() => setUploadOpen(true)}
       />
 
       {isLeafletImportEnabled() && (
-        <LeafletUploadDialog
-          open={open === 'leaflet-upload'}
-          onOpenChange={() => setOpen('leaflet-upload')}
-          onOpenDraft={openLeafletDraft}
-        />
+        <LeafletUploadDialog open={uploadOpen} onOpenChange={setUploadOpen} onOpenDraft={openLeafletDraft} />
       )}
 
       {currentRow && drugId && (
