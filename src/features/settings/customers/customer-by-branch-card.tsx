@@ -26,7 +26,7 @@ export function CustomerByBranchCard({ value, disabled, update }: {
   }
 
   return (
-    <div className='flex items-start justify-between gap-6 rounded-lg border p-4'>
+    <div data-tour='settings-customers-by-branch' className='flex items-start justify-between gap-6 rounded-lg border p-4'>
       <div className='space-y-1'>
         <label htmlFor='customer-by-branch' className='text-sm font-medium'>Quản lý khách hàng theo chi nhánh</label>
         <p className='text-muted-foreground text-sm'>

@@ -10,7 +10,7 @@ export function DqgModeBanner() {
   const { data } = useDqgStatus()
   if (data?.mode === 'simulated') {
     return (
-      <Alert className='border-yellow-500/60 bg-yellow-500/10'>
+      <Alert data-tour='dqg-mode-banner' className='border-yellow-500/60 bg-yellow-500/10'>
         <FlaskConical />
         <AlertDescription className='text-foreground'>
           Đang chạy môi trường mô phỏng theo đặc tả v1.1, chưa kết nối hệ thống thật.
@@ -20,7 +20,7 @@ export function DqgModeBanner() {
   }
   if (data?.mode === 'disabled') {
     return (
-      <Alert>
+      <Alert data-tour='dqg-mode-banner'>
         <PowerOff />
         <AlertDescription>
           Liên thông CSDL Dược Quốc gia đang tắt. Gửi, tra trạng thái và đồng bộ danh
