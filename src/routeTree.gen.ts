@@ -60,6 +60,7 @@ import { Route as AuthenticatedStockCountsNewRouteImport } from './routes/_authe
 import { Route as AuthenticatedStockCountsIdRouteImport } from './routes/_authenticated/stock-counts/$id'
 import { Route as AuthenticatedSettingsPurchaseRouteImport } from './routes/_authenticated/settings/purchase'
 import { Route as AuthenticatedSettingsProductsRouteImport } from './routes/_authenticated/settings/products'
+import { Route as AuthenticatedSettingsOcrRouteImport } from './routes/_authenticated/settings/ocr'
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
 import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
 import { Route as AuthenticatedSettingsCustomersRouteImport } from './routes/_authenticated/settings/customers'
@@ -367,6 +368,12 @@ const AuthenticatedSettingsProductsRoute =
     path: '/products',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
+const AuthenticatedSettingsOcrRoute =
+  AuthenticatedSettingsOcrRouteImport.update({
+    id: '/ocr',
+    path: '/ocr',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
 const AuthenticatedSettingsNotificationsRoute =
   AuthenticatedSettingsNotificationsRouteImport.update({
     id: '/notifications',
@@ -483,6 +490,7 @@ export interface FileRoutesByFullPath {
   '/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/settings/ocr': typeof AuthenticatedSettingsOcrRoute
   '/settings/products': typeof AuthenticatedSettingsProductsRoute
   '/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
@@ -549,6 +557,7 @@ export interface FileRoutesByTo {
   '/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/settings/ocr': typeof AuthenticatedSettingsOcrRoute
   '/settings/products': typeof AuthenticatedSettingsProductsRoute
   '/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
@@ -618,6 +627,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/_authenticated/settings/ocr': typeof AuthenticatedSettingsOcrRoute
   '/_authenticated/settings/products': typeof AuthenticatedSettingsProductsRoute
   '/_authenticated/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
   '/_authenticated/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
@@ -687,6 +697,7 @@ export interface FileRouteTypes {
     | '/settings/customers'
     | '/settings/display'
     | '/settings/notifications'
+    | '/settings/ocr'
     | '/settings/products'
     | '/settings/purchase'
     | '/stock-counts/$id'
@@ -753,6 +764,7 @@ export interface FileRouteTypes {
     | '/settings/customers'
     | '/settings/display'
     | '/settings/notifications'
+    | '/settings/ocr'
     | '/settings/products'
     | '/settings/purchase'
     | '/stock-counts/$id'
@@ -821,6 +833,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/customers'
     | '/_authenticated/settings/display'
     | '/_authenticated/settings/notifications'
+    | '/_authenticated/settings/ocr'
     | '/_authenticated/settings/products'
     | '/_authenticated/settings/purchase'
     | '/_authenticated/stock-counts/$id'
@@ -1234,6 +1247,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsProductsRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/settings/ocr': {
+      id: '/_authenticated/settings/ocr'
+      path: '/ocr'
+      fullPath: '/settings/ocr'
+      preLoaderRoute: typeof AuthenticatedSettingsOcrRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
     '/_authenticated/settings/notifications': {
       id: '/_authenticated/settings/notifications'
       path: '/notifications'
@@ -1348,6 +1368,7 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsCustomersRoute: typeof AuthenticatedSettingsCustomersRoute
   AuthenticatedSettingsDisplayRoute: typeof AuthenticatedSettingsDisplayRoute
   AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
+  AuthenticatedSettingsOcrRoute: typeof AuthenticatedSettingsOcrRoute
   AuthenticatedSettingsProductsRoute: typeof AuthenticatedSettingsProductsRoute
   AuthenticatedSettingsPurchaseRoute: typeof AuthenticatedSettingsPurchaseRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
@@ -1361,6 +1382,7 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
     AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
     AuthenticatedSettingsNotificationsRoute:
       AuthenticatedSettingsNotificationsRoute,
+    AuthenticatedSettingsOcrRoute: AuthenticatedSettingsOcrRoute,
     AuthenticatedSettingsProductsRoute: AuthenticatedSettingsProductsRoute,
     AuthenticatedSettingsPurchaseRoute: AuthenticatedSettingsPurchaseRoute,
     AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,

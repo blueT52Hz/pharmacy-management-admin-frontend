@@ -1,5 +1,8 @@
 import { useState, type JSX } from 'react'
 import { useLocation, useNavigate, Link } from '@tanstack/react-router'
+import type { PermissionCode } from '@/api/contract'
+import { useSession } from '@/hooks/use-can'
+import { can } from '@/lib/authz'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -16,10 +19,14 @@ type SidebarNavProps = React.HTMLAttributes<HTMLElement> & {
     href: string
     title: string
     icon: JSX.Element
+    /** Có thì chỉ hiện mục cho người có quyền này. */
+    permission?: PermissionCode
   }[]
 }
 
-export function SidebarNav({ className, items, ...props }: SidebarNavProps) {
+export function SidebarNav({ className, items: allItems, ...props }: SidebarNavProps) {
+  const session = useSession()
+  const items = allItems.filter((item) => !item.permission || can(session, item.permission))
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [val, setVal] = useState(pathname ?? '/settings')
