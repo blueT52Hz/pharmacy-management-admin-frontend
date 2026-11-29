@@ -44,6 +44,8 @@ type Props = {
  */
 export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected }: Props) {
   const isNew = row.status === 'not_connected'
+  const openingLotCount = row.openingLotCount ?? 0
+  const hasOpeningStock = openingLotCount > 0
   const connect = useConnectDqgBranch()
   const [serverError, setServerError] = useState<string>()
   // Hộp xác nhận tồn đầu: chỉ khi kết nối mới và chọn đẩy tồn đầu kỳ.
@@ -82,7 +84,9 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
   const pushOpening = form.watch('pushOpeningBalance')
 
   const onSubmit = (input: ConnectDqgBranchInput) => {
-    if (isNew && input.pushOpeningBalance) setPendingInput(input)
+    // Kho trống: không có gì để gửi, luôn gửi pushOpeningBalance = false.
+    if (isNew && !hasOpeningStock) doConnect({ ...input, pushOpeningBalance: false })
+    else if (isNew && input.pushOpeningBalance) setPendingInput(input)
     else doConnect(input)
   }
 
@@ -154,7 +158,12 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
               </a>
             </p>
 
-            {isNew && (
+            {isNew && !hasOpeningStock && (
+              <p className='bg-muted rounded-md p-3 text-sm'>
+                Kho chi nhánh đang trống, không gửi phiếu tồn đầu. Hàng nhập sau sẽ gửi bằng phiếu nhập.
+              </p>
+            )}
+            {isNew && hasOpeningStock && (
               <FormField
                 control={form.control}
                 name='pushOpeningBalance'
@@ -174,7 +183,7 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
                 )}
               />
             )}
-            {isNew && !pushOpening && (
+            {isNew && hasOpeningStock && !pushOpening && (
               <Alert className='border-amber-500/60 bg-amber-500/10'>
                 <AlertDescription>
                   Bạn cần tự kiểm kho / bù trừ để cân bằng dữ liệu tồn giữa hai bên.
@@ -205,8 +214,7 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
         desc={
           <span className='space-y-2'>
             <span className='block'>
-              Hệ thống sẽ chụp tồn kho hiện tại của chi nhánh "{row.branchName}" và gửi lên CSDL Dược làm phiếu tồn đầu
-              kỳ. Các phiếu khác của chi nhánh chờ phiếu tồn đầu hoàn tất mới được gửi.
+              Sẽ gửi phiếu nhập tồn đầu gồm {openingLotCount} lô hiện có. Mỗi cơ sở chỉ khai tồn đầu 1 lần. Các phiếu khác của chi nhánh chờ phiếu tồn đầu hoàn tất mới được gửi.
             </span>
             <span className='block'>
               CSDL Dược không có API xoá: chỉ xác nhận nếu tài khoản này chưa có tồn đầu kỳ, nếu không tồn sẽ bị nhân

@@ -47,6 +47,8 @@ export const dqgBranchConnectionSchema = z.object({
   lastError: z.string().nullish(),
   /** Số giao dịch `rejected`/`error` của chi nhánh. */
   errorCount: z.number().int().nonnegative(),
+  /** Số lô tồn đầu sẽ khai nếu kết nối ngay (0 = kho trống hoặc đã từng gửi tồn đầu). */
+  openingLotCount: z.number().int().nonnegative().optional(),
 })
 export type DqgBranchConnection = z.infer<typeof dqgBranchConnectionSchema>
 
@@ -108,6 +110,8 @@ export const dqgConnectResultSchema = z.object({
    * lần hai: DQG không có API xoá, đẩy lại là nhân đôi tồn.
    */
   openingBalanceAlreadySent: z.boolean(),
+  /** Kho chi nhánh trống lúc kết nối: BE không tạo phiếu tồn đầu. */
+  openingBalanceSkippedEmpty: z.boolean().optional(),
   unmappedDrugCount: z.number().int().nonnegative(),
 })
 export type DqgConnectResult = z.infer<typeof dqgConnectResultSchema>
