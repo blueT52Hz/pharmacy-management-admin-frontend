@@ -21,7 +21,7 @@ export function Units() {
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <div className='flex flex-wrap items-end justify-between gap-2'>
-          <div>
+          <div data-tour='units-header'>
             <h2 className='text-2xl font-bold tracking-tight'>Đơn vị tính</h2>
             <p className='text-muted-foreground'>
               Đơn vị bán và quy đổi của hàng hoá (viên, vỉ, hộp…)

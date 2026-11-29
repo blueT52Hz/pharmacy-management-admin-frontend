@@ -37,6 +37,7 @@ export function PriceProductPicker({ value, onChange }: { value: string[]; onCha
       <PopoverAnchor asChild>
         <div
           ref={wrapRef}
+          data-tour='price-book-search'
           className='border-input dark:bg-input/30 focus-within:border-ring focus-within:ring-ring/50 flex h-8 w-full items-center gap-1.5 rounded-md border bg-transparent px-2.5 text-sm shadow-xs focus-within:ring-[3px] sm:max-w-md'
           onClick={() => inputRef.current?.focus()}
         >
