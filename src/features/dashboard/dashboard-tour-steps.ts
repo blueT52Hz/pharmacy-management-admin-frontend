@@ -15,9 +15,9 @@ export const pageTours: PageTour[] = [
       },
       {
         target: 'dashboard-overview',
-        title: 'Thẻ Vận hành',
+        title: 'Phần Vận hành',
         content:
-          'Bốn thẻ cho biết số lô cận hạn dưới 30 ngày, số lô đã hết hạn, hàng đang chuyển đến và số phiếu chờ xử lý (nhập nháp, điều chuyển chờ duyệt hoặc chờ nhận, kiểm kê chưa chốt). Con số màu đỏ là việc bạn nên xử lý sớm.',
+          'Bốn thẻ cho biết số lô cận hạn dưới 30 ngày, số lô đã hết hạn, hàng đang chuyển đến (hoặc đang đi đường khi xem Toàn chuỗi) và số phiếu chờ xử lý (nhập nháp, điều chuyển chờ duyệt hoặc chờ nhận, kiểm kê chưa chốt). Hai thẻ lô cận hạn và lô đã hết hạn chuyển sang màu đỏ khi có lô cần bạn xử lý.',
       },
       {
         target: 'dashboard-branch-breakdown',
@@ -29,13 +29,13 @@ export const pageTours: PageTour[] = [
         target: 'dashboard-expiry-alerts',
         title: 'Lô cận hạn cần xử lý',
         content:
-          'Danh sách tối đa 10 lô gần hết hạn nhất trong 90 ngày tới, lô đã quá hạn được tô nền đỏ và xếp lên đầu. Bấm "Xem báo cáo cận hạn" nếu bạn muốn xem đầy đủ.',
+          'Danh sách tối đa 10 lô gần hết hạn nhất trong 90 ngày tới, lô đã quá hạn được tô nền đỏ nhạt. Nếu tài khoản có quyền xem báo cáo, bạn có thể bấm "Xem báo cáo cận hạn" để xem đầy đủ.',
       },
       {
         target: 'dashboard-analytics',
         title: 'Doanh thu và tồn kho',
         content:
-          'Phần này cho thấy doanh thu và số hoá đơn 30 ngày gần nhất, biểu đồ doanh thu theo ngày và top 5 thuốc bán chạy. Chỉ tài khoản có quyền xem báo cáo mới thấy phần này.',
+          'Phần "Doanh thu & tồn kho" cho thấy doanh thu và số hoá đơn 30 ngày gần nhất, biểu đồ doanh thu theo ngày và top 5 thuốc bán chạy. Chỉ tài khoản có quyền xem báo cáo mới thấy phần này.',
       },
     ],
   },

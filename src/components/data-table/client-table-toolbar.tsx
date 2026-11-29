@@ -38,9 +38,12 @@ export function ClientTableToolbar<TData>({
           onChange={(e) => table.setGlobalFilter(e.target.value)}
           className='h-8 w-full sm:w-72'
         />
-        {/* Gom cụm lọc vào một phần tử để gắn mốc hướng dẫn; không render khi không có bộ lọc nào. */}
+        {/* Gom cụm lọc vào một phần tử để gắn mốc hướng dẫn (lặp đúng class của khối cha để khoảng cách giữ nguyên); không render khi không có bộ lọc. */}
         {(filters || statusOptions) && (
-          <div data-tour='table-filters' className='flex flex-wrap items-center gap-2'>
+          <div
+            data-tour='table-filters'
+            className='flex flex-col-reverse items-start gap-y-2 sm:flex-row sm:items-center sm:space-x-2'
+          >
             {filters}
             {statusOptions && (
               <DataTableFacetedFilter

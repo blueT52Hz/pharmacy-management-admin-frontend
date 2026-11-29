@@ -1,7 +1,7 @@
 import type { PageTour } from '@/features/guided-tour'
 
-// Tour trang Danh mục hàng hoá. Bước chỉ có ở một số tài khoản/màn hình (tab Đã xoá, cột lọc trái)
-// tự bị bỏ khi phần tử không hiển thị.
+// Tour trang Danh mục hàng hoá, xếp theo thứ tự nhìn từ trên xuống. Bước chỉ có ở một số tài khoản/màn hình
+// (tab Đã xoá, cột lọc trái) tự bị bỏ khi phần tử không hiển thị. Nhãn giao diện trích đúng như trong code.
 export const pageTours: PageTour[] = [
   {
     routeIds: ['/_authenticated/products/'],
@@ -18,33 +18,41 @@ export const pageTours: PageTour[] = [
         title: 'Hàng hoá và Đã xoá',
         content:
           'Chuyển qua tab "Đã xoá" để xem những hàng đã bị xoá và khôi phục khi cần. Chỉ tài khoản có quyền xoá hàng mới thấy tab này.',
+        placement: 'left',
       },
       {
         target: 'products-filters',
-        title: 'Cột bộ lọc',
+        title: 'Cột Bộ lọc',
         content:
-          'Thu hẹp danh sách theo nhóm hàng, loại hàng, dạng bào chế, thuốc kê đơn, quản lý theo lô và trạng thái. Mặc định chỉ hiện hàng đang kinh doanh. Bấm "Bỏ lọc" để xoá hết điều kiện, hoặc nút tròn bên mép phải để thu gọn cột này.',
+          'Thu hẹp danh sách theo Nhóm hàng, Loại hàng, Dạng bào chế, Thuốc kê đơn, Quản lý theo lô, hạn sử dụng và Trạng thái hàng hóa. Khi bạn chưa chọn gì, danh sách chỉ hiện hàng đang kinh doanh. Bấm "Bỏ lọc" để xoá điều kiện, hoặc nút tròn ở mép phải để thu gọn cột này.',
         placement: 'right',
       },
       {
         target: 'products-search',
         title: 'Ô tìm kiếm',
         content:
-          'Chọn tìm theo mã hoặc tên, số đăng ký, hoạt chất hay hãng sản xuất rồi gõ từ khoá, danh sách tự lọc sau khi bạn ngừng gõ. Cần tìm kỹ hơn thì dùng nút "Tìm nâng cao" bên cạnh để kết hợp nhiều điều kiện.',
+          'Chọn tìm theo mã hoặc tên, số đăng ký, hoạt chất hay hãng sản xuất rồi gõ từ khoá, danh sách tự lọc sau khi bạn ngừng gõ. Cần tìm kỹ hơn thì dùng nút "Tìm nâng cao" nằm ngay bên phải ô này để kết hợp nhiều điều kiện.',
       },
       {
         target: 'products-add',
         title: 'Tạo mới',
         content:
           'Bấm "Tạo mới" rồi chọn Thuốc hoặc Hàng hóa, một biểu mẫu sẽ mở ra để bạn nhập thông tin. Nút này chỉ hiện với tài khoản có quyền thêm hàng.',
-        placement: 'left',
+        placement: 'bottom',
       },
       {
         target: 'products-export',
         title: 'Xuất file',
         content:
-          'Tải danh sách đang lọc về máy dưới dạng file CSV. Nếu bạn tick chọn một số dòng, thanh này đổi thành các thao tác hàng loạt như xuất file, nhập hàng, đổi nhóm hàng, ngừng kinh doanh hoặc xoá.',
-        placement: 'left',
+          'Bấm "Xuất file" để tải danh sách đang lọc về máy dưới dạng file CSV. Nếu bạn tick chọn một số dòng, khu vực này đổi thành các thao tác hàng loạt như Xuất file, Nhập hàng, Đổi nhóm hàng, Ngừng kinh doanh hoặc Xoá.',
+        placement: 'bottom',
+      },
+      {
+        target: 'table-view-options',
+        title: 'Chọn cột hiển thị',
+        content:
+          'Bấm "Hiển thị" để bật hoặc tắt các cột trong bảng. Trình duyệt sẽ nhớ lựa chọn của bạn cho lần sau.',
+        placement: 'bottom',
       },
       {
         target: 'products-table',
@@ -54,17 +62,10 @@ export const pageTours: PageTour[] = [
         placement: 'top',
       },
       {
-        target: 'table-view-options',
-        title: 'Chọn cột hiển thị',
-        content:
-          'Bấm "Hiển thị" để bật hoặc tắt các cột như giá vốn, nhóm hàng, loại hàng. Trình duyệt sẽ nhớ lựa chọn của bạn cho lần sau.',
-        placement: 'left',
-      },
-      {
         target: 'table-pagination',
         title: 'Phân trang',
         content:
-          'Chọn số dòng mỗi trang và chuyển trang ở đây khi danh sách dài.',
+          'Chọn "Số dòng mỗi trang" và chuyển trang ở đây khi danh sách dài.',
         placement: 'top',
       },
     ],
