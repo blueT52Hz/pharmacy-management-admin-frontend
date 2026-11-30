@@ -151,7 +151,7 @@ export const stockCountWriteHandlers = [
       return apiError(result.code === 'NOT_FOUND' ? 404 : 409, result.code, result.error)
     }
     auditCount(auth.user, result.count, 'Phiếu tạm → Đã cân bằng kho')
-    // Xếp vào hàng đợi liên thông ở trạng thái 'Chưa gửi'; KHÔNG tự gửi.
+    // Xếp vào hàng đợi liên thông ở trạng thái 'Đang chờ gửi'; KHÔNG tự gửi.
     enqueueStockTaking(c.id)
     return HttpResponse.json(toCountDetail(result.count))
   }),
