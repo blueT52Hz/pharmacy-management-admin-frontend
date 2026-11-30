@@ -11,6 +11,7 @@ let settings: DqgSettings = {
   syncConcurrency: 3,
   syncRps: 5,
   syncCronEnabled: false,
+  syncHistoryRetentionDays: 30,
   secretKeyConfigured: true,
 }
 

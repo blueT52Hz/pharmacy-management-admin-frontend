@@ -1,5 +1,6 @@
 import { type ColumnDef } from '@tanstack/react-table'
 import { DQG_DOC_TYPE_LABELS, type DqgTransaction } from '@/api/contract'
+import { DqgDocLink } from '@/components/dqg-doc-link'
 import { DqgCopyCode } from '@/components/dqg-copy-code'
 import { DqgTxActions } from '@/components/dqg-tx-actions'
 import { DqgTxStatusBadge } from '@/components/dqg-tx-status-badge'
@@ -56,7 +57,7 @@ export function dqgQueueColumns(
     {
       accessorKey: 'docCode',
       header: 'Mã chứng từ',
-      cell: ({ row }) => <span className='font-medium'>{row.original.docCode}</span>,
+      cell: ({ row }) => <DqgDocLink tx={row.original} />,
     },
     {
       accessorKey: 'transactionId',

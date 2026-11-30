@@ -52,7 +52,7 @@ export function toFeStockCountDetail(raw: BeAdjustmentDetail, ctx: BeAdjustmentC
   const head = beHeaderBase(raw)
   return {
     id: head.id, code: head.code, branchId: head.branchId,
-    countDate: docDate(raw), status: head.status, dqgStatus: head.dqgStatus, dqgLocked: head.dqgLocked, note: head.note, isFavourite: raw.isFavourite,
+    countDate: docDate(raw), status: head.status, dqgStatus: head.dqgStatus, dqgLocked: head.dqgLocked, dqgSendState: head.dqgSendState, note: head.note, isFavourite: raw.isFavourite,
     createdBy: head.createdBy, createdAt: head.createdAt,
     completedBy: head.completedBy, completedAt: head.completedAt,
     reason: head.reason, cancelReason: head.cancelReason, cancelledBy: head.cancelledBy, cancelledAt: head.cancelledAt,
@@ -92,7 +92,7 @@ export function toFeDisposalDetail(raw: BeAdjustmentDetail, ctx: BeAdjustmentCtx
   const { lines, ...totals } = outboundLines(raw, ctx)
   return {
     id: head.id, code: head.code, branchId: head.branchId, branchName: head.branchName,
-    disposedAt: docDate(raw), status: head.status, dqgStatus: head.dqgStatus, dqgLocked: head.dqgLocked, isFavourite: raw.isFavourite,
+    disposedAt: docDate(raw), status: head.status, dqgStatus: head.dqgStatus, dqgLocked: head.dqgLocked, dqgSendState: head.dqgSendState, isFavourite: raw.isFavourite,
     issuerId: handlerOf(raw).id, issuerName: handlerOf(raw).name,
     note: head.note, reason: head.reason, cancelReason: head.cancelReason,
     itemNotes: itemNotesOf(lines),
@@ -110,7 +110,7 @@ export function toFeInternalUseDetail(raw: BeAdjustmentDetail, ctx: BeAdjustment
   const { lines, ...totals } = outboundLines(raw, ctx)
   return {
     id: head.id, code: head.code, branchId: head.branchId, branchName: head.branchName,
-    usedAt: docDate(raw), status: head.status, dqgStatus: head.dqgStatus, dqgLocked: head.dqgLocked, isFavourite: raw.isFavourite,
+    usedAt: docDate(raw), status: head.status, dqgStatus: head.dqgStatus, dqgLocked: head.dqgLocked, dqgSendState: head.dqgSendState, isFavourite: raw.isFavourite,
     issuerId: handlerOf(raw).id, issuerName: handlerOf(raw).name,
     receiverId: raw.receiver?.id, receiverName: raw.receiver?.fullName,
     typeId: raw.internalUseType?.id, typeName: raw.internalUseType?.name,
@@ -136,7 +136,7 @@ export function toFePurchaseReturnDetail(raw: BeAdjustmentDetail, ctx: BeAdjustm
     supplierId: raw.supplier?.id ?? '', supplierCode: raw.supplier?.code ?? '', supplierName: raw.supplier?.name ?? '',
     goodsReceiptId: raw.goodsReceipt?.id, goodsReceiptCode: raw.goodsReceipt?.code,
     returnerId: handlerOf(raw).id, returnerName: handlerOf(raw).name,
-    returnedAt: docDate(raw), status: head.status, dqgStatus: head.dqgStatus, dqgLocked: head.dqgLocked, isFavourite: raw.isFavourite,
+    returnedAt: docDate(raw), status: head.status, dqgStatus: head.dqgStatus, dqgLocked: head.dqgLocked, dqgSendState: head.dqgSendState, isFavourite: raw.isFavourite,
     note: head.note, reason: head.reason, cancelReason: head.cancelReason,
     itemNotes: itemNotesOf(lines),
     discountType: pct !== null ? 'pct' : 'vnd', discountValue: pct ?? raw.discountAmount, discount: raw.discountAmount,

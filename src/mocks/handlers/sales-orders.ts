@@ -323,7 +323,7 @@ export const salesOrderHandlers = [
       String(params.id),
       (orderId, userId) => {
         const result = completeOrder(orderId, userId)
-        // Xếp vào hàng đợi liên thông ở trạng thái 'Chưa gửi'; KHÔNG tự gửi.
+        // Xếp vào hàng đợi liên thông ở trạng thái 'Đang chờ gửi'; KHÔNG tự gửi.
         if ('ok' in result) enqueueStockOut(orderId)
         return result
       },

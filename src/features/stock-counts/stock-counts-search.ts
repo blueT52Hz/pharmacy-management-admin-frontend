@@ -18,6 +18,8 @@ export const stockCountsSearchSchema = z.object({
   sort: z.string().optional().catch(undefined),
   page: z.number().int().positive().optional().catch(undefined),
   pageSize: z.number().int().positive().optional().catch(undefined),
+  /** Mở sẵn panel chi tiết của phiếu này (link ngoài). */
+  expand: z.string().optional().catch(undefined),
 })
 export type StockCountsSearch = z.infer<typeof stockCountsSearchSchema>
 

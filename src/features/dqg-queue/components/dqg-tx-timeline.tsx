@@ -24,7 +24,7 @@ const END_LABEL: Partial<Record<DqgTxStatus, string>> = {
 export function DqgTxTimeline({ tx }: { tx: DqgTransaction }) {
   const reached = REACHED[tx.status]
   const steps = [
-    { label: 'Chưa gửi', at: undefined },
+    { label: 'Đang chờ gửi', at: undefined },
     { label: 'Đã tiếp nhận', at: tx.sentAt },
     { label: 'Đang xử lý', at: undefined },
     { label: END_LABEL[tx.status] ?? 'Kết thúc', at: undefined },

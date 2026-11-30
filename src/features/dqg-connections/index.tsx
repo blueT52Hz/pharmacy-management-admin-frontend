@@ -11,7 +11,7 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { DqgModeBanner } from '@/features/dqg-queue/components/dqg-mode-banner'
 import { DqgChainAccountCard } from './components/dqg-chain-account-card'
-import { DqgChainPasswordDialog } from './components/dqg-chain-password-dialog'
+import { DqgChainAccountDialog } from './components/dqg-chain-account-dialog'
 import { DqgConnectionsTable } from './components/dqg-connections-table'
 import { DqgMappingIncompleteBanner } from './components/dqg-mapping-incomplete-banner'
 
@@ -24,7 +24,7 @@ export function DqgConnections() {
   const canConnect = useCan('dqg:connect')
   const canAccessAll = useCanAccessAllBranches()
   const canChangeChain = canConnect && canAccessAll
-  const [changingPassword, setChangingPassword] = useState(false)
+  const [changingAccount, setChangingAccount] = useState(false)
   const anyConnected = data?.items.some((r) => r.status !== 'not_connected') ?? false
 
   return (
@@ -59,7 +59,7 @@ export function DqgConnections() {
         {data?.chainAccount && (
           <DqgChainAccountCard
             account={data.chainAccount}
-            onChangePassword={canChangeChain ? () => setChangingPassword(true) : undefined}
+            onChangeAccount={canChangeChain ? () => setChangingAccount(true) : undefined}
           />
         )}
         {error ? (
@@ -74,10 +74,10 @@ export function DqgConnections() {
         )}
       </Main>
       {data?.chainAccount && (
-        <DqgChainPasswordDialog
-          open={changingPassword}
-          onOpenChange={setChangingPassword}
-          branchCount={data.chainAccount.branchCount}
+        <DqgChainAccountDialog
+          open={changingAccount}
+          onOpenChange={setChangingAccount}
+          account={data.chainAccount}
         />
       )}
     </>

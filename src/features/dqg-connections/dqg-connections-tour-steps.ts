@@ -29,7 +29,7 @@ export const pageTours: PageTour[] = [
         target: 'dqg-connections-chain-account',
         title: 'Tài khoản cơ sở chính',
         content:
-          'Thẻ này chỉ hiện khi đã có tài khoản chuỗi, dùng chung cho các chi nhánh kiểu chuỗi nhà thuốc. Nút "Đổi mật khẩu" chỉ hiện với tài khoản có quyền kết nối và phạm vi tất cả chi nhánh.',
+          'Thẻ này chỉ hiện khi đã có tài khoản chuỗi, dùng chung cho các chi nhánh kiểu chuỗi nhà thuốc. Nút "Thay đổi" chỉ hiện với tài khoản có quyền kết nối và phạm vi tất cả chi nhánh.',
       },
       {
         target: 'dqg-connections-status-tabs',

@@ -37,18 +37,28 @@ export type DqgTxStatus = z.infer<typeof dqgTxStatusSchema>
 export const dqgLockShape = {
   dqgStatus: dqgTxStatusSchema.or(z.literal('sent')).nullish(),
   dqgLocked: z.boolean().nullish(),
+  /** Nhãn gửi: `pending` = phiếu đã lập chờ gửi, `failed` = bị từ chối/lỗi. Chỉ để hiển thị, không đổi logic khoá. */
+  dqgSendState: z.enum(['pending', 'failed']).nullish(),
 }
 
 /** Schema field khoá liên thông của chứng từ BE (zod), dùng chung các adapter BE → FE. */
 export const beDqgLockSchema = {
   dqgStatus: z.string().nullish(),
   dqgLocked: z.boolean().nullish(),
+  dqgSendState: z.string().nullish(),
 }
 
-/** Chép `dqgStatus`/`dqgLocked` từ chứng từ BE sang view FE (thiếu → chưa khoá). */
-export const toFeDqgLock = (raw: { dqgStatus?: string | null; dqgLocked?: boolean | null }) => ({
+/** Chép `dqgStatus`/`dqgLocked`/`dqgSendState` từ chứng từ BE sang view FE (thiếu → chưa khoá; giá trị lạ → bỏ). */
+export const toFeDqgLock = (raw: {
+  dqgStatus?: string | null
+  dqgLocked?: boolean | null
+  dqgSendState?: string | null
+}) => ({
   dqgStatus: (raw.dqgStatus ?? undefined) as z.infer<typeof dqgLockShape.dqgStatus>,
   dqgLocked: raw.dqgLocked ?? false,
+  dqgSendState: (raw.dqgSendState === 'pending' || raw.dqgSendState === 'failed'
+    ? raw.dqgSendState
+    : undefined) as z.infer<typeof dqgLockShape.dqgSendState>,
 })
 
 /** Chứng từ đã gửi CSDL Dược (BE `dqgLocked`) → khoá sửa/huỷ. */
@@ -58,7 +68,7 @@ export const DQG_LOCKED_TOOLTIP =
   'Chứng từ đã gửi CSDL Dược, không sửa/huỷ được. Nếu sai, huỷ phiếu trên cổng CSDL Dược hoặc lập chứng từ điều chỉnh.'
 
 export const DQG_TX_STATUS_LABELS: Record<DqgTxStatus, string> = {
-  not_sent: 'Chưa gửi',
+  not_sent: 'Đang chờ gửi',
   skipped: 'Ngoài phạm vi liên thông',
   accepted: 'Đã tiếp nhận',
   processing: 'Đang xử lý',
@@ -110,6 +120,19 @@ export const dqgTransactionSchema = z.object({
   /** Cảnh báo kèm phiếu (không chặn gửi). */
   warnings: z.array(z.string()).nullish().transform((v) => v ?? []),
   branchName: z.string().nullish(),
+  /** BE trả sẵn nơi mở chứng từ gốc; null = không có màn (vd. phiếu tồn đầu). `nullish` để mock cũ vẫn parse được. */
+  docLink: z
+    .object({
+      screen: z.enum([
+        'sales_order', 'goods_receipt', 'purchase_return', 'stock_count', 'disposal', 'internal_use', 'stock_transfer',
+      ]),
+      id: idSchema,
+      /** Mã thật của chứng từ (không hậu tố -NHAN/-NH). */
+      code: z.string(),
+      /** YYYY-MM-DD giờ VN: ngày mà danh sách của màn đó lọc theo. */
+      date: z.string(),
+    })
+    .nullish(),
   /** Ảnh chụp payload đã gửi — chỉ vai trò toàn chuỗi xem được; vai khác không có field này. */
   payloadSnapshot: z.unknown().optional(),
 })

@@ -5,7 +5,6 @@ import { toast } from 'sonner'
 import {
   connectDqgBranchSchema,
   DQG_CONNECTION_TYPE_LABELS,
-  dqgConnectionTypeSchema,
   type ConnectDqgBranchInput,
   type DqgBranchConnection,
   type DqgChainAccount,
@@ -26,7 +25,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { DqgChainAccountDialog } from './dqg-chain-account-dialog'
 import { DqgBranchLicenseFields, DqgCredentialFields } from './dqg-connect-form-fields'
 
 const REGISTER_URL = 'https://csdlduoc.com.vn/'
@@ -34,20 +33,29 @@ const REGISTER_URL = 'https://csdlduoc.com.vn/'
 type Props = {
   row: DqgBranchConnection
   chainAccount?: DqgChainAccount
+  /** Có quyền đổi tài khoản cơ sở chính (dqg:connect + phạm vi mọi chi nhánh) → hiện nút Thay đổi. */
+  canChangeChainAccount?: boolean
   onOpenChange: (open: boolean) => void
   onConnected: (result: DqgConnectResult) => void
 }
 
 /**
- * Kết nối mới hoặc sửa thiết lập. Loại kết nối đặt ĐẦU vì quyết định các trường
- * dưới. Lỗi server (sai mật khẩu, 429...) hiện TRONG dialog, không đóng.
+ * Kết nối mới hoặc sửa thiết lập. Hệ thống chỉ làm kiểu chuỗi nên không cho chọn
+ * loại kết nối (dữ liệu bán lẻ cũ có cảnh báo). Lỗi server (sai mật khẩu, 429...) hiện TRONG dialog, không đóng.
  */
-export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected }: Props) {
+export function DqgConnectDialog({
+  row,
+  chainAccount,
+  canChangeChainAccount,
+  onOpenChange,
+  onConnected,
+}: Props) {
   const isNew = row.status === 'not_connected'
   const openingLotCount = row.openingLotCount ?? 0
   const hasOpeningStock = openingLotCount > 0
   const connect = useConnectDqgBranch()
   const [serverError, setServerError] = useState<string>()
+  const [changingChain, setChangingChain] = useState(false)
   // Hộp xác nhận tồn đầu: chỉ khi kết nối mới và chọn đẩy tồn đầu kỳ.
   const [pendingInput, setPendingInput] = useState<ConnectDqgBranchInput>()
 
@@ -72,7 +80,7 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
   const form = useForm<ConnectDqgBranchInput>({
     resolver: zodResolver(schema),
     defaultValues: {
-      connectionType: row.connectionType ?? (chainAccount ? 'chain' : 'retail'),
+      connectionType: 'chain',
       username: '',
       password: '',
       storeId: row.storeId ?? '',
@@ -117,30 +125,29 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
         </DialogHeader>
         <Form {...form}>
           <form id='dqg-connect-form' onSubmit={form.handleSubmit(onSubmit)} className='space-y-4'>
-            <FormField
-              control={form.control}
-              name='connectionType'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Loại kết nối</FormLabel>
-                  <FormControl>
-                    <RadioGroup value={field.value} onValueChange={field.onChange}>
-                      {dqgConnectionTypeSchema.options.map((t) => (
-                        <label key={t} className='flex items-center gap-2 text-sm'>
-                          <RadioGroupItem value={t} /> {DQG_CONNECTION_TYPE_LABELS[t]}
-                        </label>
-                      ))}
-                    </RadioGroup>
-                  </FormControl>
-                </FormItem>
-              )}
-            />
+            <p className='text-sm'>
+              Loại kết nối: <span className='font-medium'>{DQG_CONNECTION_TYPE_LABELS.chain}</span>
+            </p>
+            {row.connectionType === 'retail' && (
+              <Alert className='border-amber-500/60 bg-amber-500/10'>
+                <AlertDescription>
+                  Chi nhánh này đang dùng kiểu Bán lẻ (cũ). Bấm Lưu sẽ chuyển sang dùng tài khoản cơ sở chính của chuỗi.
+                </AlertDescription>
+              </Alert>
+            )}
 
             {usesChainAccount ? (
-              <p className='bg-muted rounded-md p-3 text-sm'>
-                Dùng tài khoản cơ sở chính:{' '}
-                <span className='font-mono'>{chainAccount.usernameMasked}</span>
-              </p>
+              <div className='bg-muted flex items-center justify-between gap-2 rounded-md p-3 text-sm'>
+                <span>
+                  Dùng tài khoản cơ sở chính:{' '}
+                  <span className='font-mono'>{chainAccount.usernameMasked}</span>
+                </span>
+                {canChangeChainAccount && (
+                  <Button type='button' size='sm' variant='outline' onClick={() => setChangingChain(true)}>
+                    Thay đổi
+                  </Button>
+                )}
+              </div>
             ) : (
               <>
                 <DqgCredentialFields form={form} isEdit={!isNew && row.connectionType === type} />
@@ -210,6 +217,13 @@ export function DqgConnectDialog({ row, chainAccount, onOpenChange, onConnected 
           </Button>
         </DialogFooter>
       </DialogContent>
+      {chainAccount && canChangeChainAccount && (
+        <DqgChainAccountDialog
+          open={changingChain}
+          onOpenChange={setChangingChain}
+          account={chainAccount}
+        />
+      )}
       <ConfirmDialog
         open={!!pendingInput}
         onOpenChange={(o) => !o && !connect.isPending && setPendingInput(undefined)}

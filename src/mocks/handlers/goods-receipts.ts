@@ -302,7 +302,7 @@ export const goodsReceiptHandlers = [
       summary: 'Phiếu tạm → Đã nhập hàng',
       branchId: receipt.branchId,
     })
-    // Xếp vào hàng đợi liên thông ở trạng thái 'Chưa gửi'; KHÔNG tự gửi.
+    // Xếp vào hàng đợi liên thông ở trạng thái 'Đang chờ gửi'; KHÔNG tự gửi.
     enqueueStockIn(receipt.id)
     // "Tiền trả NCC" > 0 → sinh phiếu thanh toán TTPN gắn vào chính phiếu này.
     const payment = createReceiptPayment(result.receipt, auth.user.id)

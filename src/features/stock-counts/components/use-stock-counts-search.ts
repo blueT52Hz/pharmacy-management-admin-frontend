@@ -31,7 +31,7 @@ export function useStockCountsSearch() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
   const patch = (next: Partial<StockCountsSearch>) =>
-    navigate({ search: (prev: StockCountsSearch) => ({ ...prev, ...next, page: undefined }), replace: true })
+    navigate({ search: (prev: StockCountsSearch) => ({ ...prev, ...next, page: undefined, expand: undefined }), replace: true })
   // Bỏ lọc giữ pageSize + thứ tự sắp xếp (sắp xếp không phải là "lọc").
   const reset = () =>
     navigate({ search: (prev: StockCountsSearch) => ({ pageSize: prev.pageSize, sort: prev.sort }), replace: true })

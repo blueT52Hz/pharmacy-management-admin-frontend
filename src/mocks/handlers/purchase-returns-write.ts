@@ -142,7 +142,7 @@ export const purchaseReturnWriteHandlers = [
     return HttpResponse.json(toPurchaseReturnDetail(doc, auth.session))
   }),
 
-  // Hoàn thành: trừ tồn + xếp DQG ('Chưa gửi', KHÔNG tự gửi). Nợ NCC tự giảm (sổ nợ tính từ phiếu).
+  // Hoàn thành: trừ tồn + xếp DQG ('Đang chờ gửi', KHÔNG tự gửi). Nợ NCC tự giảm (sổ nợ tính từ phiếu).
   http.post('/api/purchase-returns/:id/complete', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
