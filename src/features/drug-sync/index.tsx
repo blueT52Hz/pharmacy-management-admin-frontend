@@ -238,7 +238,7 @@ export function DrugSync() {
   const canView = useCan('drug:conflict:read')
   const { data: current } = useCurrentDrugSyncRun(canView)
   const { run: selectedRunId } = useSearch({ from: '/_authenticated/drug-sync/' })
-  const navigate = useNavigate({ from: '/drug-sync' })
+  const navigate = useNavigate({ from: '/drug-sync/' })
 
   const setSelectedRun = (id: string | null) => {
     void navigate({
