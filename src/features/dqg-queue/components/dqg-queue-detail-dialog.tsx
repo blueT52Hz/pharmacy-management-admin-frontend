@@ -1,6 +1,7 @@
 import { DQG_DOC_TYPE_LABELS } from '@/api/contract'
 import { useDqgTransaction } from '@/api/hooks/use-dqg'
 import { DqgCopyCode } from '@/components/dqg-copy-code'
+import { DqgDocLink } from '@/components/dqg-doc-link'
 import { DqgTxActions } from '@/components/dqg-tx-actions'
 import { DqgTxStatusBadge } from '@/components/dqg-tx-status-badge'
 import {
@@ -29,7 +30,13 @@ export function DqgQueueDetailDialog({ id, onOpenChange }: Props) {
       <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-2xl'>
         <DialogHeader className='text-start'>
           <DialogTitle className='flex items-center gap-2'>
-            {tx ? `${DQG_DOC_TYPE_LABELS[tx.docType]} ${tx.docCode}` : 'Chi tiết liên thông'}
+            {tx ? (
+              <span>
+                {DQG_DOC_TYPE_LABELS[tx.docType]} <DqgDocLink tx={tx} onNavigate={() => onOpenChange(false)} />
+              </span>
+            ) : (
+              'Chi tiết liên thông'
+            )}
             {tx && <DqgTxStatusBadge status={tx.status} />}
           </DialogTitle>
           <DialogDescription>

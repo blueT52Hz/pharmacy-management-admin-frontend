@@ -31,7 +31,7 @@ export function useDisposalsSearch() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
   const patch = (next: Partial<DisposalsSearch>) =>
-    navigate({ search: (prev: DisposalsSearch) => ({ ...prev, ...next, page: undefined }), replace: true })
+    navigate({ search: (prev: DisposalsSearch) => ({ ...prev, ...next, page: undefined, expand: undefined }), replace: true })
   // Bỏ lọc giữ pageSize + sắp xếp (sắp xếp không phải "lọc").
   const reset = () =>
     navigate({ search: (prev: DisposalsSearch) => ({ pageSize: prev.pageSize, sort: prev.sort }), replace: true })

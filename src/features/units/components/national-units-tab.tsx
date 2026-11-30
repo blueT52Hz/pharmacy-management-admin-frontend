@@ -1,32 +1,25 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
-import { RefreshCw } from 'lucide-react'
-import { toast } from 'sonner'
-import { useStartDrugSync } from '@/api/hooks/use-drug-sync'
 import { useNationalUnits } from '@/api/hooks/use-units'
-import { useCan } from '@/hooks/use-can'
 import { formatDateTime } from '@/lib/format-display'
 import { getApiError, isForbiddenError } from '@/lib/get-api-error'
 import { ForbiddenNotice } from '@/components/forbidden-notice'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DrugSyncLauncher } from '@/features/drug-sync/components/drug-sync-launcher'
 
 /**
  * Tab "Đơn vị CSDL Dược" (chỉ đọc): danh mục đơn vị quốc gia, đơn vị nội bộ đã ghép mã, số thuốc dùng. Ghép mã làm ở
  * tab "Đơn vị tính" (cột "Mã CSDL Dược"). SUPER_ADMIN (`drug:sync`) có nút đồng bộ đơn vị.
  */
 export function NationalUnitsTab() {
-  const canSync = useCan('drug:sync')
   const [search, setSearch] = useState('')
   const [unmappedOnly, setUnmappedOnly] = useState(false)
   const [includeInactive, setIncludeInactive] = useState(false)
   const { data, isLoading, error } = useNationalUnits(includeInactive)
-  const start = useStartDrugSync()
 
   const keyword = search.trim().toLowerCase()
   const rows = (data ?? []).filter(
@@ -34,15 +27,6 @@ export function NationalUnitsTab() {
       (!unmappedOnly || u.mappedUnits.length === 0) &&
       (!keyword || u.code.toLowerCase().includes(keyword) || u.name.toLowerCase().includes(keyword))
   )
-
-  const sync = () =>
-    start.mutate(
-      { kind: 'UNITS' },
-      {
-        onSuccess: () => toast.success('Đã bắt đầu đồng bộ đơn vị tính, xem tiến độ ở màn Đồng bộ CSDL Dược'),
-        onError: (e) => toast.error(getApiError(e)?.message ?? 'Không tạo được đợt đồng bộ đơn vị'),
-      }
-    )
 
   if (error) {
     return isForbiddenError(error) ? (
@@ -73,16 +57,9 @@ export function NationalUnitsTab() {
           <Checkbox checked={includeInactive} onCheckedChange={(v) => setIncludeInactive(v === true)} />
           Hiện cả đơn vị ngừng hiệu lực
         </label>
-        {canSync && (
-          <div className='ms-auto flex items-center gap-2'>
-            <Button variant='ghost' size='sm' asChild>
-              <Link to='/drug-sync'>Xem tiến độ</Link>
-            </Button>
-            <Button variant='outline' size='sm' onClick={sync} disabled={start.isPending}>
-              <RefreshCw className='size-4' /> Đồng bộ đơn vị
-            </Button>
-          </div>
-        )}
+        <div className='ms-auto flex items-center gap-2'>
+          <DrugSyncLauncher target='UNITS' label='Đồng bộ đơn vị' />
+        </div>
       </div>
       <div className='overflow-x-auto rounded-md border'>
         <Table className='min-w-3xl'>

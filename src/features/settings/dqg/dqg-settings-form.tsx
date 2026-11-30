@@ -28,14 +28,16 @@ const formSchema = z.object({
   sourceUrl: dqgFieldRules.sourceUrl,
   syncConcurrency: numeric(dqgFieldRules.syncConcurrency, WHOLE_TEXT),
   syncRps: numeric(dqgFieldRules.syncRps, DECIMAL_TEXT),
+  syncHistoryRetentionDays: numeric(dqgFieldRules.syncHistoryRetentionDays, WHOLE_TEXT),
 })
-type FormValues = { sourceUrl: string; syncConcurrency: string; syncRps: string }
+type FormValues = { sourceUrl: string; syncConcurrency: string; syncRps: string; syncHistoryRetentionDays: string }
 type FormOutput = z.output<typeof formSchema>
 
 const toFormValues = (s: DqgSettings): FormValues => ({
   sourceUrl: String(s.sourceUrl ?? ''),
   syncConcurrency: String(s.syncConcurrency ?? ''),
   syncRps: String(s.syncRps ?? ''),
+  syncHistoryRetentionDays: String(s.syncHistoryRetentionDays ?? 30),
 })
 
 function buildPatch(loaded: DqgSettings, values: FormOutput): UpdateDqgSettingsInput {
@@ -43,6 +45,9 @@ function buildPatch(loaded: DqgSettings, values: FormOutput): UpdateDqgSettingsI
   if (values.sourceUrl !== loaded.sourceUrl) patch.sourceUrl = values.sourceUrl
   if (values.syncConcurrency !== loaded.syncConcurrency) patch.syncConcurrency = values.syncConcurrency
   if (values.syncRps !== loaded.syncRps) patch.syncRps = values.syncRps
+  if (values.syncHistoryRetentionDays !== loaded.syncHistoryRetentionDays) {
+    patch.syncHistoryRetentionDays = values.syncHistoryRetentionDays
+  }
   return patch
 }
 
@@ -133,6 +138,21 @@ function Fields({ settings, canEdit }: { settings: DqgSettings; canEdit: boolean
           </div>
         </CardContent>
       </Card>
+      <Card className='gap-4 py-4'>
+        <CardHeader className='px-4'>
+          <CardTitle className='text-sm'>Đồng bộ danh sách thuốc</CardTitle>
+        </CardHeader>
+        <CardContent className='space-y-4 px-4'>
+          <TextField
+            name='syncHistoryRetentionDays'
+            label='Giữ danh sách chi tiết của mỗi đợt (ngày)'
+            hint='Quá hạn sẽ tự xoá danh sách thuốc/đơn vị của đợt; dòng lịch sử, con số và xung đột vẫn giữ.'
+            unit='(7-365)'
+            inputMode='numeric'
+            disabled={!canEdit}
+          />
+        </CardContent>
+      </Card>
     </>
   )
 }
@@ -152,7 +172,8 @@ export function DqgSettingsForm({ settings }: { settings: DqgSettings }) {
   const isDirty =
     watched.sourceUrl !== values.sourceUrl ||
     watched.syncConcurrency !== values.syncConcurrency ||
-    watched.syncRps !== values.syncRps
+    watched.syncRps !== values.syncRps ||
+    watched.syncHistoryRetentionDays !== values.syncHistoryRetentionDays
 
   // Dữ liệu tải lại (sau khi lưu / refetch) mà người dùng chưa sửa gì → đồng bộ form theo giá trị mới.
   const { reset } = form

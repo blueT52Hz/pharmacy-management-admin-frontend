@@ -22,7 +22,7 @@ export function DqgQueue({ initialBranchId }: { initialBranchId?: string }) {
           <div data-tour='dqg-queue-header'>
             <h2 className='text-2xl font-bold tracking-tight'>Nhật ký liên thông</h2>
             <p className='text-muted-foreground'>
-              Phiếu liên thông được lập sẵn từ sổ kho ở trạng thái Chưa gửi. Bạn bấm Gửi
+              Phiếu liên thông được lập sẵn từ sổ kho ở trạng thái Đang chờ gửi. Bạn bấm Gửi
               (từng phiếu, đã chọn hoặc tất cả) rồi bấm Kiểm tra để lấy kết quả cuối từ CSDL Dược Quốc gia.
             </p>
           </div>

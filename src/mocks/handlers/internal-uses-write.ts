@@ -107,7 +107,7 @@ export const internalUseWriteHandlers = [
     return HttpResponse.json(toInternalUseDetail(doc))
   }),
 
-  // Hoàn thành: trừ tồn + chụp giá vốn + xếp hàng đợi DQG ('Chưa gửi', KHÔNG tự gửi).
+  // Hoàn thành: trừ tồn + chụp giá vốn + xếp hàng đợi DQG ('Đang chờ gửi', KHÔNG tự gửi).
   http.post('/api/internal-uses/:id/complete', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth

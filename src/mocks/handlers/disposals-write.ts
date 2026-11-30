@@ -113,7 +113,7 @@ export const disposalWriteHandlers = [
     return HttpResponse.json(toDisposalDetail(doc))
   }),
 
-  // Hoàn thành: trừ tồn + chụp giá vốn + xếp hàng đợi DQG ('Chưa gửi', KHÔNG tự gửi).
+  // Hoàn thành: trừ tồn + chụp giá vốn + xếp hàng đợi DQG ('Đang chờ gửi', KHÔNG tự gửi).
   http.post('/api/disposals/:id/complete', ({ request, params }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth

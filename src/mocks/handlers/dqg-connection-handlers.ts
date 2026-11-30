@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw'
 import {
   connectDqgBranchSchema,
   DQG_CONNECTION_TYPE_LABELS,
-  updateDqgChainPasswordSchema,
+  updateDqgChainAccountSchema,
   type DqgConnectionList,
   type Session,
 } from '@/api/contract'
@@ -13,7 +13,7 @@ import {
   connectBranch,
   disconnectBranch,
   toConnectionDto,
-  updateChainPassword,
+  updateChainAccount,
 } from '@/mocks/domain/dqg-connection'
 import { countUnmappedDrugs } from '@/mocks/domain/dqg-mapping'
 import { apiError } from '@/mocks/lib/crud-handlers'
@@ -75,17 +75,17 @@ export const dqgConnectionHandlers = [
     if (!canAccessAllBranches(auth.session)) {
       return apiError(403, 'FORBIDDEN', 'Cần quyền truy cập mọi chi nhánh để đổi tài khoản cơ sở chính')
     }
-    const parsed = updateDqgChainPasswordSchema.safeParse(await request.json())
+    const parsed = updateDqgChainAccountSchema.safeParse(await request.json())
     if (!parsed.success) {
       return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
     }
-    const r = updateChainPassword(parsed.data.password)
+    const r = updateChainAccount(parsed.data.username, parsed.data.password)
     if (!r.ok) return apiError(r.status, r.code, r.error)
 
     recordAudit({
       actor: auth.user, action: 'update', entityType: 'dqg_connection',
       entityId: 'chain-account', entityLabel: 'Tài khoản cơ sở chính CSDL Dược',
-      summary: 'Đổi mật khẩu',
+      summary: 'Thay đổi tài khoản cơ sở chính',
     })
     return HttpResponse.json(chainAccountDto())
   }),

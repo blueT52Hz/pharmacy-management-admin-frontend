@@ -116,7 +116,8 @@ export const dqgConnectResultSchema = z.object({
 })
 export type DqgConnectResult = z.infer<typeof dqgConnectResultSchema>
 
-export const updateDqgChainPasswordSchema = z.object({
-  password: z.string().min(1, 'Nhập mật khẩu mới').max(200, 'Mật khẩu tối đa 200 ký tự'),
+export const updateDqgChainAccountSchema = z.object({
+  username: z.string().trim().min(1, 'Nhập tên đăng nhập (mã số thuế)').max(100, 'Tên đăng nhập tối đa 100 ký tự'),
+  password: z.string().min(1, 'Nhập mật khẩu').max(200, 'Mật khẩu tối đa 200 ký tự'),
 })
-export type UpdateDqgChainPasswordInput = z.infer<typeof updateDqgChainPasswordSchema>
+export type UpdateDqgChainAccountInput = z.infer<typeof updateDqgChainAccountSchema>
