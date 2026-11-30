@@ -17,7 +17,7 @@ type Props = {
 }
 
 /** Mã lỗi BE (1627) khi còn phiếu đã gửi nhưng chưa có kết quả, chặn đổi sang tên đăng nhập khác. */
-const CHAIN_ACCOUNT_IN_FLIGHT = ['DQG_CHAIN_ACCOUNT_IN_FLIGHT', '1627']
+const CHAIN_ACCOUNT_IN_FLIGHT = 'DQG_CHAIN_ACCOUNT_IN_FLIGHT'
 
 /**
  * Thay đổi tài khoản cơ sở chính (tên đăng nhập + mật khẩu): server đăng nhập thử
@@ -57,7 +57,7 @@ export function DqgChainAccountDialog({ open, onOpenChange, account }: Props) {
               const err = getApiError(e)
               setError({
                 message: err?.message ?? 'Không cập nhật được tài khoản',
-                inFlight: !!err && CHAIN_ACCOUNT_IN_FLIGHT.includes(String(err.code)),
+                inFlight: !!err && err.code === CHAIN_ACCOUNT_IN_FLIGHT,
               })
             },
           }

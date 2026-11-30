@@ -31,7 +31,7 @@ export function useInternalUsesSearch() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
   const patch = (next: Partial<InternalUsesSearch>) =>
-    navigate({ search: (prev: InternalUsesSearch) => ({ ...prev, ...next, page: undefined }), replace: true })
+    navigate({ search: (prev: InternalUsesSearch) => ({ ...prev, ...next, page: undefined, expand: undefined }), replace: true })
   // Bỏ lọc giữ pageSize + sắp xếp (sắp xếp không phải "lọc").
   const reset = () =>
     navigate({ search: (prev: InternalUsesSearch) => ({ pageSize: prev.pageSize, sort: prev.sort }), replace: true })

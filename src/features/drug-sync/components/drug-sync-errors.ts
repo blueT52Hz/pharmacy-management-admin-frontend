@@ -34,11 +34,11 @@ export function toastDrugSyncError(error: unknown, fallback = 'Không thực hi�
     toast.error('Không kết nối được nguồn CSDL Dược, thử lại sau')
   } else if (code === 'DRUG_SYNC_SUSPICIOUS' || code === '1609') {
     toast.error(e?.message ?? 'Nguồn trả thiếu dữ liệu bất thường. Kiểm tra nguồn rồi chạy lại với tuỳ chọn ép chạy.')
-  } else if (code === 'DRUG_SYNC_RUN_STATE_INVALID' || code === '1624') {
+  } else if (code === 'DRUG_SYNC_RUN_STATE_INVALID') {
     toast.warning(e?.message ?? 'Trạng thái đợt đồng bộ đã thay đổi, vui lòng thử lại')
-  } else if (code === 'DRUG_CONFLICT_SYNC_RUNNING' || code === '1625') {
+  } else if (code === 'DRUG_CONFLICT_SYNC_RUNNING') {
     toast.warning(e?.message ?? 'Không thể xử lý xung đột khi đồng bộ đang diễn ra')
-  } else if (code === 'DRUG_CONFLICT_RUN_LOCKED' || code === '1626') {
+  } else if (code === 'DRUG_CONFLICT_RUN_LOCKED') {
     toast.warning(e?.message ?? 'Chỉ xử lý xung đột ở đợt đồng bộ mới nhất')
   } else {
     toast.error(e?.message ?? fallback)

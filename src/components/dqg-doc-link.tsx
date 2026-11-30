@@ -51,11 +51,15 @@ export function DqgDocLink({ tx, onNavigate }: Props) {
 
   const open = () => {
     onNavigate?.()
-    if (chainView || selectedBranchId !== tx.branchId) {
+    const sameBranch = selectedBranchId === tx.branchId
+    if (chainView || !sameBranch) {
       const { selectBranch, exitChainView } = useBranchStore.getState()
       selectBranch(tx.branchId)
       exitChainView()
-      toast.info(`Đã chuyển sang chi nhánh ${tx.branchName ?? ''}`.trim())
+      const name = tx.branchName ?? ''
+      toast.info(
+        (sameBranch ? `Đã thoát chế độ Toàn chuỗi, xem ở chi nhánh ${name}` : `Đã chuyển sang chi nhánh ${name}`).trim()
+      )
     }
     // Danh sách lọc theo ngày + mã + mọi trạng thái để phiếu (kể cả đã huỷ) chắc chắn nằm trong danh sách.
     const list = { expand: link.id, code: link.code, from: link.date, to: link.date }
