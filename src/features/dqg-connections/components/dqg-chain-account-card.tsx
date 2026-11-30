@@ -12,12 +12,12 @@ import { formatDateTime } from '@/features/dqg-queue/components/dqg-queue-column
 
 type Props = {
   account: DqgChainAccount
-  /** Có = hiện nút đổi mật khẩu (cần dqg:connect + phạm vi chi nhánh ALL). */
-  onChangePassword?: () => void
+  /** Có = hiện nút Thay đổi tài khoản (cần dqg:connect + phạm vi chi nhánh ALL). */
+  onChangeAccount?: () => void
 }
 
 /** Tài khoản cơ sở chính: một tài khoản đẩy dữ liệu cho mọi chi nhánh thành viên (spec tr.24). */
-export function DqgChainAccountCard({ account, onChangePassword }: Props) {
+export function DqgChainAccountCard({ account, onChangeAccount }: Props) {
   return (
     <Card data-tour='dqg-connections-chain-account'>
       <CardHeader className='flex flex-row items-start justify-between gap-2'>
@@ -29,9 +29,9 @@ export function DqgChainAccountCard({ account, onChangePassword }: Props) {
             Dùng chung cho {account.branchCount} chi nhánh kiểu chuỗi nhà thuốc
           </CardDescription>
         </div>
-        {onChangePassword && (
-          <Button size='sm' variant='outline' onClick={onChangePassword}>
-            Đổi mật khẩu
+        {onChangeAccount && (
+          <Button size='sm' variant='outline' onClick={onChangeAccount}>
+            Thay đổi
           </Button>
         )}
       </CardHeader>
@@ -43,7 +43,7 @@ export function DqgChainAccountCard({ account, onChangePassword }: Props) {
         {account.status === 'LOGIN_FAILED' && (
           <p className='text-destructive mt-2 break-words'>
             Đăng nhập CSDL Dược lỗi, việc gửi phiếu của các chi nhánh chuỗi đang tạm dừng
-            {account.lastLoginError ? `: ${account.lastLoginError}` : '.'} Hãy đổi mật khẩu để đăng nhập lại.
+            {account.lastLoginError ? `: ${account.lastLoginError}` : '.'} Bấm Thay đổi để nhập lại tài khoản.
           </p>
         )}
       </CardContent>

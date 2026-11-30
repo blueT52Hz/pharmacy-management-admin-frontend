@@ -11,7 +11,7 @@ import {
   type DqgConnectionStatus,
   type DqgConnectResult,
 } from '@/api/contract'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
 import { SimpleDataTable } from '@/components/data-table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DqgConnectDialog } from './dqg-connect-dialog'
@@ -28,6 +28,7 @@ type Props = { data: DqgConnectionList | undefined; isLoading: boolean }
 /** Tabs lọc theo trạng thái (client) + bảng chi nhánh + điều phối các dialog. */
 export function DqgConnectionsTable({ data, isLoading }: Props) {
   const canConnect = useCan('dqg:connect')
+  const canAccessAll = useCanAccessAllBranches()
   const [tab, setTab] = useState<Tab>('all')
   const [editing, setEditing] = useState<DqgBranchConnection>()
   const [disconnecting, setDisconnecting] = useState<DqgBranchConnection>()
@@ -84,6 +85,7 @@ export function DqgConnectionsTable({ data, isLoading }: Props) {
           key={editing.branchId}
           row={editing}
           chainAccount={data?.chainAccount ?? undefined}
+          canChangeChainAccount={canConnect && canAccessAll}
           onOpenChange={(open) => !open && setEditing(undefined)}
           onConnected={(r) => {
             setEditing(undefined)

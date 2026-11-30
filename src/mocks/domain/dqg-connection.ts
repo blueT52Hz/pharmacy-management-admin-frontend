@@ -214,8 +214,9 @@ export function disconnectBranch(branchId: string): boolean {
   return true
 }
 
-/** Đổi mật khẩu tài khoản cơ sở chính: đăng nhập lại bằng mật khẩu mới rồi mới lưu. */
-export function updateChainPassword(
+/** Thay đổi tài khoản cơ sở chính (tên đăng nhập + mật khẩu): đăng nhập thử rồi mới lưu, giữ nguyên liên kết chi nhánh. */
+export function updateChainAccount(
+  username: string,
   password: string,
   now = Date.now()
 ): { ok: true } | ConnectionFailure {
@@ -223,8 +224,8 @@ export function updateChainPassword(
   if (!acc) {
     return { ok: false, status: 409, code: 'NO_CHAIN_ACCOUNT', error: 'Chưa có tài khoản cơ sở chính' }
   }
-  const login = simulateDqgLogin(acc.username, password, now)
+  const login = simulateDqgLogin(username, password, now)
   if (!login.ok) return fail(login)
-  store.dqgChainAccount = { ...acc, passwordB64: login.passwordB64, token: login.token }
+  store.dqgChainAccount = { ...acc, username, passwordB64: login.passwordB64, token: login.token }
   return { ok: true }
 }

@@ -55,12 +55,12 @@ export function useDisconnectDqgBranch() {
   })
 }
 
-export function useUpdateDqgChainPassword() {
+export function useUpdateDqgChainAccount() {
   const invalidate = useInvalidateConnections()
   return useMutation({
-    // BE đăng nhập thử bằng mật khẩu mới rồi mới lưu; thân phản hồi không dùng (danh sách được tải lại).
-    mutationFn: async (password: string) => {
-      await api.put(`${BASE}/chain-account`, { password })
+    // BE đăng nhập thử bằng tài khoản mới rồi mới lưu; thân phản hồi không dùng (danh sách được tải lại).
+    mutationFn: async (v: { username: string; password: string }) => {
+      await api.put(`${BASE}/chain-account`, v)
     },
     onSuccess: invalidate,
     onError: handledByCaller,
