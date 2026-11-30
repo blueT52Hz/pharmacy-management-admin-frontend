@@ -103,12 +103,12 @@ export function RunItemsSection({
       action,
       mapping: isUnits ? mapping : undefined,
       search: search || undefined,
-      page,
-      limit: PAGE_SIZE,
+      page: showConflicts ? 1 : page,
+      limit: showConflicts ? 1 : PAGE_SIZE,
     },
-    // Đang xem xung đột thì tắt truy vấn (cache giữ số đếm chip).
+    // Đang xem xung đột vẫn lấy số đếm chip (limit 1 = BE tối thiểu, query key riêng) nhưng không tải danh sách.
     {
-      enabled: !run.itemsPurged && !waitingStart && !showConflicts,
+      enabled: !run.itemsPurged && !waitingStart,
       poll: running,
     }
   )

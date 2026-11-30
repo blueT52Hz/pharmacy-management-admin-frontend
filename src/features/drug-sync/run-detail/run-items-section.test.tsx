@@ -81,11 +81,12 @@ describe('RunItemsSection — chip Xung đột (thuốc)', () => {
     await expect.element(s.getByText('CONFLICTS-SECTION')).toBeInTheDocument()
   })
 
-  it('xem xung đột thì tắt truy vấn items', async () => {
+  it('xem xung đột vẫn lấy số đếm chip nhưng chỉ tải 1 dòng trang 1', async () => {
     const s = await renderSection({ conflictsNew: 1 })
-    expect(itemsHook.mock.lastCall?.[2]).toMatchObject({ enabled: true })
+    expect(itemsHook.mock.lastCall?.[1]).toMatchObject({ page: 1, limit: 20 })
     await userEvent.click(s.getByRole('button', { name: /Xung đột/ }))
-    expect(itemsHook.mock.lastCall?.[2]).toMatchObject({ enabled: false })
+    expect(itemsHook.mock.lastCall?.[1]).toMatchObject({ page: 1, limit: 1 })
+    expect(itemsHook.mock.lastCall?.[2]).toMatchObject({ enabled: true })
   })
 
   it('bấm chip hiện danh sách xung đột, bấm chip khác quay lại bảng', async () => {

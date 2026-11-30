@@ -22,12 +22,12 @@ type ConflictCounts = {
 }
 
 /**
- * Số xung đột cần xử lý của đợt = mới + còn từ trước. Xung đột tự hết coi như không có. Chỉ khi đợt cũ thiếu cả 3
- * số phân loại mới lấy `conflicts` (tổng lũy kế lúc ghi, có thể gồm cả xung đột về sau tự hết).
+ * Số xung đột cần xử lý của đợt = mới + còn từ trước. Xung đột tự hết coi như không có. BE chỉ ghi 3 số phân loại
+ * khi chốt đợt; đang chạy (hoặc đợt cũ) cả 3 đều 0 nên lấy `conflicts` (bộ đếm lũy kế). Đợt chỉ có tự hết thì a > 0 → 0.
  */
 export function pendingConflictCount(run: ConflictCounts): number {
   const { conflictsNew: n, conflictsCarried: c, conflictsAutoClosed: a } = run
-  if (n == null && c == null && a == null) return run.conflicts ?? 0
+  if ((n ?? 0) + (c ?? 0) + (a ?? 0) === 0) return run.conflicts ?? 0
   return (n ?? 0) + (c ?? 0)
 }
 
