@@ -1,11 +1,8 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
 import { useDqgConnections } from '@/api/hooks/use-dqg-connections'
 import { getApiError } from '@/lib/get-api-error'
 import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -27,7 +24,6 @@ export function DqgConnections() {
   // Hai dòng riêng: `useCan(a) && useCan(b)` là gọi hook có điều kiện.
   const canConnect = useCan('dqg:connect')
   const canAccessAll = useCanAccessAllBranches()
-  const canCreateBranch = useCan('branch:create')
   const canChangeChain = canConnect && canAccessAll
   const [changingAccount, setChangingAccount] = useState(false)
   const anyConnected =
@@ -61,13 +57,6 @@ export function DqgConnections() {
               </a>
             </p>
           </div>
-          {canCreateBranch && (
-            <Button asChild className='space-x-1'>
-              <Link to='/branches'>
-                <span>Thêm chi nhánh</span> <Plus size={18} />
-              </Link>
-            </Button>
-          )}
         </div>
         <DqgModeBanner />
         {anyConnected && data && data.unmappedDrugCount > 0 && (

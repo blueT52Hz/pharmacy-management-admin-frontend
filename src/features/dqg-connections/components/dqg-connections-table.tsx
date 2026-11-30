@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { Plus } from 'lucide-react'
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -13,6 +15,7 @@ import {
 } from '@/api/contract'
 import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
 import { SimpleDataTable } from '@/components/data-table'
+import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DqgConnectDialog } from './dqg-connect-dialog'
 import { DqgConnectSuccessDialog } from './dqg-connect-success-dialog'
@@ -28,6 +31,7 @@ type Props = { data: DqgConnectionList | undefined; isLoading: boolean }
 /** Tabs lọc theo trạng thái (client) + bảng chi nhánh + điều phối các dialog. */
 export function DqgConnectionsTable({ data, isLoading }: Props) {
   const canConnect = useCan('dqg:connect')
+  const canCreateBranch = useCan('branch:create')
   const canAccessAll = useCanAccessAllBranches()
   const [tab, setTab] = useState<Tab>('all')
   const [editing, setEditing] = useState<DqgBranchConnection>()
@@ -69,15 +73,24 @@ export function DqgConnectionsTable({ data, isLoading }: Props) {
         isLoading={isLoading}
         emptyText='Không có chi nhánh nào ở trạng thái này'
         toolbar={
-          <Tabs data-tour='dqg-connections-status-tabs' value={tab} onValueChange={(v) => setTab(v as Tab)}>
-            <TabsList className='h-auto flex-wrap'>
-              {TABS.map((t) => (
-                <TabsTrigger key={t} value={t}>
-                  {t === 'all' ? 'Tất cả' : DQG_CONNECTION_STATUS_LABELS[t]} ({countOf(t)})
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <Tabs data-tour='dqg-connections-status-tabs' value={tab} onValueChange={(v) => setTab(v as Tab)}>
+              <TabsList className='h-auto flex-wrap'>
+                {TABS.map((t) => (
+                  <TabsTrigger key={t} value={t}>
+                    {t === 'all' ? 'Tất cả' : DQG_CONNECTION_STATUS_LABELS[t]} ({countOf(t)})
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            {canCreateBranch && (
+              <Button asChild size='sm' className='space-x-1'>
+                <Link to='/branches'>
+                  <span>Thêm chi nhánh</span> <Plus size={16} />
+                </Link>
+              </Button>
+            )}
+          </div>
         }
       />
       {editing && (
