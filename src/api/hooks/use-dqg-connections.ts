@@ -26,9 +26,10 @@ export function useDqgConnections() {
 /** Kết nối đổi trạng thái giao dịch (skipped, tồn đầu kỳ) → làm mới cả hàng đợi. */
 function useInvalidateConnections() {
   const qc = useQueryClient()
+  // `['branches']`: ô chọn chi nhánh hiện nhãn "Chưa kết nối CSDL Dược".
   return () =>
     Promise.all(
-      [KEY_CONNECTIONS, KEY_STATUS, KEY_TRANSACTIONS].map((queryKey) =>
+      [KEY_CONNECTIONS, KEY_STATUS, KEY_TRANSACTIONS, ['branches']].map((queryKey) =>
         qc.invalidateQueries({ queryKey })
       )
     )

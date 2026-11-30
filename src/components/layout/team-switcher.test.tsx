@@ -7,9 +7,16 @@ import { BRANCHES, setScope } from '@/components/chain-view/chain-view-test-util
 import { useRegisterUnsaved } from '@/components/chain-view/unsaved-changes'
 import { TeamSwitcher } from './team-switcher'
 
+// b1 đã kết nối, b2 chưa, b3 không có dữ liệu (undefined).
+const LIST = [
+  { ...BRANCHES[0], dqgConnected: true },
+  { ...BRANCHES[1], dqgConnected: false },
+  { id: 'b3', code: 'CN003', name: 'Chi nhánh 3', status: 'ACTIVE' },
+]
+
 vi.mock('@/api/hooks/use-branches', () => ({
-  useWorkingBranches: () => ({ data: BRANCHES, isError: false, isLoading: false, branches: BRANCHES }),
-  useBranches: () => ({ data: BRANCHES }),
+  useWorkingBranches: () => ({ data: LIST, isError: false, isLoading: false, branches: LIST }),
+  useBranches: () => ({ data: LIST }),
 }))
 
 function Dirty() {
@@ -34,7 +41,7 @@ describe('TeamSwitcher — Toàn chuỗi', () => {
     await userEvent.click(s.getByTestId('chain-view-option'))
     expect(useBranchStore.getState().viewAll).toBe(true)
     expect(useBranchStore.getState().selectedBranchId).toBe('b1')
-    await expect.element(s.getByTestId('chain-view-label')).toHaveTextContent('Toàn chuỗi2 chi nhánh')
+    await expect.element(s.getByTestId('chain-view-label')).toHaveTextContent('Toàn chuỗi3 chi nhánh')
   })
 
   it('vai trò phạm vi chi nhánh: không có mục "Toàn chuỗi"', async () => {
@@ -63,5 +70,18 @@ describe('TeamSwitcher — Toàn chuỗi', () => {
     await userEvent.click(s.getByText('Chi nhánh 2'))
     expect(useBranchStore.getState().viewAll).toBe(false)
     expect(useBranchStore.getState().selectedBranchId).toBe('b2')
+  })
+})
+
+describe('TeamSwitcher — nhãn CSDL Dược', () => {
+  it('chỉ chi nhánh dqgConnected === false mới hiện "Chưa kết nối CSDL Dược"', async () => {
+    setScope({ scope: 'ALL', chain: false })
+    const s = await renderSwitcher()
+    await userEvent.click(s.getByTestId('branch-switcher'))
+    const options = s.getByTestId('branch-option').elements()
+    expect(options).toHaveLength(3)
+    expect(options[0].textContent).not.toContain('Chưa kết nối CSDL Dược')
+    expect(options[1].textContent).toContain('Chưa kết nối CSDL Dược')
+    expect(options[2].textContent).not.toContain('Chưa kết nối CSDL Dược')
   })
 })
