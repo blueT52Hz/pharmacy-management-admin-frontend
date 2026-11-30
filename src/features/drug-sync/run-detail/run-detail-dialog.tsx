@@ -20,8 +20,12 @@ interface RunDetailDialogProps {
 }
 
 /** Dialog chi tiết đợt đồng bộ (mở rộng từ RunDetailDialog cũ, gắn với search param `?run=<id>` trên `/drug-sync`). */
-export function RunDetailDialog({ runId, latestDrugRunId, onClose, onSelectRun }: RunDetailDialogProps) {
-  const { data: run, isLoading, error, refetch } = useDrugSyncRun(runId, !!runId)
+export function RunDetailDialog({ runId: runIdProp, latestDrugRunId, onClose, onSelectRun }: RunDetailDialogProps) {
+  // Giữ runId cuối để nội dung không nháy lỗi trong animation đóng.
+  const [lastRunId, setLastRunId] = useState<string | null>(runIdProp)
+  if (runIdProp && runIdProp !== lastRunId) setLastRunId(runIdProp)
+  const runId = runIdProp ?? lastRunId
+  const { data: run, isLoading, error, refetch } = useDrugSyncRun(runId, !!runIdProp)
   const [actionState, setActionState] = useState<{ runId: string | null; action?: DrugSyncItemAction }>({
     runId: null,
   })
@@ -31,7 +35,7 @@ export function RunDetailDialog({ runId, latestDrugRunId, onClose, onSelectRun }
   const open = !!run && isDrugSyncOpen(run.status)
 
   return (
-    <Dialog open={!!runId} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={!!runIdProp} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className='max-h-[90vh] w-[calc(100vw-1rem)] max-w-none overflow-y-auto sm:max-w-6xl'>
         {isLoading ? (
           <div className='space-y-4 py-4'>
@@ -39,7 +43,7 @@ export function RunDetailDialog({ runId, latestDrugRunId, onClose, onSelectRun }
             <Skeleton className='h-24 w-full' />
             <Skeleton className='h-48 w-full' />
           </div>
-        ) : error || !run ? (
+        ) : !runIdProp && !run ? null : error || !run ? (
           <Alert variant='destructive'>
             <AlertTitle>Không tải được chi tiết đợt đồng bộ</AlertTitle>
             <AlertDescription>{getApiError(error)?.message ?? 'Đợt đồng bộ không tồn tại.'}</AlertDescription>

@@ -17,6 +17,17 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DRUG_SYNC_STATUS_CLASS, formatSyncNum, toastDrugSyncError } from './drug-sync-errors'
 
+/** Nhãn ngắn của đợt con (đơn vị tính) theo trạng thái. */
+const CHILD_STATUS_TEXT: Partial<Record<DrugSyncStatus, string>> = {
+  QUEUED: 'đang chờ',
+  FETCHING: 'đang chạy',
+  APPLYING: 'đang chạy',
+  PAUSED: 'tạm dừng',
+  SUCCEEDED: 'xong',
+  FAILED: 'lỗi',
+  CANCELLED: 'đã dừng',
+}
+
 export function DrugSyncStatusBadge({ status }: { status: DrugSyncStatus }) {
   return (
     <Badge variant='outline' className={DRUG_SYNC_STATUS_CLASS[status]}>
@@ -132,7 +143,7 @@ export function DrugSyncProgress({ run }: { run: DrugSyncRun }) {
         <span className='font-medium'>1. Đồng bộ đơn vị tính</span>
         {child && (
           <span className='text-muted-foreground text-xs'>
-            ({child.status === 'SUCCEEDED' ? 'xong' : child.status === 'FAILED' ? 'lỗi' : 'đang chạy'})
+            ({CHILD_STATUS_TEXT[child.status] ?? 'đang chạy'})
           </span>
         )}
       </div>

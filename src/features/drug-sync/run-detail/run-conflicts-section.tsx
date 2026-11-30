@@ -93,7 +93,7 @@ export function RunConflictsSection({ run, latestDrugRunId, onOpenRun, onRefetch
 
   const { data, isLoading, isFetching, error } = useDrugConflicts(
     { runId: run.id, page, limit: PAGE_SIZE, status, field, search: search || undefined },
-    !run.itemsPurged,
+    !run.conflictsPurged,
     running
   )
   const rows = data?.hits ?? []
@@ -160,7 +160,7 @@ export function RunConflictsSection({ run, latestDrugRunId, onOpenRun, onRefetch
         </Alert>
       )}
 
-      {run.itemsPurged ? (
+      {run.conflictsPurged ? (
         <Alert>
           <AlertDescription>Danh sách xung đột của đợt đã được dọn. Các con số vẫn giữ.</AlertDescription>
         </Alert>

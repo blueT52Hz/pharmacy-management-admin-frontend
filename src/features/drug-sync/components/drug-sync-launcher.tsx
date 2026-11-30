@@ -1,5 +1,6 @@
 import { useState, type ComponentProps } from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
+import { toast } from 'sonner'
 import { useCurrentDrugSyncRun } from '@/api/hooks/use-drug-sync'
 import { useCan } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
@@ -52,6 +53,7 @@ export function DrugSyncLauncher({
   const handleAlreadyRunning = async () => {
     const res = await current.refetch()
     if (res.data?.id) setActiveRunId(res.data.id)
+    else toast.info('Đợt đồng bộ trước vừa kết thúc, bấm Bắt đầu lại')
   }
 
   return (

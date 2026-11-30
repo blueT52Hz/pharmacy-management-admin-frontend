@@ -110,6 +110,7 @@ export const drugSyncRunSchema = z.object({
     .nullish()
     .transform((v) => v ?? []),
   itemsPurged: z.boolean().nullish(),
+  conflictsPurged: z.boolean().nullish(),
   unmappedUnits: z.number().nullish(),
 })
 export type DrugSyncRun = z.infer<typeof drugSyncRunSchema>
@@ -201,7 +202,7 @@ export type DrugSyncBucket = 'OPEN' | 'FINISHED'
 export function useDrugSyncRuns(
   page: number,
   limit: number,
-  options?: { enabled?: boolean; poll?: boolean; scope?: DrugSyncScope; bucket?: DrugSyncBucket }
+  options?: { enabled?: boolean; poll?: boolean | number; scope?: DrugSyncScope; bucket?: DrugSyncBucket }
 ) {
   const enabled = options?.enabled ?? true
   const poll = options?.poll ?? false
@@ -211,7 +212,7 @@ export function useDrugSyncRuns(
     queryKey: [...RUNS_KEY, page, limit, scope ?? 'ALL', bucket ?? 'ALL'],
     enabled,
     placeholderData: keepPreviousData,
-    refetchInterval: poll ? 3000 : false,
+    refetchInterval: poll ? (typeof poll === 'number' ? poll : 3000) : false,
     queryFn: async ({ signal }) =>
       runsPageSchema.parse(
         (

@@ -5,6 +5,7 @@ import {
   useDrugSyncRuns,
   type DrugSyncRun,
   type DrugSyncScope,
+  type DrugSyncStatus,
 } from '@/api/hooks/use-drug-sync'
 import { useCan } from '@/hooks/use-can'
 import { formatDateTime } from '@/lib/format-display'
@@ -113,12 +114,12 @@ function RunRowsTable({
 
 function RunsHistoryContent({
   activeId,
-  hasOpenRun,
+  currentStatus,
   selectedRunId,
   onSelectRun,
 }: {
   activeId?: string
-  hasOpenRun: boolean
+  currentStatus?: DrugSyncStatus
   selectedRunId: string | null
   onSelectRun: (runId: string | null) => void
 }) {
@@ -131,12 +132,15 @@ function RunsHistoryContent({
       return { tab, page: typeof next === 'function' ? next(current) : next }
     })
 
+  // Không có đợt mở: không poll; PAUSED: 15s; đang chạy: 3s.
+  const pollInterval = !currentStatus ? false : currentStatus === 'PAUSED' ? 15000 : 3000
+
   const scope: DrugSyncScope | undefined = tab === 'ALL' ? undefined : tab
 
   // Khối trên: các đợt đang tiến hành hoặc tạm dừng.
-  const openQuery = useDrugSyncRuns(1, 20, { enabled: true, poll: hasOpenRun, scope, bucket: 'OPEN' })
+  const openQuery = useDrugSyncRuns(1, 20, { enabled: true, poll: pollInterval, scope, bucket: 'OPEN' })
   // Khối dưới: các đợt đã kết thúc (thành công / đã dừng / thất bại), xếp đúng thứ tự thời gian bắt đầu mới nhất.
-  const finishedQuery = useDrugSyncRuns(page, PAGE_SIZE, { enabled: true, poll: hasOpenRun, scope, bucket: 'FINISHED' })
+  const finishedQuery = useDrugSyncRuns(page, PAGE_SIZE, { enabled: true, poll: pollInterval, scope, bucket: 'FINISHED' })
 
   const openRows = openQuery.data?.hits ?? []
   const finishedRows = finishedQuery.data?.hits ?? []
@@ -266,7 +270,7 @@ export function DrugSync() {
         ) : (
           <RunsHistoryContent
             activeId={current?.id}
-            hasOpenRun={!!current}
+            currentStatus={current?.status}
             selectedRunId={selectedRunId ?? null}
             onSelectRun={setSelectedRun}
           />
