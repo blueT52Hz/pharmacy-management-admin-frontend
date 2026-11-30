@@ -13,7 +13,7 @@ export const CONFLICT_STATUS_LABELS: Record<ConflictStatus, string> = {
   PENDING: 'Chờ duyệt',
   KEPT_LOCAL: 'Đã giữ bản hiện tại',
   TOOK_SOURCE: 'Đã lấy bản CSDL Dược',
-  SUPERSEDED: 'Đã hết hiệu lực',
+  SUPERSEDED: 'Tự hết',
 }
 
 /** 13 trường đồng bộ ghi vào `drugs` (tên cột). Nhãn hiển thị luôn ưu tiên `fieldLabel` BE trả. */
@@ -47,6 +47,7 @@ export const drugConflictSchema = z.object({
   localValue: z.string().nullish(),
   sourceValue: z.string().nullish(),
   status: z.string(),
+  isNew: z.boolean().nullish(),
   detectedAt: z.string(),
   resolvedAt: z.string().nullish(),
   resolvedBy: z.unknown().optional(),
@@ -56,6 +57,7 @@ export type DrugConflict = z.infer<typeof drugConflictSchema>
 export type ConflictChoice = 'KEEP_LOCAL' | 'TAKE_SOURCE'
 
 export type DrugConflictQuery = {
+  runId?: string
   page: number
   limit: number
   status?: ConflictStatus
@@ -72,7 +74,12 @@ export function useDrugConflicts(q: DrugConflictQuery, enabled = true) {
     placeholderData: keepPreviousData,
     queryFn: async ({ signal }) =>
       bePageSchema(drugConflictSchema).parse(
-        (await api.get('/drug/conflicts', { signal, params: { ...q, search: q.search || undefined } })).data
+        (
+          await api.get('/drug/conflicts', {
+            signal,
+            params: { ...q, runId: q.runId || undefined, search: q.search || undefined },
+          })
+        ).data
       ),
   })
 }
@@ -90,15 +97,21 @@ export function useDrugConflictCount(enabled: boolean) {
   })
 }
 
-/** Duyệt 1–200 xung đột. Nơi gọi báo lỗi/thành công. */
+export type ResolveDrugConflictsInput = {
+  runId: string
+  items: { id: string; choice: ConflictChoice }[]
+}
+
+/** Duyệt 1–200 xung đột ở đợt đồng bộ mới nhất. Nơi gọi báo lỗi/thành công. */
 export function useResolveDrugConflicts() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (items: { id: string; choice: ConflictChoice }[]) =>
-      z.object({ resolved: z.number() }).parse((await api.post('/drug/conflicts/resolve', { items })).data),
+    mutationFn: async (input: ResolveDrugConflictsInput) =>
+      z.object({ resolved: z.number() }).parse((await api.post('/drug/conflicts/resolve', input)).data),
     onSuccess: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: KEY }),
+        qc.invalidateQueries({ queryKey: ['drug-sync'] }),
         qc.invalidateQueries({ queryKey: ['national-drugs'] }),
         qc.invalidateQueries({ queryKey: ['catalog-drugs'] }),
       ]),
