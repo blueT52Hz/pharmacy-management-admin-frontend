@@ -19,7 +19,7 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
-import { DocDrugPicker, DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
+import { DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
 import { stockRowsIndex } from '@/components/stock-doc/doc-drug-picker-filter'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
 import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
@@ -171,11 +171,11 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
           </Button>
           <h2 className='me-2 text-xl font-bold tracking-tight'>Trả hàng nhập</h2>
           {quickPick && <DocDrugSearch branchId={branchId} onPick={pick} />}
-          {quickPick && editor.groups.length > 0 && <DocDrugPickerButton {...pickerProps} />}
+          {quickPick && <DocDrugPickerButton {...pickerProps} />}
           {canWrite && readOnly && <span className='text-muted-foreground text-sm'>Phiếu đã trả / đã huỷ chỉ xem.</span>}
           {nothingLeft && <span className='text-destructive text-sm'>Phiếu nhập {receiptCode} đã trả hết hàng hoặc hết tồn.</span>}
         </div>
-        {quickPick && editor.groups.length === 0 ? <DocDrugPicker className='flex-1' {...pickerProps} /> : <PurchaseReturnEditorTable
+        <PurchaseReturnEditorTable
           groups={editor.groups}
           readOnly={readOnly}
           fixedRows={!!receiptId}
@@ -185,7 +185,7 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
           onQty={editor.setLotQty}
           onPrice={editor.setPrice}
           onRemove={editor.removeDrug}
-        />}
+        />
       </section>
       <DocCollapsiblePanel storageKey='purchase-return-panel-collapsed'>
         <PurchaseReturnSidePanel

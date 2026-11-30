@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Lock, PackageSearch, Trash2, X } from 'lucide-react'
 import { formatIsoDate } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
@@ -27,11 +27,12 @@ const remainingLotQty = (it: ItemDraft) => {
 type LotModal = { item: ItemDraft; mode: 'add' | 'pick' | 'edit'; lot?: LotDraft } | null
 
 /** Lưới nhập hàng KiotViet: Xoá · STT · Mã · Tên/Ghi chú · ĐVT · SL · Đơn giá · Giảm giá · Thành tiền; lô là dòng con. */
-export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightId }: {
+export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightId, emptyContent }: {
   editor: GoodsReceiptEditor
   branchId: string | null
   readOnly: boolean
   highlightId: string | null
+  emptyContent?: ReactNode
 }) {
   const [modal, setModal] = useState<LotModal>(null)
   // Chế độ nhập giảm giá hiển thị theo dòng (lưu luôn là VND/đơn vị).
@@ -64,10 +65,14 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
           {items.length === 0 && (
             <TableRow className='hover:bg-transparent'>
               <TableCell colSpan={9} className='text-center whitespace-normal'>
-                <div className='py-16'>
-                  <PackageSearch className='text-muted-foreground/60 mx-auto mb-3 size-10' />
-                  <p className='font-medium'>Chưa có hàng nào trong phiếu</p>
-                </div>
+                {!readOnly && emptyContent ? (
+                  emptyContent
+                ) : (
+                  <div className='py-16'>
+                    <PackageSearch className='text-muted-foreground/60 mx-auto mb-3 size-10' />
+                    <p className='font-medium'>Chưa có hàng nào trong phiếu</p>
+                  </div>
+                )}
               </TableCell>
             </TableRow>
           )}

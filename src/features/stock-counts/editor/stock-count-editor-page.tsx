@@ -15,10 +15,10 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
-import { DocDrugPicker, DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
+import { DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
 import { lotDrugIdsOf } from '@/components/stock-doc/doc-drug-picker-filter'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
-import { DocExcelMenu } from '@/components/stock-doc/doc-excel-import-ui'
+import { ExcelButton, ExcelEmptyBlock } from '@/components/stock-doc/doc-excel-import-ui'
 import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
 import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
 import { CountCategoryAddPopover } from './count-category-add-popover'
@@ -177,12 +177,11 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
             <>
               <DocDrugSearch branchId={branchId} onPick={pick} restrictToIds={lotDrugIds} />
               <CountCategoryAddPopover branchId={branchId} onAdd={addMany} />
-              {editor.lines.length > 0 && <DocDrugPickerButton {...pickerProps} />}
-              <DocExcelMenu open={excel.open} busy={excel.busy} onTemplate={downloadCountExcelTemplate} />
+              <DocDrugPickerButton {...pickerProps} />
+              {editor.lines.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
             </>
           )}
         </div>
-        {!fieldsLocked && editor.lines.length === 0 ? <DocDrugPicker className='flex-1' {...pickerProps} /> : <>
         <CountEditorTabs value={tab} counts={counts} onChange={setTab} />
         <CountEditorTable
           groups={shown}
@@ -190,8 +189,18 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
           highlightId={highlight}
           onLotChange={editor.setLot}
           onRemove={editor.removeDrug}
+          /* Chỉ khi phiếu thật sự trống — tab Lệch/Khớp trống thì hiện thông báo thường. */
+          emptyContent={
+            editor.lines.length === 0 ? (
+              <ExcelEmptyBlock
+                open={excel.open}
+                busy={excel.busy}
+                onTemplate={downloadCountExcelTemplate}
+                hint='hoặc thêm hàng bằng ô tìm kiếm (F3) / nút Chọn nhóm hàng'
+              />
+            ) : undefined
+          }
         />
-        </>}
       </section>
       <DocCollapsiblePanel storageKey='stock-count-panel-collapsed'>
       <CountEditorSidePanel

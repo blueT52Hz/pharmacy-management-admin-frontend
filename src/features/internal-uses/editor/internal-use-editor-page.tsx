@@ -16,9 +16,9 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
-import { DocDrugPicker, DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
+import { DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
 import { stockRowsIndex } from '@/components/stock-doc/doc-drug-picker-filter'
-import { DocExcelMenu } from '@/components/stock-doc/doc-excel-import-ui'
+import { ExcelButton, ExcelEmptyBlock } from '@/components/stock-doc/doc-excel-import-ui'
 import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
 import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
 import { InternalUseEditorActions } from './internal-use-editor-actions'
@@ -167,19 +167,22 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
           {!readOnly && (
             <>
               <DocDrugSearch branchId={branchId} onPick={pick} />
-              {editor.groups.length > 0 && <DocDrugPickerButton {...pickerProps} />}
-              <DocExcelMenu open={excel.open} busy={excel.busy} onTemplate={downloadIuTemplate} />
+              <DocDrugPickerButton {...pickerProps} />
+              {editor.groups.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
             </>
           )}
         </div>
-        {!readOnly && editor.groups.length === 0 ? <DocDrugPicker className='flex-1' {...pickerProps} /> : <InternalUseEditorTable
+        <InternalUseEditorTable
           groups={editor.groups}
           readOnly={readOnly}
           highlightId={highlight}
           onTotal={editor.setTotal}
           onLot={editor.setLotQty}
           onRemove={editor.removeDrug}
-        />}
+          emptyContent={
+            <ExcelEmptyBlock open={excel.open} busy={excel.busy} onTemplate={downloadIuTemplate} hint='hoặc thêm hàng bằng ô tìm kiếm (F3)' />
+          }
+        />
       </section>
       <DocCollapsiblePanel storageKey='internal-use-panel-collapsed'>
         <InternalUseSidePanel

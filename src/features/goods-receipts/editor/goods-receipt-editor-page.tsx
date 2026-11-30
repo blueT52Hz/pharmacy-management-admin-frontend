@@ -15,8 +15,8 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
-import { DocDrugPicker, DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
-import { DocExcelMenu } from '@/components/stock-doc/doc-excel-import-ui'
+import { DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
+import { ExcelButton, ExcelEmptyBlock } from '@/components/stock-doc/doc-excel-import-ui'
 import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
 import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
 import { itemQty, itemsFromDoc } from './goods-receipt-draft'
@@ -167,15 +167,14 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
           {!readOnly && (
             <>
               <DocDrugSearch branchId={branchId} onPick={pick} showCost onPickGroups={pickGroups} />
-              {editor.items.length > 0 && <DocDrugPickerButton branchId={branchId} addedIds={addedIds} onAdd={pickMany} {...PICKER} />}
-              <DocExcelMenu open={excel.open} busy={excel.busy} onTemplate={downloadGrTemplate} />
+              <DocDrugPickerButton branchId={branchId} addedIds={addedIds} onAdd={pickMany} {...PICKER} />
+              {editor.items.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
             </>
           )}
           <span className='text-muted-foreground ms-auto text-sm'>Tổng SL: {totalQty.toLocaleString('vi-VN')}</span>
         </div>
-        {!readOnly && editor.items.length === 0
-          ? <DocDrugPicker className='flex-1' branchId={branchId} addedIds={addedIds} onAdd={pickMany} {...PICKER} />
-          : <GoodsReceiptEditorTable editor={editor} branchId={branchId} readOnly={readOnly} highlightId={highlight} />}
+        <GoodsReceiptEditorTable editor={editor} branchId={branchId} readOnly={readOnly} highlightId={highlight}
+          emptyContent={<ExcelEmptyBlock open={excel.open} busy={excel.busy} onTemplate={downloadGrTemplate} hint='hoặc thêm hàng bằng ô tìm kiếm (F3)' />} />
       </section>
       <DocCollapsiblePanel storageKey='goods-receipt-panel-collapsed'>
         <GoodsReceiptSidePanel doc={doc} editor={editor} branchId={branchId} readOnly={readOnly}
