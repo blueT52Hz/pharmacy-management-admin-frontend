@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import { useCanSeeCost } from '@/hooks/use-can'
@@ -18,6 +18,7 @@ import { StockCountRowDetail } from './stock-count-row-detail'
 import { STOCK_COUNTS_DEFAULT_HIDDEN, buildStockCountsColumns } from './stock-counts-columns'
 import { StockCountsEmptyState } from './stock-counts-empty-state'
 import { StockCountsToolbar } from './stock-counts-toolbar'
+import type { StockCountsSearch } from '../stock-counts-search'
 import { stockCountsParams, useStockCountsSearch } from './use-stock-counts-search'
 
 const route = getRouteApi('/_authenticated/stock-counts/')
@@ -36,7 +37,22 @@ export function StockCountsTable() {
     STOCK_COUNTS_DEFAULT_HIDDEN
   )
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
-  const [expandedId, setExpandedId] = useState<string | null>(null)
+  // ?expand= (link từ Nhật ký liên thông) chỉ mở sẵn dòng lúc vào trang; sau đó state cục bộ quyết định.
+  const [expandedId, setExpandedId] = useState<string | null>(search.expand ?? null)
+  const clearExpandParam = () => {
+    if (search.expand) navigate({ search: (prev: StockCountsSearch) => ({ ...prev, expand: undefined }), replace: true })
+  }
+  // Đổi chi nhánh → đóng panel và bỏ ?expand khỏi URL (không mở lại khi quay về/reload).
+  // Khoá phạm vi: null = chưa sẵn sàng, 'all' = Toàn chuỗi — bật/tắt Toàn chuỗi cũng đóng panel.
+  const scopeKey = ready ? (branchId ?? 'all') : null
+  const prevBranch = useRef(scopeKey)
+  useEffect(() => {
+    if (prevBranch.current && prevBranch.current !== scopeKey) {
+      setExpandedId(null)
+      clearExpandParam()
+    }
+    prevBranch.current = scopeKey
+  }, [scopeKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const favourite = useToggleStockCountFavourite()
 
   const { pagination, onPaginationChange, ensurePageInRange } = useTableUrlState({
@@ -123,7 +139,7 @@ export function StockCountsTable() {
                     <TableRow
                       data-state={row.getIsSelected() ? 'selected' : undefined}
                       className={cn('cursor-pointer', open && 'bg-primary/5 hover:bg-primary/5')}
-                      onClick={() => setExpandedId(open ? null : row.original.id)}
+                      onClick={() => { setExpandedId(open ? null : row.original.id); clearExpandParam() }}
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id} className={cn('py-2.5', cell.column.columnDef.meta?.className)}>

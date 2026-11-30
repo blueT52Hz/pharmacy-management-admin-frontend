@@ -120,6 +120,19 @@ export const dqgTransactionSchema = z.object({
   /** Cảnh báo kèm phiếu (không chặn gửi). */
   warnings: z.array(z.string()).nullish().transform((v) => v ?? []),
   branchName: z.string().nullish(),
+  /** BE trả sẵn nơi mở chứng từ gốc; null = không có màn (vd. phiếu tồn đầu). `nullish` để mock cũ vẫn parse được. */
+  docLink: z
+    .object({
+      screen: z.enum([
+        'sales_order', 'goods_receipt', 'purchase_return', 'stock_count', 'disposal', 'internal_use', 'stock_transfer',
+      ]),
+      id: idSchema,
+      /** Mã thật của chứng từ (không hậu tố -NHAN/-NH). */
+      code: z.string(),
+      /** YYYY-MM-DD giờ VN: ngày mà danh sách của màn đó lọc theo. */
+      date: z.string(),
+    })
+    .nullish(),
   /** Ảnh chụp payload đã gửi — chỉ vai trò toàn chuỗi xem được; vai khác không có field này. */
   payloadSnapshot: z.unknown().optional(),
 })

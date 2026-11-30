@@ -12,6 +12,7 @@ import { TransfersDialogs } from './components/transfers-dialogs'
 import { TransfersPrimaryButtons } from './components/transfers-primary-buttons'
 import { TransfersTable } from './components/transfers-table'
 import { TransfersProvider } from './components/transfers-provider'
+import { TransferViewLauncher } from './components/transfer-view-launcher'
 
 export function StockTransfers() {
   const { data: branches } = useBranches()
@@ -58,6 +59,7 @@ export function StockTransfers() {
       </Main>
 
       <TransfersDialogs />
+      <TransferViewLauncher />
     </TransfersProvider>
   )
 }

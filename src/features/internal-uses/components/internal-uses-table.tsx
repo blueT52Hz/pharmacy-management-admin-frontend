@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import { useCanSeeCost } from '@/hooks/use-can'
@@ -19,6 +19,7 @@ import { usePersistedColumnVisibility } from '@/features/drugs/components/use-pe
 import { InternalUseRowDetail } from './internal-use-row-detail'
 import { INTERNAL_USES_DEFAULT_HIDDEN, buildInternalUsesColumns } from './internal-uses-columns'
 import { InternalUsesToolbar } from './internal-uses-toolbar'
+import type { InternalUsesSearch } from '../internal-uses-search'
 import { internalUsesParams, useInternalUsesSearch } from './use-internal-uses-search'
 
 const route = getRouteApi('/_authenticated/internal-uses/')
@@ -36,7 +37,22 @@ export function InternalUsesTable() {
     INTERNAL_USES_DEFAULT_HIDDEN
   )
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
-  const [expandedId, setExpandedId] = useState<string | null>(null)
+  // ?expand= (link từ Nhật ký liên thông) chỉ mở sẵn dòng lúc vào trang; sau đó state cục bộ quyết định.
+  const [expandedId, setExpandedId] = useState<string | null>(search.expand ?? null)
+  const clearExpandParam = () => {
+    if (search.expand) navigate({ search: (prev: InternalUsesSearch) => ({ ...prev, expand: undefined }), replace: true })
+  }
+  // Đổi chi nhánh → đóng panel và bỏ ?expand khỏi URL (không mở lại khi quay về/reload).
+  // Khoá phạm vi: null = chưa sẵn sàng, 'all' = Toàn chuỗi — bật/tắt Toàn chuỗi cũng đóng panel.
+  const scopeKey = ready ? (branchId ?? 'all') : null
+  const prevBranch = useRef(scopeKey)
+  useEffect(() => {
+    if (prevBranch.current && prevBranch.current !== scopeKey) {
+      setExpandedId(null)
+      clearExpandParam()
+    }
+    prevBranch.current = scopeKey
+  }, [scopeKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const favourite = useToggleInternalUseFavourite()
 
   const { pagination, onPaginationChange, ensurePageInRange } = useTableUrlState({
@@ -48,11 +64,15 @@ export function InternalUsesTable() {
   const params = internalUsesParams(search, branchId)
   // Đổi chi nhánh / bộ lọc / trang → bỏ chọn + đóng chi tiết để "Đã chọn n" và xuất file khớp danh sách đang thấy.
   const paramsKey = JSON.stringify(params)
+  // Không đóng panel ở lần chạy đầu (giữ ?expand= mở sẵn): chỉ đóng khi khoá thật sự đổi.
+  const viewKey = `${paramsKey}|${pagination.pageIndex}|${pagination.pageSize}`
+  const prevViewKey = useRef(viewKey)
   useEffect(() => {
     if (!isRealDomain('internal-use')) return // mock giữ hành vi cũ
     setRowSelection({})
-    setExpandedId(null)
-  }, [paramsKey, pagination.pageIndex, pagination.pageSize])
+    if (prevViewKey.current !== viewKey) setExpandedId(null)
+    prevViewKey.current = viewKey
+  }, [viewKey])
   const { data, isLoading, error, refetch } = useInternalUses({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize }, { enabled: ready })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {
@@ -130,7 +150,7 @@ export function InternalUsesTable() {
                     <TableRow
                       data-state={row.getIsSelected() ? 'selected' : undefined}
                       className={cn('cursor-pointer', open && 'bg-primary/5 hover:bg-primary/5')}
-                      onClick={() => setExpandedId(open ? null : row.original.id)}
+                      onClick={() => { setExpandedId(open ? null : row.original.id); clearExpandParam() }}
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id} className={cn('py-2.5', cell.column.columnDef.meta?.className)}>

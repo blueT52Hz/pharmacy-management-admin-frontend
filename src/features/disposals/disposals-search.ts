@@ -19,6 +19,8 @@ export const disposalsSearchSchema = z.object({
   sort: z.string().optional().catch(undefined),
   page: z.number().int().positive().optional().catch(undefined),
   pageSize: z.number().int().positive().optional().catch(undefined),
+  /** Mở sẵn panel chi tiết của phiếu này (link ngoài). */
+  expand: z.string().optional().catch(undefined),
 })
 export type DisposalsSearch = z.infer<typeof disposalsSearchSchema>
 
