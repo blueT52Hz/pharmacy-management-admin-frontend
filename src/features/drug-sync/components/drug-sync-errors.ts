@@ -14,6 +14,23 @@ export const DRUG_SYNC_STATUS_CLASS: Record<DrugSyncStatus, string> = {
 
 export const formatSyncNum = (v: number) => v.toLocaleString('vi-VN')
 
+type ConflictCounts = {
+  conflicts?: number | null
+  conflictsNew?: number | null
+  conflictsCarried?: number | null
+  conflictsAutoClosed?: number | null
+}
+
+/**
+ * Số xung đột cần xử lý của đợt = mới + còn từ trước. Xung đột tự hết coi như không có. Chỉ khi đợt cũ thiếu cả 3
+ * số phân loại mới lấy `conflicts` (tổng lũy kế lúc ghi, có thể gồm cả xung đột về sau tự hết).
+ */
+export function pendingConflictCount(run: ConflictCounts): number {
+  const { conflictsNew: n, conflictsCarried: c, conflictsAutoClosed: a } = run
+  if (n == null && c == null && a == null) return run.conflicts ?? 0
+  return (n ?? 0) + (c ?? 0)
+}
+
 export function runKindLabel(run: Pick<DrugSyncRun, 'kind' | 'parentRunId'>): string {
   if (run.kind === 'UNITS' && run.parentRunId) return 'Đơn vị tính (kèm đồng bộ thuốc)'
   return DRUG_SYNC_KIND_LABELS[run.kind]

@@ -84,4 +84,21 @@ describe('TeamSwitcher — nhãn CSDL Dược', () => {
     expect(options[1].textContent).toContain('Chưa kết nối CSDL Dược')
     expect(options[2].textContent).not.toContain('Chưa kết nối CSDL Dược')
   })
+
+  it('nhãn hiện ngay ở ô chi nhánh đang chọn khi chưa kết nối, kể cả không mở menu', async () => {
+    setScope({ scope: 'BRANCH', chain: false, branch: 'b2' })
+    const s = await renderSwitcher()
+    await expect.element(s.getByTestId('active-dqg-not-connected')).toHaveTextContent('Chưa kết nối CSDL Dược')
+    await s.unmount()
+    setScope({ scope: 'BRANCH', chain: false, branch: 'b1' })
+    const connected = await renderSwitcher()
+    expect(connected.getByTestId('active-dqg-not-connected').query()).toBeNull()
+  })
+
+  it('chế độ Toàn chuỗi: không hiện nhãn ở ô đang chọn', async () => {
+    setScope({ scope: 'ALL', chain: true, branch: 'b2' })
+    const s = await renderSwitcher()
+    await expect.element(s.getByTestId('chain-view-label')).toBeInTheDocument()
+    expect(s.getByTestId('active-dqg-not-connected').query()).toBeNull()
+  })
 })

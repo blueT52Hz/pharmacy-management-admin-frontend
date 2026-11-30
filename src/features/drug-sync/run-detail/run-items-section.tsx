@@ -24,7 +24,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { formatSyncNum } from '../components/drug-sync-errors'
+import {
+  formatSyncNum,
+  pendingConflictCount,
+} from '../components/drug-sync-errors'
 import { RunConflictsSection } from './run-conflicts-section'
 
 const PAGE_SIZE = 20
@@ -103,7 +106,11 @@ export function RunItemsSection({
       page,
       limit: PAGE_SIZE,
     },
-    { enabled: !run.itemsPurged && !waitingStart, poll: running }
+    // Đang xem xung đột thì tắt truy vấn (cache giữ số đếm chip).
+    {
+      enabled: !run.itemsPurged && !waitingStart && !showConflicts,
+      poll: running,
+    }
   )
 
   const rows = data?.hits ?? []
@@ -111,9 +118,7 @@ export function RunItemsSection({
   const counts = data?.counts ?? {}
   const allCount = Object.values(counts).reduce((sum, n) => sum + n, 0)
   const tabs = isUnits ? UNIT_TABS : DRUG_TABS
-  const totalConflicts =
-    run.conflictsNew + run.conflictsCarried + run.conflictsAutoClosed ||
-    run.conflicts
+  const totalConflicts = pendingConflictCount(run)
   // Đợt cũ có ghép/tạo nhưng không lưu chi tiết: chip lấy số của run, danh sách thay bằng thông báo.
   const tracked = data?.unitMappingTracked !== false
   const mappingCount = (m: DrugSyncUnitMapping) =>
@@ -166,79 +171,79 @@ export function RunItemsSection({
             />
           )}
         </>
-      ) : waitingStart ? (
-        <Alert>
-          <AlertDescription>
-            Đợt đồng bộ đang chờ xử lý. Danh sách thuốc sẽ hiện ngay khi tải
-            trang đầu tiên.
-          </AlertDescription>
-        </Alert>
       ) : (
         <>
-          <div className='flex flex-wrap items-center gap-1.5'>
-            {tabs.map((tab) => {
-              const count = tab.value ? (counts[tab.value] ?? 0) : allCount
-              const active = !showConflicts && action === tab.value && !mapping
-              return (
+          <div className='flex flex-col gap-2 sm:flex-row sm:items-start'>
+            <div className='flex min-w-0 flex-1 flex-wrap gap-1.5'>
+              {!waitingStart &&
+                tabs.map((tab) => {
+                  const count = tab.value ? (counts[tab.value] ?? 0) : allCount
+                  const active =
+                    !showConflicts && action === tab.value && !mapping
+                  return (
+                    <button
+                      key={tab.label}
+                      type='button'
+                      onClick={() => pickAction(tab.value)}
+                      className={cn(
+                        CHIP_CLASS,
+                        active ? CHIP_ACTIVE : CHIP_IDLE
+                      )}
+                    >
+                      {tab.label}{' '}
+                      <span className='tabular-nums opacity-80'>
+                        ({formatSyncNum(count)})
+                      </span>
+                    </button>
+                  )
+                })}
+              {isUnits &&
+                MAPPING_TABS.map((tab) => (
+                  <button
+                    key={tab.value}
+                    type='button'
+                    title={tab.hint}
+                    onClick={() => pickMapping(tab.value)}
+                    className={cn(
+                      CHIP_CLASS,
+                      mapping === tab.value ? CHIP_ACTIVE : CHIP_IDLE
+                    )}
+                  >
+                    {tab.label}{' '}
+                    <span className='tabular-nums opacity-80'>
+                      ({formatSyncNum(mappingCount(tab.value))})
+                    </span>
+                    {tab.hint && (
+                      <span className='ms-1 text-[10px] font-normal opacity-70'>
+                        · {tab.hint.toLowerCase()}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              {!isUnits && (
                 <button
-                  key={tab.label}
                   type='button'
-                  onClick={() => pickAction(tab.value)}
-                  className={cn(CHIP_CLASS, active ? CHIP_ACTIVE : CHIP_IDLE)}
-                >
-                  {tab.label}{' '}
-                  <span className='tabular-nums opacity-80'>
-                    ({formatSyncNum(count)})
-                  </span>
-                </button>
-              )
-            })}
-            {isUnits &&
-              MAPPING_TABS.map((tab) => (
-                <button
-                  key={tab.value}
-                  type='button'
-                  title={tab.hint}
-                  onClick={() => pickMapping(tab.value)}
+                  aria-pressed={showConflicts}
+                  onClick={() => setView('conflicts')}
                   className={cn(
                     CHIP_CLASS,
-                    mapping === tab.value ? CHIP_ACTIVE : CHIP_IDLE
+                    totalConflicts > 0
+                      ? showConflicts
+                        ? 'border-destructive bg-destructive text-white'
+                        : 'border-destructive/50 bg-background text-destructive hover:bg-destructive/10'
+                      : showConflicts
+                        ? CHIP_ACTIVE
+                        : CHIP_IDLE
                   )}
                 >
-                  {tab.label}{' '}
+                  Xung đột{' '}
                   <span className='tabular-nums opacity-80'>
-                    ({formatSyncNum(mappingCount(tab.value))})
+                    ({formatSyncNum(totalConflicts)})
                   </span>
-                  {tab.hint && (
-                    <span className='ms-1 text-[10px] font-normal opacity-70'>
-                      · {tab.hint.toLowerCase()}
-                    </span>
-                  )}
                 </button>
-              ))}
-            {!isUnits && (
-              <button
-                type='button'
-                aria-pressed={showConflicts}
-                onClick={() => setView('conflicts')}
-                className={cn(
-                  CHIP_CLASS,
-                  totalConflicts > 0
-                    ? showConflicts
-                      ? 'border-destructive bg-destructive text-white'
-                      : 'border-destructive/50 bg-background text-destructive hover:bg-destructive/10'
-                    : showConflicts
-                      ? CHIP_ACTIVE
-                      : CHIP_IDLE
-                )}
-              >
-                Xung đột{' '}
-                <span className='tabular-nums opacity-80'>
-                  ({formatSyncNum(totalConflicts)})
-                </span>
-              </button>
-            )}
-            {!showConflicts && (
+              )}
+            </div>
+            {!showConflicts && !waitingStart && (
               <Input
                 aria-label={isUnits ? 'Tìm đơn vị' : 'Tìm thuốc trong đợt'}
                 placeholder={
@@ -251,7 +256,7 @@ export function RunItemsSection({
                   setInput(e.target.value)
                   setPage(1)
                 }}
-                className='ms-auto h-8 w-full sm:w-64'
+                className='h-8 w-full shrink-0 sm:w-56 lg:w-64'
               />
             )}
           </div>
@@ -263,6 +268,13 @@ export function RunItemsSection({
               onOpenRun={onOpenRun}
               onRefetchRun={onRefetchRun}
             />
+          ) : waitingStart ? (
+            <Alert>
+              <AlertDescription>
+                Đợt đồng bộ đang chờ xử lý. Danh sách thuốc sẽ hiện ngay khi tải
+                trang đầu tiên.
+              </AlertDescription>
+            </Alert>
           ) : untrackedSelected ? (
             <Alert>
               <AlertDescription>

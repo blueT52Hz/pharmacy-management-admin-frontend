@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { formatSyncNum, runKindLabel } from './components/drug-sync-errors'
+import { formatSyncNum, pendingConflictCount, runKindLabel } from './components/drug-sync-errors'
 import { DrugSyncStatusBadge } from './components/drug-sync-progress'
 import { RunDetailDialog } from './run-detail/run-detail-dialog'
 
@@ -77,7 +77,6 @@ function RunRowsTable({
             </TableRow>
           ) : (
             rows.map((r) => {
-              const conflictTotal = r.conflictsNew + r.conflictsCarried + r.conflictsAutoClosed
               return (
                 <TableRow
                   key={r.id}
@@ -99,7 +98,7 @@ function RunRowsTable({
                   <TableCell className='text-end tabular-nums'>{formatSyncNum(r.updated)}</TableCell>
                   <TableCell className='text-end tabular-nums'>{formatSyncNum(r.deactivated)}</TableCell>
                   <TableCell className='text-end tabular-nums'>
-                    {r.kind === 'UNITS' ? '—' : formatSyncNum(conflictTotal || r.conflicts)}
+                    {r.kind === 'UNITS' ? '—' : formatSyncNum(pendingConflictCount(r))}
                   </TableCell>
                   <TableCell className='text-end tabular-nums'>{formatSyncNum(r.warnings.length)}</TableCell>
                 </TableRow>

@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatSyncNum, runKindLabel } from './drug-sync-errors'
+import { formatSyncNum, pendingConflictCount, runKindLabel } from './drug-sync-errors'
 import { DrugSyncProgress, DrugSyncRunControls, DrugSyncStatusBadge } from './drug-sync-progress'
 import type { SyncTarget } from './drug-sync-start-dialog'
 
@@ -66,7 +66,7 @@ export function DrugSyncProgressView({ runId, requestedTarget, onClose }: DrugSy
           ['Cập nhật', run.updated],
           ['Gắn vào thuốc tự thêm', run.promoted],
           ['Không đổi', run.unchanged],
-          ['Xung đột', run.conflictsNew + run.conflictsCarried || run.conflicts],
+          ['Xung đột', pendingConflictCount(run)],
         ]
 
   return (

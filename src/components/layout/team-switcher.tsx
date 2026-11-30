@@ -56,6 +56,14 @@ export function TeamSwitcher() {
           <>
             <span className='truncate font-semibold'>{active.name}</span>
             <span className='truncate text-xs'>{active.code}</span>
+            {active.dqgConnected === false && (
+              <span
+                className='truncate text-xs text-amber-600 group-data-[collapsible=icon]:hidden dark:text-amber-500'
+                data-testid='active-dqg-not-connected'
+              >
+                Chưa kết nối CSDL Dược
+              </span>
+            )}
           </>
         ) : (
           <span className='truncate font-semibold'>

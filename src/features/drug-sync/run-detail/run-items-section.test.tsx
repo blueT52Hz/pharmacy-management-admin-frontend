@@ -57,6 +57,37 @@ describe('RunItemsSection — chip Xung đột (thuốc)', () => {
     await expect.element(chip).toHaveClass(/text-destructive/)
   })
 
+  it('N không tính tự hết: chỉ tự hết → (0) không đỏ; mới/còn → đỏ', async () => {
+    const auto = await renderSection({ conflictsAutoClosed: 4 })
+    const chip = auto.getByRole('button', { name: /Xung đột \(0\)/ })
+    await expect.element(chip).not.toHaveClass(/text-destructive/)
+    await auto.unmount()
+    const carried = await renderSection({
+      conflictsCarried: 2,
+      conflictsAutoClosed: 4,
+    })
+    await expect
+      .element(carried.getByRole('button', { name: /Xung đột \(2\)/ }))
+      .toHaveClass(/text-destructive/)
+  })
+
+  it('đợt QUEUED vẫn có chip Xung đột, bảng thuốc hiện thông báo chờ', async () => {
+    const s = await renderSection({ status: 'QUEUED', conflictsCarried: 3 })
+    await expect
+      .element(s.getByRole('button', { name: /Xung đột \(3\)/ }))
+      .toBeInTheDocument()
+    await expect.element(s.getByText(/đang chờ xử lý/)).toBeInTheDocument()
+    await userEvent.click(s.getByRole('button', { name: /Xung đột/ }))
+    await expect.element(s.getByText('CONFLICTS-SECTION')).toBeInTheDocument()
+  })
+
+  it('xem xung đột thì tắt truy vấn items', async () => {
+    const s = await renderSection({ conflictsNew: 1 })
+    expect(itemsHook.mock.lastCall?.[2]).toMatchObject({ enabled: true })
+    await userEvent.click(s.getByRole('button', { name: /Xung đột/ }))
+    expect(itemsHook.mock.lastCall?.[2]).toMatchObject({ enabled: false })
+  })
+
   it('bấm chip hiện danh sách xung đột, bấm chip khác quay lại bảng', async () => {
     const s = await renderSection({ conflictsNew: 1 })
     expect(s.getByText('CONFLICTS-SECTION').query()).toBeNull()
