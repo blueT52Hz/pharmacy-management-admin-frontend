@@ -59,11 +59,11 @@ export function RunItemsSection({ run, action, onActionChange }: RunItemsSection
 
   const isUnits = run.kind === 'UNITS'
   const running = isDrugSyncRunning(run.status)
-  const fetchingDrugs = !isUnits && (run.status === 'QUEUED' || run.status === 'FETCHING')
+  const waitingStart = !isUnits && run.status === 'QUEUED'
   const { data, isLoading, isFetching, error } = useDrugSyncRunItems(
     run.id,
     { action, search: search || undefined, page, limit: PAGE_SIZE },
-    { enabled: !run.itemsPurged, poll: running }
+    { enabled: !run.itemsPurged && !waitingStart, poll: running }
   )
 
   const rows = data?.hits ?? []
@@ -87,12 +87,9 @@ export function RunItemsSection({ run, action, onActionChange }: RunItemsSection
             Danh sách chi tiết đã được dọn sau thời hạn lưu giữ theo cấu hình. Các con số vẫn được giữ nguyên.
           </AlertDescription>
         </Alert>
-      ) : fetchingDrugs ? (
+      ) : waitingStart ? (
         <Alert>
-          <AlertDescription>
-            Đang tải dữ liệu nguồn (trang {formatSyncNum(run.pagesDone)} /{' '}
-            {run.pagesTotal > 0 ? formatSyncNum(run.pagesTotal) : '?'}). Danh sách sẽ hiện khi bắt đầu ghi danh mục.
-          </AlertDescription>
+          <AlertDescription>Đợt đồng bộ đang chờ xử lý. Danh sách thuốc sẽ hiện ngay khi tải trang đầu tiên.</AlertDescription>
         </Alert>
       ) : (
         <>

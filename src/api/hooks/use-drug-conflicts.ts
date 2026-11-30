@@ -67,11 +67,12 @@ export type DrugConflictQuery = {
 
 const KEY = ['drug-conflicts'] as const
 
-export function useDrugConflicts(q: DrugConflictQuery, enabled = true) {
+export function useDrugConflicts(q: DrugConflictQuery, enabled = true, poll = false) {
   return useQuery({
     queryKey: [...KEY, 'list', q],
     enabled,
     placeholderData: keepPreviousData,
+    refetchInterval: poll && q.page === 1 ? 3000 : false,
     queryFn: async ({ signal }) =>
       bePageSchema(drugConflictSchema).parse(
         (

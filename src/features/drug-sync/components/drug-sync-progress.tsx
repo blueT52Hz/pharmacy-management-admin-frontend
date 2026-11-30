@@ -91,27 +91,32 @@ export function DrugSyncProgress({ run }: { run: DrugSyncRun }) {
             : 'active'
           : 'pending'
 
-  const fetchState =
-    effectiveStatus === 'APPLYING' || run.status === 'SUCCEEDED'
-      ? 'done'
-      : effectiveStatus === 'FETCHING' && unitsState === 'done'
-        ? paused
-          ? 'paused'
-          : 'active'
-        : run.status === 'FAILED' && unitsState === 'done' && run.pagesDone < run.pagesTotal
-          ? 'failed'
-          : 'pending'
+  const fetchDone =
+    effectiveStatus === 'APPLYING' ||
+    run.status === 'SUCCEEDED' ||
+    (run.pagesTotal > 0 && run.pagesDone >= run.pagesTotal)
+  const fetchState = fetchDone
+    ? 'done'
+    : effectiveStatus === 'FETCHING' && unitsState === 'done'
+      ? paused
+        ? 'paused'
+        : 'active'
+      : run.status === 'FAILED' && unitsState === 'done' && run.pagesDone < run.pagesTotal
+        ? 'failed'
+        : 'pending'
 
   const applyTotal = Math.max(0, run.total - run.duplicates)
   const applyDone = run.inserted + run.updated + run.unchanged + run.promoted
+  // Ghi cuốn chiếu từng trang: bước 3 chạy song song ngay từ khi trang đầu tiên về.
+  const applyActive = effectiveStatus === 'APPLYING' || (effectiveStatus === 'FETCHING' && unitsState === 'done' && (applyDone > 0 || run.pagesDone > 0))
   const applyState =
     run.status === 'SUCCEEDED'
       ? 'done'
-      : effectiveStatus === 'APPLYING'
+      : applyActive
         ? paused
           ? 'paused'
           : 'active'
-        : run.status === 'FAILED' && run.pagesTotal > 0 && run.pagesDone >= run.pagesTotal
+        : run.status === 'FAILED' && unitsState === 'done' && fetchDone
           ? 'failed'
           : 'pending'
 

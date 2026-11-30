@@ -93,7 +93,8 @@ export function RunConflictsSection({ run, latestDrugRunId, onOpenRun, onRefetch
 
   const { data, isLoading, isFetching, error } = useDrugConflicts(
     { runId: run.id, page, limit: PAGE_SIZE, status, field, search: search || undefined },
-    !run.itemsPurged
+    !run.itemsPurged,
+    running
   )
   const rows = data?.hits ?? []
   const totalPages = Math.max(data?.totalPages ?? 1, 1)
