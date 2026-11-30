@@ -137,6 +137,11 @@ export function RunConflictsSection({ run, latestDrugRunId, onOpenRun, onRefetch
         <h3 className='text-base font-semibold'>Xung đột dữ liệu thuốc</h3>
         {isFetching && !isLoading && <Loader2 className='text-muted-foreground size-4 animate-spin' />}
       </div>
+      <p className='text-muted-foreground text-xs' data-testid='conflict-breakdown'>
+        {formatSyncNum(run.conflictsNew)} mới · {formatSyncNum(run.conflictsCarried)} còn từ trước ·{' '}
+        {formatSyncNum(run.conflictsAutoClosed)} tự hết
+        {run.pendingConflicts > 0 && ` · Chờ duyệt: ${formatSyncNum(run.pendingConflicts)}`}
+      </p>
 
       {running && (
         <Alert>

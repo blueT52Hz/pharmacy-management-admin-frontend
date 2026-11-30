@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { isDrugSyncOpen, useDrugSyncRun, type DrugSyncItemAction } from '@/api/hooks/use-drug-sync'
+import { isDrugSyncOpen, useDrugSyncRun } from '@/api/hooks/use-drug-sync'
 import { formatDateTime } from '@/lib/format-display'
 import { getApiError } from '@/lib/get-api-error'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -8,9 +8,7 @@ import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatSyncNum, runKindLabel } from '../components/drug-sync-errors'
 import { DrugSyncProgress, DrugSyncRunControls, DrugSyncStatusBadge } from '../components/drug-sync-progress'
-import { RunConflictsSection } from './run-conflicts-section'
 import { RunItemsSection } from './run-items-section'
-import { RunMetricsGrid } from './run-metrics-grid'
 
 interface RunDetailDialogProps {
   runId: string | null
@@ -26,12 +24,6 @@ export function RunDetailDialog({ runId: runIdProp, latestDrugRunId, onClose, on
   if (runIdProp && runIdProp !== lastRunId) setLastRunId(runIdProp)
   const runId = runIdProp ?? lastRunId
   const { data: run, isLoading, error, refetch } = useDrugSyncRun(runId, !!runIdProp)
-  const [actionState, setActionState] = useState<{ runId: string | null; action?: DrugSyncItemAction }>({
-    runId: null,
-  })
-  const selectedAction = actionState.runId === runId ? actionState.action : undefined
-  const setSelectedAction = (action: DrugSyncItemAction | undefined) => setActionState({ runId, action })
-
   const open = !!run && isDrugSyncOpen(run.status)
 
   return (
@@ -90,24 +82,15 @@ export function RunDetailDialog({ runId: runIdProp, latestDrugRunId, onClose, on
 
             {open && <DrugSyncProgress run={run} />}
 
-            <RunMetricsGrid run={run} selectedAction={selectedAction} onSelectAction={setSelectedAction} />
-
             <Separator />
 
-            <RunItemsSection key={`items-${run.id}`} run={run} action={selectedAction} onActionChange={setSelectedAction} />
-
-            {run.kind !== 'UNITS' && (
-              <>
-                <Separator />
-                <RunConflictsSection
-                  key={`conflicts-${run.id}`}
-                  run={run}
-                  latestDrugRunId={run.latestDrugRunId ?? latestDrugRunId}
-                  onOpenRun={onSelectRun}
-                  onRefetchRun={() => void refetch()}
-                />
-              </>
-            )}
+            <RunItemsSection
+              key={`items-${run.id}`}
+              run={run}
+              latestDrugRunId={run.latestDrugRunId ?? latestDrugRunId}
+              onOpenRun={onSelectRun}
+              onRefetchRun={() => void refetch()}
+            />
 
             <Separator />
 

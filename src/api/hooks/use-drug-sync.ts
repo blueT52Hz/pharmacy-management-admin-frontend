@@ -150,6 +150,11 @@ export type DrugSyncRunItem = z.infer<typeof drugSyncRunItemSchema>
 
 const runItemsPageSchema = bePageSchema(drugSyncRunItemSchema).extend({
   counts: z.record(z.string(), z.number()).nullish().transform((v) => v ?? {}),
+  unitMappingCounts: z
+    .object({ LINKED: z.number(), CREATED: z.number(), UNMAPPED: z.number() })
+    .partial()
+    .nullish(),
+  unitMappingTracked: z.boolean().nullish(),
 })
 
 const runsPageSchema = bePageSchema(drugSyncRunSchema)
@@ -249,8 +254,12 @@ export function useDrugSyncRun(id: string | null | undefined, enabled = true) {
   return query
 }
 
+export type DrugSyncUnitMapping = 'LINKED' | 'CREATED' | 'UNMAPPED'
+
 export type DrugSyncRunItemsParams = {
   action?: DrugSyncItemAction
+  /** Chỉ cho đợt đơn vị: tự ghép / tự tạo / chưa ghép (BE tự ép entity UNIT). */
+  mapping?: DrugSyncUnitMapping
   search?: string
   page: number
   limit?: number
@@ -275,6 +284,7 @@ export function useDrugSyncRunItems(
             signal,
             params: {
               action: params.action || undefined,
+              mapping: params.mapping || undefined,
               search: params.search || undefined,
               page: params.page,
               limit,
