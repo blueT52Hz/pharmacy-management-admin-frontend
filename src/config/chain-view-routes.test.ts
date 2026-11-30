@@ -21,6 +21,12 @@ describe('isChainViewRoute', () => {
       expect(isChainViewRoute(id, undefined, allReal), id).toBe(true)
   })
 
+  it('màn liên thông CSDL Dược dùng chung cả chuỗi dùng được Toàn chuỗi (kể cả khi mock)', () => {
+    for (const id of ['/_authenticated/drug-sync/', '/_authenticated/dqg-mapping/', '/_authenticated/dqg-connections/',
+      '/_authenticated/dqg-queue/'])
+      expect(isChainViewRoute(id, undefined, () => false), id).toBe(true)
+  })
+
   it('màn ghi / editor / POS bị chặn', () => {
     for (const id of ['/_authenticated/pos/', '/_authenticated/goods-receipts/new',
       '/_authenticated/goods-receipts/$id', '/_authenticated/stock-counts/new', '/_authenticated/stock-transfers/',
