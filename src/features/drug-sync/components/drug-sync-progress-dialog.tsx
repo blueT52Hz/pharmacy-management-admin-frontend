@@ -6,8 +6,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { DrugSyncStatusBadge, formatSyncNum, runKindLabel } from './drug-sync-errors'
-import { DrugSyncProgress, DrugSyncRunControls } from './drug-sync-progress'
+import { formatSyncNum, runKindLabel } from './drug-sync-errors'
+import { DrugSyncProgress, DrugSyncRunControls, DrugSyncStatusBadge } from './drug-sync-progress'
 import type { SyncTarget } from './drug-sync-start-dialog'
 
 interface DrugSyncProgressViewProps {

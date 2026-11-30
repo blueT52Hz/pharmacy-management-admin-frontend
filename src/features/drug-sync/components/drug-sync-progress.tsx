@@ -2,17 +2,28 @@ import { useState } from 'react'
 import { CheckCircle2, Circle, Loader2, Pause, Play, Square, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import {
+  DRUG_SYNC_STATUS_LABELS,
   isDrugSyncOpen,
   isDrugSyncRunning,
   useCancelDrugSyncRun,
   usePauseDrugSyncRun,
   useResumeDrugSyncRun,
   type DrugSyncRun,
+  type DrugSyncStatus,
 } from '@/api/hooks/use-drug-sync'
 import { useCan } from '@/hooks/use-can'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { formatSyncNum, toastDrugSyncError } from './drug-sync-errors'
+import { DRUG_SYNC_STATUS_CLASS, formatSyncNum, toastDrugSyncError } from './drug-sync-errors'
+
+export function DrugSyncStatusBadge({ status }: { status: DrugSyncStatus }) {
+  return (
+    <Badge variant='outline' className={DRUG_SYNC_STATUS_CLASS[status]}>
+      {DRUG_SYNC_STATUS_LABELS[status]}
+    </Badge>
+  )
+}
 
 function ProgressBar({ value, max }: { value: number; max: number }) {
   const percent = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0

@@ -1,12 +1,6 @@
 import { toast } from 'sonner'
-import {
-  DRUG_SYNC_KIND_LABELS,
-  DRUG_SYNC_STATUS_LABELS,
-  type DrugSyncRun,
-  type DrugSyncStatus,
-} from '@/api/hooks/use-drug-sync'
+import { DRUG_SYNC_KIND_LABELS, type DrugSyncRun, type DrugSyncStatus } from '@/api/hooks/use-drug-sync'
 import { getApiError } from '@/lib/get-api-error'
-import { Badge } from '@/components/ui/badge'
 
 export const DRUG_SYNC_STATUS_CLASS: Record<DrugSyncStatus, string> = {
   QUEUED: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400',
@@ -23,14 +17,6 @@ export const formatSyncNum = (v: number) => v.toLocaleString('vi-VN')
 export function runKindLabel(run: Pick<DrugSyncRun, 'kind' | 'parentRunId'>): string {
   if (run.kind === 'UNITS' && run.parentRunId) return 'Đơn vị tính (kèm đồng bộ thuốc)'
   return DRUG_SYNC_KIND_LABELS[run.kind]
-}
-
-export function DrugSyncStatusBadge({ status }: { status: DrugSyncStatus }) {
-  return (
-    <Badge variant='outline' className={DRUG_SYNC_STATUS_CLASS[status]}>
-      {DRUG_SYNC_STATUS_LABELS[status]}
-    </Badge>
-  )
 }
 
 export function isSyncInProgressError(error: unknown): boolean {
