@@ -98,7 +98,7 @@ export function RunDetailDialog({ runId, latestDrugRunId, onClose, onSelectRun }
                 <RunConflictsSection
                   key={`conflicts-${run.id}`}
                   run={run}
-                  latestDrugRunId={latestDrugRunId}
+                  latestDrugRunId={run.latestDrugRunId ?? latestDrugRunId}
                   onOpenRun={onSelectRun}
                   onRefetchRun={() => void refetch()}
                 />

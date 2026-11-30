@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useCurrentDrugSyncRun, useDrugSyncRuns } from '@/api/hooks/use-drug-sync'
+import {
+  useCurrentDrugSyncRun,
+  useDrugSyncRuns,
+  type DrugSyncRun,
+  type DrugSyncScope,
+} from '@/api/hooks/use-drug-sync'
 import { useCan } from '@/hooks/use-can'
 import { formatDateTime } from '@/lib/format-display'
 import { getApiError } from '@/lib/get-api-error'
@@ -13,16 +18,100 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatSyncNum, runKindLabel } from './components/drug-sync-errors'
 import { DrugSyncStatusBadge } from './components/drug-sync-progress'
 import { RunDetailDialog } from './run-detail/run-detail-dialog'
 
 const PAGE_SIZE = 10
+type HistoryTab = 'ALL' | DrugSyncScope
 
-function RunsTable({
+function RunRowsTable({
+  rows,
+  isLoading,
+  emptyText,
+  activeId,
+  onSelectRun,
+}: {
+  rows: DrugSyncRun[]
+  isLoading: boolean
+  emptyText: string
+  activeId?: string
+  onSelectRun: (runId: string) => void
+}) {
+  return (
+    <div className='overflow-x-auto rounded-md border'>
+      <Table className='min-w-4xl'>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Bắt đầu</TableHead>
+            <TableHead>Loại</TableHead>
+            <TableHead>Trạng thái</TableHead>
+            <TableHead className='text-end'>Tổng</TableHead>
+            <TableHead className='text-end'>Thêm mới</TableHead>
+            <TableHead className='text-end'>Cập nhật</TableHead>
+            <TableHead className='text-end'>Ngừng hiệu lực</TableHead>
+            <TableHead className='text-end'>Xung đột</TableHead>
+            <TableHead className='text-end'>Cảnh báo</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {isLoading ? (
+            Array.from({ length: 3 }).map((_, i) => (
+              <TableRow key={i}>
+                <TableCell colSpan={9}>
+                  <Skeleton className='h-8 w-full' />
+                </TableCell>
+              </TableRow>
+            ))
+          ) : rows.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={9} className='text-muted-foreground h-16 text-center text-sm'>
+                {emptyText}
+              </TableCell>
+            </TableRow>
+          ) : (
+            rows.map((r) => {
+              const conflictTotal = r.conflictsNew + r.conflictsCarried + r.conflictsAutoClosed
+              return (
+                <TableRow
+                  key={r.id}
+                  tabIndex={0}
+                  className={cn('cursor-pointer', r.id === activeId && 'bg-sky-500/5')}
+                  onClick={() => onSelectRun(r.id)}
+                  onKeyDown={(e) => e.key === 'Enter' && onSelectRun(r.id)}
+                >
+                  <TableCell className='whitespace-nowrap tabular-nums'>
+                    {r.startedAt ?? r.createdAt ? formatDateTime((r.startedAt ?? r.createdAt)!) : '—'}
+                  </TableCell>
+                  <TableCell>{runKindLabel(r)}</TableCell>
+                  <TableCell>
+                    <DrugSyncStatusBadge status={r.status} />
+                    {r.error && <div className='text-destructive mt-1 line-clamp-2 max-w-xs text-xs'>{r.error}</div>}
+                  </TableCell>
+                  <TableCell className='text-end tabular-nums'>{formatSyncNum(r.total)}</TableCell>
+                  <TableCell className='text-end tabular-nums'>{formatSyncNum(r.inserted)}</TableCell>
+                  <TableCell className='text-end tabular-nums'>{formatSyncNum(r.updated)}</TableCell>
+                  <TableCell className='text-end tabular-nums'>{formatSyncNum(r.deactivated)}</TableCell>
+                  <TableCell className='text-end tabular-nums'>
+                    {r.kind === 'UNITS' ? '—' : formatSyncNum(conflictTotal || r.conflicts)}
+                  </TableCell>
+                  <TableCell className='text-end tabular-nums'>{formatSyncNum(r.warnings.length)}</TableCell>
+                </TableRow>
+              )
+            })
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}
+
+function RunsHistoryContent({
   activeId,
   hasOpenRun,
   selectedRunId,
@@ -33,108 +122,107 @@ function RunsTable({
   selectedRunId: string | null
   onSelectRun: (runId: string | null) => void
 }) {
-  const [page, setPage] = useState(1)
-  const { data, isLoading, error } = useDrugSyncRuns(page, PAGE_SIZE, true, hasOpenRun)
-  const rows = data?.hits ?? []
-  const totalPages = Math.max(data?.totalPages ?? 1, 1)
-  const latestDrugRun = rows.find((r) => r.kind !== 'UNITS' && !r.parentRunId)
+  const [tab, setTab] = useState<HistoryTab>('ALL')
+  const [pageState, setPageState] = useState<{ tab: HistoryTab; page: number }>({ tab: 'ALL', page: 1 })
+  const page = pageState.tab === tab ? pageState.page : 1
+  const setPage = (next: number | ((prev: number) => number)) =>
+    setPageState((prev) => {
+      const current = prev.tab === tab ? prev.page : 1
+      return { tab, page: typeof next === 'function' ? next(current) : next }
+    })
 
-  if (error) {
-    return (
-      <Alert variant='destructive'>
-        <AlertTitle>Không tải được lịch sử đồng bộ</AlertTitle>
-        <AlertDescription>{getApiError(error)?.message ?? 'Đã có lỗi xảy ra, vui lòng thử lại.'}</AlertDescription>
-      </Alert>
-    )
-  }
+  const scope: DrugSyncScope | undefined = tab === 'ALL' ? undefined : tab
+
+  // Khối trên: các đợt đang tiến hành hoặc tạm dừng.
+  const openQuery = useDrugSyncRuns(1, 20, { enabled: true, poll: hasOpenRun, scope, bucket: 'OPEN' })
+  // Khối dưới: các đợt đã kết thúc (thành công / đã dừng / thất bại), xếp đúng thứ tự thời gian bắt đầu mới nhất.
+  const finishedQuery = useDrugSyncRuns(page, PAGE_SIZE, { enabled: true, poll: hasOpenRun, scope, bucket: 'FINISHED' })
+
+  const openRows = openQuery.data?.hits ?? []
+  const finishedRows = finishedQuery.data?.hits ?? []
+  const totalPages = Math.max(finishedQuery.data?.totalPages ?? 1, 1)
+  const error = openQuery.error ?? finishedQuery.error
 
   return (
-    <div data-tour='drug-sync-history' className='space-y-3'>
-      <div className='overflow-x-auto rounded-md border'>
-        <Table className='min-w-4xl'>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Bắt đầu</TableHead>
-              <TableHead>Loại</TableHead>
-              <TableHead>Trạng thái</TableHead>
-              <TableHead className='text-end'>Tổng</TableHead>
-              <TableHead className='text-end'>Thêm mới</TableHead>
-              <TableHead className='text-end'>Cập nhật</TableHead>
-              <TableHead className='text-end'>Ngừng hiệu lực</TableHead>
-              <TableHead className='text-end'>Xung đột</TableHead>
-              <TableHead className='text-end'>Cảnh báo</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: 5 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell colSpan={9}>
-                    <Skeleton className='h-8 w-full' />
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={9} className='text-muted-foreground h-24 text-center'>
-                  Chưa có đợt đồng bộ nào
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((r) => {
-                const conflictTotal = r.conflictsNew + r.conflictsCarried + r.conflictsAutoClosed
-                return (
-                  <TableRow
-                    key={r.id}
-                    tabIndex={0}
-                    className={cn('cursor-pointer', r.id === activeId && 'bg-sky-500/5')}
-                    onClick={() => onSelectRun(r.id)}
-                    onKeyDown={(e) => e.key === 'Enter' && onSelectRun(r.id)}
-                  >
-                    <TableCell className='whitespace-nowrap tabular-nums'>
-                      {r.startedAt ?? r.createdAt ? formatDateTime((r.startedAt ?? r.createdAt)!) : '—'}
-                    </TableCell>
-                    <TableCell>{runKindLabel(r)}</TableCell>
-                    <TableCell>
-                      <DrugSyncStatusBadge status={r.status} />
-                      {r.error && <div className='text-destructive mt-1 line-clamp-2 max-w-xs text-xs'>{r.error}</div>}
-                    </TableCell>
-                    <TableCell className='text-end tabular-nums'>{formatSyncNum(r.total)}</TableCell>
-                    <TableCell className='text-end tabular-nums'>{formatSyncNum(r.inserted)}</TableCell>
-                    <TableCell className='text-end tabular-nums'>{formatSyncNum(r.updated)}</TableCell>
-                    <TableCell className='text-end tabular-nums'>{formatSyncNum(r.deactivated)}</TableCell>
-                    <TableCell className='text-end tabular-nums'>
-                      {r.kind === 'UNITS' ? '—' : formatSyncNum(conflictTotal || r.conflicts)}
-                    </TableCell>
-                    <TableCell className='text-end tabular-nums'>{formatSyncNum(r.warnings.length)}</TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+    <div data-tour='drug-sync-history' className='space-y-4'>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as HistoryTab)}>
+        <TabsList>
+          <TabsTrigger value='ALL'>Tất cả</TabsTrigger>
+          <TabsTrigger value='DRUGS'>Thuốc</TabsTrigger>
+          <TabsTrigger value='UNITS'>Đơn vị tính</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
-      {data && data.total > 0 && (
-        <div className='flex items-center justify-between text-sm'>
-          <span className='text-muted-foreground tabular-nums'>{formatSyncNum(data.total)} đợt</span>
-          <div className='flex items-center gap-2'>
-            <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              Trước
-            </Button>
-            <span className='tabular-nums'>
-              Trang {page} / {totalPages}
-            </span>
-            <Button variant='outline' size='sm' disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-              Sau
-            </Button>
-          </div>
+      {error ? (
+        <Alert variant='destructive'>
+          <AlertTitle>Không tải được lịch sử đồng bộ</AlertTitle>
+          <AlertDescription>{getApiError(error)?.message ?? 'Đã có lỗi xảy ra, vui lòng thử lại.'}</AlertDescription>
+        </Alert>
+      ) : (
+        <div className='space-y-4 rounded-lg border p-4'>
+          <section className='space-y-2'>
+            <div className='flex items-center gap-2'>
+              <h3 className='text-sm font-semibold'>Đang tiến hành &amp; Tạm dừng</h3>
+              {openRows.length > 0 && (
+                <Badge variant='secondary' className='tabular-nums'>
+                  {openRows.length}
+                </Badge>
+              )}
+            </div>
+            <RunRowsTable
+              rows={openRows}
+              isLoading={openQuery.isLoading}
+              emptyText='Không có đợt nào đang tiến hành hoặc tạm dừng.'
+              activeId={activeId}
+              onSelectRun={(id) => onSelectRun(id)}
+            />
+          </section>
+
+          <section className='space-y-2.5'>
+            <div className='flex items-center justify-between gap-2'>
+              <h3 className='text-sm font-semibold'>Đã kết thúc (Thành công / Đã dừng / Thất bại)</h3>
+              {finishedQuery.data && (
+                <span className='text-muted-foreground text-xs tabular-nums'>
+                  {formatSyncNum(finishedQuery.data.total)} đợt
+                </span>
+              )}
+            </div>
+            <RunRowsTable
+              rows={finishedRows}
+              isLoading={finishedQuery.isLoading}
+              emptyText='Chưa có đợt đồng bộ nào đã kết thúc.'
+              onSelectRun={(id) => onSelectRun(id)}
+            />
+
+            {finishedQuery.data && finishedQuery.data.total > 0 && (
+              <div className='flex items-center justify-between text-sm'>
+                <span className='text-muted-foreground tabular-nums'>
+                  {formatSyncNum(finishedQuery.data.total)} đợt
+                </span>
+                <div className='flex items-center gap-2'>
+                  <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                    Trước
+                  </Button>
+                  <span className='tabular-nums'>
+                    Trang {page} / {totalPages}
+                  </span>
+                  <Button
+                    variant='outline'
+                    size='sm'
+                    disabled={page >= totalPages}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    Sau
+                  </Button>
+                </div>
+              </div>
+            )}
+          </section>
         </div>
       )}
 
       <RunDetailDialog
         runId={selectedRunId}
-        latestDrugRunId={latestDrugRun?.id}
         onClose={() => onSelectRun(null)}
         onSelectRun={(id) => onSelectRun(id)}
       />
@@ -143,8 +231,8 @@ function RunsTable({
 }
 
 /**
- * Màn "Lịch sử đồng bộ": xem danh sách đợt đồng bộ thuốc/đơn vị tính và mở dialog chi tiết (thuốc đã ghi + xung đột).
- * Quyền xem: `drug:conflict:read`. Nút đồng bộ nằm ở Danh sách thuốc / Đơn vị CSDL Dược / Ghép mã thuốc.
+ * Màn "Lịch sử đồng bộ": lọc theo Tất cả / Thuốc / Đơn vị tính, tách khối Đang tiến hành & Tạm dừng ở trên và
+ * khối Đã kết thúc ở dưới (giữ đúng thứ tự thời gian khi một đợt kết thúc chuyển xuống).
  */
 export function DrugSync() {
   const canView = useCan('drug:conflict:read')
@@ -176,7 +264,7 @@ export function DrugSync() {
         {!canView ? (
           <ForbiddenNotice what='lịch sử đồng bộ CSDL Dược' />
         ) : (
-          <RunsTable
+          <RunsHistoryContent
             activeId={current?.id}
             hasOpenRun={!!current}
             selectedRunId={selectedRunId ?? null}

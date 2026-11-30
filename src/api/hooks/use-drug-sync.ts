@@ -101,6 +101,7 @@ export const drugSyncRunSchema = z.object({
   conflictsCarried: num,
   conflictsAutoClosed: num,
   isLatestDrugRun: z.boolean().nullish(),
+  latestDrugRunId: z.string().nullish(),
   conflictsEditable: z.boolean().nullish(),
   conflictLockReason: z.enum(['SYNC_RUNNING', 'NOT_LATEST']).nullish(),
   pendingConflicts: num,
@@ -193,15 +194,33 @@ export function useCurrentDrugSyncRun(enabled = true) {
   return query
 }
 
-/** Lịch sử các đợt đồng bộ. Truyền `poll = true` khi đang có đợt mở để cập nhật real-time mỗi 3 giây. */
-export function useDrugSyncRuns(page: number, limit: number, enabled = true, poll = false) {
+export type DrugSyncScope = 'DRUGS' | 'UNITS'
+export type DrugSyncBucket = 'OPEN' | 'FINISHED'
+
+/** Lịch sử các đợt đồng bộ. Hỗ trợ lọc theo loại (`scope`) và nhóm mở / đã kết thúc (`bucket`). */
+export function useDrugSyncRuns(
+  page: number,
+  limit: number,
+  options?: { enabled?: boolean; poll?: boolean; scope?: DrugSyncScope; bucket?: DrugSyncBucket }
+) {
+  const enabled = options?.enabled ?? true
+  const poll = options?.poll ?? false
+  const scope = options?.scope
+  const bucket = options?.bucket
   return useQuery({
-    queryKey: [...RUNS_KEY, page, limit],
+    queryKey: [...RUNS_KEY, page, limit, scope ?? 'ALL', bucket ?? 'ALL'],
     enabled,
     placeholderData: keepPreviousData,
     refetchInterval: poll ? 3000 : false,
     queryFn: async ({ signal }) =>
-      runsPageSchema.parse((await api.get('/drug/sync/runs', { signal, params: { page, limit } })).data),
+      runsPageSchema.parse(
+        (
+          await api.get('/drug/sync/runs', {
+            signal,
+            params: { page, limit, scope: scope || undefined, bucket: bucket || undefined },
+          })
+        ).data
+      ),
   })
 }
 
