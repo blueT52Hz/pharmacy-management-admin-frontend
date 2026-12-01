@@ -6,7 +6,6 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { DocCategoryPickerDialog } from './doc-category-picker-dialog'
-import { restrictDrugsToIds } from './doc-drug-picker-filter'
 
 /**
  * Số hàng tải khi cần lọc theo tập lô (lọc xong cắt về 20 gợi ý). `/drugs` không lọc theo id nên phải tải rộng:
@@ -144,4 +143,9 @@ export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups
       )}
     </Popover>
   )
+}
+
+/** `ids` undefined = không giới hạn; có = chỉ giữ hàng nằm trong tập. */
+function restrictDrugsToIds<T extends { id: string }>(drugs: T[], ids: ReadonlySet<string> | undefined): T[] {
+  return ids ? drugs.filter((d) => ids.has(d.id)) : drugs
 }

@@ -78,7 +78,7 @@ export const pageTours: PageTour[] = [
         target: 'stock-count-editor-toolbar',
         title: 'Thêm hàng vào phiếu',
         content:
-          'Gõ mã hoặc tên vào ô tìm để thêm từng hàng, dùng nút "Chọn nhóm hàng" để thêm cả nhóm, "Chọn từ danh sách" để tích chọn nhiều hàng, hoặc "Nhập từ Excel" để nạp số liệu từ file. Các công cụ này ẩn khi phiếu ở chế độ chỉ xem.',
+          'Gõ mã hoặc tên vào ô tìm để thêm từng hàng, dùng nút "Chọn nhóm hàng" để thêm cả nhóm, hoặc "Nhập từ Excel" để nạp số liệu từ file. Các công cụ này ẩn khi phiếu ở chế độ chỉ xem.',
         placement: 'bottom',
       },
       {

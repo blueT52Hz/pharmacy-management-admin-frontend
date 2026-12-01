@@ -1,19 +1,38 @@
-import { Separator } from '@/components/ui/separator'
-import { ContentSection } from '../components/content-section'
-import { ChangePasswordForm } from './change-password-form'
+import { SettingsEditActions } from '../components/settings-edit-actions'
+import { SettingsPage } from '../components/settings-page'
+import { SettingsRow, SettingsRows } from '../components/settings-row'
+import { ChangePasswordFields } from './change-password-form'
 import { LogoutAllCard } from './logout-all-card'
+import { useChangePasswordForm } from './use-change-password-form'
+
+const FORM_ID = 'settings-account-form'
 
 export function SettingsAccount() {
+  const { form, edit, isSaving, onSubmit } = useChangePasswordForm()
+
   return (
-    <ContentSection
+    <SettingsPage
+      page='account'
       title='Tài khoản'
       desc='Đổi mật khẩu và quản lý phiên đăng nhập của bạn.'
+      actions={<SettingsEditActions edit={edit} formId={FORM_ID} isSaving={isSaving} />}
     >
-      <div className='space-y-8'>
-        <ChangePasswordForm />
-        <Separator />
-        <LogoutAllCard />
-      </div>
-    </ContentSection>
+      <SettingsRows>
+        <SettingsRow data-tour='settings-account-password' title='Mật khẩu' desc='Đổi xong phải đăng nhập lại.'>
+          {edit.editing ? (
+            <ChangePasswordFields id={FORM_ID} form={form} onSubmit={onSubmit} />
+          ) : (
+            <p className='text-sm font-medium tracking-widest'>********</p>
+          )}
+        </SettingsRow>
+        <SettingsRow
+          data-tour='settings-account-logout-all'
+          title='Phiên đăng nhập'
+          desc='Thu hồi mọi phiên, kể cả thiết bị này.'
+        >
+          <LogoutAllCard />
+        </SettingsRow>
+      </SettingsRows>
+    </SettingsPage>
   )
 }

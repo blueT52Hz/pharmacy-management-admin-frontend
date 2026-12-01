@@ -60,7 +60,3 @@ export function simulateDqgLogin(
     },
   }
 }
-
-/** '0109876543' → '0109****43'. Chuỗi ngắn che hết. */
-export const maskDqgUsername = (u: string): string =>
-  u.length <= 6 ? '******' : `${u.slice(0, 4)}****${u.slice(-2)}`

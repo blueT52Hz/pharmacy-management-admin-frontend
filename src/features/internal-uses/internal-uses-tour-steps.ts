@@ -68,7 +68,7 @@ export const pageTours: PageTour[] = [
         target: 'internal-uses-editor-header',
         title: 'Thêm hàng cần xuất',
         content:
-          'Nút mũi tên quay về danh sách phiếu. Gõ mã hoặc tên vào ô "Tìm hàng hóa theo mã hoặc tên (F3)" hoặc dùng "Nhập từ Excel" (có "Tải file mẫu") để thêm nhiều hàng một lần; phiếu trống thì danh sách hàng hiện sẵn bên dưới, còn khi phiếu đã có hàng thì nút "Chọn từ danh sách" mới hiện để mở lại. Các nút này chỉ hiện khi phiếu còn sửa được.',
+          'Nút mũi tên quay về danh sách phiếu. Gõ mã hoặc tên vào ô "Tìm hàng hóa theo mã hoặc tên (F3)" hoặc dùng "Nhập từ Excel" (có "Tải file mẫu") để thêm nhiều hàng một lần. Các nút này chỉ hiện khi phiếu còn sửa được.',
         placement: 'bottom',
       },
       {

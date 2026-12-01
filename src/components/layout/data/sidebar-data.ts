@@ -136,8 +136,6 @@ export const sidebarData: SidebarData = {
             { title: 'Liên thông CSDL Dược', url: '/settings/dqg', permission: 'system-setting:read' },
             { title: 'Tài khoản', url: '/settings/account' },
             { title: 'Giao diện', url: '/settings/appearance' },
-            { title: 'Hiển thị', url: '/settings/display' },
-            { title: 'Thông báo', url: '/settings/notifications' },
           ],
         },
       ],

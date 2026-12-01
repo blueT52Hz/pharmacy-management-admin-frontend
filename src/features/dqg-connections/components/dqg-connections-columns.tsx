@@ -2,11 +2,15 @@ import { Link } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
 import { DQG_CONNECTION_TYPE_LABELS, type DqgBranchConnection } from '@/api/contract'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatDateTime } from '@/features/dqg-queue/components/dqg-queue-columns'
 import { DqgConnectionStatusBadge } from './dqg-connection-status-badge'
 
 export type DqgConnectionsColumnsActions = {
-  canConnect: boolean
+  /** Chỉ Quản trị toàn hệ thống: false thì ẩn cột Thao tác. */
+  canManage: boolean
+  /** Chưa có tài khoản chuỗi: khoá nút Kết nối, kèm gợi ý. */
+  chainAccountMissing: boolean
   onConnect: (row: DqgBranchConnection) => void
   onEdit: (row: DqgBranchConnection) => void
   onDisconnect: (row: DqgBranchConnection) => void
@@ -16,7 +20,7 @@ export type DqgConnectionsColumnsActions = {
 export function dqgConnectionsColumns(
   a: DqgConnectionsColumnsActions
 ): ColumnDef<DqgBranchConnection>[] {
-  return [
+  const columns: ColumnDef<DqgBranchConnection>[] = [
     { accessorKey: 'branchName', header: 'Chi nhánh' },
     {
       id: 'account',
@@ -73,12 +77,30 @@ export function dqgConnectionsColumns(
         </div>
       ),
     },
+  ]
+  if (!a.canManage) return columns
+  return [
+    ...columns,
     {
       id: 'actions',
       header: 'Thao tác',
       cell: ({ row: { original: r } }) => {
-        if (!a.canConnect) return null
         if (r.status === 'not_connected') {
+          if (a.chainAccountMissing) {
+            return (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  {/* span nhận hover khi nút disabled (nút disabled không bắn sự kiện chuột). */}
+                  <span className='inline-block'>
+                    <Button size='sm' disabled>
+                      Kết nối
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>Nhập tài khoản ở Cài đặt trước</TooltipContent>
+              </Tooltip>
+            )
+          }
           return (
             <Button size='sm' onClick={() => a.onConnect(r)}>
               Kết nối

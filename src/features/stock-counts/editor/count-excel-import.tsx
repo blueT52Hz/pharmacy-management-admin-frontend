@@ -7,8 +7,8 @@ import type { StockCountEditor } from './use-stock-count-editor'
 export const downloadCountExcelTemplate = () => void downloadCountTemplate().catch(() => toast.error('Tải file mẫu thất bại'))
 
 /**
- * "Nhập từ Excel" (nút phụ `DocExcelMenu` trên thanh công cụ). Ô chọn file + hộp kết quả sống ở cấp TRANG
- * (`element`) — danh sách chọn hàng của phiếu trống biến mất ngay khi nhập xong, không được giữ hộp kết quả.
+ * "Thêm sản phẩm từ file excel" như KiotViet. Ô chọn file + hộp kết quả sống ở cấp TRANG
+ * (`element`) — khối trống của bảng biến mất ngay khi nhập xong, không được giữ hộp kết quả.
  */
 export function useCountExcelImport(editor: StockCountEditor) {
   const inputRef = useRef<HTMLInputElement>(null)
