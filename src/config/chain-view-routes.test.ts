@@ -17,7 +17,7 @@ describe('isChainViewRoute', () => {
       '/_authenticated/branch-products/', '/_authenticated/goods-receipts/', '/_authenticated/stock-counts/',
       '/_authenticated/sales-orders/', '/_authenticated/settings/account', '/_authenticated/',
       '/_authenticated/reports/', '/_authenticated/end-of-day-report/', '/_authenticated/staff-report/',
-      '/_authenticated/supplier-report/'])
+      '/_authenticated/supplier-report/', '/_authenticated/interaction-catalog/', '/_authenticated/interaction-catalog/feedback'])
       expect(isChainViewRoute(id, undefined, allReal), id).toBe(true)
   })
 
