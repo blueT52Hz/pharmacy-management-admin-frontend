@@ -72,7 +72,7 @@ describe('RunItemsSection — chip Xung đột (thuốc)', () => {
   })
 
   it('đợt QUEUED vẫn có chip Xung đột, bảng thuốc hiện thông báo chờ', async () => {
-    const s = await renderSection({ status: 'QUEUED', conflictsCarried: 3 })
+    const s = await renderSection({ status: 'QUEUED', conflicts: 3 })
     await expect
       .element(s.getByRole('button', { name: /Xung đột \(3\)/ }))
       .toBeInTheDocument()
@@ -81,12 +81,33 @@ describe('RunItemsSection — chip Xung đột (thuốc)', () => {
     await expect.element(s.getByText('CONFLICTS-SECTION')).toBeInTheDocument()
   })
 
-  it('xem xung đột vẫn lấy số đếm chip nhưng chỉ tải 1 dòng trang 1', async () => {
+  it('đợt đang chạy: chip lấy conflicts và có tooltip đang đếm', async () => {
+    const s = await renderSection({ status: 'APPLYING', conflicts: 7 })
+    await expect
+      .element(s.getByRole('button', { name: /Xung đột \(7\)/ }))
+      .toHaveAttribute('title', expect.stringContaining('Đang đếm trong đợt'))
+  })
+
+  it('xem xung đột: truy vấn đếm limit 1 bỏ search/action, bảng giữ đúng tham số đã chọn', async () => {
     const s = await renderSection({ conflictsNew: 1 })
-    expect(itemsHook.mock.lastCall?.[1]).toMatchObject({ page: 1, limit: 20 })
+    await userEvent.click(s.getByRole('button', { name: /Thêm mới/ }))
+    await userEvent.fill(s.getByLabelText('Tìm thuốc trong đợt'), 'abc')
     await userEvent.click(s.getByRole('button', { name: /Xung đột/ }))
-    expect(itemsHook.mock.lastCall?.[1]).toMatchObject({ page: 1, limit: 1 })
-    expect(itemsHook.mock.lastCall?.[2]).toMatchObject({ enabled: true })
+    const calls = itemsHook.mock.calls.slice(-2)
+    // lần gọi cuối: [bảng (tắt), đếm (bật)]
+    expect(calls[0][1]).toMatchObject({
+      action: 'INSERTED',
+      page: 1,
+      limit: 20,
+    })
+    expect(calls[0][2]).toMatchObject({ enabled: false })
+    expect(calls[1][1]).toEqual({ page: 1, limit: 1 })
+    expect(calls[1][2]).toMatchObject({ enabled: true })
+    await userEvent.click(s.getByRole('button', { name: /^Tất cả/ }))
+    const back = itemsHook.mock.calls.slice(-2)
+    expect(back[0][1]).toMatchObject({ action: undefined, limit: 20 })
+    expect(back[0][2]).toMatchObject({ enabled: true })
+    expect(back[1][2]).toMatchObject({ enabled: false })
   })
 
   it('bấm chip hiện danh sách xung đột, bấm chip khác quay lại bảng', async () => {
@@ -144,7 +165,7 @@ describe('RunItemsSection — đơn vị', () => {
     await userEvent.click(
       s.getByRole('button', { name: /Tự ghép theo tên \(3\)/ })
     )
-    expect(itemsHook).toHaveBeenLastCalledWith(
+    expect(itemsHook).toHaveBeenCalledWith(
       'r1',
       expect.objectContaining({
         mapping: 'LINKED',
@@ -156,19 +177,19 @@ describe('RunItemsSection — đơn vị', () => {
     await userEvent.click(
       s.getByRole('button', { name: /Tự tạo đơn vị nội bộ \(1\)/ })
     )
-    expect(itemsHook).toHaveBeenLastCalledWith(
+    expect(itemsHook).toHaveBeenCalledWith(
       'r1',
       expect.objectContaining({ mapping: 'CREATED' }),
       expect.anything()
     )
     await userEvent.click(s.getByRole('button', { name: /Chưa ghép \(5\)/ }))
-    expect(itemsHook).toHaveBeenLastCalledWith(
+    expect(itemsHook).toHaveBeenCalledWith(
       'r1',
       expect.objectContaining({ mapping: 'UNMAPPED' }),
       expect.anything()
     )
     await userEvent.click(s.getByRole('button', { name: /Thêm mới/ }))
-    expect(itemsHook).toHaveBeenLastCalledWith(
+    expect(itemsHook).toHaveBeenCalledWith(
       'r1',
       expect.objectContaining({ mapping: undefined, action: 'INSERTED' }),
       expect.anything()

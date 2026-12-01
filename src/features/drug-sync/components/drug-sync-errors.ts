@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { DRUG_SYNC_KIND_LABELS, type DrugSyncRun, type DrugSyncStatus } from '@/api/hooks/use-drug-sync'
+import { DRUG_SYNC_KIND_LABELS, isDrugSyncRunning, type DrugSyncRun, type DrugSyncStatus } from '@/api/hooks/use-drug-sync'
 import { getApiError } from '@/lib/get-api-error'
 
 export const DRUG_SYNC_STATUS_CLASS: Record<DrugSyncStatus, string> = {
@@ -15,20 +15,26 @@ export const DRUG_SYNC_STATUS_CLASS: Record<DrugSyncStatus, string> = {
 export const formatSyncNum = (v: number) => v.toLocaleString('vi-VN')
 
 type ConflictCounts = {
+  status?: DrugSyncStatus | null
   conflicts?: number | null
   conflictsNew?: number | null
   conflictsCarried?: number | null
   conflictsAutoClosed?: number | null
 }
 
+/** Tooltip cho số xung đột đang đếm trực tiếp trong đợt. */
+export const CONFLICT_LIVE_HINT = 'Đang đếm trong đợt, chưa gồm xung đột còn từ trước'
+
+/** Đợt đang chờ/đang chạy: số xung đột là bộ đếm lũy kế của chính đợt, chưa chốt phân loại. */
+export const isConflictCountLive = (run: Pick<ConflictCounts, 'status'>): boolean => isDrugSyncRunning(run.status)
+
 /**
- * Số xung đột cần xử lý của đợt = mới + còn từ trước. Xung đột tự hết coi như không có. BE chỉ ghi 3 số phân loại
- * khi chốt đợt; đang chạy (hoặc đợt cũ) cả 3 đều 0 nên lấy `conflicts` (bộ đếm lũy kế). Đợt chỉ có tự hết thì a > 0 → 0.
+ * Số xung đột cần xử lý của đợt. Đang chờ/chạy: `conflicts` (chỉ xung đột do đợt sinh ra, 3 số phân loại chưa ghi).
+ * Đã kết thúc/tạm dừng: mới + còn từ trước (tự hết coi như không có), kể cả khi bằng 0.
  */
 export function pendingConflictCount(run: ConflictCounts): number {
-  const { conflictsNew: n, conflictsCarried: c, conflictsAutoClosed: a } = run
-  if ((n ?? 0) + (c ?? 0) + (a ?? 0) === 0) return run.conflicts ?? 0
-  return (n ?? 0) + (c ?? 0)
+  if (isConflictCountLive(run)) return run.conflicts ?? 0
+  return (run.conflictsNew ?? 0) + (run.conflictsCarried ?? 0)
 }
 
 export function runKindLabel(run: Pick<DrugSyncRun, 'kind' | 'parentRunId'>): string {

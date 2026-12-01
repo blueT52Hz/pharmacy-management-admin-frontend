@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatSyncNum, pendingConflictCount, runKindLabel } from './drug-sync-errors'
+import { CONFLICT_LIVE_HINT, formatSyncNum, isConflictCountLive, pendingConflictCount, runKindLabel } from './drug-sync-errors'
 import { DrugSyncProgress, DrugSyncRunControls, DrugSyncStatusBadge } from './drug-sync-progress'
 import type { SyncTarget } from './drug-sync-start-dialog'
 
@@ -96,7 +96,7 @@ export function DrugSyncProgressView({ runId, requestedTarget, onClose }: DrugSy
 
       <dl className='grid grid-cols-2 gap-2 rounded-md border p-3 text-sm sm:grid-cols-5'>
         {quickStats.map(([label, value]) => (
-          <div key={label}>
+          <div key={label} title={label === 'Xung đột' && isConflictCountLive(run) ? CONFLICT_LIVE_HINT : undefined}>
             <dt className='text-muted-foreground text-xs'>{label}</dt>
             <dd className='font-semibold tabular-nums'>{formatSyncNum(value)}</dd>
           </div>

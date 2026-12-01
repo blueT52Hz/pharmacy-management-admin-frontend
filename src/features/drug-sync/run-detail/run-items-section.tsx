@@ -25,7 +25,9 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import {
+  CONFLICT_LIVE_HINT,
   formatSyncNum,
+  isConflictCountLive,
   pendingConflictCount,
 } from '../components/drug-sync-errors'
 import { RunConflictsSection } from './run-conflicts-section'
@@ -97,36 +99,43 @@ export function RunItemsSection({
   const running = isDrugSyncRunning(run.status)
   const waitingStart = !isUnits && run.status === 'QUEUED'
   const showConflicts = !isUnits && view === 'conflicts'
-  const { data, isLoading, isFetching, error } = useDrugSyncRunItems(
+  const itemsEnabled = !run.itemsPurged && !waitingStart
+  // Bảng: dùng đúng bộ lọc/trang người dùng chọn. Tắt khi xem xung đột nên data cũ (giữ bởi keepPreviousData)
+  // luôn là của truy vấn bảng, không bao giờ lẫn với truy vấn đếm limit 1.
+  const list = useDrugSyncRunItems(
     run.id,
     {
       action,
       mapping: isUnits ? mapping : undefined,
       search: search || undefined,
-      page: showConflicts ? 1 : page,
-      limit: showConflicts ? 1 : PAGE_SIZE,
+      page,
+      limit: PAGE_SIZE,
     },
-    // Đang xem xung đột vẫn lấy số đếm chip (limit 1 = BE tối thiểu, query key riêng) nhưng không tải danh sách.
-    {
-      enabled: !run.itemsPurged && !waitingStart,
-      poll: running,
-    }
+    { enabled: itemsEnabled && !showConflicts, poll: running }
   )
+  // Xem xung đột: chỉ lấy số đếm chip (BE tính counts toàn đợt, không phụ thuộc action/search), 1 dòng, query key riêng.
+  const countOnly = useDrugSyncRunItems(
+    run.id,
+    { page: 1, limit: 1 },
+    { enabled: itemsEnabled && showConflicts, poll: running }
+  )
+  const { data, isLoading, isFetching, error } = list
+  const countData = showConflicts ? (countOnly.data ?? data) : data
 
   const rows = data?.hits ?? []
   const totalPages = Math.max(data?.totalPages ?? 1, 1)
-  const counts = data?.counts ?? {}
+  const counts = countData?.counts ?? {}
   const allCount = Object.values(counts).reduce((sum, n) => sum + n, 0)
   const tabs = isUnits ? UNIT_TABS : DRUG_TABS
   const totalConflicts = pendingConflictCount(run)
   // Đợt cũ có ghép/tạo nhưng không lưu chi tiết: chip lấy số của run, danh sách thay bằng thông báo.
-  const tracked = data?.unitMappingTracked !== false
+  const tracked = countData?.unitMappingTracked !== false
   const mappingCount = (m: DrugSyncUnitMapping) =>
     !tracked && m === 'LINKED'
       ? run.unitsLinked
       : !tracked && m === 'CREATED'
         ? run.unitsCreated
-        : (data?.unitMappingCounts?.[m] ?? 0)
+        : (countData?.unitMappingCounts?.[m] ?? 0)
   const untrackedSelected =
     !tracked && (mapping === 'LINKED' || mapping === 'CREATED')
   const pickAction = (next: DrugSyncItemAction | undefined) => {
@@ -224,6 +233,7 @@ export function RunItemsSection({
                 <button
                   type='button'
                   aria-pressed={showConflicts}
+                  title={isConflictCountLive(run) ? CONFLICT_LIVE_HINT : undefined}
                   onClick={() => setView('conflicts')}
                   className={cn(
                     CHIP_CLASS,
