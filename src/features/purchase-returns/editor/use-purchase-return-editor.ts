@@ -103,6 +103,18 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
     patchQty(spreadFefo(lots, (g?.total ?? 0) + 1))
     return true
   }
+  /**
+   * Nhập Excel (trả nhanh): CỘNG thêm SL theo lô (`add`: lotId → SL) và thêm các thuốc chưa có vào phiếu.
+   * Ghi bằng updater để không phụ thuộc state cũ; khoá ô trả nhanh = id lô.
+   */
+  const addLotQty = (add: Record<string, number>, ids: string[]) =>
+    setLocal((s) => {
+      const base = s.qty ?? server.qty
+      const qtyNext = { ...base }
+      for (const [lotId, n] of Object.entries(add)) qtyNext[lotId] = String(toQty(base[lotId]) + n)
+      const cur = s.drugIds ?? server.drugIds
+      return { ...s, qty: qtyNext, drugIds: [...cur, ...ids.filter((id) => !cur.includes(id))] }
+    })
   const removeDrug = (drugId: string) => {
     const keys = new Set(groups.find((g) => g.drugId === drugId)?.lots.map((l) => l.key))
     setLocal((s) => ({ ...s, drugIds: drugIds.filter((x) => x !== drugId), qty: Object.fromEntries(Object.entries(qty).filter(([k]) => !keys.has(k))) }))
@@ -153,7 +165,7 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
   })
 
   return {
-    beMode, drugOf, header, setHeader, groups, stockRows, setLotQty, setPrice, setItemNote, addDrug, removeDrug, applyCopy,
+    beMode, drugOf, header, setHeader, groups, stockRows, setLotQty, setPrice, setItemNote, addDrug, addLotQty, removeDrug, applyCopy,
     returnable, refundRows, amounts, lines, over: groups.some((g) => g.over), dirty, toCreateInput, toUpdateInput,
     resetLocal: () => setLocal(EMPTY_LOCAL), draftSnapshot: local, restoreDraft: (s: PrDraftSnapshot) => setLocal(s),
   }

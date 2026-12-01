@@ -17,6 +17,7 @@ import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { ExcelButton, ExcelEmptyBlock } from '@/components/stock-doc/doc-excel-import-ui'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
 import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
@@ -24,6 +25,7 @@ import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
 import { PurchaseReturnEditorActions } from './purchase-return-editor-actions'
 import { PurchaseReturnEditorTable } from './purchase-return-editor-table'
 import { PurchaseReturnSidePanel } from './purchase-return-side-panel'
+import { downloadPrTemplate, usePurchaseReturnExcelImport } from './use-purchase-return-excel-import'
 import { usePurchaseReturnEditor } from './use-purchase-return-editor'
 
 /** /purchase-returns/new (?receiptId= trả theo phiếu, ?copyFrom= sao chép) và /purchase-returns/$id (phiếu tạm). */
@@ -76,6 +78,7 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
   // BE: phiếu nháp sửa được (PUT); phiếu đã trả/huỷ chỉ đọc.
   const readOnly = !canWrite || (isRealDomain('purchase-return') && !!doc && doc.status !== 'draft')
   const editor = usePurchaseReturnEditor({ doc, branchId, meId: me?.id ?? '', readOnly, receiptId })
+  const excel = usePurchaseReturnExcelImport(editor, branchId)
   const { allowNextLeave, dialog: leaveDialog } = useLeaveGuard(
     editor.dirty && !readOnly,
     'Phiếu trả hàng nhập có thay đổi chưa lưu. Nếu rời trang, các thay đổi này sẽ bị bỏ.',
@@ -132,6 +135,7 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
 
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
+      {quickPick && excel.element}
       {leaveDialog}
       {draft.dialog}
       <section className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
@@ -140,7 +144,12 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
             <ArrowLeft className='size-5' />
           </Button>
           <h2 className='me-2 text-xl font-bold tracking-tight'>Trả hàng nhập</h2>
-          {quickPick && <DocDrugSearch branchId={branchId} scope='branch-in-stock' onPick={pick} />}
+          {quickPick && (
+            <>
+              <DocDrugSearch branchId={branchId} scope='branch-in-stock' onPick={pick} />
+              {editor.groups.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
+            </>
+          )}
           {canWrite && readOnly && <span className='text-muted-foreground text-sm'>Phiếu đã trả / đã huỷ chỉ xem.</span>}
           {nothingLeft && <span className='text-destructive text-sm'>Phiếu nhập {receiptCode} đã trả hết hàng hoặc hết tồn.</span>}
         </div>
@@ -154,6 +163,9 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
           onQty={editor.setLotQty}
           onPrice={editor.setPrice}
           onRemove={editor.removeDrug}
+          emptyContent={quickPick ? (
+            <ExcelEmptyBlock open={excel.open} busy={excel.busy} onTemplate={downloadPrTemplate} hint='hoặc thêm hàng bằng ô tìm kiếm (F3)' />
+          ) : undefined}
         />
       </section>
       <DocCollapsiblePanel storageKey='purchase-return-panel-collapsed'>
