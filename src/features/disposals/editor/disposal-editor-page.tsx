@@ -144,7 +144,7 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
           <h2 className='me-2 text-xl font-bold tracking-tight'>Xuất huỷ</h2>
           {!readOnly && (
             <>
-              <DocDrugSearch branchId={branchId} onPick={pick} />
+              <DocDrugSearch branchId={branchId} scope='branch-in-stock' onPick={pick} />
               {editor.groups.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
             </>
           )}

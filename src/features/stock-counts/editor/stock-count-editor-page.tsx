@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
@@ -145,8 +145,6 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
     if (r.added) toast.success(`Đã thêm ${r.added} hàng vào phiếu`)
     else toast.info('Các hàng đã chọn đã có trong phiếu')
   }
-  // Chỉ hàng có ít nhất 1 lô ở chi nhánh (kể cả tồn 0); đang tải lô → rỗng (không nháy cả danh mục).
-  const lotDrugIds = useMemo(() => new Set(editor.stockRows.map((r) => r.drugId)), [editor.stockRows])
 
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
@@ -161,7 +159,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
           <h2 data-tour='stock-count-editor-header' className='me-2 text-xl font-bold tracking-tight'>Kiểm kho</h2>
           {!fieldsLocked && (
             <>
-              <DocDrugSearch branchId={branchId} onPick={pick} restrictToIds={lotDrugIds} />
+              <DocDrugSearch branchId={branchId} scope='branch-known' onPick={pick} />
               <CountCategoryAddPopover branchId={branchId} onAdd={addMany} />
               {editor.lines.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
             </>

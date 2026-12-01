@@ -130,7 +130,7 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
   }
   const pick = (d: PickedDrug) => {
     const r = editor.addDrug(d.id)
-    if (r === 'missing') toast.error(`${d.name} không còn kinh doanh`)
+    if (r === 'missing') toast.error(`Không tìm thấy ${d.name} trong danh mục đã tải, hãy tải lại trang rồi thử lại`)
     else focusDrug(d.id)
   }
   // Thêm mọi hàng đang KD của nhóm chưa có trên lưới (SL 1, giá nhập cuối); đảo ngược vì addDrug chèn lên đầu → giữ thứ tự danh mục.
@@ -156,7 +156,7 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
           <h2 data-tour='goods-receipt-editor-title' className='me-2 text-xl font-bold tracking-tight'>{title}</h2>
           {!readOnly && (
             <>
-              <DocDrugSearch branchId={branchId} onPick={pick} showCost onPickGroups={pickGroups} />
+              <DocDrugSearch branchId={branchId} scope='chain' onPick={pick} showCost onPickGroups={pickGroups} />
               {editor.items.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
             </>
           )}

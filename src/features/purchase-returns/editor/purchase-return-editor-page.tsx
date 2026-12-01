@@ -140,7 +140,7 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
             <ArrowLeft className='size-5' />
           </Button>
           <h2 className='me-2 text-xl font-bold tracking-tight'>Trả hàng nhập</h2>
-          {quickPick && <DocDrugSearch branchId={branchId} onPick={pick} />}
+          {quickPick && <DocDrugSearch branchId={branchId} scope='branch-in-stock' onPick={pick} />}
           {canWrite && readOnly && <span className='text-muted-foreground text-sm'>Phiếu đã trả / đã huỷ chỉ xem.</span>}
           {nothingLeft && <span className='text-destructive text-sm'>Phiếu nhập {receiptCode} đã trả hết hàng hoặc hết tồn.</span>}
         </div>

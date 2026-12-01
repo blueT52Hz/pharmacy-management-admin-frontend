@@ -1,0 +1,48 @@
+import { describe, expect, it, vi } from 'vitest'
+import { renderHook } from 'vitest-browser-react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+
+const get = vi.hoisted(() => vi.fn())
+vi.mock('@/api/client', () => ({ api: { get }, BASE_URL: '' }))
+vi.mock('@/stores/auth-store', () => ({
+  useAuthStore: (sel: (s: unknown) => unknown) => sel({ auth: { session: { user: {} } } }),
+}))
+
+import { fetchBranchProductSearch, useBranchProductSearch } from './use-branch-product-search'
+
+const hit = {
+  id: 'p1', code: 'SP1', name: 'Nobi', barcode: null, registrationNumber: '893100127126', image: '/uploads/a.jpg',
+  type: 'DRUG', status: 'ACTIVE', unit: { id: 'u', code: 'VIEN', name: 'Viên' }, qtyOnHand: 5, hasLot: true,
+  lastPurchaseCost: null, avgCost: null,
+}
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>
+)
+
+describe('useBranchProductSearch', () => {
+  it('gọi API với scope/q/branchId/limit và parse response', async () => {
+    get.mockResolvedValueOnce({ data: { hits: [hit], limit: 20, hasMore: false, branchId: 'b1', scope: 'chain' } })
+    const { result } = await renderHook(() => useBranchProductSearch({ branchId: 'b1', scope: 'chain', q: 'n' }), { wrapper })
+    await vi.waitFor(() => expect(result.current.data?.hits).toHaveLength(1))
+    expect(get).toHaveBeenCalledWith('/stock/branch-products/search', { params: { scope: 'chain', q: 'n', branchId: 'b1', limit: 20 } })
+    expect(result.current.data?.hits[0]).toMatchObject({ barcode: '', registrationNumber: '893100127126', lastPurchaseCost: null })
+  })
+
+  it('response sai dạng → ném lỗi (không thành danh sách rỗng)', async () => {
+    get.mockResolvedValueOnce({ data: { hits: [{ id: 1 }] } })
+    await expect(fetchBranchProductSearch({ scope: 'chain', q: 'x' })).rejects.toThrow()
+  })
+
+  it('lỗi mạng → isError', async () => {
+    get.mockRejectedValueOnce(new Error('boom'))
+    const { result } = await renderHook(() => useBranchProductSearch({ branchId: null, scope: 'branch-in-stock', q: 'n' }), { wrapper })
+    await vi.waitFor(() => expect(result.current.isError).toBe(true))
+  })
+
+  it('enabled=false → không gọi API', async () => {
+    get.mockClear()
+    await renderHook(() => useBranchProductSearch({ scope: 'chain', q: '', enabled: false }), { wrapper })
+    expect(get).not.toHaveBeenCalled()
+  })
+})

@@ -148,7 +148,7 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
           <h2 className='me-2 text-xl font-bold tracking-tight'>Xuất dùng nội bộ</h2>
           {!readOnly && (
             <>
-              <DocDrugSearch branchId={branchId} onPick={pick} />
+              <DocDrugSearch branchId={branchId} scope='branch-in-stock' onPick={pick} />
               {editor.groups.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
             </>
           )}
