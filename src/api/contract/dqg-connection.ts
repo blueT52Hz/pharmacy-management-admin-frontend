@@ -66,6 +66,8 @@ export const dqgConnectionListSchema = z.object({
   items: z.array(dqgBranchConnectionSchema),
   chainAccount: dqgChainAccountSchema.nullish(),
   unmappedDrugCount: z.number().int().nonnegative(),
+  /** Chỉ Quản trị toàn hệ thống (SUPER_ADMIN) được nhập tài khoản chuỗi, kết nối, sửa, huỷ kết nối. */
+  canManage: z.boolean().nullish().transform((v) => v ?? false),
 })
 export type DqgConnectionList = z.infer<typeof dqgConnectionListSchema>
 
@@ -73,15 +75,12 @@ const optionalText = (max: number, label: string) =>
   z.string().trim().max(max, `${label} tối đa ${max} ký tự`).optional()
 
 /**
- * Body kết nối / sửa thiết lập. Việc username/password có bắt buộc hay không
- * phụ thuộc trạng thái server (đã có tài khoản chính chưa, đang sửa hay mới)
- * nên handler kiểm; form tự thêm refine riêng (dqg-connect-dialog).
+ * Body kết nối / sửa thiết lập. Tài khoản đăng nhập là của chuỗi (nhập ở Cài đặt),
+ * BE từ chối username/password ở body này.
  */
 export const connectDqgBranchSchema = z
   .object({
     connectionType: dqgConnectionTypeSchema,
-    username: optionalText(200, 'Tên đăng nhập'),
-    password: z.string().max(200, 'Mật khẩu tối đa 200 ký tự').optional(),
     storeId: optionalText(50, 'Mã chi nhánh'),
     practiceLicenseCode: optionalText(50, 'Số GCN'),
     pushOpeningBalance: z.boolean(),
@@ -121,3 +120,17 @@ export const updateDqgChainAccountSchema = z.object({
   password: z.string().min(1, 'Nhập mật khẩu').max(200, 'Mật khẩu tối đa 200 ký tự'),
 })
 export type UpdateDqgChainAccountInput = z.infer<typeof updateDqgChainAccountSchema>
+
+/** Mã lỗi BE (1627): còn phiếu đang gửi / chờ kết quả, chặn đổi sang tài khoản khác. */
+export const DQG_ERROR_CHAIN_ACCOUNT_IN_FLIGHT = 'DQG_CHAIN_ACCOUNT_IN_FLIGHT'
+/** Mã lỗi BE (1628): chuỗi chưa có tài khoản CSDL Dược, chưa kết nối chi nhánh được. */
+export const DQG_ERROR_CHAIN_ACCOUNT_MISSING = 'DQG_CHAIN_ACCOUNT_MISSING'
+
+/**
+ * Che tên đăng nhập đúng như BE (`maskUsername`): giữ 2 ký tự đầu + 2 ký tự cuối, giữa là `*`;
+ * từ 4 ký tự trở xuống che hết. Dùng để so xem tên nhập có khớp tài khoản đang lưu không.
+ */
+export function maskDqgUsername(username: string): string {
+  if (username.length <= 4) return '*'.repeat(username.length)
+  return `${username.slice(0, 2)}${'*'.repeat(username.length - 4)}${username.slice(-2)}`
+}

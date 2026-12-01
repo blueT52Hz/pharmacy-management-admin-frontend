@@ -1,0 +1,73 @@
+import { useState } from 'react'
+import { Building2 } from 'lucide-react'
+import { useDqgConnections } from '@/api/hooks/use-dqg-connections'
+import { getApiError } from '@/lib/get-api-error'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { formatDateTime } from '@/features/dqg-queue/components/dqg-queue-columns'
+import { DqgChainAccountDialog } from './dqg-chain-account-dialog'
+
+/** Khối "Tài khoản CSDL Dược của chuỗi" ở Cài đặt → Liên thông CSDL Dược. Chỉ SUPER_ADMIN (canManage) được nhập / đổi. */
+export function DqgChainAccountSection() {
+  const { data, error } = useDqgConnections()
+  const [editing, setEditing] = useState(false)
+
+  if (error) {
+    return (
+      <p className='text-destructive text-sm'>
+        {getApiError(error)?.message ?? 'Không tải được tài khoản CSDL Dược của chuỗi'}
+      </p>
+    )
+  }
+  if (!data) return <p className='text-muted-foreground text-sm'>Đang tải tài khoản CSDL Dược...</p>
+
+  const account = data.chainAccount
+  return (
+    <Card>
+      <CardHeader className='flex flex-row items-start justify-between gap-2'>
+        <div className='space-y-1'>
+          <CardTitle className='flex items-center gap-2 text-base'>
+            <Building2 className='size-4' /> Tài khoản CSDL Dược của chuỗi
+          </CardTitle>
+          <CardDescription>Một tài khoản dùng chung cho mọi chi nhánh kết nối kiểu chuỗi.</CardDescription>
+        </div>
+        {data.canManage && (
+          <Button size='sm' variant='outline' onClick={() => setEditing(true)}>
+            {account ? 'Thay đổi' : 'Nhập tài khoản'}
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent className='space-y-2 text-sm'>
+        {account ? (
+          <>
+            <div>
+              <span className='font-mono'>{account.usernameMasked}</span>
+              <span className='text-muted-foreground'> · kết nối lúc {formatDateTime(account.connectedAt)}</span>
+            </div>
+            <div className='text-muted-foreground'>{account.branchCount} chi nhánh đang dùng</div>
+            {account.status === 'LOGIN_FAILED' ? (
+              <Alert variant='destructive'>
+                <AlertDescription>
+                  Đăng nhập CSDL Dược lỗi, việc gửi phiếu của các chi nhánh chuỗi đang tạm dừng
+                  {account.lastLoginError ? `: ${account.lastLoginError}` : '.'}
+                  {data.canManage && ' Bấm Thay đổi để nhập lại tài khoản.'}
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <div className='text-green-600 dark:text-green-500'>Đăng nhập bình thường</div>
+            )}
+          </>
+        ) : (
+          <>
+            <p>Chưa có tài khoản CSDL Dược</p>
+            {!data.canManage && (
+              <p className='text-muted-foreground'>Liên hệ Quản trị toàn hệ thống để nhập tài khoản.</p>
+            )}
+          </>
+        )}
+      </CardContent>
+      {data.canManage && <DqgChainAccountDialog open={editing} onOpenChange={setEditing} account={account} />}
+    </Card>
+  )
+}

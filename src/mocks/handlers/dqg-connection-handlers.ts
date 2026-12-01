@@ -6,12 +6,13 @@ import {
   type DqgConnectionList,
   type Session,
 } from '@/api/contract'
-import { can, canAccessAllBranches, canAccessBranch, visibleBranchIds } from '@/lib/authz'
+import { can, canAccessBranch, visibleBranchIds } from '@/lib/authz'
 import { recordAudit } from '@/mocks/domain/audit'
 import {
   chainAccountDto,
   connectBranch,
   disconnectBranch,
+  testChainLogin,
   toConnectionDto,
   updateChainAccount,
 } from '@/mocks/domain/dqg-connection'
@@ -19,20 +20,23 @@ import { countUnmappedDrugs } from '@/mocks/domain/dqg-mapping'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
-import { canConnectDqg, currentMode, DISABLED, FORBIDDEN_CONNECT } from './dqg-shared'
+import { currentMode, DISABLED } from './dqg-shared'
 
 /**
- * Kết nối tài khoản CSDL Dược theo chi nhánh. Xem: `dqg:read`. Ghi: `dqg:connect`
- * + quyền với chi nhánh. Audit KHÔNG chứa mật khẩu.
+ * Kết nối tài khoản CSDL Dược theo chi nhánh. Xem: `dqg:read`. Ghi (nhập tài khoản chuỗi, kiểm tra
+ * đăng nhập, kết nối, huỷ): chỉ SUPER_ADMIN (+ quyền với chi nhánh). Audit KHÔNG chứa mật khẩu.
  */
 
 const BASE = '/api/integrations/dqg/connections'
 
-/** Đăng nhập + `dqg:connect` + chế độ không tắt. */
+const FORBIDDEN_MANAGE = () =>
+  apiError(403, 'PERMISSION_DENIED', 'Chỉ Quản trị toàn hệ thống được thao tác tài khoản và kết nối CSDL Dược')
+
+/** Đăng nhập + SUPER_ADMIN + chế độ không tắt. */
 function guardWrite(request: Request) {
   const auth = requireAuth(request)
   if (auth instanceof Response) return auth
-  if (!canConnectDqg(auth.session)) return FORBIDDEN_CONNECT()
+  if (!auth.session.isSuperAdmin) return FORBIDDEN_MANAGE()
   if (currentMode() === 'disabled') return DISABLED()
   return auth
 }
@@ -63,6 +67,7 @@ export const dqgConnectionHandlers = [
       items: visibleBranchIds(auth.session, active).map((id) => toConnectionDto(id, unmapped)),
       chainAccount: chainAccountDto(),
       unmappedDrugCount: unmapped,
+      canManage: auth.session.isSuperAdmin,
     }
     return HttpResponse.json(body)
   }),
@@ -71,10 +76,6 @@ export const dqgConnectionHandlers = [
   http.put(`${BASE}/chain-account`, async ({ request }) => {
     const auth = guardWrite(request)
     if (auth instanceof Response) return auth
-    // Ảnh hưởng mọi chi nhánh chuỗi → cần quyền mọi chi nhánh.
-    if (!canAccessAllBranches(auth.session)) {
-      return apiError(403, 'FORBIDDEN', 'Cần quyền truy cập mọi chi nhánh để đổi tài khoản cơ sở chính')
-    }
     const parsed = updateDqgChainAccountSchema.safeParse(await request.json())
     if (!parsed.success) {
       return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
@@ -85,9 +86,21 @@ export const dqgConnectionHandlers = [
     recordAudit({
       actor: auth.user, action: 'update', entityType: 'dqg_connection',
       entityId: 'chain-account', entityLabel: 'Tài khoản cơ sở chính CSDL Dược',
-      summary: 'Thay đổi tài khoản cơ sở chính',
+      summary: 'Nhập / thay đổi tài khoản cơ sở chính',
     })
     return HttpResponse.json(chainAccountDto())
+  }),
+
+  http.post(`${BASE}/chain-account/test`, async ({ request }) => {
+    const auth = guardWrite(request)
+    if (auth instanceof Response) return auth
+    const parsed = updateDqgChainAccountSchema.safeParse(await request.json())
+    if (!parsed.success) {
+      return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
+    }
+    const r = testChainLogin(parsed.data.username, parsed.data.password)
+    if (!r.ok) return apiError(r.status, r.code, r.error)
+    return HttpResponse.json({ ok: true })
   }),
 
   http.post(`${BASE}/:branchId`, async ({ request, params }) => {

@@ -13,7 +13,7 @@ import {
   type DqgConnectionStatus,
   type DqgConnectResult,
 } from '@/api/contract'
-import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
+import { useCan } from '@/hooks/use-can'
 import { SimpleDataTable } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -30,15 +30,15 @@ type Props = { data: DqgConnectionList | undefined; isLoading: boolean }
 
 /** Tabs lọc theo trạng thái (client) + bảng chi nhánh + điều phối các dialog. */
 export function DqgConnectionsTable({ data, isLoading }: Props) {
-  const canConnect = useCan('dqg:connect')
   const canCreateBranch = useCan('branch:create')
-  const canAccessAll = useCanAccessAllBranches()
   const [tab, setTab] = useState<Tab>('all')
   const [editing, setEditing] = useState<DqgBranchConnection>()
   const [disconnecting, setDisconnecting] = useState<DqgBranchConnection>()
   const [success, setSuccess] = useState<DqgConnectResult>()
 
   const items = data?.items ?? EMPTY
+  const canManage = data?.canManage ?? false
+  const chainAccountMissing = !data?.chainAccount
   const rows = useMemo(
     () => (tab === 'all' ? items : items.filter((r) => r.status === tab)),
     [items, tab]
@@ -49,12 +49,13 @@ export function DqgConnectionsTable({ data, isLoading }: Props) {
   const columns = useMemo(
     () =>
       dqgConnectionsColumns({
-        canConnect,
+        canManage,
+        chainAccountMissing,
         onConnect: setEditing,
         onEdit: setEditing,
         onDisconnect: setDisconnecting,
       }),
-    [canConnect]
+    [canManage, chainAccountMissing]
   )
 
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -83,6 +84,11 @@ export function DqgConnectionsTable({ data, isLoading }: Props) {
                 ))}
               </TabsList>
             </Tabs>
+            {data && !canManage && (
+              <p className='text-muted-foreground text-sm'>
+                Chỉ Quản trị toàn hệ thống được kết nối/sửa.
+              </p>
+            )}
             {canCreateBranch && (
               <Button asChild size='sm' className='space-x-1'>
                 <Link to='/branches'>
@@ -98,7 +104,6 @@ export function DqgConnectionsTable({ data, isLoading }: Props) {
           key={editing.branchId}
           row={editing}
           chainAccount={data?.chainAccount ?? undefined}
-          canChangeChainAccount={canConnect && canAccessAll}
           onOpenChange={(open) => !open && setEditing(undefined)}
           onConnected={(r) => {
             setEditing(undefined)

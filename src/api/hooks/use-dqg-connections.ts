@@ -67,3 +67,13 @@ export function useUpdateDqgChainAccount() {
     onError: handledByCaller,
   })
 }
+
+/** Kiểm tra đăng nhập CSDL Dược bằng tên đăng nhập + mật khẩu (không lưu, không cần số GCN). Sai thông tin → 1620. */
+export function useTestDqgChainLogin() {
+  return useMutation({
+    mutationFn: async (v: { username: string; password: string }) => {
+      await api.post(`${BASE}/chain-account/test`, v)
+    },
+    onError: handledByCaller,
+  })
+}

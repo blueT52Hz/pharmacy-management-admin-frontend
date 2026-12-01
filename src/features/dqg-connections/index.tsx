@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { useDqgConnections } from '@/api/hooks/use-dqg-connections'
 import { getApiError } from '@/lib/get-api-error'
-import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
+import { useCan } from '@/hooks/use-can'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -11,7 +10,6 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { DqgModeBanner } from '@/features/dqg-queue/components/dqg-mode-banner'
 import { DqgChainAccountCard } from './components/dqg-chain-account-card'
-import { DqgChainAccountDialog } from './components/dqg-chain-account-dialog'
 import { DqgConnectionsTable } from './components/dqg-connections-table'
 import { DqgMappingIncompleteBanner } from './components/dqg-mapping-incomplete-banner'
 
@@ -21,11 +19,7 @@ const GUIDE_URL =
 /** Kết nối tài khoản CSDL Dược theo chi nhánh (tham khảo luồng KiotViet). */
 export function DqgConnections() {
   const { data, isLoading, error } = useDqgConnections()
-  // Hai dòng riêng: `useCan(a) && useCan(b)` là gọi hook có điều kiện.
-  const canConnect = useCan('dqg:connect')
-  const canAccessAll = useCanAccessAllBranches()
-  const canChangeChain = canConnect && canAccessAll
-  const [changingAccount, setChangingAccount] = useState(false)
+  const canOpenSettings = useCan('system-setting:read')
   const anyConnected =
     data?.items.some((r) => r.status !== 'not_connected') ?? false
 
@@ -64,13 +58,8 @@ export function DqgConnections() {
             unmappedDrugCount={data.unmappedDrugCount}
           />
         )}
-        {data?.chainAccount && (
-          <DqgChainAccountCard
-            account={data.chainAccount}
-            onChangeAccount={
-              canChangeChain ? () => setChangingAccount(true) : undefined
-            }
-          />
+        {data && (
+          <DqgChainAccountCard account={data.chainAccount} canOpenSettings={canOpenSettings} />
         )}
         {error ? (
           <Alert variant='destructive'>
@@ -84,13 +73,6 @@ export function DqgConnections() {
           <DqgConnectionsTable data={data} isLoading={isLoading} />
         )}
       </Main>
-      {data?.chainAccount && (
-        <DqgChainAccountDialog
-          open={changingAccount}
-          onOpenChange={setChangingAccount}
-          account={data.chainAccount}
-        />
-      )}
     </>
   )
 }
