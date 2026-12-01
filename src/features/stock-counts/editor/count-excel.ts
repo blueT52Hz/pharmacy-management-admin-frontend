@@ -97,5 +97,5 @@ export function resolveCountRows(rows: RawCountRow[], lines: EditorLine[], stock
     if (prev >= 0) entries[prev] = entry
     else entries.push(entry)
   }
-  return { entries, errors, notes: barcodeNotes(matched) }
+  return { entries, errors, notes: barcodeNotes(matched), /** Số dòng Excel được nhận (trùng lô trong file vẫn tính từng dòng). */ imported: matched.length }
 }

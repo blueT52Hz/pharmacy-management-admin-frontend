@@ -9,6 +9,19 @@ const stock = (lotId: string, qty: number): StockRow => ({
 })
 const row = (code: string, extra = {}) => ({ rowNo: 2, code, lot: '', counted: 7, reason: '', ...extra })
 
+describe('resolveCountRows — mã quá dài / số dòng nhận', () => {
+  it('mã 51 ký tự → lỗi dòng, dòng khác vẫn nhận; imported = số dòng Excel nhận (trùng lô vẫn tính từng dòng)', () => {
+    const long = 'X'.repeat(51)
+    const m = mapOf(resolved('TH0001', 'found'))
+    const { entries, errors, imported } = resolveCountRows(
+      [row(long), row('TH0001', { rowNo: 3, counted: 1 }), row('TH0001', { rowNo: 4, counted: 5 })], [], [stock('l1', 1)], m)
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toMatchObject({ rowNo: 2, message: expect.stringContaining('Mã hàng quá dài') })
+    expect(entries).toHaveLength(1)
+    expect(imported).toBe(2)
+  })
+})
+
 describe('resolveCountRows', () => {
   it('nhập được lô tồn 0 ở chi nhánh', () => {
     const { entries, errors } = resolveCountRows([row('TH0001')], [], [stock('l1', 0)], mapOf(resolved('TH0001', 'found')))
