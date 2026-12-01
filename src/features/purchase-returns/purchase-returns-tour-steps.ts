@@ -70,7 +70,7 @@ export const pageTours: PageTour[] = [
         target: 'purchase-returns-editor-header',
         title: 'Thêm hàng vào phiếu',
         content:
-          'Nút mũi tên quay về danh sách phiếu. Với phiếu trả nhanh, gõ mã, tên, barcode hoặc số đăng ký vào ô "Tìm hàng hóa theo mã, tên, barcode, số đăng ký (F3)" để thêm hàng, mỗi lần chọn cộng thêm 1, hoặc bấm "Chọn file dữ liệu" để thêm nhiều hàng từ file Excel (cột Mã hàng, Số lượng, Số lô tuỳ chọn; có "Tải file mẫu"). Phiếu tạo từ phiếu nhập gốc có sẵn danh sách hàng và không thêm hay xoá hàng được.',
+          'Nút mũi tên quay về danh sách phiếu. Với phiếu trả nhanh, gõ mã, tên, barcode hoặc số đăng ký vào ô "Tìm hàng hóa theo mã, tên, barcode, số đăng ký (F3)" để thêm hàng, mỗi lần chọn cộng thêm 1, hoặc bấm "Chọn file dữ liệu" để thêm nhiều hàng từ file Excel (cột Mã hàng, Số lượng; Số lô, Giá trả lại, Ghi chú tuỳ chọn; có "Tải file mẫu"). Phiếu tạo từ phiếu nhập gốc có sẵn danh sách hàng và không thêm hay xoá hàng được.',
         placement: 'bottom',
       },
       {
