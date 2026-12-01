@@ -22,6 +22,22 @@ describe('parseDateCell', () => {
   ])('%s → %s', (v, out) => expect(parseDateCell(v)).toBe(out))
 })
 
+describe('readReceiptFile — đọc số cùng bộ đọc SL', () => {
+  it("Đơn giá/Giảm giá: '250.000' = 250000; thập phân/âm/chữ → lỗi dòng; dòng lỗi giữ số dòng thật khi có dòng trống", async () => {
+    const { ok, errors } = await readReceiptFile(await xlsxFile([
+      HEADER,
+      ['A', 'x', 'L1', '01/01/2020', '01/01/2099', 1, '250.000', '1.000'],
+      [],
+      ['A', 'x', 'L2', '01/01/2020', '01/01/2099', 1, '2.5', ''],
+      ['A', 'x', 'L3', '01/01/2020', '01/01/2099', 1, 7500.5, ''],
+      ['A', 'x', 'L4', '01/01/2020', '01/01/2099', 1, 100, 'abc'],
+      ['A', 'x', 'L5', '01/01/2020', '01/01/2099', 1, -5, ''],
+    ]))
+    expect(ok.map((r) => [r.rowNo, r.cost, r.discount])).toEqual([[2, 250000, 1000]])
+    expect(errors.map((e) => e.rowNo)).toEqual([4, 5, 6, 7])
+  })
+})
+
 describe('readReceiptFile (cột, ngày, luật lô)', () => {
   it('đủ cột: parse lô + ngày dd/MM/yyyy, serial Excel, yyyy-MM-dd; giá trống = null', async () => {
     const { ok, errors } = await readReceiptFile(await xlsxFile([
@@ -100,7 +116,7 @@ describe('planReceiptImport (scope chain)', () => {
   })
   it('trùng hàng + số lô + NSX + HSD → cộng SL; khác ngày → lỗi dòng (BE cấm trùng hàng + số lô)', () => {
     const p = planReceiptImport([row(2, 'A', 'L1', 3), row(3, 'A', 'l1', 4), row(4, 'A', 'L1', 5, { expDate: '2098-01-01' })], map, unitsOf)
-    expect(p.groups[0].lots).toEqual([{ rowNo: 2, lotNumber: 'L1', mfgDate: '2020-01-01', expDate: '2099-01-01', qty: 7 }])
+    expect(p.groups[0].lots).toEqual([{ rowNo: 2, rowNos: [2, 3], lotNumber: 'L1', mfgDate: '2020-01-01', expDate: '2099-01-01', qty: 7 }])
     expect(p.groups[0].rows).toBe(2)
     expect(p.errors.map((e) => [e.rowNo, e.message])).toEqual([[4, 'Trùng số lô L1 với dòng 2 nhưng khác ngày sản xuất / hạn dùng']])
   })

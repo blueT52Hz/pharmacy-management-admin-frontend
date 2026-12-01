@@ -1,4 +1,4 @@
-import { ITEM_NOTE_MAX, codeIssue, downloadXlsxTemplate, normHeader, normText, parseDateCell, parseNonNegativeInt, parseNoteCell, readSheetByHeaders } from '@/components/stock-doc/doc-excel'
+import { ITEM_NOTE_MAX, codeIssue, downloadXlsxTemplate, normHeader, normText, parseDateCell, parseNonNegativeInt, parseNoteCell, parseOptionalMoney, readSheetByHeaders } from '@/components/stock-doc/doc-excel'
 import type { ImportRowError } from '@/components/stock-doc/doc-excel-import-ui'
 import { attachResolved, barcodeNotes, type ResolvedMap } from '@/components/stock-doc/doc-excel-resolve'
 import { lotIssue } from './goods-receipt-draft'
@@ -59,9 +59,12 @@ export async function readReceiptFile(file: File) {
     // Luật form nhập lô: HSD sau NSX, lô chưa hết hạn.
     const issue = lotIssue({ lotNumber, mfgDate, expDate, qty })
     if (issue) { fail(issue); continue }
-    const cost = cells.cost === undefined || cells.cost === '' ? null : Number(cells.cost)
-    const discount = cells.discount === undefined || cells.discount === '' ? 0 : Number(cells.discount)
-    if ((cost !== null && !(cost >= 0)) || !(discount >= 0) || (cost !== null && discount > cost)) {
+    // Cùng bộ đọc số với Số lượng: số nguyên ≥ 0 (ô chữ nhận dấu chấm nghìn), thập phân/âm/chữ → lỗi.
+    const costCell = parseOptionalMoney(cells.cost)
+    const discountCell = parseOptionalMoney(cells.discount)
+    const cost = costCell ?? null
+    const discount = discountCell ?? 0
+    if (costCell === null || discountCell === null || (cost !== null && discount > cost)) {
       fail('Đơn giá / giảm giá không hợp lệ'); continue
     }
     const note = parseNoteCell(cells.note)
@@ -71,7 +74,8 @@ export async function readReceiptFile(file: File) {
   return { ok, errors }
 }
 
-export type ReceiptLot = { rowNo: number; lotNumber: string; mfgDate: string; expDate: string; qty: number }
+/** `rowNos` = mọi dòng Excel đã gộp vào lô này (cùng số lô + NSX + HSD) — để báo/đếm đúng khi lô bị bỏ. */
+export type ReceiptLot = { rowNo: number; rowNos: number[]; lotNumber: string; mfgDate: string; expDate: string; qty: number }
 /** Một hàng của file: các lô (đã gộp dòng trùng cả số lô + NSX + HSD); giá = dòng đầu của hàng. */
 export type ReceiptGroup = {
   drugId: string; rowNo: number; code: string; cost: number | null; discount: number; lots: ReceiptLot[]; rows: number
@@ -121,11 +125,11 @@ export function planReceiptImport(rows: ImportedRow[], map: ResolvedMap, unitsOf
     }
     const same = g.lots.find((l) => normText(l.lotNumber) === normText(r.lotNumber))
     if (same) {
-      if (same.mfgDate === r.mfgDate && same.expDate === r.expDate) { same.qty += r.qty; g.rows++ }
+      if (same.mfgDate === r.mfgDate && same.expDate === r.expDate) { same.qty += r.qty; same.rowNos.push(r.rowNo); g.rows++ }
       else errors.push({ rowNo: r.rowNo, code: r.code, message: `Trùng số lô ${r.lotNumber} với dòng ${same.rowNo} nhưng khác ngày sản xuất / hạn dùng` })
       continue
     }
-    g.lots.push({ rowNo: r.rowNo, lotNumber: r.lotNumber, mfgDate: r.mfgDate, expDate: r.expDate, qty: r.qty })
+    g.lots.push({ rowNo: r.rowNo, rowNos: [r.rowNo], lotNumber: r.lotNumber, mfgDate: r.mfgDate, expDate: r.expDate, qty: r.qty })
     g.rows++
   }
   return { groups: [...byDrug.values()], errors, notes }
