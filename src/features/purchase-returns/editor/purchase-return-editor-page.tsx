@@ -27,6 +27,8 @@ import { PurchaseReturnEditorTable } from './purchase-return-editor-table'
 import { PurchaseReturnSidePanel } from './purchase-return-side-panel'
 import { downloadPrTemplate, usePurchaseReturnExcelImport } from './use-purchase-return-excel-import'
 import { usePurchaseReturnEditor } from './use-purchase-return-editor'
+import { DocLineLimitNote } from '@/components/stock-doc/doc-line-limit-note'
+import { MAX_DOC_LINES, lineLimitMessage } from '@/components/stock-doc/doc-excel-resolve'
 
 /** /purchase-returns/new (?receiptId= trả theo phiếu, ?copyFrom= sao chép) và /purchase-returns/$id (phiếu tạm). */
 export function PurchaseReturnEditorPage({ id, receiptId, copyFrom }: { id?: string; receiptId?: string; copyFrom?: string }) {
@@ -120,6 +122,7 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
 
   // Như KiotViet: chọn thuốc (kể cả đã có) = +1; con trỏ ở lại ô tìm để quét tiếp.
   const pick = (d: PickedDrug) => {
+    if (editor.lines.length >= MAX_DOC_LINES && !editor.groups.some((g) => g.drugId === d.id)) return toast.error(lineLimitMessage())
     if (!editor.addDrug(d.id)) {
       toast.error(`${d.name} không còn lô tồn ở chi nhánh`)
       return
@@ -148,6 +151,7 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
             <>
               <DocDrugSearch branchId={branchId} scope='branch-in-stock' onPick={pick} />
               {editor.groups.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
+              <DocLineLimitNote count={editor.lines.length} />
             </>
           )}
           {canWrite && readOnly && <span className='text-muted-foreground text-sm'>Phiếu đã trả / đã huỷ chỉ xem.</span>}

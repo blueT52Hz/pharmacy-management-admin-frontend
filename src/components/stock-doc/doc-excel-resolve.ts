@@ -1,8 +1,10 @@
 import { resolveProductCodes, type BranchProductSearchScope, type ResolvedProduct } from '@/api/hooks/use-branch-product-search'
-import { normText } from './doc-excel'
+import { AxiosError } from 'axios'
+import { getApiError } from '@/lib/get-api-error'
+import { cleanCode, normText } from './doc-excel'
 import type { ImportRowError } from './doc-excel-import-ui'
 
-/** BE chỉ cho lưu phiếu tối đa 200 dòng (`MAX_DOCUMENT_LINES`) — chặn từ lúc đọc file, không nhập dở. */
+/** BE chỉ cho lưu phiếu tối đa 200 dòng (`MAX_DOCUMENT_LINES`, giữ 200 vì khả năng chịu tải) — hằng số FE duy nhất. */
 export const MAX_DOC_LINES = 200
 /** BE tra tối đa 2000 mã khác nhau mỗi lần. */
 export const MAX_RESOLVE_CODES = 2000
@@ -18,16 +20,19 @@ export type ResolvedMap = Map<string, ResolvedProduct>
  */
 export async function resolveFileCodes(codes: string[], opts: { branchId: string | null; scope: BranchProductSearchScope }): Promise<ResolvedMap> {
   const firstOf = new Map<string, string>()
-  for (const c of codes) if (c.trim() && !firstOf.has(normText(c))) firstOf.set(normText(c), c.trim())
+  for (const c of codes) if (cleanCode(c) && !firstOf.has(normText(c))) firstOf.set(normText(c), cleanCode(c))
   const distinct = [...firstOf.values()]
   const map: ResolvedMap = new Map()
   if (distinct.length === 0) return map
+  if (opts.scope !== 'chain' && !opts.branchId) throw new Error('Chọn chi nhánh trước khi nhập file')
   if (distinct.length > MAX_RESOLVE_CODES) throw new Error(`File có ${distinct.length} mã hàng, tối đa ${MAX_RESOLVE_CODES} mã mỗi lần nhập`)
   let res
   try {
     res = await resolveProductCodes({ branchId: opts.branchId, scope: opts.scope, codes: distinct })
-  } catch {
-    throw new Error(RESOLVE_API_ERROR)
+  } catch (e) {
+    // 400 của BE có lời giải thích cụ thể (vd mã quá dài, quá 2000 mã) → hiện nguyên văn thay vì câu chung.
+    const be = e instanceof AxiosError && e.response?.status === 400 ? getApiError(e)?.message : undefined
+    throw new Error(be || RESOLVE_API_ERROR, { cause: e })
   }
   for (const it of res.items) map.set(normText(it.code), it)
   // BE trả đúng thứ tự mã gửi: thiếu mục nào coi như lỗi tra, không phải "không có hàng".
@@ -35,14 +40,17 @@ export async function resolveFileCodes(codes: string[], opts: { branchId: string
   return map
 }
 
-/** Chặn file có quá 200 mặt hàng khác nhau (đếm theo hàng đã tra, hai mã cùng một hàng chỉ tính một). */
-export function assertMaxDocLines(map: ResolvedMap, codes: string[]) {
-  const ids = new Set<string>()
-  for (const c of codes) {
-    const d = map.get(normText(c))?.drug
-    if (d && map.get(normText(c))?.status === 'found') ids.add(d.id)
+/** Toast khi thêm tay (F3 / chọn hàng) mà phiếu đã đủ dòng. */
+export const lineLimitMessage = () => `Phiếu đã đủ ${MAX_DOC_LINES} dòng (mỗi lô là 1 dòng), không thêm được hàng nữa. Hãy lưu phiếu này rồi tạo phiếu mới.`
+
+/**
+ * Chặn CẢ lần import (không nhập nửa vời) khi số dòng phiếu sau import vượt 200. Dòng = dòng LÔ gửi BE
+ * (Xuất huỷ/Xuất dùng/Trả NCC: sau khi rải lô). `existing` = số dòng đang có trên phiếu, `adding` = số dòng file thêm.
+ */
+export function assertDocLineRoom(existing: number, adding: number) {
+  if (existing + adding > MAX_DOC_LINES) {
+    throw new Error(`Phiếu tối đa ${MAX_DOC_LINES} dòng (lô). Phiếu hiện có ${existing} dòng, file này thêm ${adding} dòng.`)
   }
-  if (ids.size > MAX_DOC_LINES) throw new Error(`File có ${ids.size} mặt hàng, tối đa ${MAX_DOC_LINES} mặt hàng mỗi phiếu`)
 }
 
 /**
@@ -58,7 +66,7 @@ export function statusErrorMessage(item: ResolvedProduct, scope: BranchProductSe
     case 'out_of_stock': return 'Hết tồn ở chi nhánh'
     case 'not_in_branch':
       return scope === 'branch-known'
-        ? 'Hàng chưa có lô ở chi nhánh, cần nhập kho trước khi kiểm'
+        ? 'Hàng chưa có lô ở chi nhánh, hãy tạo phiếu Nhập hàng trước khi kiểm'
         : 'Hàng chưa có trong kho chi nhánh'
   }
 }

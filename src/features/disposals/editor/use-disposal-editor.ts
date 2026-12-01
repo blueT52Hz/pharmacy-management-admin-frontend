@@ -4,7 +4,7 @@ import { DEFAULT_ADJUSTMENT_REASON } from '@/api/adapters/be-adjustment-adapter'
 import { useDisposalCosts, type CreateDisposalArg } from '@/api/hooks/use-disposals'
 import { useDocStockRows } from '@/api/hooks/use-doc-stock-rows'
 import { isRealDomain } from '@/api/real-domains'
-import { buildGroups, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
+import { buildGroups, countAddedLotLines, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
 import { toLocalInput } from '@/lib/local-datetime-input'
 import { useBlockedLotLabel } from './use-blocked-lot-label'
 
@@ -160,7 +160,7 @@ export function useDisposalEditor(doc: DisposalDetail | undefined, branchId: str
   return {
     header, setHeader, groups, stockRows, setTotal, setLotQty, setItemNote, addDrugs, removeDrug,
     hasDrug: (id: string) => drugIds.includes(id),
-    lines, totalValue, over, dirty, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
+    lines, projectedAddLines: (totals: Record<string, number>) => countAddedLotLines(groups, stockRows, RULES, totals), totalValue, over, dirty, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }
 }
 export type DisposalEditor = ReturnType<typeof useDisposalEditor>

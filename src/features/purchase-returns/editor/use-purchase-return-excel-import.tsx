@@ -1,43 +1,23 @@
-import { useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ImportResultDialog, type ImportResult } from '@/components/stock-doc/doc-excel-import-ui'
-import { assertMaxDocLines, resolveFileCodes } from '@/components/stock-doc/doc-excel-resolve'
+import { assertDocLineRoom, resolveFileCodes } from '@/components/stock-doc/doc-excel-resolve'
+import { useExcelFileImport } from '@/components/stock-doc/use-excel-file-import'
 import { downloadPurchaseReturnTemplate, planPurchaseReturnImport, readPurchaseReturnFile } from './purchase-return-excel'
 import type { PurchaseReturnEditor } from './use-purchase-return-editor'
 
 export const downloadPrTemplate = () => void downloadPurchaseReturnTemplate().catch(() => toast.error('Tải file mẫu thất bại'))
 
-/** Ô chọn file + hộp kết quả ở cấp TRANG (như Xuất huỷ). Chỉ dùng cho trả nhanh (không có phiếu nhập gốc). */
+/** Ô chọn file + hộp kết quả ở cấp TRANG. Chỉ dùng cho trả nhanh (không có phiếu nhập gốc). Giới hạn 200 dòng đếm theo dòng lô sau khi rải. */
 export function usePurchaseReturnExcelImport(editor: PurchaseReturnEditor, branchId: string | null) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<ImportResult | null>(null)
-
-  const onFile = async (file: File | undefined) => {
-    if (!file) return
-    setBusy(true)
-    try {
-      const parsed = await readPurchaseReturnFile(file)
-      const codes = parsed.rows.map((r) => r.code)
-      const map = await resolveFileCodes(codes, { branchId, scope: 'branch-in-stock' })
-      assertMaxDocLines(map, codes)
-      const current = Object.fromEntries(editor.groups.flatMap((g) => g.lots.map((l) => [l.lotId, l.qty])))
-      const plan = planPurchaseReturnImport(parsed.rows, map, editor.stockRows, current, parsed.errors)
-      if (plan.imported) editor.addLotQty(plan.add, plan.drugIds)
-      setResult({ fileName: file.name, imported: plan.imported, errors: plan.errors, notes: plan.notes })
-    } catch (e) {
-      toast.error(e instanceof Error && e.message ? e.message : 'Không đọc được file. Hãy dùng file Excel theo mẫu.')
-    } finally {
-      setBusy(false)
-      if (inputRef.current) inputRef.current.value = ''
-    }
-  }
-
-  const element = (
-    <>
-      <input ref={inputRef} type='file' accept='.xlsx,.xls,.csv' className='hidden' onChange={(e) => void onFile(e.target.files?.[0])} />
-      <ImportResultDialog result={result} onClose={() => setResult(null)} onTemplate={downloadPrTemplate} />
-    </>
-  )
-  return { open: () => inputRef.current?.click(), busy, element }
+  return useExcelFileImport(async (file) => {
+    const parsed = await readPurchaseReturnFile(file)
+    const codes = parsed.rows.map((r) => r.code)
+    const map = await resolveFileCodes(codes, { branchId, scope: 'branch-in-stock' })
+    const current = Object.fromEntries(editor.groups.flatMap((g) => g.lots.map((l) => [l.lotId, l.qty])))
+    const plan = planPurchaseReturnImport(parsed.rows, map, editor.stockRows, current, parsed.errors)
+    // Lô nhận SL mới mà trên phiếu chưa có SL = dòng mới.
+    const newLines = Object.entries(plan.add).filter(([lotId, n]) => n > 0 && !(current[lotId] > 0)).length
+    assertDocLineRoom(editor.lines.length, newLines)
+    if (plan.imported) editor.addLotQty(plan.add, plan.drugIds)
+    return { fileName: file.name, imported: plan.imported, errors: plan.errors, notes: plan.notes }
+  }, downloadPrTemplate)
 }

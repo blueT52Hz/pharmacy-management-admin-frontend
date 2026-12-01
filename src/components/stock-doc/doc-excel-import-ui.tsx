@@ -2,9 +2,14 @@ import { FileSpreadsheet, FileUp, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
+/** Hướng dẫn trần dòng, hiện cuối khối Excel và hộp kết quả. */
+export const LINE_LIMIT_HINT = 'Mỗi phiếu tối đa 200 dòng (mỗi lô là 1 dòng); file làm phiếu vượt 200 dòng sẽ bị chặn cả file.'
+
 export type ImportRowError = { rowNo: number; code: string; message: string }
 export type ImportResult = { fileName: string; imported: number; errors: ImportRowError[]; /** Ghi chú nhẹ (vd dòng khớp bằng barcode). */ notes?: string[] }
 type Trigger = { open: () => void; busy: boolean }
+
+export const PROCESSING_TEXT = 'Đang xử lý file…'
 
 /** Khối giữa bảng khi phiếu chưa có hàng (KiotViet "Thêm sản phẩm từ file excel"). */
 export function ExcelEmptyBlock({ open, busy, onTemplate, hint }: Trigger & { onTemplate: () => void; hint: string }) {
@@ -21,26 +26,27 @@ export function ExcelEmptyBlock({ open, busy, onTemplate, hint }: Trigger & { on
       </p>
       <Button onClick={open} disabled={busy}>
         {busy ? <Loader2 className='size-4 animate-spin' /> : <FileUp className='size-4' />}
-        Chọn file dữ liệu
+        {busy ? PROCESSING_TEXT : 'Chọn file dữ liệu'}
       </Button>
       <p className='text-muted-foreground text-xs'>{hint}</p>
+      <p className='text-muted-foreground text-xs'>{LINE_LIMIT_HINT}</p>
     </div>
   )
 }
 
-/** Nút nhỏ cạnh ô tìm khi phiếu đã có hàng — nhập thêm từ file. */
+/** Nút nhỏ cạnh ô tìm khi phiếu đã có hàng — nhập thêm từ file. Đang xử lý: nút khoá + vòng xoay + chữ. */
 export function ExcelButton({ open, busy }: Trigger) {
+  if (busy) {
+    return (
+      <Button variant='outline' size='sm' className='h-9' disabled aria-busy='true' role='status'>
+        <Loader2 className='size-4 animate-spin' />
+        {PROCESSING_TEXT}
+      </Button>
+    )
+  }
   return (
-    <Button
-      variant='outline'
-      size='icon'
-      className='size-9'
-      title='Thêm hàng từ file Excel'
-      aria-label='Thêm hàng từ file Excel'
-      disabled={busy}
-      onClick={open}
-    >
-      {busy ? <Loader2 className='size-4 animate-spin' /> : <FileUp className='size-4' />}
+    <Button variant='outline' size='icon' className='size-9' title='Thêm hàng từ file Excel' aria-label='Thêm hàng từ file Excel' onClick={open}>
+      <FileUp className='size-4' />
     </Button>
   )
 }
@@ -74,6 +80,7 @@ export function ImportResultDialog({ result, onClose, onTemplate }: { result: Im
             ))}
           </ul>
         )}
+        <p className='text-muted-foreground text-xs'>{LINE_LIMIT_HINT}</p>
         <DialogFooter>
           {!!result?.errors.length && <Button variant='outline' onClick={onTemplate}>Tải file mẫu</Button>}
           <Button onClick={onClose}>Đóng</Button>

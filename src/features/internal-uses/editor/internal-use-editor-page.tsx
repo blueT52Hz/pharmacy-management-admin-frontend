@@ -24,6 +24,8 @@ import { InternalUseEditorTable } from './internal-use-editor-table'
 import { InternalUseSidePanel } from './internal-use-side-panel'
 import { downloadIuTemplate, useInternalUseExcelImport } from './use-internal-use-excel-import'
 import { useInternalUseEditor } from './use-internal-use-editor'
+import { DocLineLimitNote } from '@/components/stock-doc/doc-line-limit-note'
+import { MAX_DOC_LINES, lineLimitMessage } from '@/components/stock-doc/doc-excel-resolve'
 
 /** /internal-uses/new (id undefined, có thể ?copyFrom=) và /internal-uses/$id. */
 export function InternalUseEditorPage({ id, copyFrom }: { id?: string; copyFrom?: string }) {
@@ -130,6 +132,7 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
   }
   // Như KiotViet: chọn thuốc (kể cả đã có) = +1; con trỏ ở lại ô tìm để quét tiếp.
   const pick = (d: PickedDrug) => {
+    if (editor.lines.length + editor.projectedAddLines({ [d.id]: 1 }) > MAX_DOC_LINES) return toast.error(lineLimitMessage())
     const r = editor.addDrugs({ [d.id]: 1 })
     if (r.noStock.length) toast.error(`${d.name} không còn lô tồn còn hạn ở chi nhánh`)
     else focusDrug(d.id)
@@ -150,6 +153,7 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
             <>
               <DocDrugSearch branchId={branchId} scope='branch-in-stock' onPick={pick} />
               {editor.groups.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
+              <DocLineLimitNote count={editor.lines.length} />
             </>
           )}
         </div>

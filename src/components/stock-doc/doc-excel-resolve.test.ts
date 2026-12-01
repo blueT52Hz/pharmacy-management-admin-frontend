@@ -6,7 +6,7 @@ const calls: unknown[] = []
 let impl: () => Promise<unknown> = async () => ({ items: [] })
 vi.mock('@/api/hooks/use-branch-product-search', () => ({ resolveProductCodes: (p: unknown) => { calls.push(p); return impl() } }))
 
-const { assertMaxDocLines, planQtyImport, rejectedToErrors, resolveFileCodes, statusErrorMessage, MAX_DOC_LINES, RESOLVE_API_ERROR } = await import('./doc-excel-resolve')
+const { assertDocLineRoom, planQtyImport, rejectedToErrors, resolveFileCodes, statusErrorMessage, MAX_DOC_LINES, RESOLVE_API_ERROR } = await import('./doc-excel-resolve')
 
 describe('statusErrorMessage', () => {
   it.each([
@@ -15,7 +15,7 @@ describe('statusErrorMessage', () => {
     ['inactive', 'branch-in-stock', 'Hàng đã ngừng kinh doanh'],
     ['out_of_stock', 'branch-in-stock', 'Hết tồn ở chi nhánh'],
     ['not_in_branch', 'branch-in-stock', 'Hàng chưa có trong kho chi nhánh'],
-    ['not_in_branch', 'branch-known', 'Hàng chưa có lô ở chi nhánh, cần nhập kho trước khi kiểm'],
+    ['not_in_branch', 'branch-known', 'Hàng chưa có lô ở chi nhánh, hãy tạo phiếu Nhập hàng trước khi kiểm'],
     ['not_found', 'chain', 'Không có mã hàng này'],
     ['inactive', 'chain', 'Hàng đã ngừng kinh doanh'],
   ] as const)('%s / %s', (status, scope, msg) => {
@@ -61,23 +61,33 @@ describe('resolveFileCodes', () => {
     expect(calls).toEqual([{ branchId: 'b', scope: 'chain', codes: ['A'] }])
     expect(map.get('a')?.status).toBe('found')
   })
+  it('mã có khoảng trắng thừa bên trong được gộp thành một dấu cách trước khi gửi (cùng quy ước BE)', async () => {
+    impl = async () => ({ items: [resolved('SP 1', 'found')] })
+    await resolveFileCodes(['SP   1', ' sp 1'], { branchId: 'b', scope: 'chain' })
+    expect(calls).toEqual([{ branchId: 'b', scope: 'chain', codes: ['SP 1'] }])
+  })
+  it('400 của BE → hiện nguyên message BE thay vì câu chung', async () => {
+    const { AxiosError } = await import('axios')
+    impl = async () => { throw new AxiosError('x', '400', undefined, undefined, { status: 400, data: { code: 'VALIDATION_ERROR', message: 'Mỗi mã tối đa 50 ký tự' }, statusText: '', headers: {}, config: {} as never }) }
+    await expect(resolveFileCodes(['A'], { branchId: 'b', scope: 'chain' })).rejects.toThrow('Mỗi mã tối đa 50 ký tự')
+  })
+  it('phạm vi theo chi nhánh mà chưa chọn chi nhánh → không gọi API, nhắc chọn chi nhánh', async () => {
+    await expect(resolveFileCodes(['A'], { branchId: null, scope: 'branch-in-stock' })).rejects.toThrow('Chọn chi nhánh')
+    expect(calls).toHaveLength(0)
+  })
   it('BE thiếu mục → coi là lỗi tra', async () => {
     impl = async () => ({ items: [] })
     await expect(resolveFileCodes(['A'], { branchId: 'b', scope: 'chain' })).rejects.toThrow(RESOLVE_API_ERROR)
   })
 })
 
-describe('assertMaxDocLines', () => {
-  const build = (n: number) => {
-    const codes = Array.from({ length: n }, (_, i) => `M${i}`)
-    return { codes, map: mapOf(...codes.map((c) => resolved(c, 'found'))) }
-  }
-  it('đúng 200 mặt hàng vẫn qua', () => {
-    const { codes, map } = build(MAX_DOC_LINES)
-    expect(() => assertMaxDocLines(map, codes)).not.toThrow()
+describe('assertDocLineRoom (trần 200 dòng lô)', () => {
+  it('đúng 200 dòng vẫn qua', () => {
+    expect(() => assertDocLineRoom(150, 50)).not.toThrow()
+    expect(() => assertDocLineRoom(0, MAX_DOC_LINES)).not.toThrow()
   })
-  it('201 mặt hàng → báo rõ, không nhập dở', () => {
-    const { codes, map } = build(MAX_DOC_LINES + 1)
-    expect(() => assertMaxDocLines(map, codes)).toThrow('File có 201 mặt hàng, tối đa 200 mặt hàng mỗi phiếu')
+  it('vượt 200 → báo rõ số dòng hiện có + file thêm, chặn cả lần import', () => {
+    expect(() => assertDocLineRoom(150, 51)).toThrow('Phiếu tối đa 200 dòng (lô). Phiếu hiện có 150 dòng, file này thêm 51 dòng.')
+    expect(() => assertDocLineRoom(200, 1)).toThrow('Phiếu hiện có 200 dòng, file này thêm 1 dòng.')
   })
 })

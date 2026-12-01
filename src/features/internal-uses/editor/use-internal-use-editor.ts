@@ -5,7 +5,7 @@ import { useDocStockRows } from '@/api/hooks/use-doc-stock-rows'
 import { isRealDomain } from '@/api/real-domains'
 import { DEFAULT_ADJUSTMENT_REASON } from '@/api/adapters/be-adjustment-adapter'
 import { toLocalInput } from '@/lib/local-datetime-input'
-import { buildGroups, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
+import { buildGroups, countAddedLotLines, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
 
 export type Header = {
   code: string; usedAt: string; typeId: string; issuerId: string; receiverId: string; note: string
@@ -155,7 +155,7 @@ export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchI
   return {
     header, setHeader, groups, stockRows, setTotal, setLotQty, addDrugs, removeDrug,
     hasDrug: (id: string) => drugIds.includes(id),
-    lines, totalValue, over, dirty, reasonInvalid, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
+    lines, projectedAddLines: (totals: Record<string, number>) => countAddedLotLines(groups, stockRows, RULES, totals), totalValue, over, dirty, reasonInvalid, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }
 }
 export type InternalUseEditor = ReturnType<typeof useInternalUseEditor>
