@@ -104,16 +104,20 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
     return true
   }
   /**
-   * Nhập Excel (trả nhanh): CỘNG thêm SL theo lô (`add`: lotId → SL) và thêm các thuốc chưa có vào phiếu.
+   * Nhập Excel (trả nhanh): CỘNG thêm SL theo lô (`add`: lotId → SL), thêm các thuốc chưa có vào phiếu, ghi giá trả lại / ghi chú theo hàng.
    * Ghi bằng updater để không phụ thuộc state cũ; khoá ô trả nhanh = id lô.
    */
-  const addLotQty = (add: Record<string, number>, ids: string[]) =>
+  const addLotQty = (add: Record<string, number>, ids: string[], extra: { prices?: Record<string, number>; notes?: Record<string, string> } = {}) =>
     setLocal((s) => {
       const base = s.qty ?? server.qty
       const qtyNext = { ...base }
       for (const [lotId, n] of Object.entries(add)) qtyNext[lotId] = String(toQty(base[lotId]) + n)
       const cur = s.drugIds ?? server.drugIds
-      return { ...s, qty: qtyNext, drugIds: [...cur, ...ids.filter((id) => !cur.includes(id))] }
+      // Giá trả lại / ghi chú trong file ghi đè giá / ghi chú cũ của đúng hàng đó.
+      const priceNext = { ...(s.prices ?? server.prices), ...Object.fromEntries(Object.entries(extra.prices ?? {}).map(([id, v]) => [id, String(v)])) }
+      const notes = extra.notes ?? {}
+      const headerNext = Object.keys(notes).length ? { ...s.header, itemNotes: { ...(s.header.itemNotes ?? server.header.itemNotes), ...notes } } : s.header
+      return { ...s, header: headerNext, qty: qtyNext, prices: priceNext, drugIds: [...cur, ...ids.filter((id) => !cur.includes(id))] }
     })
   const removeDrug = (drugId: string) => {
     const keys = new Set(groups.find((g) => g.drugId === drugId)?.lots.map((l) => l.key))
