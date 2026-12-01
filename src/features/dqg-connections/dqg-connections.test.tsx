@@ -63,9 +63,9 @@ describe('DqgChainAccountLine', () => {
     await expect.element(s.getByText('01******43')).toBeInTheDocument()
   })
 
-  it('bình thường: dòng tóm tắt + link; không quyền thì chỉ hiện tên', async () => {
+  it('bình thường: khung nổi bật + nút; không quyền thì chỉ hiện tên', async () => {
     const s = await render(<DqgChainAccountLine account={account} canOpenSettings />)
-    await expect.element(s.getByText('Dùng tài khoản chuỗi')).toBeInTheDocument()
+    await expect.element(s.getByText('Tài khoản CSDL Dược của chuỗi')).toBeInTheDocument()
     await expect.element(s.getByRole('link', { name: 'Quản lý trong Cài đặt' })).toHaveAttribute('href', '/settings/dqg')
     expect(s.getByRole('alert').query()).toBeNull()
     await s.rerender(<DqgChainAccountLine account={account} canOpenSettings={false} />)
