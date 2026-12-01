@@ -19,6 +19,7 @@ const row = (rowNo: number, code: string, o: Partial<ImportedRow> = {}): Importe
   rowNo, code, unit: '', lotNumber: 'L1', mfgDate: '2026-01-01', expDate: '2099-01-01', qty: 100, cost: null, discount: 0, note: '', ...o,
 })
 const MAP = mapOf(resolved('A', 'found', { id: 'id-A' }), resolved('N', 'found', { id: 'id-N' }))
+const INCOMPLETE = 'id-A: có lô chưa đủ Số lô / Ngày SX / Hạn dùng'
 const setup = () => renderHook(() => useGoodsReceiptEditor(undefined, 'b1', 'me'))
 
 describe('editor.addLots', () => {
@@ -87,13 +88,46 @@ describe('applyReceiptGroups', () => {
     await act(() => { out = applyReceiptGroups(result.current, plan.groups, notes) })
     expect(out!.imported).toBe(3)
     expect(out!.more).toEqual([])
-    expect(notes).toEqual(['2 dòng chưa có Số lô — hãy điền trên phiếu trước khi Lưu/Hoàn thành'])
+    expect(notes).toEqual(['2 dòng chưa đủ Số lô / Ngày SX / Hạn dùng (2 thiếu Số lô) — hãy bổ sung trên phiếu trước khi Lưu/Hoàn thành'])
     expect(result.current.items[0].lots.map((l) => [l.lotNumber, l.qty, l.expDate])).toEqual([['L1', 100, '2099-01-01'], ['', 4, '2099-01-01'], ['', 6, '2098-01-01']])
-    expect(result.current.saveIssue).toBe('id-A: có lô chưa nhập Số lô')
-    expect(result.current.completeIssue).toEqual({ message: 'id-A: có lô chưa nhập Số lô', drugId: 'id-A' })
+    expect(result.current.saveIssue).toBe(INCOMPLETE)
+    expect(result.current.completeIssue).toEqual({ message: INCOMPLETE, drugId: 'id-A' })
     // Điền số lô trên phiếu → hết chặn.
     await act(() => { result.current.setLots(result.current.items[0].key, result.current.items[0].lots.map((l, i) => ({ ...l, lotNumber: l.lotNumber || `X${i}` }))) })
     expect(result.current.saveIssue).toBeNull()
+  })
+  it('thiếu NSX / thiếu HSD / thiếu cả ba: vào phiếu, ghi chú đếm theo loại thiếu, chặn Lưu/Hoàn thành tới khi điền đủ từng trường', async () => {
+    const { result, act } = await setup()
+    await act(() => { result.current.setHeader({ supplierId: 's1' }) })
+    const plan = planReceiptImport([
+      row(2, 'A', { lotNumber: 'L1', mfgDate: '' }), row(3, 'A', { lotNumber: 'L2', expDate: '' }), row(4, 'A', { lotNumber: '', mfgDate: '', expDate: '' }),
+    ], MAP, result.current.unitsOf)
+    expect(plan.errors).toEqual([])
+    const notes: string[] = []
+    await act(() => { applyReceiptGroups(result.current, plan.groups, notes) })
+    expect(notes).toEqual(['3 dòng chưa đủ Số lô / Ngày SX / Hạn dùng (1 thiếu Số lô, 2 thiếu Ngày SX, 2 thiếu Hạn dùng) — hãy bổ sung trên phiếu trước khi Lưu/Hoàn thành'])
+    expect(result.current.saveIssue).toBe(INCOMPLETE)
+    expect(result.current.completeIssue).toEqual({ message: INCOMPLETE, drugId: 'id-A' })
+    const fill = async (f: (l: { lotNumber: string; mfgDate: string; expDate: string }, i: number) => object) =>
+      act(() => { result.current.setLots(result.current.items[0].key, result.current.items[0].lots.map((l, i) => ({ ...l, ...f(l, i) }))) })
+    await fill((l) => ({ mfgDate: l.mfgDate || '2026-01-01' })) // còn thiếu HSD (L2, dòng 3 cột) → vẫn chặn
+    expect(result.current.saveIssue).toBe(INCOMPLETE)
+    await fill((l) => ({ expDate: l.expDate || '2099-01-01' })) // còn thiếu số lô
+    expect(result.current.saveIssue).toBe(INCOMPLETE)
+    await fill((l, i) => ({ lotNumber: l.lotNumber || `X${i}` }))
+    expect(result.current.saveIssue).toBeNull()
+    expect(result.current.completeIssue).toBeNull()
+  })
+  it('gộp lô thiếu ngày với lô có ngày: cùng hàng + số lô → cộng SL, lấy ngày có giá trị; lô đã có trên phiếu thiếu ngày được bổ sung, không còn thiếu', async () => {
+    const { result, act } = await setup()
+    await act(() => { result.current.addLots('id-A', [{ lotNumber: 'L1', mfgDate: '', expDate: '', qty: 1 }]) })
+    const plan = planReceiptImport([row(2, 'A', { lotNumber: 'L1', qty: 4 })], MAP, result.current.unitsOf)
+    const notes: string[] = []
+    let out: ReturnType<typeof applyReceiptGroups> | undefined
+    await act(() => { out = applyReceiptGroups(result.current, plan.groups, notes) })
+    expect(out!.more).toEqual([])
+    expect(notes).toEqual([])
+    expect(result.current.items[0].lots.map((l) => [l.lotNumber, l.qty, l.mfgDate, l.expDate])).toEqual([['L1', 5, '2026-01-01', '2099-01-01']])
   })
   it('thiếu số lô ở hàng không theo lô: không ghi chú, không chặn', async () => {
     const { result, act } = await setup()

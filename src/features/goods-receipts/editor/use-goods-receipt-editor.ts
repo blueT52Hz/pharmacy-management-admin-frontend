@@ -8,7 +8,7 @@ import { isRealDomain } from '@/api/real-domains'
 import { toLocalInput } from '@/lib/local-datetime-input'
 import { receiptAmounts, type ExpenseKind } from '@/lib/goods-receipt-amounts'
 import {
-  headerFromDoc, itemQty, itemsFromDoc, linesFromItems, mergeLots, newKey,
+  headerFromDoc, itemQty, itemsFromDoc, linesFromItems, lotMissing, mergeLots, newKey,
   type ExpenseDraft, type HeaderDraft, type ItemDraft, type LotDraft,
 } from './goods-receipt-draft'
 
@@ -77,8 +77,8 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   }
 
   /**
-   * Excel: thêm MỘT hàng theo lô với đủ số lô + NSX + HSD (`opts.unitId` = ĐVT của dòng hàng mới, mặc định đơn vị gốc). Hàng đã có trên phiếu → nối thêm lô vào dòng hàng đó
-   * (trùng số lô: cùng NSX/HSD thì cộng SL, khác ngày thì trả về trong `conflicts`, không ghi đè).
+   * Excel: thêm MỘT hàng theo lô với các lô (số lô/NSX/HSD có thể trống, điền sau trên phiếu) (`opts.unitId` = ĐVT của dòng hàng mới, mặc định đơn vị gốc). Hàng đã có trên phiếu → nối thêm lô vào dòng hàng đó
+   * (trùng số lô: ngày tương thích thì cộng SL, khác ngày thì trả về trong `conflicts`, không ghi đè).
    * Hàng mới lên ĐẦU lưới, giá nhập mặc định = giá nhập cuối khi `unitCost` không có.
    */
   const addLots = (drugId: string, lots: Omit<LotDraft, 'key'>[], opts?: { unitCost?: number; discount?: number; unitId?: string }): { status: 'ok' | 'missing'; conflicts: string[] } => {
@@ -167,12 +167,12 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const nonInt = (n: number) => !Number.isInteger(n)
   // Hàng theo lô chưa có lô và SL 0 → báo thiếu lô thay cho "SL phải > 0" (ô SL đã khoá, chỉ nhập qua lô).
   const noLotYet = items.find((i) => tracksLots(i.drugId) && i.lots.length === 0 && !(i.qty > 0))
-  // Lô từ Excel thiếu Số lô: vào phiếu bình thường, nhưng chặn Lưu/Hoàn thành tới khi điền.
-  const lotNoNumber = items.find((i) => tracksLots(i.drugId) && i.lots.some((l) => !l.lotNumber.trim()))
+  // Lô từ Excel thiếu Số lô / Ngày SX / Hạn dùng: vào phiếu bình thường, nhưng chặn Lưu/Hoàn thành tới khi điền (cùng luật `lotIssue` của form thêm tay).
+  const lotIncomplete = items.find((i) => tracksLots(i.drugId) && i.lots.some((l) => lotMissing(l).length > 0))
   const saveIssue =
     items.length === 0 ? 'Phiếu chưa có hàng nào'
       : !header.supplierId ? 'Chọn nhà cung cấp'
-        : lotNoNumber ? `${drugs.get(lotNoNumber.drugId)?.code ?? ''}: có lô chưa nhập Số lô`
+        : lotIncomplete ? `${drugs.get(lotIncomplete.drugId)?.code ?? ''}: có lô chưa đủ Số lô / Ngày SX / Hạn dùng`
         : noLotYet ? `${drugs.get(noLotYet.drugId)?.code ?? ''}: chưa nhập Lô cho sản phẩm`
         : items.some((i) => !(itemQty(i) > 0) || i.lots.some((l) => !(l.qty > 0))) ? 'Số lượng phải lớn hơn 0'
           : header.discountType === 'pct' && header.discountValue > 100 ? 'Giảm giá phiếu không vượt quá 100%'
@@ -181,7 +181,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
                 : null
   const missingLot = items.find((i) => tracksLots(i.drugId) && i.lots.length === 0)
   const completeIssue = saveIssue
-    ? { message: saveIssue, drugId: (saveIssue.includes('chưa nhập Số lô') ? lotNoNumber?.drugId ?? null : null) as string | null }
+    ? { message: saveIssue, drugId: (lotIncomplete && saveIssue.includes('có lô chưa đủ') ? lotIncomplete.drugId : null) as string | null }
     : missingLot ? { message: `${drugs.get(missingLot.drugId)?.code ?? ''}: chưa nhập Lô cho sản phẩm`, drugId: missingLot.drugId } : null
 
   const strip = (xs: ItemDraft[]) => JSON.stringify(xs.map(({ key: _k, lots, ...r }) => ({ ...r, lots: lots.map(({ key: _l, ...x }) => x) })))

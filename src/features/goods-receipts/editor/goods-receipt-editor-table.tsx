@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DocQtyInput } from '@/components/stock-doc/doc-qty-input'
 import { ItemNoteCell, QtyStepper } from '@/features/disposals/editor/disposal-editor-cells'
 import { MoneyInput } from '@/features/suppliers/components/amount-input'
-import { itemQty, type ItemDraft, type LotDraft } from './goods-receipt-draft'
+import { itemQty, lotMissing, type ItemDraft, type LotDraft } from './goods-receipt-draft'
 import { DiscountPopover } from './goods-receipt-discount-popover'
 import { LotFormDialog, PickLotDialog } from './goods-receipt-lot-dialogs'
 import type { GoodsReceiptEditor } from './use-goods-receipt-editor'
@@ -156,9 +156,11 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
                     <TableCell colSpan={6} className='py-1.5 whitespace-normal'>
                       <div className='flex flex-wrap items-center gap-1.5 text-xs'>
                         {it.lots.map((l) => (
-                          <span key={l.key} className={cn('bg-muted inline-flex items-center gap-1 rounded border px-1.5 py-0.5', !l.lotNumber.trim() && 'border-destructive')}>
+                          <span key={l.key} className={cn('bg-muted inline-flex items-center gap-1 rounded border px-1.5 py-0.5', lotMissing(l).length > 0 && 'border-destructive')}>
                             <button type='button' disabled={readOnly} onClick={() => setModal({ item: it, mode: 'edit', lot: l })}>
-                              {l.lotNumber.trim() ? <span className='font-medium'>{l.lotNumber}</span> : <span className='text-destructive font-medium'>Chưa có số lô</span>} · HSD {formatIsoDate(l.expDate)} · {money(l.qty)}
+                              {l.lotNumber.trim() ? <span className='font-medium'>{l.lotNumber}</span> : <span className='text-destructive font-medium'>Chưa có số lô</span>}
+                              {l.expDate ? <> · HSD {formatIsoDate(l.expDate)}</> : <span className='text-destructive'> · Thiếu hạn dùng</span>}
+                              {!l.mfgDate && <span className='text-destructive'> · Thiếu ngày SX</span>} · {money(l.qty)}
                             </button>
                             {!readOnly && (
                               <button type='button' aria-label={`Bỏ lô ${l.lotNumber}`} className='hover:text-destructive'

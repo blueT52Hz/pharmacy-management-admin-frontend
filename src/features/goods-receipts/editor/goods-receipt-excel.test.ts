@@ -72,9 +72,12 @@ describe('readReceiptFile (cột, ngày, luật lô)', () => {
     const { ok, errors } = await readReceiptFile(await xlsxFile([
       HEADER,
       ['A', '', '', '01/01/2020', '01/01/2099', 1, '', ''], // thiếu lô: KHÔNG lỗi (điền trên phiếu)
-      ['A', '', '', '', '', 1, '', ''], // thiếu lô + thiếu ngày → lỗi ngày (không nêu lô)
-      ['A', '', 'L1', '', '01/01/2099', 1, '', ''], // thiếu NSX
-      ['A', '', 'L2', '01/01/2020', '', 1, '', ''], // thiếu HSD
+      ['A', '', '', '', '', 1, '', ''], // thiếu cả lô + hai ngày: KHÔNG lỗi
+      ['A', '', 'L1', '', '01/01/2099', 1, '', ''], // thiếu NSX: KHÔNG lỗi
+      ['A', '', 'L2', '01/01/2020', '', 1, '', ''], // thiếu HSD: KHÔNG lỗi
+      ['A', '', 'L2b', '', '01/01/2021', 1, '', ''], // chỉ có HSD đã qua → lỗi hết hạn
+      ['A', '', 'L2c', '32/01/2020', '', 1, '', ''], // NSX sai dù HSD trống → lỗi định dạng
+      ['A', '', 'L2d', '', '31/02/2099', 1, '', ''], // HSD không có thật → lỗi định dạng
       ['A', '', 'L3', '32/01/2020', '01/01/2099', 1, '', ''], // NSX sai
       ['A', '', 'L4', '01/01/2020', '01/01/2020', 1, '', ''], // HSD = NSX
       ['A', '', 'L5', '01/01/2020', '01/01/2021', 1, '', ''], // HSD < hôm nay
@@ -86,13 +89,15 @@ describe('readReceiptFile (cột, ngày, luật lô)', () => {
       ['A', '', 'OK', '01/01/2020', '01/01/2099', 1, '', ''],
     ]))
     expect(errors.map((e) => [e.rowNo, e.message])).toEqual([
-      [3, 'Thiếu ngày sản xuất'], [4, 'Thiếu ngày sản xuất'], [5, 'Thiếu hạn dùng'],
-      [6, 'Ngày sản xuất không hợp lệ (dd/MM/yyyy)'], [7, 'Hạn sử dụng phải sau ngày sản xuất'],
-      [8, 'Lô đã hết hạn, không thể nhập kho'], [9, 'Hạn sử dụng phải sau ngày sản xuất'],
-      [10, 'Số lượng phải là số nguyên lớn hơn 0'], [11, 'Số lô quá dài (tối đa 50 ký tự)'],
-      [12, 'Mã hàng quá dài (tối đa 50 ký tự)'], [13, 'Đơn giá / giảm giá không hợp lệ'],
+      [6, 'Lô đã hết hạn, không thể nhập kho'], [7, 'Ngày sản xuất không hợp lệ (dd/MM/yyyy)'], [8, 'Hạn dùng không hợp lệ (dd/MM/yyyy)'],
+      [9, 'Ngày sản xuất không hợp lệ (dd/MM/yyyy)'], [10, 'Hạn sử dụng phải sau ngày sản xuất'],
+      [11, 'Lô đã hết hạn, không thể nhập kho'], [12, 'Hạn sử dụng phải sau ngày sản xuất'],
+      [13, 'Số lượng phải là số nguyên lớn hơn 0'], [14, 'Số lô quá dài (tối đa 50 ký tự)'],
+      [15, 'Mã hàng quá dài (tối đa 50 ký tự)'], [16, 'Đơn giá / giảm giá không hợp lệ'],
     ])
-    expect(ok.map((r) => r.lotNumber)).toEqual(['', 'OK'])
+    expect(ok.map((r) => [r.lotNumber, r.mfgDate, r.expDate])).toEqual([
+      ['', '2020-01-01', '2099-01-01'], ['', '', ''], ['L1', '', '2099-01-01'], ['L2', '2020-01-01', ''], ['OK', '2020-01-01', '2099-01-01'],
+    ])
   })
 })
 
@@ -146,6 +151,40 @@ describe('mergeLots — lô chưa có số lô', () => {
     expect(r.conflicts).toEqual([])
     expect(r.lots.map((l) => [l.lotNumber, l.qty])).toEqual([['', 1], ['', 2], ['L1', 3]])
     expect(mergeLots(r.lots, [add(4)]).lots).toHaveLength(4)
+  })
+})
+
+describe('lô thiếu ngày: gộp theo (hàng, số lô)', () => {
+  const map = mapOf(resolved('A', 'found'))
+  const none = { mfgDate: '', expDate: '' }
+  it('một dòng thiếu ngày + một dòng có ngày (cùng số lô) → gộp, cộng SL, lấy ngày có giá trị, không lỗi', () => {
+    const p = planReceiptImport([row(2, 'A', 'L1', 3, none), row(3, 'A', 'l1', 4), row(4, 'A', 'L1', 5, { mfgDate: '', expDate: '2099-01-01' })], map, unitsOf)
+    expect(p.errors).toEqual([])
+    expect(p.groups[0].lots).toEqual([{ rowNo: 2, rowNos: [2, 3, 4], lotNumber: 'L1', mfgDate: '2020-01-01', expDate: '2099-01-01', qty: 12 }])
+    expect(p.groups[0].rows).toBe(3)
+  })
+  it('hai dòng cùng số lô có ngày khác nhau (cả hai đều có) → lỗi trùng lô; ghép mfg + exp từ hai dòng mà HSD<=NSX → lỗi', () => {
+    const a = planReceiptImport([row(2, 'A', 'L1', 3), row(3, 'A', 'L1', 4, { mfgDate: '2021-01-01', expDate: '' })], map, unitsOf)
+    expect(a.errors.map((e) => e.rowNo)).toEqual([3])
+    const b = planReceiptImport([row(2, 'A', 'L1', 3, { mfgDate: '', expDate: '2025-01-01' }), row(3, 'A', 'L1', 4, { mfgDate: '2030-01-01', expDate: '' })], map, unitsOf)
+    expect(b.errors.map((e) => e.rowNo)).toEqual([3])
+    expect(b.groups[0].lots).toHaveLength(1)
+  })
+  it('dòng thiếu số lô vẫn là lô riêng dù cùng ngày', () => {
+    const p = planReceiptImport([row(2, 'A', '', 1, none), row(3, 'A', '', 2, none)], map, unitsOf)
+    expect(p.groups[0].lots).toHaveLength(2)
+  })
+})
+
+describe('mergeLots — lô thiếu ngày', () => {
+  it('gộp bổ sung ngày vào lô cũ; xung đột khi cả hai có ngày khác', () => {
+    const cur = [{ key: 'k', lotNumber: 'L1', mfgDate: '', expDate: '2099-01-01', qty: 2 }]
+    const m = mergeLots(cur, [
+      { lotNumber: 'L1', mfgDate: '2020-01-01', expDate: '', qty: 3 },
+      { lotNumber: 'L1', mfgDate: '2021-01-01', expDate: '', qty: 9 },
+    ])
+    expect(m.lots).toEqual([{ key: 'k', lotNumber: 'L1', mfgDate: '2020-01-01', expDate: '2099-01-01', qty: 5 }])
+    expect(m.conflicts).toEqual(['L1'])
   })
 })
 
