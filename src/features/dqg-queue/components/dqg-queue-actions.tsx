@@ -7,10 +7,7 @@ import {
   useDqgTransactions,
   useScanDqgTransactions,
   useSendDqgBatch,
-  KEY_TRANSACTIONS,
-  KEY_STATUS,
 } from '@/api/hooks/use-dqg'
-import { useQueryClient } from '@tanstack/react-query'
 import { useCan } from '@/hooks/use-can'
 import { reportDqgError } from '@/lib/dqg-action-error'
 import { getApiError } from '@/lib/get-api-error'
@@ -29,7 +26,6 @@ type Props = {
 export function DqgQueueActions({ branchId, selectedIds, onSent }: Props) {
   const canWrite = useCan('dqg:write')
   const canRead = useCan('dqg:read')
-  const qc = useQueryClient()
   const navigate = useNavigate()
   const goToConnections = () => navigate({ to: '/dqg-connections' })
 
@@ -72,17 +68,8 @@ export function DqgQueueActions({ branchId, selectedIds, onSent }: Props) {
       }
     )
 
-  // Không có quyền scan thì chỉ tải lại danh sách.
+  // Route đã yêu cầu dqg:read nên luôn quét được.
   const doRefresh = () => {
-    const reload = () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: KEY_TRANSACTIONS }),
-        qc.invalidateQueries({ queryKey: KEY_STATUS }),
-      ])
-    if (!canRead) {
-      void reload()
-      return
-    }
     scan.mutate(undefined, {
       onSuccess: () => toast.success('Đã làm mới danh sách phiếu'),
       onError: (e) => toast.error(getApiError(e)?.message ?? 'Không làm mới được danh sách'),

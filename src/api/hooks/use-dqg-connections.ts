@@ -1,3 +1,4 @@
+import { getApiError } from '@/lib/get-api-error'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   dqgConnectionListSchema,
@@ -65,7 +66,10 @@ export function useUpdateDqgChainAccount() {
       await api.put(`${BASE}/chain-account`, v)
     },
     onSuccess: invalidate,
-    onError: handledByCaller,
+    // Lỗi có code BE (1629 / 1621 / 1627...) thường do dữ liệu tài khoản đã đổi: tải lại để mở lại hộp thoại thấy tên mới.
+    onError: (error) => {
+      if (getApiError(error)) void invalidate()
+    },
   })
 }
 

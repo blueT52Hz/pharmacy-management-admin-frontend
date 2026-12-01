@@ -50,7 +50,7 @@ function describeError(e: unknown, fallback: string): string {
     case DQG_ERROR_CHAIN_USERNAME_MISMATCH:
       return 'Tên đăng nhập khác tài khoản hiện tại. Mở lại hộp thoại và thử lại.'
     case DQG_ERROR_CHAIN_ACCOUNT_EXISTS:
-      return 'Tên đăng nhập này trùng một tài khoản CSDL Dược khác đã có trong hệ thống.'
+      return err.message || 'Tên đăng nhập này trùng một tài khoản CSDL Dược khác đã có trong hệ thống.'
     case DQG_ERROR_LOGIN_FAILED:
       return err.message || 'Đăng nhập CSDL Dược thất bại, kiểm tra lại tên đăng nhập và mật khẩu.'
     default:

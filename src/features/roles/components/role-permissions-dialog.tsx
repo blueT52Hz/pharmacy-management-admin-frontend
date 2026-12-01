@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { GRANTABLE_PERMISSIONS, isGrantablePermission, PERMISSIONS, type PermissionCode, type Role } from '@/api/contract'
+import {
+  GRANTABLE_PERMISSIONS, isGrantablePermission, PERMISSIONS, SUPER_ADMIN_ONLY_PERMISSIONS, type PermissionCode, type Role,
+} from '@/api/contract'
 import { useRolePermissions, useUpdateRolePermissions } from '@/api/hooks/use-roles'
 import { getApiError } from '@/lib/get-api-error'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -33,6 +35,8 @@ function PermissionsEditor({ role, initial: rawInitial, readOnly, onDone }: {
   const [reason, setReason] = useState('')
   const added = picked.filter((c) => !initial.includes(c))
   const removed = initial.filter((c) => !picked.includes(c))
+  // Quyền chỉ superadmin (dữ liệu cũ) bị bỏ khỏi vai trò khi lưu vì không gửi lại: báo ở bước xác nhận.
+  const droppedSuperOnly = rawInitial.filter((c) => SUPER_ADMIN_ONLY_PERMISSIONS.includes(c))
 
   const askConfirm = () => {
     if (!added.length && !removed.length) {
@@ -93,6 +97,11 @@ function PermissionsEditor({ role, initial: rawInitial, readOnly, onDone }: {
         <div className='max-h-60 space-y-3 overflow-y-auto text-sm'>
           <PermissionDiffList title='Thêm' tone='text-emerald-600' codes={added} />
           <PermissionDiffList title='Bỏ' tone='text-destructive' codes={removed} />
+          {droppedSuperOnly.length > 0 && (
+            <p className='text-destructive'>
+              Sẽ bỏ quyền chỉ dành cho Quản trị toàn hệ thống: {droppedSuperOnly.map((c) => LABEL.get(c) ?? c).join(', ')}
+            </p>
+          )}
         </div>
         <ReasonField required value={reason} onChange={setReason} disabled={update.isPending} />
       </ConfirmDialog>

@@ -193,13 +193,13 @@ describe('DqgChainAccountSection', () => {
       await expect.element(s.getByText(/Tên đăng nhập khác tài khoản hiện tại/)).toBeInTheDocument()
     })
 
-    it('lỗi 1621 khi lưu hiện thông báo trùng tài khoản', async () => {
+    it('lỗi 1621 khi lưu hiện đúng câu BE trả về', async () => {
       h.saveMutate.mockImplementation((_v, o) =>
-        o.onError(apiErr('DQG_CHAIN_ACCOUNT_EXISTS', 'exists')))
+        o.onError(apiErr('DQG_CHAIN_ACCOUNT_EXISTS', 'Đã có tài khoản chuỗi, chỉ đổi được mật khẩu')))
       const s = await open({ canManage: true })
       await fill(s, '0109876543')
       await userEvent.click(s.getByRole('button', { name: 'Lưu' }))
-      await expect.element(s.getByText(/trùng một tài khoản CSDL Dược khác/)).toBeInTheDocument()
+      await expect.element(s.getByText('Đã có tài khoản chuỗi, chỉ đổi được mật khẩu')).toBeInTheDocument()
     })
 
     it('lỗi 1627 hiện thông báo kèm link Nhật ký liên thông', async () => {
