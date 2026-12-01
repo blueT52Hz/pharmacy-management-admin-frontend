@@ -29,20 +29,20 @@ vi.mock('@tanstack/react-router', async (orig) => ({
 
 import { DqgConnections } from '.'
 
-describe('DqgConnections - thẻ tài khoản chuỗi theo phạm vi', () => {
+describe('DqgConnections - dòng tài khoản chuỗi theo phạm vi', () => {
   beforeEach(() => {
     h.allBranches = true
   })
 
-  it('xem được toàn chuỗi: hiện thẻ (chưa có tài khoản)', async () => {
+  it('xem được toàn chuỗi: hiện cảnh báo (chưa có tài khoản)', async () => {
     const s = await render(<DqgConnections />)
-    await expect.element(s.getByText('Chưa có tài khoản CSDL Dược của chuỗi.')).toBeInTheDocument()
+    await expect.element(s.getByText(/Chưa có tài khoản CSDL Dược của chuỗi/)).toBeInTheDocument()
   })
 
-  it('vai trò chi nhánh: không hiện thẻ, tránh báo sai "Chưa có tài khoản"', async () => {
+  it('vai trò chi nhánh: không hiện dòng, tránh báo sai "Chưa có tài khoản"', async () => {
     h.allBranches = false
     const s = await render(<DqgConnections />)
     await expect.element(s.getByText('Kết nối CSDL Dược')).toBeInTheDocument()
-    expect(s.getByText('Chưa có tài khoản CSDL Dược của chuỗi.').query()).toBeNull()
+    expect(s.getByText(/Chưa có tài khoản CSDL Dược của chuỗi/).query()).toBeNull()
   })
 })

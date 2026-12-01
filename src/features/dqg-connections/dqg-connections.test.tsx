@@ -15,7 +15,7 @@ vi.mock('@tanstack/react-router', async (orig) => ({
   Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to}>{children}</a>,
 }))
 
-import { DqgChainAccountCard } from './components/dqg-chain-account-card'
+import { DqgChainAccountLine } from './components/dqg-chain-account-line'
 import { DqgConnectDialog } from './components/dqg-connect-dialog'
 import { DqgConnectionsTable } from './components/dqg-connections-table'
 
@@ -55,26 +55,41 @@ describe('DqgConnectionsTable', () => {
   })
 })
 
-describe('DqgChainAccountCard', () => {
+describe('DqgChainAccountLine', () => {
   it('có username đầy đủ thì hiện tên đầy đủ, không có thì hiện tên che', async () => {
-    const s = await render(<DqgChainAccountCard account={{ ...account, username: '0112345643' }} canOpenSettings />)
+    const s = await render(<DqgChainAccountLine account={{ ...account, username: '0112345643' }} canOpenSettings />)
     await expect.element(s.getByText('0112345643')).toBeInTheDocument()
-    await s.rerender(<DqgChainAccountCard account={account} canOpenSettings />)
+    await s.rerender(<DqgChainAccountLine account={account} canOpenSettings />)
     await expect.element(s.getByText('01******43')).toBeInTheDocument()
   })
 
-  it('có tài khoản: link Quản lý trong Cài đặt, không có nút Thay đổi', async () => {
-    const s = await render(<DqgChainAccountCard account={account} canOpenSettings />)
+  it('bình thường: dòng tóm tắt + link; không quyền thì chỉ hiện tên', async () => {
+    const s = await render(<DqgChainAccountLine account={account} canOpenSettings />)
+    await expect.element(s.getByText('Dùng tài khoản chuỗi')).toBeInTheDocument()
     await expect.element(s.getByRole('link', { name: 'Quản lý trong Cài đặt' })).toHaveAttribute('href', '/settings/dqg')
-    expect(s.getByRole('button', { name: 'Thay đổi' }).query()).toBeNull()
+    expect(s.getByRole('alert').query()).toBeNull()
+    await s.rerender(<DqgChainAccountLine account={account} canOpenSettings={false} />)
+    expect(s.getByRole('link', { name: 'Quản lý trong Cài đặt' }).query()).toBeNull()
+    await expect.element(s.getByText('01******43')).toBeInTheDocument()
   })
 
-  it('chưa có tài khoản: thông báo + link; không quyền vào Cài đặt thì ẩn link', async () => {
-    const s = await render(<DqgChainAccountCard account={null} canOpenSettings />)
-    await expect.element(s.getByText('Chưa có tài khoản CSDL Dược của chuỗi.')).toBeInTheDocument()
+  it('chưa có tài khoản: cảnh báo amber + link; không quyền thì ẩn link', async () => {
+    const s = await render(<DqgChainAccountLine account={null} canOpenSettings />)
+    await expect.element(s.getByRole('alert')).toHaveTextContent('Chưa có tài khoản CSDL Dược của chuỗi, vào Cài đặt để nhập.')
+    await expect.element(s.getByRole('alert')).toHaveClass('bg-amber-500/10')
     await expect.element(s.getByRole('link', { name: 'Quản lý trong Cài đặt' })).toBeInTheDocument()
-    await s.rerender(<DqgChainAccountCard account={null} canOpenSettings={false} />)
+    await s.rerender(<DqgChainAccountLine account={null} canOpenSettings={false} />)
+    await expect.element(s.getByRole('alert')).toHaveTextContent('liên hệ Quản trị toàn hệ thống')
     expect(s.getByRole('link', { name: 'Quản lý trong Cài đặt' }).query()).toBeNull()
+  })
+
+  it('đăng nhập lỗi: cảnh báo đỏ kèm lỗi + link', async () => {
+    const failed = { ...account, status: 'LOGIN_FAILED' as const, lastLoginError: 'Sai mật khẩu' }
+    const s = await render(<DqgChainAccountLine account={failed} canOpenSettings />)
+    await expect.element(s.getByRole('alert')).toHaveTextContent('Tài khoản chuỗi đăng nhập lỗi, phiếu liên thông sẽ không gửi được.')
+    await expect.element(s.getByText('Sai mật khẩu')).toBeInTheDocument()
+    await expect.element(s.getByRole('alert')).toHaveClass('text-destructive')
+    await expect.element(s.getByRole('link', { name: 'Quản lý trong Cài đặt' })).toBeInTheDocument()
   })
 })
 

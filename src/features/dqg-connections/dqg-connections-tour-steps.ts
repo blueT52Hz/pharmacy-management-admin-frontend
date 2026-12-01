@@ -1,7 +1,7 @@
 import type { PageTour } from '@/features/guided-tour'
 
 // Tour trang Kết nối CSDL Dược, xếp theo thứ tự nhìn từ trên xuống. Các khối chỉ hiện theo điều kiện
-// (banner chế độ, cảnh báo chưa liên kết thuốc, thẻ tài khoản chuỗi) tự bị bỏ khi không hiển thị.
+// (banner chế độ, cảnh báo chưa liên kết thuốc, dòng tài khoản chuỗi) tự bị bỏ khi không hiển thị.
 export const pageTours: PageTour[] = [
   {
     routeIds: ['/_authenticated/dqg-connections/'],
@@ -27,9 +27,9 @@ export const pageTours: PageTour[] = [
       },
       {
         target: 'dqg-connections-chain-account',
-        title: 'Tài khoản cơ sở chính',
+        title: 'Tài khoản chuỗi',
         content:
-          'Thẻ này cho biết tài khoản chuỗi đang dùng chung cho các chi nhánh kiểu chuỗi nhà thuốc, chỉ hiện với tài khoản xem được toàn chuỗi. Tài khoản chuỗi được quản lý ở Cài đặt → Liên thông CSDL Dược, bấm "Quản lý trong Cài đặt" để sang đó.',
+          'Dòng này cho biết tài khoản chuỗi đang dùng chung cho các chi nhánh kiểu chuỗi nhà thuốc, chỉ hiện với tài khoản xem được toàn chuỗi. Khi chưa có tài khoản hoặc đăng nhập lỗi, dòng chuyển thành cảnh báo. Đổi tài khoản ở Cài đặt → Liên thông CSDL Dược, bấm "Quản lý trong Cài đặt" để sang đó.',
       },
       {
         target: 'dqg-connections-status-tabs',

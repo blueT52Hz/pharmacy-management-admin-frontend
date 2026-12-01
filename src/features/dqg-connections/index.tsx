@@ -9,7 +9,7 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { DqgModeBanner } from '@/features/dqg-queue/components/dqg-mode-banner'
-import { DqgChainAccountCard } from './components/dqg-chain-account-card'
+import { DqgChainAccountLine } from './components/dqg-chain-account-line'
 import { DqgConnectionsTable } from './components/dqg-connections-table'
 import { DqgMappingIncompleteBanner } from './components/dqg-mapping-incomplete-banner'
 
@@ -20,7 +20,7 @@ const GUIDE_URL =
 export function DqgConnections() {
   const { data, isLoading, error } = useDqgConnections()
   const canOpenSettings = useCan('system-setting:read')
-  // Vai trò chi nhánh không nhận tài khoản chuỗi từ BE → không hiện thẻ (tránh báo sai "Chưa có tài khoản").
+  // Vai trò chi nhánh không nhận tài khoản chuỗi từ BE → không hiện dòng tài khoản (tránh báo sai "Chưa có tài khoản").
   const allBranches = useCanAccessAllBranches()
   const anyConnected =
     data?.items.some((r) => r.status !== 'not_connected') ?? false
@@ -61,7 +61,7 @@ export function DqgConnections() {
           />
         )}
         {data && allBranches && (
-          <DqgChainAccountCard account={data.chainAccount} canOpenSettings={canOpenSettings} />
+          <DqgChainAccountLine account={data.chainAccount} canOpenSettings={canOpenSettings} />
         )}
         {error ? (
           <Alert variant='destructive'>
