@@ -1,7 +1,8 @@
 import { downloadXlsxTemplate, parseNonNegativeInt, readSheetByHeaders } from '@/components/stock-doc/doc-excel'
 import type { ImportRowError } from '@/components/stock-doc/doc-excel-import-ui'
+import { attachResolved, barcodeNotes, type ResolvedMap } from '@/components/stock-doc/doc-excel-resolve'
 
-/** File mẫu: Mã hàng + Số lượng + Đơn giá + Giảm giá (ĐVT gốc). Lô/HSD nhập trên màn hình. */
+/** File mẫu: Mã hàng (hoặc barcode) + Số lượng + Đơn giá + Giảm giá (ĐVT gốc). Lô/HSD nhập trên màn hình. */
 export const downloadReceiptTemplate = () =>
   downloadXlsxTemplate('MauFileNhapHang.xlsx', 'NhapHang', [
     ['Mã hàng', 'Tên hàng', 'Số lượng', 'Đơn giá', 'Giảm giá'],
@@ -14,7 +15,7 @@ const HEADER_KEYS: Record<string, Key> = {
 }
 export type ImportedRow = { rowNo: number; code: string; qty: number; cost: number | null; discount: number }
 
-/** Đọc file → các dòng hợp lệ + dòng lỗi. Mã hàng tra ở caller (cần danh mục thuốc của editor). */
+/** Đọc file → các dòng hợp lệ về cú pháp + dòng lỗi. Mã hàng tra qua BE ở hook. */
 export async function readReceiptFile(file: File) {
   const rows = await readSheetByHeaders(file, HEADER_KEYS, ['code', 'qty'], 'File thiếu cột "Mã hàng" hoặc "Số lượng". Hãy dùng file mẫu.')
   const ok: ImportedRow[] = []
@@ -32,4 +33,22 @@ export async function readReceiptFile(file: File) {
     ok.push({ rowNo, code, qty, cost, discount })
   }
   return { ok, errors }
+}
+
+export type ReceiptGroup = { drugId: string; rowNo: number; code: string; qty: number; cost: number | null; discount: number; rows: number }
+
+/**
+ * Nhập hàng tra theo phạm vi `chain`: chỉ `found` (hàng chưa có lô ở chi nhánh vẫn thêm được);
+ * `not_found`/`inactive` → lỗi dòng. Gộp theo hàng: cộng SL, giữ giá/giảm giá/số dòng của dòng đầu.
+ */
+export function planReceiptImport(rows: ImportedRow[], map: ResolvedMap, parseErrors: ImportRowError[] = []) {
+  const errors = [...parseErrors]
+  const ok = attachResolved(rows, map, 'chain', errors)
+  const byDrug = new Map<string, ReceiptGroup>()
+  for (const r of ok) {
+    const g = byDrug.get(r.drugId)
+    if (g) { g.qty += r.qty; g.rows++ }
+    else byDrug.set(r.drugId, { drugId: r.drugId, rowNo: r.rowNo, code: r.code, qty: r.qty, cost: r.cost, discount: r.discount, rows: 1 })
+  }
+  return { groups: [...byDrug.values()], errors, notes: barcodeNotes(ok) }
 }

@@ -85,7 +85,7 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
     draft.clear()
     allowNextLeave()
   }
-  const excel = useGoodsReceiptExcelImport(editor)
+  const excel = useGoodsReceiptExcelImport(editor, branchId)
   const [highlight, setHighlight] = useState<string | null>(null)
 
   useEffect(() => {

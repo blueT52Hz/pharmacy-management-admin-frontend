@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { ImportResultDialog, type ImportResult } from '@/components/stock-doc/doc-excel-import-ui'
+import { assertMaxDocLines, resolveFileCodes } from '@/components/stock-doc/doc-excel-resolve'
 import { downloadCountTemplate, readCountFile, resolveCountRows } from './count-excel'
 import type { StockCountEditor } from './use-stock-count-editor'
 
@@ -10,7 +11,7 @@ export const downloadCountExcelTemplate = () => void downloadCountTemplate().cat
  * "Thêm sản phẩm từ file excel" như KiotViet. Ô chọn file + hộp kết quả sống ở cấp TRANG
  * (`element`) — khối trống của bảng biến mất ngay khi nhập xong, không được giữ hộp kết quả.
  */
-export function useCountExcelImport(editor: StockCountEditor) {
+export function useCountExcelImport(editor: StockCountEditor, branchId: string | null) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<ImportResult | null>(null)
@@ -24,9 +25,12 @@ export function useCountExcelImport(editor: StockCountEditor) {
         toast.error('File không có dòng dữ liệu nào')
         return
       }
-      const { entries, errors } = resolveCountRows(rows, editor.lines, editor.stockRows)
+      const codes = rows.map((r) => r.code).filter(Boolean)
+      const map = await resolveFileCodes(codes, { branchId, scope: 'branch-known' })
+      assertMaxDocLines(map, codes)
+      const { entries, errors, notes } = resolveCountRows(rows, editor.lines, editor.stockRows, map)
       if (entries.length) editor.applyImport(entries)
-      setResult({ fileName: file.name, imported: entries.length, errors })
+      setResult({ fileName: file.name, imported: entries.length, errors, notes })
     } catch (e) {
       toast.error(e instanceof Error && e.message ? e.message : 'Không đọc được file. Hãy dùng file Excel theo mẫu.')
     } finally {

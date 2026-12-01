@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { api } from '@/api/client'
 import { toImageSrc } from '@/api/adapters/be-product-images'
@@ -65,4 +65,47 @@ export function useBranchProductSearch({ branchId, scope, q, limit = 20, enabled
     staleTime: 10_000,
     queryFn: () => fetchBranchProductSearch({ branchId, scope, q, limit }),
   })
+}
+
+/** Trạng thái của một mã hàng khi tra hàng loạt (BE `POST /stock/branch-products/resolve`). */
+export const resolveStatusSchema = z.enum(['found', 'not_found', 'inactive', 'not_in_branch', 'out_of_stock'])
+export type ResolveStatus = z.infer<typeof resolveStatusSchema>
+
+export const resolvedProductSchema = z.object({
+  /** Mã đã chuẩn hoá (trim, bỏ trùng) — đúng thứ tự mã gửi lên. */
+  code: z.string(),
+  status: resolveStatusSchema,
+  /** Khớp theo mã hàng hay barcode; null khi không có hàng. */
+  matchedBy: z.enum(['code', 'barcode']).nullish().transform((v) => v ?? null),
+  drug: branchProductHitSchema.nullish().transform((v) => v ?? undefined),
+})
+export type ResolvedProduct = z.infer<typeof resolvedProductSchema>
+
+export const resolveProductCodesSchema = z.object({
+  branchId: z.string().nullish(),
+  scope: z.string(),
+  total: z.number(),
+  items: z.array(resolvedProductSchema),
+})
+export type ResolveProductCodesResult = z.infer<typeof resolveProductCodesSchema>
+
+export interface ResolveProductCodesParams {
+  branchId?: string | null
+  scope: BranchProductSearchScope
+  codes: string[]
+}
+
+/** Tra hàng loạt mã hàng (khớp mã trước, không thấy thì barcode) theo phạm vi phiếu — dùng cho nhập Excel. */
+export async function resolveProductCodes(p: ResolveProductCodesParams): Promise<ResolveProductCodesResult> {
+  const res = await api.post('/stock/branch-products/resolve', {
+    scope: p.scope,
+    codes: p.codes,
+    ...(p.branchId ? { branchId: p.branchId } : {}),
+  })
+  return resolveProductCodesSchema.parse(res.data)
+}
+
+/** Dạng hook của `resolveProductCodes` (mutation: chỉ gọi khi người dùng chọn file). */
+export function useResolveProductCodes() {
+  return useMutation({ mutationFn: resolveProductCodes })
 }

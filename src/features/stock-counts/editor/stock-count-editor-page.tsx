@@ -74,7 +74,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
     // Gọi lúc bấm "Tải lại" (sau render) nên dùng `draft` khai báo bên dưới được.
     () => draft.clear()
   )
-  const excel = useCountExcelImport(editor)
+  const excel = useCountExcelImport(editor, branchId)
   const [tab, setTab] = useState<CountTab>('all')
   const [highlight, setHighlight] = useState<string | null>(null)
 

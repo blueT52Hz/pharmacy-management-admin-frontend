@@ -74,7 +74,7 @@ function InternalUseEditorBody({ doc, copySource }: { doc: InternalUseDetail | u
     // Gọi lúc bấm "Tải lại" (sau render) nên dùng `draft` khai báo bên dưới được.
     () => draft.clear()
   )
-  const excel = useInternalUseExcelImport(editor)
+  const excel = useInternalUseExcelImport(editor, branchId)
   const [highlight, setHighlight] = useState<string | null>(null)
   // Sao chép chỉ một lần; nhận bản nháp cũng tính là đã sao chép (nháp thắng ?copyFrom).
   const copied = useRef(false)

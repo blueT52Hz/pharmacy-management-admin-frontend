@@ -1,5 +1,7 @@
 import type { StockRow } from '@/api/contract'
 import { downloadXlsxTemplate, normText, parseNonNegativeInt, readSheetByHeaders } from '@/components/stock-doc/doc-excel'
+import type { ImportRowError } from '@/components/stock-doc/doc-excel-import-ui'
+import { attachResolved, barcodeNotes, type ResolvedMap, type ResolvedRow } from '@/components/stock-doc/doc-excel-resolve'
 import type { EditorLine } from './count-editor-groups'
 
 /**
@@ -44,28 +46,32 @@ export type ImportEntry = { drugId: string; lotId: string; counted: number; reas
 export type ImportError = { rowNo: number; code: string; message: string }
 
 /**
- * Đối chiếu từng dòng với hàng của phiếu (`lines`, ưu tiên — gồm cả lô đã chụp) và tồn chi nhánh
- * (`stockRows`, cho thuốc chưa có trong phiếu). Dòng lỗi bị bỏ qua và trả về kèm lý do.
+ * Đối chiếu từng dòng: mã hàng đã tra qua BE (`map`, scope `branch-known`) rồi tìm lô theo hàng đó trong phiếu
+ * (`lines`, ưu tiên — gồm cả lô đã chụp) hoặc tồn chi nhánh (`stockRows`, cho thuốc chưa có trong phiếu).
+ * `not_in_branch` (hàng chưa có lô ở chi nhánh) báo lỗi vì editor Kiểm kho chỉ có dòng theo lô đã có.
+ * Dòng lỗi bị bỏ qua và trả về kèm lý do.
  */
-export function resolveCountRows(rows: RawCountRow[], lines: EditorLine[], stockRows: StockRow[]) {
+export function resolveCountRows(rows: RawCountRow[], lines: EditorLine[], stockRows: StockRow[], map: ResolvedMap) {
   const entries: ImportEntry[] = []
   const errors: ImportError[] = []
+  const matched: ResolvedRow<RawCountRow>[] = []
   for (const r of rows) {
     const fail = (message: string) => errors.push({ rowNo: r.rowNo, code: r.code, message })
     if (!r.code) {
       fail('Thiếu mã hàng')
       continue
     }
-    const code = normText(r.code)
+    const hit = attachResolved([r], map, 'branch-known', errors as ImportRowError[])[0]
+    if (!hit) continue
     // Lô của thuốc: lấy theo phiếu nếu thuốc đã có, không thì theo lô có ở chi nhánh (kể cả tồn 0).
-    const inCount = lines.filter((l) => normText(l.drugCode) === code)
+    const inCount = lines.filter((l) => l.drugId === hit.drugId)
     const lots = inCount.length
       ? inCount.map((l) => ({ drugId: l.drugId, lotId: l.lotId, lotNumber: l.lotNumber }))
       : stockRows
-          .filter((s) => normText(s.drugCode) === code)
+          .filter((s) => s.drugId === hit.drugId)
           .map((s) => ({ drugId: s.drugId, lotId: s.lot.id, lotNumber: s.lot.lotNumber }))
     if (lots.length === 0) {
-      fail('Mã hàng không có hoặc chưa có lô nào ở chi nhánh')
+      fail('Chưa có lô nào của hàng này trên màn hình, tải lại trang')
       continue
     }
     const lot = r.lot ? lots.find((l) => normText(l.lotNumber) === normText(r.lot)) : lots.length === 1 ? lots[0] : undefined
@@ -78,11 +84,12 @@ export function resolveCountRows(rows: RawCountRow[], lines: EditorLine[], stock
       fail('Thực tế phải là số nguyên không âm')
       continue
     }
+    matched.push(hit)
     // Trùng lô trong file: dòng sau ghi đè dòng trước.
     const prev = entries.findIndex((e) => e.lotId === lot.lotId)
     const entry = { drugId: lot.drugId, lotId: lot.lotId, counted, reason: r.reason }
     if (prev >= 0) entries[prev] = entry
     else entries.push(entry)
   }
-  return { entries, errors }
+  return { entries, errors, notes: barcodeNotes(matched) }
 }

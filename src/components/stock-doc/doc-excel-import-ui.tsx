@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 export type ImportRowError = { rowNo: number; code: string; message: string }
-export type ImportResult = { fileName: string; imported: number; errors: ImportRowError[] }
+export type ImportResult = { fileName: string; imported: number; errors: ImportRowError[]; /** Ghi chú nhẹ (vd dòng khớp bằng barcode). */ notes?: string[] }
 type Trigger = { open: () => void; busy: boolean }
 
 /** Khối giữa bảng khi phiếu chưa có hàng (KiotViet "Thêm sản phẩm từ file excel"). */
@@ -58,6 +58,11 @@ export function ImportResultDialog({ result, onClose, onTemplate }: { result: Im
             &quot;Lưu tạm&quot; để lưu vào phiếu.
           </DialogDescription>
         </DialogHeader>
+        {!!result?.notes?.length && (
+          <ul className='text-muted-foreground max-h-24 space-y-0.5 overflow-y-auto text-xs'>
+            {result.notes.map((n) => <li key={n}>{n}</li>)}
+          </ul>
+        )}
         {!!result?.errors.length && (
           <ul className='max-h-64 space-y-1 overflow-y-auto rounded-md border p-2 text-sm'>
             {result.errors.map((e) => (
