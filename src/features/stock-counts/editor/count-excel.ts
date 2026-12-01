@@ -1,5 +1,5 @@
 import type { StockRow } from '@/api/contract'
-import { codeIssue, downloadXlsxTemplate, normText, parseNonNegativeInt, readSheetByHeaders } from '@/components/stock-doc/doc-excel'
+import { LINE_REASON_MAX, codeIssue, downloadXlsxTemplate, normText, parseNonNegativeInt, readSheetByHeaders } from '@/components/stock-doc/doc-excel'
 import type { ImportRowError } from '@/components/stock-doc/doc-excel-import-ui'
 import { attachResolved, barcodeNotes, type ResolvedMap, type ResolvedRow } from '@/components/stock-doc/doc-excel-resolve'
 import type { EditorLine } from './count-editor-groups'
@@ -15,8 +15,8 @@ export const TEMPLATE_HEADERS = ['Mã hàng', 'Tên hàng', 'Số lô', 'Thực 
 export async function downloadCountTemplate() {
   await downloadXlsxTemplate('MauFileKiemKho.xlsx', 'KiemKho', [
     [...TEMPLATE_HEADERS],
-    ['TH0001', 'Paracetamol 500mg (chỉ để tham khảo)', '', 120, ''],
-    ['TH0005', 'Amoxicillin 500mg', 'AMX2312', 198, 'Vỡ 2 viên'],
+    ['SP0001', 'Paracetamol 500mg (hàng 1 lô: có thể bỏ trống Số lô)', '', 120, ''],
+    ['SP0005', 'Hàng nhiều lô (ghi đúng Số lô)', 'SMX2605', 95, 'Vỡ 3 viên'],
   ], [14, 38, 14, 10, 30])
 }
 
@@ -77,12 +77,17 @@ export function resolveCountRows(rows: RawCountRow[], lines: EditorLine[], stock
     }
     const lot = r.lot ? lots.find((l) => normText(l.lotNumber) === normText(r.lot)) : lots.length === 1 ? lots[0] : undefined
     if (!lot) {
-      fail(r.lot ? `Không có lô ${r.lot} của hàng này` : `Hàng có ${lots.length} lô — cần ghi rõ Số lô`)
+      fail(r.lot ? `Không có lô ${r.lot} của hàng này ở chi nhánh` : 'Hàng có nhiều lô, cần ghi Số lô')
       continue
     }
     const counted = parseNonNegativeInt(r.counted)
     if (counted === null) {
       fail('Thực tế phải là số nguyên không âm')
+      continue
+    }
+    // BE: lý do dòng ≤ 500 ký tự. Lý do trống khi lệch KHÔNG lỗi: dòng giữ trạng thái "thiếu lý do", chặn Hoàn thành tới khi điền.
+    if (r.reason.length > LINE_REASON_MAX) {
+      fail(`Lý do lệch quá dài (tối đa ${LINE_REASON_MAX} ký tự)`)
       continue
     }
     matched.push(hit)
