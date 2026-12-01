@@ -30,6 +30,7 @@ export function DocDrugSearch({ branchId, scope, onPick, showCost = false, onPic
   const q = useDebouncedValue(text.trim(), 200)
   const wrapRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const inFlightRef = useRef<string | null>(null)
   // Phạm vi theo chi nhánh mà chưa chọn chi nhánh (ADMIN xem Toàn chuỗi): không gọi API, nhắc chọn chi nhánh.
   const needBranch = scope !== 'chain' && !branchId
   const { data, isFetching, isPlaceholderData, isError, refetch } = useBranchProductSearch({ branchId, scope, q, enabled: q !== '' && !needBranch })
@@ -61,6 +62,9 @@ export function DocDrugSearch({ branchId, scope, onPick, showCost = false, onPic
    */
   const pickNow = async (raw: string) => {
     if (needBranch) return
+    // Enter 2 lần nhanh cùng chữ khi chưa có kết quả: chỉ một lần chọn (khoá tới khi lần tra này xong).
+    if (inFlightRef.current === raw) return
+    inFlightRef.current = raw
     try {
       const { hits } = await fetchBranchProductSearch({ branchId, scope, q: raw, limit: 20 })
       if (inputRef.current?.value.trim() !== raw) return // người dùng đã gõ tiếp
@@ -72,6 +76,8 @@ export function DocDrugSearch({ branchId, scope, onPick, showCost = false, onPic
       setActive(0)
     } catch {
       // Lỗi mạng: giữ chữ, người dùng thử lại; popover có nút "Thử lại" khi debounce chạy.
+    } finally {
+      inFlightRef.current = null
     }
   }
 
@@ -102,7 +108,8 @@ export function DocDrugSearch({ branchId, scope, onPick, showCost = false, onPic
               // Enter ngay khi vừa gõ xong (debounce chưa kịp) vẫn chọn đúng nếu danh sách đã về.
               if (e.key === 'Enter') {
                 e.preventDefault()
-                if (q === text.trim()) pick(active)
+                // Danh sách đã về cho đúng chữ này → chọn dòng đang sáng; đang tải (hoặc chưa có) → tra thẳng rồi chọn, không nuốt phím.
+                if (q === text.trim() && data && !isPlaceholderData) pick(active)
                 else if (text.trim()) void pickNow(text.trim())
               }
             }}

@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { api } from '@/api/client'
 import { toImageSrc } from '@/api/adapters/be-product-images'
@@ -103,9 +103,4 @@ export async function resolveProductCodes(p: ResolveProductCodesParams): Promise
     ...(p.branchId ? { branchId: p.branchId } : {}),
   })
   return resolveProductCodesSchema.parse(res.data)
-}
-
-/** Dạng hook của `resolveProductCodes` (mutation: chỉ gọi khi người dùng chọn file). */
-export function useResolveProductCodes() {
-  return useMutation({ mutationFn: resolveProductCodes })
 }

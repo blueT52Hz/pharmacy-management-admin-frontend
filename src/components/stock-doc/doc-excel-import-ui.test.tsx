@@ -10,8 +10,10 @@ const noop = () => {}
 describe('trạng thái đang xử lý', () => {
   it('ExcelButton busy: nút khoá + chữ "Đang xử lý file…" + icon xoay', async () => {
     const s = await render(<ExcelButton open={noop} busy />)
-    const btn = s.getByRole('status')
+    const btn = s.getByRole('button')
     await expect.element(btn).toBeDisabled()
+    await expect.element(btn).toHaveAttribute('aria-busy', 'true')
+    await expect.element(s.getByRole('status')).toHaveTextContent('Đang xử lý file…')
     await expect.element(btn).toHaveTextContent('Đang xử lý file…')
     expect(document.querySelector('svg.animate-spin')).not.toBeNull()
   })

@@ -81,7 +81,9 @@ describe('planLotImport (Xuất huỷ / Xuất dùng nội bộ)', () => {
   })
   it('hàng không còn lô dùng được → lỗi dòng, không nuốt', () => {
     const p = planLotImport([r(2, 'A', 1)], map, 'branch-in-stock', [], { allowExpired: true }, {}, 'last-lot')
-    expect(p.errors[0].message).toBe('Không còn lô tồn khả dụng (còn hạn) ở chi nhánh')
+    expect(p.errors[0].message).toBe('Không còn lô tồn khả dụng ở chi nhánh (lô bị khoá hoặc đang giữ chỗ)')
+    const q = planLotImport([r(2, 'A', 1)], map, 'branch-in-stock', [], { allowExpired: false }, {}, 'error')
+    expect(q.errors[0].message).toBe('Không còn lô tồn khả dụng (còn hạn) ở chi nhánh')
   })
   it('ghi chú theo hàng: dòng đầu thắng, chỉ lấy từ dòng được nhận; newLotLines đếm lô mới', () => {
     const p = run([r(2, 'A', 1, '', { note: 'a' }), r(3, 'A', 99, 'L9', { note: 'z' }), r(4, 'A', 1, 'L3', { note: 'b' })])
@@ -108,6 +110,14 @@ describe('resolveFileCodes', () => {
     const map = await resolveFileCodes(['A', ' a '], { branchId: 'b', scope: 'chain' })
     expect(calls).toEqual([{ branchId: 'b', scope: 'chain', codes: ['A'] }])
     expect(map.get('a')?.status).toBe('found')
+  })
+  it('mã > 50 ký tự không gửi BE (tránh 400 cả file); chỉ có mã dài → không gọi API', async () => {
+    impl = async () => ({ items: [resolved('A', 'found')] })
+    await resolveFileCodes(['A', 'X'.repeat(51)], { branchId: 'b', scope: 'chain' })
+    expect(calls).toEqual([{ branchId: 'b', scope: 'chain', codes: ['A'] }])
+    calls.length = 0
+    expect((await resolveFileCodes(['X'.repeat(51)], { branchId: 'b', scope: 'chain' })).size).toBe(0)
+    expect(calls).toEqual([])
   })
   it('mã có khoảng trắng thừa bên trong được gộp thành một dấu cách trước khi gửi (cùng quy ước BE)', async () => {
     impl = async () => ({ items: [resolved('SP 1', 'found')] })

@@ -2,7 +2,7 @@ import type { StockRow } from '@/api/contract'
 import { resolveProductCodes, type BranchProductSearchScope, type ResolvedProduct } from '@/api/hooks/use-branch-product-search'
 import { AxiosError } from 'axios'
 import { getApiError } from '@/lib/get-api-error'
-import { cleanCode, normText } from './doc-excel'
+import { MAX_CODE_LENGTH, cleanCode, normText } from './doc-excel'
 import type { ImportRowError } from './doc-excel-import-ui'
 import { usableLots, type LotRules } from './stock-doc-lot-groups'
 
@@ -18,11 +18,12 @@ export type ResolvedMap = Map<string, ResolvedProduct>
 /**
  * Tra các mã trong file qua BE (mã hàng trước, không thấy thì barcode), theo phạm vi của phiếu.
  * Lỗi gọi API → ném `RESOLVE_API_ERROR` (KHÔNG biến thành "không tìm thấy"); quá giới hạn → ném thông báo rõ.
- * Dòng trùng mã (không phân biệt hoa thường) chỉ tra một lần.
+ * Dòng trùng mã (không phân biệt hoa thường) chỉ tra một lần. Mã quá dài (> `MAX_CODE_LENGTH`) bị BỎ QUA ở đây
+ * (BE sẽ 400 cả lô mã); dòng đó đã báo lỗi riêng bằng `codeIssue` ở bước đọc file.
  */
 export async function resolveFileCodes(codes: string[], opts: { branchId: string | null; scope: BranchProductSearchScope }): Promise<ResolvedMap> {
   const firstOf = new Map<string, string>()
-  for (const c of codes) if (cleanCode(c) && !firstOf.has(normText(c))) firstOf.set(normText(c), cleanCode(c))
+  for (const c of codes) if (cleanCode(c) && cleanCode(c).length <= MAX_CODE_LENGTH && !firstOf.has(normText(c))) firstOf.set(normText(c), cleanCode(c))
   const distinct = [...firstOf.values()]
   const map: ResolvedMap = new Map()
   if (distinct.length === 0) return map
@@ -149,7 +150,9 @@ export function planLotImport(
     const left = new Map(lots.map((l) => [l.lotId, (l.onHand ?? 0) - (current[l.lotId] ?? 0)]))
     const fail = (r: ResolvedRow<LotQtyRow>, message: string) => errors.push({ rowNo: r.rowNo, code: r.code, message })
     if (lots.length === 0) {
-      for (const r of drugRows) fail(r, 'Không còn lô tồn khả dụng (còn hạn) ở chi nhánh')
+      for (const r of drugRows) {
+        fail(r, rules.allowExpired ? 'Không còn lô tồn khả dụng ở chi nhánh (lô bị khoá hoặc đang giữ chỗ)' : 'Không còn lô tồn khả dụng (còn hạn) ở chi nhánh')
+      }
       continue
     }
     const take = (lotId: string, n: number) => {

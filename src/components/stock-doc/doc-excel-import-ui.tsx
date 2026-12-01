@@ -38,9 +38,9 @@ export function ExcelEmptyBlock({ open, busy, onTemplate, hint }: Trigger & { on
 export function ExcelButton({ open, busy }: Trigger) {
   if (busy) {
     return (
-      <Button variant='outline' size='sm' className='h-9' disabled aria-busy='true' role='status'>
+      <Button variant='outline' size='sm' className='h-9' disabled aria-busy='true'>
         <Loader2 className='size-4 animate-spin' />
-        {PROCESSING_TEXT}
+        <span role='status'>{PROCESSING_TEXT}</span>
       </Button>
     )
   }

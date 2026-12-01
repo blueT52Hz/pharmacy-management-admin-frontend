@@ -57,8 +57,12 @@ export async function readSheetByHeaders<K extends string>(
   const wb = XLSX.read(await file.arrayBuffer())
   const ws = wb.Sheets[wb.SheetNames[0]]
   if (!ws) return []
-  const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, blankrows: false, defval: '' })
-  const [header = [], ...body] = rows
+  // Giữ dòng trống để biết số dòng THẬT trong Excel (rowNo), rồi tự lọc dòng trống.
+  const raw = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, blankrows: true, defval: '' })
+  const firstRow = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']).s.r : 0
+  const isBlank = (r: unknown[]) => r.every((c) => String(c ?? '').trim() === '')
+  const numbered = raw.map((r, i) => ({ r, rowNo: firstRow + i + 1 })).filter((x) => !isBlank(x.r))
+  const [{ r: header = [] } = { r: [] as unknown[] }, ...body] = numbered
   const keyOfHeader = new Map(Object.entries(headerKeys).map(([name, k]) => [normHeader(name), k]))
   const colOf = new Map<K, number>()
   header.forEach((h, i) => {
@@ -66,17 +70,22 @@ export async function readSheetByHeaders<K extends string>(
     if (key && !colOf.has(key)) colOf.set(key, i)
   })
   if (required.some((k) => !colOf.has(k))) throw new Error(missingMsg)
-  return body.map((r, i) => ({
-    rowNo: i + 2, // dòng 1 là tiêu đề
+  return body.map(({ r, rowNo }) => ({
+    rowNo,
     cells: Object.fromEntries([...colOf].map(([k, idx]) => [k, r[idx]])) as Partial<Record<K, unknown>>,
   }))
 }
 
-/** Ô số: số nguyên ≥ 0 (ô số của Excel, hoặc chữ chỉ gồm chữ số / dấu chấm nghìn). */
+/**
+ * Ô số: số nguyên ≥ 0. Ô kiểu số của Excel: nhận đúng số nguyên (1.5 / 7500.5 → null).
+ * Ô chữ: chữ số thuần ("1500"), hoặc có dấu chấm/phẩy phân cách nghìn đúng chỗ ("1.500", "250,000" → 1500, 250000);
+ * còn lại (thập phân "2.5", âm, chữ) → null.
+ */
 export function parseNonNegativeInt(v: unknown): number | null {
   if (typeof v === 'number') return Number.isInteger(v) && v >= 0 ? v : null
-  const s = String(v ?? '').trim().replace(/[.\s]/g, '')
-  return /^\d+$/.test(s) ? Number(s) : null
+  const s = String(v ?? '').trim().replace(/\s/g, '')
+  if (/^\d+$/.test(s)) return Number(s)
+  return /^\d{1,3}([.,]\d{3})+$/.test(s) ? Number(s.replace(/[.,]/g, '')) : null
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
