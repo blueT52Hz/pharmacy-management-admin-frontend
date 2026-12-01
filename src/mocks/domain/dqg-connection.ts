@@ -1,5 +1,4 @@
 import {
-  maskDqgUsername,
   type ConnectDqgBranchInput,
   type DqgBranchConnection,
   type DqgChainAccount,
@@ -14,6 +13,12 @@ import { refreshStatus } from './dqg-transaction'
 import type { DqgConnectionRecord } from './dqg-types'
 
 /** Kết nối tài khoản CSDL Dược theo chi nhánh. Spec 2026-10-12 §4.3. */
+
+/** Che tên đăng nhập như BE: giữ 2 ký tự đầu + 2 cuối, giữa là `*`; từ 4 ký tự trở xuống che hết. */
+function maskDqgUsername(username: string): string {
+  if (username.length <= 4) return '*'.repeat(username.length)
+  return `${username.slice(0, 2)}${'*'.repeat(username.length - 4)}${username.slice(-2)}`
+}
 
 export type ConnectionFailure = { ok: false; status: number; code: string; error: string }
 export type ConnectResult =
@@ -67,10 +72,12 @@ export function toConnectionDto(branchId: string, unmapped = countUnmappedDrugs(
   }
 }
 
-export function chainAccountDto(): DqgChainAccount | undefined {
+/** `withUsername` (SUPER_ADMIN) → kèm tên đăng nhập đầy đủ; người khác chỉ có bản che. */
+export function chainAccountDto(withUsername = false): DqgChainAccount | undefined {
   const acc = store.dqgChainAccount
   if (!acc) return undefined
   return {
+    ...(withUsername && { username: acc.username }),
     usernameMasked: maskDqgUsername(acc.username),
     connectedAt: acc.connectedAt,
     branchCount: store.dqgConnections.filter((c) => c.connectionType === 'chain').length,
@@ -165,20 +172,28 @@ export function testChainLogin(username: string, password: string, now = Date.no
 }
 
 /**
- * Nhập / đổi tài khoản chuỗi: đăng nhập thử rồi mới lưu. Chưa có → tạo mới; cùng tên đăng nhập
- * → đổi mật khẩu; khác tên → đổi tài khoản (giữ nguyên liên kết chi nhánh).
+ * Nhập / đổi tài khoản chuỗi: đăng nhập thử rồi mới lưu. Chưa có → tạo mới (bỏ qua `mode`); cùng tên
+ * → đổi mật khẩu; khác tên: `mode='password'` bị từ chối 1629, `switch` → đổi tài khoản (giữ liên kết chi nhánh).
  */
 export function updateChainAccount(
   username: string,
   password: string,
+  mode: 'password' | 'switch',
   now = Date.now()
 ): { ok: true } | ConnectionFailure {
+  const current = store.dqgChainAccount
+  if (current && mode === 'password' && username !== current.username) {
+    return {
+      ok: false, status: 400, code: 'DQG_CHAIN_USERNAME_MISMATCH',
+      error: 'Tên đăng nhập khác tài khoản hiện tại, chọn đổi sang tài khoản khác',
+    }
+  }
   const login = simulateDqgLogin(username, password, now)
   if (!login.ok) return fail(login)
   const acc = store.dqgChainAccount
   store.dqgChainAccount = {
     username: login.username, passwordB64: login.passwordB64, token: login.token,
-    connectedAt: acc && acc.username === login.username ? acc.connectedAt : new Date(now).toISOString(),
+    connectedAt: acc ? acc.connectedAt : new Date(now).toISOString(),
   }
   return { ok: true }
 }

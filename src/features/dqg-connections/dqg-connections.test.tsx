@@ -56,6 +56,13 @@ describe('DqgConnectionsTable', () => {
 })
 
 describe('DqgChainAccountCard', () => {
+  it('có username đầy đủ thì hiện tên đầy đủ, không có thì hiện tên che', async () => {
+    const s = await render(<DqgChainAccountCard account={{ ...account, username: '0112345643' }} canOpenSettings />)
+    await expect.element(s.getByText('0112345643')).toBeInTheDocument()
+    await s.rerender(<DqgChainAccountCard account={account} canOpenSettings />)
+    await expect.element(s.getByText('01******43')).toBeInTheDocument()
+  })
+
   it('có tài khoản: link Quản lý trong Cài đặt, không có nút Thay đổi', async () => {
     const s = await render(<DqgChainAccountCard account={account} canOpenSettings />)
     await expect.element(s.getByRole('link', { name: 'Quản lý trong Cài đặt' })).toHaveAttribute('href', '/settings/dqg')

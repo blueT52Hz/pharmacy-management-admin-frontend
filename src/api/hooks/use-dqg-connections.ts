@@ -4,6 +4,7 @@ import {
   dqgConnectResultSchema,
   type ConnectDqgBranchInput,
   type DqgConnectionList,
+  type UpdateDqgChainAccountInput,
 } from '@/api/contract'
 import { api } from '@/api/client'
 import { KEY_STATUS, KEY_TRANSACTIONS } from './use-dqg'
@@ -60,7 +61,7 @@ export function useUpdateDqgChainAccount() {
   const invalidate = useInvalidateConnections()
   return useMutation({
     // BE đăng nhập thử bằng tài khoản mới rồi mới lưu; thân phản hồi không dùng (danh sách được tải lại).
-    mutationFn: async (v: { username: string; password: string }) => {
+    mutationFn: async (v: UpdateDqgChainAccountInput) => {
       await api.put(`${BASE}/chain-account`, v)
     },
     onSuccess: invalidate,

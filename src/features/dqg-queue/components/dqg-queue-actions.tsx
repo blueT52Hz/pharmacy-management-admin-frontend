@@ -29,7 +29,6 @@ type Props = {
 export function DqgQueueActions({ branchId, selectedIds, onSent }: Props) {
   const canWrite = useCan('dqg:write')
   const canRead = useCan('dqg:read')
-  const canScan = useCan('dqg:connect')
   const qc = useQueryClient()
   const navigate = useNavigate()
   const goToConnections = () => navigate({ to: '/dqg-connections' })
@@ -80,7 +79,7 @@ export function DqgQueueActions({ branchId, selectedIds, onSent }: Props) {
         qc.invalidateQueries({ queryKey: KEY_TRANSACTIONS }),
         qc.invalidateQueries({ queryKey: KEY_STATUS }),
       ])
-    if (!canScan) {
+    if (!canRead) {
       void reload()
       return
     }

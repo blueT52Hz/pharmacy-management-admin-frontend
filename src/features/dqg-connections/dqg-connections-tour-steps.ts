@@ -29,13 +29,13 @@ export const pageTours: PageTour[] = [
         target: 'dqg-connections-chain-account',
         title: 'Tài khoản cơ sở chính',
         content:
-          'Thẻ này chỉ hiện khi đã có tài khoản chuỗi, dùng chung cho các chi nhánh kiểu chuỗi nhà thuốc. Nút "Thay đổi" chỉ hiện với tài khoản có quyền kết nối và phạm vi tất cả chi nhánh.',
+          'Thẻ này cho biết tài khoản chuỗi đang dùng chung cho các chi nhánh kiểu chuỗi nhà thuốc, chỉ hiện với tài khoản xem được toàn chuỗi. Tài khoản chuỗi được quản lý ở Cài đặt → Liên thông CSDL Dược, bấm "Quản lý trong Cài đặt" để sang đó.',
       },
       {
         target: 'dqg-connections-status-tabs',
         title: 'Lọc chi nhánh theo trạng thái',
         content:
-          'Chọn Tất cả hoặc một trạng thái như "Chưa kết nối", "Chưa liên kết thuốc", "Đồng bộ lỗi", "Đã kết nối" để lọc bảng bên dưới, số trong ngoặc là số chi nhánh. Với chi nhánh chưa kết nối, bấm "Kết nối" ở cột Thao tác để mở hộp nhập loại kết nối và tài khoản. Chi nhánh đã kết nối có "Sửa thiết lập" và "Huỷ kết nối", các nút này chỉ hiện với tài khoản có quyền kết nối.',
+          'Chọn Tất cả hoặc một trạng thái như "Chưa kết nối", "Chưa liên kết thuốc", "Đồng bộ lỗi", "Đã kết nối" để lọc bảng bên dưới, số trong ngoặc là số chi nhánh. Việc kết nối, sửa thiết lập và huỷ kết nối ở cột Thao tác chỉ dành cho Quản trị toàn hệ thống: hộp kết nối chỉ cần nhập Số GCN và mã chi nhánh trên CSDL Dược, tài khoản đăng nhập lấy từ Cài đặt.',
       },
     ],
   },

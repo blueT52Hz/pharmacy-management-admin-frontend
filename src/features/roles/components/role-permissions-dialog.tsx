@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { PERMISSION_CODES, PERMISSIONS, type PermissionCode, type Role } from '@/api/contract'
+import { GRANTABLE_PERMISSIONS, isGrantablePermission, PERMISSIONS, type PermissionCode, type Role } from '@/api/contract'
 import { useRolePermissions, useUpdateRolePermissions } from '@/api/hooks/use-roles'
 import { getApiError } from '@/lib/get-api-error'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -17,12 +17,14 @@ import { useRoleEditBlock } from './use-role-edit-block'
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; currentRow: Role }
 
 /** Phần chọn quyền, mount sau khi đã có dữ liệu để khởi tạo state một lần. */
-function PermissionsEditor({ role, initial, readOnly, onDone }: {
+function PermissionsEditor({ role, initial: rawInitial, readOnly, onDone }: {
   role: Role
   initial: PermissionCode[]
   readOnly: boolean
   onDone: () => void
 }) {
+  // Quyền chỉ Quản trị toàn hệ thống (dữ liệu cũ) không hiện trong picker và không gửi lại khi lưu.
+  const initial = rawInitial.filter(isGrantablePermission)
   const [picked, setPicked] = useState<PermissionCode[]>(initial)
   const update = useUpdateRolePermissions()
   const disabledCodes = useDisabledPermissionCodes()
@@ -57,7 +59,7 @@ function PermissionsEditor({ role, initial, readOnly, onDone }: {
         <div className='flex items-center justify-between text-sm'>
           <span className='font-medium'>Quyền</span>
           <span className='text-muted-foreground tabular-nums'>
-            {picked.length} / {PERMISSION_CODES.length} quyền
+            {picked.length} / {GRANTABLE_PERMISSIONS.length} quyền
           </span>
         </div>
         <PermissionGroupPicker

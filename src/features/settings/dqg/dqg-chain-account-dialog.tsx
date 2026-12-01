@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
+import { AxiosError } from 'axios'
 import { CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
+  DQG_ERROR_CHAIN_ACCOUNT_EXISTS,
   DQG_ERROR_CHAIN_ACCOUNT_IN_FLIGHT,
-  maskDqgUsername,
+  DQG_ERROR_CHAIN_USERNAME_MISMATCH,
+  DQG_ERROR_LOGIN_FAILED,
   type DqgChainAccount,
 } from '@/api/contract'
 import {
@@ -26,45 +29,68 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Có = đang đổi tài khoản / mật khẩu; không = nhập lần đầu. */
+  /** Có = đang đổi tài khoản / mật khẩu; không = nhập lần đầu. `username` đầy đủ có vì chỉ SUPER_ADMIN mở được dialog này. */
   account?: DqgChainAccount | null
 }
 
-type Mode = 'password' | 'switch'
-type TestState = { ok: true } | { ok: false; message: string }
+type TestState = { username: string; password: string; ok: boolean; message?: string }
 type SaveError = { message: string; inFlight: boolean }
 
+const TOO_MANY_TESTS = 'Thử quá nhiều lần, vui lòng đợi 1 phút'
+
+/** Thông báo rõ cho các lỗi BE của luồng tài khoản chuỗi; lỗi khác dùng message của BE. */
+function describeError(e: unknown, fallback: string): string {
+  if (e instanceof AxiosError && e.response?.status === 429) return TOO_MANY_TESTS
+  const err = getApiError(e)
+  switch (err?.code) {
+    case DQG_ERROR_CHAIN_USERNAME_MISMATCH:
+      return 'Tên đăng nhập khác tài khoản hiện tại. Mở lại hộp thoại và thử lại.'
+    case DQG_ERROR_CHAIN_ACCOUNT_EXISTS:
+      return 'Tên đăng nhập này trùng một tài khoản CSDL Dược khác đã có trong hệ thống.'
+    case DQG_ERROR_LOGIN_FAILED:
+      return err.message || 'Đăng nhập CSDL Dược thất bại, kiểm tra lại tên đăng nhập và mật khẩu.'
+    default:
+      return err?.message ?? fallback
+  }
+}
+
 /**
- * Nhập / đổi tài khoản CSDL Dược của chuỗi (một tài khoản dùng chung mọi chi nhánh).
- * FE chỉ biết tên đăng nhập đã che nên người dùng chọn rõ: chỉ đổi mật khẩu (tên nhập phải khớp
- * mẫu che, tránh BE hiểu nhầm là đổi tài khoản) hoặc đổi sang tài khoản khác (cảnh báo + xác nhận).
+ * Nhập / đổi tài khoản CSDL Dược của chuỗi (một tài khoản dùng chung mọi chi nhánh). SUPER_ADMIN thấy tên đầy đủ:
+ * ô tên điền sẵn; giữ nguyên tên → chỉ đổi mật khẩu (`mode: 'password'`); sửa tên → tự cảnh báo + bắt xác nhận
+ * rồi gửi `mode: 'switch'`. Chưa có tài khoản → tạo mới (gửi `switch`).
  */
 export function DqgChainAccountDialog({ open, onOpenChange, account }: Props) {
   const update = useUpdateDqgChainAccount()
   const test = useTestDqgChainLogin()
   const hasAccount = !!account
-  const [mode, setMode] = useState<Mode>('password')
-  const [username, setUsername] = useState('')
+  const currentName = account?.username ?? ''
+  const [username, setUsername] = useState(currentName)
   const [password, setPassword] = useState('')
   const [confirmed, setConfirmed] = useState(false)
   const [testState, setTestState] = useState<TestState>()
   const [error, setError] = useState<SaveError>()
 
+  // Mở dialog → ô tên điền sẵn tên hiện tại (tài khoản có thể vừa đổi từ lần mở trước).
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setUsername(currentName)
+  }
+
   const user = username.trim()
-  const switching = hasAccount && mode === 'switch'
-  const mismatch =
-    hasAccount && mode === 'password' && !!user && maskDqgUsername(user) !== account.usernameMasked
-  const canSubmit =
-    !!user && !!password && !mismatch && (!switching || confirmed) && !update.isPending
+  const switching = hasAccount && !!user && user !== currentName
+  const mode = !hasAccount || switching ? 'switch' : 'password'
+  const canSubmit = !!user && !!password && (!switching || confirmed) && !update.isPending
+  // Kết quả kiểm tra chỉ đúng với giá trị đã gửi; form đã sửa thì bỏ kết quả cũ.
+  const shownTest =
+    testState && testState.username === user && testState.password === password ? testState : undefined
 
   const close = () => {
-    setMode('password')
-    setUsername('')
+    setUsername(currentName)
     setPassword('')
     setConfirmed(false)
     setTestState(undefined)
@@ -73,36 +99,33 @@ export function DqgChainAccountDialog({ open, onOpenChange, account }: Props) {
   }
 
   const runTest = () => {
+    const snap = { username: user, password }
     setTestState(undefined)
-    test.mutate(
-      { username: user, password },
-      {
-        onSuccess: () => setTestState({ ok: true }),
-        onError: (e) =>
-          setTestState({
-            ok: false,
-            message: getApiError(e)?.message ?? 'Không kiểm tra được đăng nhập, vui lòng thử lại',
-          }),
-      }
-    )
+    test.mutate(snap, {
+      onSuccess: () => setTestState({ ...snap, ok: true }),
+      onError: (e) =>
+        setTestState({
+          ...snap,
+          ok: false,
+          message: describeError(e, 'Không kiểm tra được đăng nhập, vui lòng thử lại'),
+        }),
+    })
   }
 
   const save = () => {
     setError(undefined)
     update.mutate(
-      { username: user, password },
+      { username: user, password, mode },
       {
         onSuccess: () => {
           toast.success(hasAccount ? 'Đã cập nhật tài khoản CSDL Dược của chuỗi' : 'Đã lưu tài khoản CSDL Dược của chuỗi')
           close()
         },
-        onError: (e) => {
-          const err = getApiError(e)
+        onError: (e) =>
           setError({
-            message: err?.message ?? 'Không lưu được tài khoản',
-            inFlight: err?.code === DQG_ERROR_CHAIN_ACCOUNT_IN_FLIGHT,
-          })
-        },
+            message: describeError(e, 'Không lưu được tài khoản'),
+            inFlight: getApiError(e)?.code === DQG_ERROR_CHAIN_ACCOUNT_IN_FLIGHT,
+          }),
       }
     )
   }
@@ -119,27 +142,6 @@ export function DqgChainAccountDialog({ open, onOpenChange, account }: Props) {
           </DialogDescription>
         </DialogHeader>
         <div className='space-y-4'>
-          {hasAccount && (
-            <>
-              <p className='text-sm'>
-                Đang dùng: <span className='font-mono'>{account.usernameMasked}</span>
-              </p>
-              <RadioGroup value={mode} onValueChange={(v) => setMode(v as Mode)}>
-                <div className='flex items-center gap-2'>
-                  <RadioGroupItem value='password' id='dqg-mode-password' />
-                  <Label htmlFor='dqg-mode-password' className='font-normal'>
-                    Chỉ đổi mật khẩu (cùng tài khoản)
-                  </Label>
-                </div>
-                <div className='flex items-center gap-2'>
-                  <RadioGroupItem value='switch' id='dqg-mode-switch' />
-                  <Label htmlFor='dqg-mode-switch' className='font-normal'>
-                    Đổi sang tài khoản khác
-                  </Label>
-                </div>
-              </RadioGroup>
-            </>
-          )}
           <div className='space-y-2'>
             <Label htmlFor='dqg-chain-username'>Tên đăng nhập (mã số thuế)</Label>
             <Input
@@ -147,7 +149,7 @@ export function DqgChainAccountDialog({ open, onOpenChange, account }: Props) {
               value={username}
               onChange={(e) => {
                 setUsername(e.target.value)
-                setTestState(undefined)
+                setConfirmed(false)
               }}
               autoComplete='off'
             />
@@ -157,20 +159,10 @@ export function DqgChainAccountDialog({ open, onOpenChange, account }: Props) {
             <PasswordInput
               id='dqg-chain-password'
               value={password}
-              onChange={(e) => {
-                setPassword(e.target.value)
-                setTestState(undefined)
-              }}
+              onChange={(e) => setPassword(e.target.value)}
               autoComplete='new-password'
             />
           </div>
-          {mismatch && (
-            <Alert variant='destructive'>
-              <AlertDescription>
-                Tên đăng nhập khác tài khoản hiện tại — chọn Đổi sang tài khoản khác.
-              </AlertDescription>
-            </Alert>
-          )}
           {switching && (
             <>
               <Alert className='border-amber-500/60 bg-amber-500/10'>
@@ -194,14 +186,14 @@ export function DqgChainAccountDialog({ open, onOpenChange, account }: Props) {
           <p className='text-muted-foreground text-xs'>
             Kiểm tra đăng nhập chỉ cần tên đăng nhập và mật khẩu; số GCN được kiểm khi gửi phiếu.
           </p>
-          {testState?.ok && (
+          {shownTest?.ok && (
             <p className='flex items-center gap-1.5 text-sm text-green-600 dark:text-green-500'>
               <CheckCircle2 className='size-4' /> Đăng nhập thành công
             </p>
           )}
-          {testState && !testState.ok && (
+          {shownTest && !shownTest.ok && (
             <Alert variant='destructive'>
-              <AlertDescription>{testState.message}</AlertDescription>
+              <AlertDescription>{shownTest.message}</AlertDescription>
             </Alert>
           )}
           {error && (

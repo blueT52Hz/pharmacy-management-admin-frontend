@@ -2,11 +2,12 @@ import { http, HttpResponse } from 'msw'
 import {
   connectDqgBranchSchema,
   DQG_CONNECTION_TYPE_LABELS,
+  testDqgChainLoginSchema,
   updateDqgChainAccountSchema,
   type DqgConnectionList,
   type Session,
 } from '@/api/contract'
-import { can, canAccessBranch, visibleBranchIds } from '@/lib/authz'
+import { can, canAccessAllBranches, canAccessBranch, visibleBranchIds } from '@/lib/authz'
 import { recordAudit } from '@/mocks/domain/audit'
 import {
   chainAccountDto,
@@ -65,7 +66,8 @@ export const dqgConnectionHandlers = [
     const active = store.branches.filter((b) => b.status === 'ACTIVE' && !b.deletedAt).map((b) => b.id)
     const body: DqgConnectionList = {
       items: visibleBranchIds(auth.session, active).map((id) => toConnectionDto(id, unmapped)),
-      chainAccount: chainAccountDto(),
+      // Tài khoản chuỗi chỉ trả cho phạm vi toàn chuỗi (vai trò chi nhánh không thấy), tên đầy đủ chỉ SUPER_ADMIN.
+      chainAccount: canAccessAllBranches(auth.session) ? chainAccountDto(auth.session.isSuperAdmin) : undefined,
       unmappedDrugCount: unmapped,
       canManage: auth.session.isSuperAdmin,
     }
@@ -80,7 +82,7 @@ export const dqgConnectionHandlers = [
     if (!parsed.success) {
       return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
     }
-    const r = updateChainAccount(parsed.data.username, parsed.data.password)
+    const r = updateChainAccount(parsed.data.username, parsed.data.password, parsed.data.mode)
     if (!r.ok) return apiError(r.status, r.code, r.error)
 
     recordAudit({
@@ -88,13 +90,13 @@ export const dqgConnectionHandlers = [
       entityId: 'chain-account', entityLabel: 'Tài khoản cơ sở chính CSDL Dược',
       summary: 'Nhập / thay đổi tài khoản cơ sở chính',
     })
-    return HttpResponse.json(chainAccountDto())
+    return HttpResponse.json(chainAccountDto(true))
   }),
 
   http.post(`${BASE}/chain-account/test`, async ({ request }) => {
     const auth = guardWrite(request)
     if (auth instanceof Response) return auth
-    const parsed = updateDqgChainAccountSchema.safeParse(await request.json())
+    const parsed = testDqgChainLoginSchema.safeParse(await request.json())
     if (!parsed.success) {
       return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
     }

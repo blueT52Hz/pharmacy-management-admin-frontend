@@ -53,6 +53,8 @@ export const dqgBranchConnectionSchema = z.object({
 export type DqgBranchConnection = z.infer<typeof dqgBranchConnectionSchema>
 
 export const dqgChainAccountSchema = z.object({
+  /** Tên đăng nhập đầy đủ: BE chỉ trả cho Quản trị toàn hệ thống (`canManage`); người khác không có key này. */
+  username: z.string().nullish(),
   usernameMasked: z.string(),
   connectedAt: z.string(),
   branchCount: z.number().int().nonnegative(),
@@ -115,22 +117,27 @@ export const dqgConnectResultSchema = z.object({
 })
 export type DqgConnectResult = z.infer<typeof dqgConnectResultSchema>
 
-export const updateDqgChainAccountSchema = z.object({
+export const testDqgChainLoginSchema = z.object({
   username: z.string().trim().min(1, 'Nhập tên đăng nhập (mã số thuế)').max(100, 'Tên đăng nhập tối đa 100 ký tự'),
   password: z.string().min(1, 'Nhập mật khẩu').max(200, 'Mật khẩu tối đa 200 ký tự'),
+})
+
+/**
+ * `password` = chỉ đổi mật khẩu (BE từ chối 1629 nếu khác tên hiện tại); `switch` = đổi sang tài khoản khác.
+ * Chưa có tài khoản thì BE bỏ qua mode (FE gửi `switch`).
+ */
+export const updateDqgChainAccountSchema = testDqgChainLoginSchema.extend({
+  mode: z.enum(['password', 'switch']),
 })
 export type UpdateDqgChainAccountInput = z.infer<typeof updateDqgChainAccountSchema>
 
 /** Mã lỗi BE (1627): còn phiếu đang gửi / chờ kết quả, chặn đổi sang tài khoản khác. */
 export const DQG_ERROR_CHAIN_ACCOUNT_IN_FLIGHT = 'DQG_CHAIN_ACCOUNT_IN_FLIGHT'
+/** Mã lỗi BE (1629): `mode='password'` nhưng tên đăng nhập khác tài khoản đang lưu. */
+export const DQG_ERROR_CHAIN_USERNAME_MISMATCH = 'DQG_CHAIN_USERNAME_MISMATCH'
+/** Mã lỗi BE (1621): tên đăng nhập trùng một tài khoản CSDL Dược khác đã có. */
+export const DQG_ERROR_CHAIN_ACCOUNT_EXISTS = 'DQG_CHAIN_ACCOUNT_EXISTS'
+/** Mã lỗi BE (1620): đăng nhập CSDL Dược thất bại. */
+export const DQG_ERROR_LOGIN_FAILED = 'DQG_LOGIN_FAILED'
 /** Mã lỗi BE (1628): chuỗi chưa có tài khoản CSDL Dược, chưa kết nối chi nhánh được. */
 export const DQG_ERROR_CHAIN_ACCOUNT_MISSING = 'DQG_CHAIN_ACCOUNT_MISSING'
-
-/**
- * Che tên đăng nhập đúng như BE (`maskUsername`): giữ 2 ký tự đầu + 2 ký tự cuối, giữa là `*`;
- * từ 4 ký tự trở xuống che hết. Dùng để so xem tên nhập có khớp tài khoản đang lưu không.
- */
-export function maskDqgUsername(username: string): string {
-  if (username.length <= 4) return '*'.repeat(username.length)
-  return `${username.slice(0, 2)}${'*'.repeat(username.length - 4)}${username.slice(-2)}`
-}

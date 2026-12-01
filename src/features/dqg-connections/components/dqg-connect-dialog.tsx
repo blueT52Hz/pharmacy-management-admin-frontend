@@ -116,7 +116,7 @@ export function DqgConnectDialog({
 
             {chainAccount && (
               <p className='text-muted-foreground text-sm'>
-                Dùng tài khoản chuỗi <span className='font-mono'>{chainAccount.usernameMasked}</span> (đổi ở Cài đặt).
+                Dùng tài khoản chuỗi <span className='font-mono'>{chainAccount.username ?? chainAccount.usernameMasked}</span> (đổi ở Cài đặt).
               </p>
             )}
 

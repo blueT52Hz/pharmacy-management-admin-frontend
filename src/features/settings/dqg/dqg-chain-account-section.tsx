@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Building2 } from 'lucide-react'
 import { useDqgConnections } from '@/api/hooks/use-dqg-connections'
+import { useCanAccessAllBranches } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -11,8 +12,11 @@ import { DqgChainAccountDialog } from './dqg-chain-account-dialog'
 /** Khối "Tài khoản CSDL Dược của chuỗi" ở Cài đặt → Liên thông CSDL Dược. Chỉ SUPER_ADMIN (canManage) được nhập / đổi. */
 export function DqgChainAccountSection() {
   const { data, error } = useDqgConnections()
+  // BE chỉ trả tài khoản chuỗi cho phạm vi toàn chuỗi; vai trò chi nhánh không thấy khối này (tránh báo sai "Chưa có tài khoản").
+  const allBranches = useCanAccessAllBranches()
   const [editing, setEditing] = useState(false)
 
+  if (!allBranches) return null
   if (error) {
     return (
       <p className='text-destructive text-sm'>
@@ -42,7 +46,7 @@ export function DqgChainAccountSection() {
         {account ? (
           <>
             <div>
-              <span className='font-mono'>{account.usernameMasked}</span>
+              <span className='font-mono'>{account.username ?? account.usernameMasked}</span>
               <span className='text-muted-foreground'> · kết nối lúc {formatDateTime(account.connectedAt)}</span>
             </div>
             <div className='text-muted-foreground'>{account.branchCount} chi nhánh đang dùng</div>

@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { PERMISSION_CODES, createRoleSchema } from '@/api/contract'
+import { GRANTABLE_PERMISSIONS, createRoleSchema } from '@/api/contract'
 import { useCreateRole, useRoles } from '@/api/hooks/use-roles'
 import { useSession } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
@@ -137,7 +137,7 @@ export function RoleCreateDialog({ open, onOpenChange }: Props) {
                   <div className='flex items-center justify-between'>
                     <FormLabel>Gán quyền *</FormLabel>
                     <span className='text-sm text-muted-foreground tabular-nums'>
-                      {picked.length} / {PERMISSION_CODES.length} quyền
+                      {picked.length} / {GRANTABLE_PERMISSIONS.length} quyền
                     </span>
                   </div>
                   <PermissionGroupPicker

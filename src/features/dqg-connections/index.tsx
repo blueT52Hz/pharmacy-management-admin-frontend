@@ -1,6 +1,6 @@
 import { useDqgConnections } from '@/api/hooks/use-dqg-connections'
 import { getApiError } from '@/lib/get-api-error'
-import { useCan } from '@/hooks/use-can'
+import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -20,6 +20,8 @@ const GUIDE_URL =
 export function DqgConnections() {
   const { data, isLoading, error } = useDqgConnections()
   const canOpenSettings = useCan('system-setting:read')
+  // Vai trò chi nhánh không nhận tài khoản chuỗi từ BE → không hiện thẻ (tránh báo sai "Chưa có tài khoản").
+  const allBranches = useCanAccessAllBranches()
   const anyConnected =
     data?.items.some((r) => r.status !== 'not_connected') ?? false
 
@@ -58,7 +60,7 @@ export function DqgConnections() {
             unmappedDrugCount={data.unmappedDrugCount}
           />
         )}
-        {data && (
+        {data && allBranches && (
           <DqgChainAccountCard account={data.chainAccount} canOpenSettings={canOpenSettings} />
         )}
         {error ? (

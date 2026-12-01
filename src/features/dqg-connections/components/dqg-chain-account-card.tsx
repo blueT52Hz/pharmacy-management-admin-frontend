@@ -44,7 +44,7 @@ export function DqgChainAccountCard({ account, canOpenSettings }: Props) {
       <CardContent className='text-sm'>
         {account ? (
           <>
-            <span className='font-mono'>{account.usernameMasked}</span>
+            <span className='font-mono'>{account.username ?? account.usernameMasked}</span>
             <span className='text-muted-foreground'>
               {' '}· kết nối lúc {formatDateTime(account.connectedAt)}
             </span>
