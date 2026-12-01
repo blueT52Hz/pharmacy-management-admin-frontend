@@ -1,21 +1,133 @@
 import { describe, expect, it } from 'vitest'
+import { parseDateCell } from '@/components/stock-doc/doc-excel'
 import { mapOf, resolved } from '@/test-utils/resolved-fixture'
-import { planReceiptImport, type ImportedRow } from './goods-receipt-excel'
+import { mergeLots, receiptLineCount } from './goods-receipt-draft'
+import { planReceiptImport, readReceiptFile, type ImportedRow } from './goods-receipt-excel'
 
-const row = (rowNo: number, code: string, qty: number, cost: number | null = null): ImportedRow => ({ rowNo, code, qty, cost, discount: 0 })
+const HEADER = ['Mã hàng', 'Tên hàng', 'Số lô', 'Ngày sản xuất', 'Hạn dùng', 'Số lượng', 'Đơn giá', 'Giảm giá']
+async function xlsxFile(rows: unknown[][]) {
+  const XLSX = await import('xlsx')
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'NhapHang')
+  return new File([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], 'nhap.xlsx')
+}
+
+describe('parseDateCell', () => {
+  it.each([
+    ['15/01/2026', '2026-01-15'], ['5/1/2026', '2026-01-05'], ['15-01-2026', '2026-01-15'], ['2026-01-15', '2026-01-15'],
+    [46037, '2026-01-15'], // serial của ô ngày Excel
+    ['', ''], [undefined, ''], ['   ', ''],
+    ['31/02/2026', null], ['2026/01/15', null], ['abc', null], ['15/13/2026', null], [-5, null],
+  ])('%s → %s', (v, out) => expect(parseDateCell(v)).toBe(out))
+})
+
+describe('readReceiptFile (cột, ngày, luật lô)', () => {
+  it('đủ cột: parse lô + ngày dd/MM/yyyy, serial Excel, yyyy-MM-dd; giá trống = null', async () => {
+    const { ok, errors } = await readReceiptFile(await xlsxFile([
+      HEADER,
+      ['A', 'x', 'LO1', '15/01/2020', '15/01/2099', 10, 25000, 0],
+      ['A', 'x', 'LO2', 46037, 'ghi chú sai', 5, '', ''],
+      ['B', 'x', 'LO3', '2020-01-01', 73416, 3, '', ''], // 73416 = 2101-01-01
+    ]))
+    expect(errors.map((e) => [e.rowNo, e.message])).toEqual([[3, 'Hạn dùng không hợp lệ (dd/MM/yyyy)']])
+    expect(ok).toEqual([
+      { rowNo: 2, code: 'A', lotNumber: 'LO1', mfgDate: '2020-01-15', expDate: '2099-01-15', qty: 10, cost: 25000, discount: 0 },
+      { rowNo: 4, code: 'B', lotNumber: 'LO3', mfgDate: '2020-01-01', expDate: '2101-01-01', qty: 3, cost: null, discount: 0 },
+    ])
+  })
+
+  it('nhận tên cột biến thể (lô, nsx, hsd, ...), thứ tự cột bất kỳ', async () => {
+    const { ok, errors } = await readReceiptFile(await xlsxFile([
+      ['SL', 'HSD', 'NSX', 'Lô', 'Mã hàng'],
+      [2, '01/01/2099', '01/01/2020', 'L9', 'A'],
+    ]))
+    expect(errors).toEqual([])
+    expect(ok[0]).toMatchObject({ code: 'A', lotNumber: 'L9', mfgDate: '2020-01-01', expDate: '2099-01-01', qty: 2 })
+  })
+
+  it.each([['Số lô'], ['Ngày sản xuất'], ['Hạn dùng']])('thiếu cột bắt buộc "%s" → ném lỗi chung của file', async (col) => {
+    const idx = HEADER.indexOf(col)
+    const rows = [HEADER, ['A', 'x', 'L1', '01/01/2020', '01/01/2099', 1, '', '']].map((r) => r.filter((_, i) => i !== idx))
+    await expect(readReceiptFile(await xlsxFile(rows))).rejects.toThrow('File thiếu cột bắt buộc')
+  })
+
+  it('lỗi từng dòng rõ ràng, dòng tốt vẫn đọc được', async () => {
+    const { ok, errors } = await readReceiptFile(await xlsxFile([
+      HEADER,
+      ['A', '', '', '01/01/2020', '01/01/2099', 1, '', ''], // thiếu lô
+      ['A', '', 'L1', '', '01/01/2099', 1, '', ''], // thiếu NSX
+      ['A', '', 'L2', '01/01/2020', '', 1, '', ''], // thiếu HSD
+      ['A', '', 'L3', '32/01/2020', '01/01/2099', 1, '', ''], // NSX sai
+      ['A', '', 'L4', '01/01/2020', '01/01/2020', 1, '', ''], // HSD = NSX
+      ['A', '', 'L5', '01/01/2020', '01/01/2021', 1, '', ''], // HSD < hôm nay
+      ['A', '', 'L6', '01/01/2099', '01/01/2098', 1, '', ''], // HSD < NSX
+      ['A', '', 'L7', '01/01/2020', '01/01/2099', 0, '', ''], // SL 0
+      ['A', '', 'L'.repeat(51), '01/01/2020', '01/01/2099', 1, '', ''], // lô quá dài
+      ['A'.repeat(51), '', 'L8', '01/01/2020', '01/01/2099', 1, '', ''], // mã quá dài
+      ['A', '', 'L9', '01/01/2020', '01/01/2099', 1, 100, 200], // giảm > giá
+      ['A', '', 'OK', '01/01/2020', '01/01/2099', 1, '', ''],
+    ]))
+    expect(errors.map((e) => [e.rowNo, e.message])).toEqual([
+      [2, 'Thiếu số lô'], [3, 'Thiếu ngày sản xuất'], [4, 'Thiếu hạn dùng'],
+      [5, 'Ngày sản xuất không hợp lệ (dd/MM/yyyy)'], [6, 'Hạn sử dụng phải sau ngày sản xuất'],
+      [7, 'Lô đã hết hạn, không thể nhập kho'], [8, 'Hạn sử dụng phải sau ngày sản xuất'],
+      [9, 'Số lượng phải là số nguyên lớn hơn 0'], [10, 'Số lô quá dài (tối đa 50 ký tự)'],
+      [11, 'Mã hàng quá dài (tối đa 50 ký tự)'], [12, 'Đơn giá / giảm giá không hợp lệ'],
+    ])
+    expect(ok.map((r) => r.lotNumber)).toEqual(['OK'])
+  })
+})
+
+const row = (rowNo: number, code: string, lotNumber: string, qty: number, o: Partial<ImportedRow> = {}): ImportedRow => ({
+  rowNo, code, lotNumber, mfgDate: '2020-01-01', expDate: '2099-01-01', qty, cost: null, discount: 0, ...o,
+})
 
 describe('planReceiptImport (scope chain)', () => {
   const map = mapOf(
     resolved('A', 'found'), resolved('B', 'found', { hasLot: false }), resolved('C', 'inactive'), resolved('D', 'not_found'),
     resolved('9300', 'found', { id: 'id-A', drugCode: 'A', matchedBy: 'barcode' })
   )
-  it('gộp theo hàng, giữ giá dòng đầu; hàng chưa có lô ở chi nhánh vẫn thêm; not_found/inactive lỗi dòng', () => {
-    const p = planReceiptImport([row(2, 'A', 3, 1000), row(3, 'B', 1), row(4, '9300', 2, 2000), row(5, 'C', 1), row(6, 'D', 1)], map)
-    expect(p.groups).toEqual([
-      { drugId: 'id-A', rowNo: 2, code: 'A', qty: 5, cost: 1000, discount: 0, rows: 2 },
-      { drugId: 'id-B', rowNo: 3, code: 'B', qty: 1, cost: null, discount: 0, rows: 1 },
+  it('cùng hàng nhiều lô → MỘT hàng nhiều lô (KHÔNG cộng SL khác lô); giá = dòng đầu; hàng chưa có lô ở chi nhánh vẫn thêm', () => {
+    const p = planReceiptImport([row(2, 'A', 'L1', 3, { cost: 1000 }), row(3, 'B', 'L1', 1), row(4, '9300', 'L2', 2, { cost: 1000 })], map)
+    expect(p.errors).toEqual([])
+    expect(p.groups).toHaveLength(2)
+    expect(p.groups[0]).toMatchObject({ drugId: 'id-A', cost: 1000, rows: 2 })
+    expect(p.groups[0].lots.map((l) => [l.lotNumber, l.qty])).toEqual([['L1', 3], ['L2', 2]])
+    expect(p.notes).toHaveLength(1) // barcode
+  })
+  it('trùng hàng + số lô + NSX + HSD → cộng SL; khác ngày → lỗi dòng (BE cấm trùng hàng + số lô)', () => {
+    const p = planReceiptImport([row(2, 'A', 'L1', 3), row(3, 'A', 'l1', 4), row(4, 'A', 'L1', 5, { expDate: '2098-01-01' })], map)
+    expect(p.groups[0].lots).toEqual([{ rowNo: 2, lotNumber: 'L1', mfgDate: '2020-01-01', expDate: '2099-01-01', qty: 7 }])
+    expect(p.groups[0].rows).toBe(2)
+    expect(p.errors.map((e) => [e.rowNo, e.message])).toEqual([[4, 'Trùng số lô L1 với dòng 2 nhưng khác ngày sản xuất / hạn dùng']])
+  })
+  it('cùng số lô nhưng khác hàng là hai lô riêng', () => {
+    const p = planReceiptImport([row(2, 'A', 'L1', 3), row(3, 'B', 'L1', 4)], map)
+    expect(p.groups.map((g) => g.lots.length)).toEqual([1, 1])
+  })
+  it('not_found/inactive lỗi dòng; dòng khác vẫn vào; đơn giá khác dòng đầu có ghi chú', () => {
+    const p = planReceiptImport([row(2, 'A', 'L1', 1, { cost: 1000 }), row(3, 'C', 'L1', 1), row(4, 'D', 'L1', 1), row(5, 'A', 'L2', 1, { cost: 2000 })], map)
+    expect(p.errors.map((e) => [e.rowNo, e.message])).toEqual([[3, 'Hàng đã ngừng kinh doanh'], [4, 'Không có mã hàng này']])
+    expect(p.groups[0].lots).toHaveLength(2)
+    expect(p.notes[0]).toContain('Dòng 5')
+  })
+})
+
+describe('mergeLots / receiptLineCount', () => {
+  it('lô trùng cùng ngày cộng SL, khác ngày vào conflicts, lô mới nối thêm', () => {
+    const cur = [{ key: 'k', lotNumber: 'L1', mfgDate: '2020-01-01', expDate: '2099-01-01', qty: 2 }]
+    const m = mergeLots(cur, [
+      { lotNumber: 'l1', mfgDate: '2020-01-01', expDate: '2099-01-01', qty: 3 },
+      { lotNumber: 'L1', mfgDate: '2020-01-01', expDate: '2098-01-01', qty: 9 },
+      { lotNumber: 'L2', mfgDate: '2020-01-01', expDate: '2099-01-01', qty: 1 },
     ])
-    expect(p.errors.map((e) => [e.rowNo, e.message])).toEqual([[5, 'Hàng đã ngừng kinh doanh'], [6, 'Không có mã hàng này']])
-    expect(p.notes).toHaveLength(1)
+    expect(m.lots.map((l) => [l.lotNumber, l.qty])).toEqual([['L1', 5], ['L2', 1]])
+    expect(m.conflicts).toEqual(['L1'])
+    expect(cur[0].qty).toBe(2) // không đổi bản gốc
+  })
+  it('đếm dòng gửi BE: mỗi lô 1 dòng, hàng chưa có lô 1 dòng', () => {
+    const lot = (n: string) => ({ key: n, lotNumber: n, mfgDate: '', expDate: '', qty: 1 })
+    const it = (lots: ReturnType<typeof lot>[]) => ({ key: 'x', drugId: 'd', unitId: 'u', qty: 0, unitCost: 0, discount: 0, lots })
+    expect(receiptLineCount([it([lot('a'), lot('b'), lot('c')]), it([]), it([lot('z')])])).toBe(5)
   })
 })

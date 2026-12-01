@@ -3,6 +3,12 @@
  * SheetJS chỉ tải khi người dùng bấm (lazy import) để không nặng trang.
  */
 
+/**
+ * Chuẩn hoá mã hàng gửi BE: bỏ khoảng trắng đầu/cuối và gộp khoảng trắng bên trong thành MỘT dấu cách.
+ * BE (`normalizeCodes`) làm y hệt — FE và BE cùng một quy ước.
+ */
+export const cleanCode = (s: string) => s.trim().replace(/\s+/g, ' ')
+
 export const normText = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
 
 /** Tải file mẫu .xlsx: `rows[0]` là tiêu đề, còn lại là dòng ví dụ. */
@@ -51,3 +57,38 @@ export function parseNonNegativeInt(v: unknown): number | null {
   const s = String(v ?? '').trim().replace(/[.\s]/g, '')
   return /^\d+$/.test(s) ? Number(s) : null
 }
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
+const isoOf = (y: number, m: number, d: number): string | null => {
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null
+  return `${y}-${pad2(m)}-${pad2(d)}`
+}
+
+/**
+ * Ô ngày → 'yyyy-MM-dd'. Nhận: ô ngày Excel (số serial / Date), chữ dd/MM/yyyy (cũng dd-MM-yyyy, dd.MM.yyyy), yyyy-MM-dd.
+ * Ô trống → '' ; sai định dạng / ngày không có thật → null.
+ */
+export function parseDateCell(v: unknown): string | null {
+  if (v === undefined || v === null) return ''
+  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : isoOf(v.getFullYear(), v.getMonth() + 1, v.getDate())
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v) || v < 1 || v > 2958465) return null // 1900-01-01 .. 9999-12-31
+    const dt = new Date(Math.round((Math.floor(v) - 25569) * 86_400_000)) // serial Excel → UTC (1970-01-01 = 25569)
+    return isoOf(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate())
+  }
+  const s = String(v).trim()
+  if (!s) return ''
+  let m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s)
+  if (m) return isoOf(Number(m[3]), Number(m[2]), Number(m[1]))
+  m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s)
+  if (m) return isoOf(Number(m[1]), Number(m[2]), Number(m[3]))
+  return null
+}
+
+/** BE: mã gửi tra tối đa 50 ký tự. */
+export const MAX_CODE_LENGTH = 50
+
+/** Lỗi dòng của ô Mã hàng (đã trim); `null` = hợp lệ. Dòng lỗi này chỉ bỏ dòng đó, các dòng khác vẫn xử lý. */
+export const codeIssue = (code: string): string | null =>
+  !code ? 'Thiếu mã hàng' : code.length > MAX_CODE_LENGTH ? `Mã hàng quá dài (tối đa ${MAX_CODE_LENGTH} ký tự)` : null

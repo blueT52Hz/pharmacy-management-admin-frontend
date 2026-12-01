@@ -8,7 +8,7 @@ import { isRealDomain } from '@/api/real-domains'
 import { toLocalInput } from '@/lib/local-datetime-input'
 import { receiptAmounts, type ExpenseKind } from '@/lib/goods-receipt-amounts'
 import {
-  headerFromDoc, itemQty, itemsFromDoc, linesFromItems, newKey,
+  headerFromDoc, itemQty, itemsFromDoc, linesFromItems, mergeLots, newKey,
   type ExpenseDraft, type HeaderDraft, type ItemDraft, type LotDraft,
 } from './goods-receipt-draft'
 
@@ -68,6 +68,35 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     setHeader({ expenses: [...header.expenses.filter((e) => e.kind !== kind), ...list] })
   }
 
+  /** Phiếu mới, hàng đầu tiên: tự áp các chi phí "Tự động áp dụng khi nhập hàng". */
+  const autoApplyExpenses = () => {
+    if (items.length === 0 && !doc && !expensesTouched && settings.purchaseExpenseEnabled) {
+      const auto = (['supplier', 'other'] as const).flatMap((k) => availableExpenseTypes(k).filter((t) => t.autoApply))
+      setHeader({ expenses: auto.map((t) => ({ expenseTypeId: t.id, code: t.code, name: t.name, kind: t.kind, valueType: t.valueType, value: t.value })) })
+    }
+  }
+
+  /**
+   * Excel: thêm MỘT hàng theo lô với đủ số lô + NSX + HSD. Hàng đã có trên phiếu → nối thêm lô vào dòng hàng đó
+   * (trùng số lô: cùng NSX/HSD thì cộng SL, khác ngày thì trả về trong `conflicts`, không ghi đè).
+   * Hàng mới lên ĐẦU lưới, giá nhập mặc định = giá nhập cuối khi `unitCost` không có.
+   */
+  const addLots = (drugId: string, lots: Omit<LotDraft, 'key'>[], opts?: { unitCost?: number; discount?: number }): { status: 'ok' | 'missing'; conflicts: string[] } => {
+    const d = drugs.get(drugId)
+    if (!d) return { status: 'missing', conflicts: [] }
+    const existing = items.find((i) => i.drugId === drugId)
+    const merged = mergeLots(existing?.lots ?? [], lots)
+    if (!existing) autoApplyExpenses()
+    setItems((xs) => {
+      const ex = xs.find((i) => i.drugId === drugId)
+      if (ex) return xs.map((i) => (i.key === ex.key ? { ...i, lots: mergeLots(i.lots, lots).lots } : i))
+      const unitId = d.baseUnitId
+      const unitCost = opts?.unitCost ?? defaultCost(d, unitId)
+      return [{ key: newKey(), drugId, unitId, qty: 0, unitCost, discount: Math.min(opts?.discount ?? 0, unitCost), lots: mergeLots([], lots).lots }, ...xs]
+    })
+    return { status: 'ok', conflicts: merged.conflicts }
+  }
+
   /**
    * Như KiotViet: chọn lại hàng không lô = +qty; hàng lô đã có → 'exists' để nháy dòng. Hàng mới lên ĐẦU lưới.
    * `opts` (Excel, Sao chép) chỉ áp cho dòng mới. Ghi bằng updater để gọi nhiều lần liên tiếp không thêm trùng.
@@ -77,11 +106,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     if (!d) return 'missing'
     const before = items.find((i) => i.drugId === drugId)
     if (before && d.trackLots) return 'exists'
-    // Phiếu mới, hàng đầu tiên: tự áp các chi phí "Tự động áp dụng khi nhập hàng".
-    if (!before && items.length === 0 && !doc && !expensesTouched && settings.purchaseExpenseEnabled) {
-      const auto = (['supplier', 'other'] as const).flatMap((k) => availableExpenseTypes(k).filter((t) => t.autoApply))
-      setHeader({ expenses: auto.map((t) => ({ expenseTypeId: t.id, code: t.code, name: t.name, kind: t.kind, valueType: t.valueType, value: t.value })) })
-    }
+    if (!before) autoApplyExpenses()
     // Hàng theo lô: SL = tổng SL các lô → chưa có lô thì 0. Excel truyền SL sẵn thì giữ (lô đầu điền sẵn SL đó).
     const qty = qtyArg ?? (d.trackLots ? 0 : 1)
     setItems((xs) => {
@@ -125,8 +150,6 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   /** Hàng đang KD thuộc các nhóm, chưa có trên lưới — theo thứ tự danh mục. */
   const newDrugsInCategories = (categoryIds: string[]) =>
     [...drugs.values()].filter((d) => d.status === 'active' && categoryIds.includes(d.categoryId) && !items.some((i) => i.drugId === d.id))
-  const findDrugByCode = (code: string) =>
-    [...drugs.values()].find((d) => d.code.trim().toLowerCase() === code.trim().toLowerCase())
 
   // Chi phí nhập bật theo thiết lập (danh mục loại chi phí vẫn mock); VAT chỉ chế độ BE, cộng vào Cần trả.
   // Chế độ BE: thiết lập mock mất sau F5 → phiếu BE đã có chi phí thì coi như đang bật, tránh lưu lại làm mất chi phí.
@@ -205,8 +228,8 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   }
 
   return {
-    header, setHeader, items, drugOf, unitsOf, tracksLots, addDrug, appendItems, newDrugsInCategories, updateItem, changeUnit, removeItem, setLots,
-    findDrugByCode, availableExpenseTypes, setExpenses, amounts, payNow, expensesOn, staleExpenses, beMode,
+    header, setHeader, items, drugOf, unitsOf, tracksLots, addDrug, addLots, appendItems, newDrugsInCategories, updateItem, changeUnit, removeItem, setLots,
+    availableExpenseTypes, setExpenses, amounts, payNow, expensesOn, staleExpenses, beMode,
     saveIssue, completeIssue, dirty, localDirty, toInput, resetLocal, loaded: !!drugPage, draftSnapshot, restoreDraft,
   }
 }

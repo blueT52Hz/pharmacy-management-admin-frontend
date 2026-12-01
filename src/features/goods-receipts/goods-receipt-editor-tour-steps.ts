@@ -19,7 +19,7 @@ export const pageTours: PageTour[] = [
         target: 'goods-receipt-editor-toolbar',
         title: 'Thêm hàng vào phiếu',
         content:
-          'Gõ vào ô "Tìm hàng hóa theo mã hoặc tên (F3)" để thêm hàng vào phiếu. Cùng thanh này còn có nút chọn hàng từ danh sách và menu "Nhập từ Excel" (chọn file hoặc tải file mẫu). Ở cuối thanh là tổng số lượng trong phiếu.',
+          'Gõ vào ô "Tìm hàng hóa theo mã, tên, barcode, số đăng ký (F3)" để thêm hàng vào phiếu. Cùng thanh này còn có nút chọn hàng từ danh sách và nút nhập Excel (file mẫu có cột Mã hàng, Số lô, Ngày sản xuất, Hạn dùng, Số lượng, Đơn giá, Giảm giá; mỗi dòng là một lô). Ở cuối thanh là tổng số lượng trong phiếu.',
         placement: 'bottom',
       },
       {

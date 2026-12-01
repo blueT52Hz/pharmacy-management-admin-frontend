@@ -35,6 +35,25 @@ export const newKey = () => `k${++seq}`
 
 export const itemQty = (it: ItemDraft) => (it.lots.length ? it.lots.reduce((s, l) => s + l.qty, 0) : it.qty)
 
+/** Số dòng phiếu gửi BE (mỗi lô 1 dòng; hàng chưa có lô / không lô 1 dòng) — BE giới hạn 200. */
+export const receiptLineCount = (items: ItemDraft[]) => items.reduce((n, i) => n + Math.max(1, i.lots.length), 0)
+
+/**
+ * Gộp lô mới vào danh sách lô của dòng hàng. Trùng số lô (không phân biệt hoa thường): cùng NSX + HSD → cộng SL;
+ * khác ngày → bỏ qua và ghi số lô vào `conflicts` (BE cấm hai dòng cùng hàng + số lô).
+ */
+export function mergeLots(current: LotDraft[], add: Omit<LotDraft, 'key'>[]): { lots: LotDraft[]; conflicts: string[] } {
+  const lots = current.map((l) => ({ ...l }))
+  const conflicts: string[] = []
+  for (const n of add) {
+    const same = lots.find((l) => l.lotNumber.trim().toLowerCase() === n.lotNumber.trim().toLowerCase())
+    if (!same) lots.push({ ...n, key: newKey() })
+    else if (same.mfgDate === n.mfgDate && same.expDate === n.expDate) same.qty += n.qty
+    else conflicts.push(n.lotNumber)
+  }
+  return { lots, conflicts }
+}
+
 /** Dòng server (1 dòng = 1 lô) → dòng hàng: gom theo thuốc + ĐVT + đơn giá + giảm giá, giữ thứ tự gặp đầu. */
 export function itemsFromDoc(doc: GoodsReceiptWithLines): ItemDraft[] {
   const map = new Map<string, ItemDraft>()
