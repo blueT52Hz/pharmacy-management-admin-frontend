@@ -4,7 +4,6 @@ import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import type { PurchaseReturnDetail } from '@/api/contract'
 import { usePurchaseReturn } from '@/api/hooks/use-purchase-returns'
-import { useSuppliers } from '@/api/hooks/use-suppliers'
 import { isRealDomain } from '@/api/real-domains'
 import { useSession } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
@@ -19,8 +18,6 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
-import { DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
-import { stockRowsIndex } from '@/components/stock-doc/doc-drug-picker-filter'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
 import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
 import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
@@ -62,16 +59,6 @@ export function PurchaseReturnEditorPage({ id, receiptId, copyFrom }: { id?: str
       </Main>
     </>
   )
-}
-
-/**
- * Danh sách chọn hàng (trả nhanh): chỉ hàng còn lô tồn (bật sẵn — trả nhanh rải theo lô tồn chi nhánh) + "Hàng nhập từ
- * <NCC của phiếu>" (bật sẵn khi đã chọn NCC); cột giá vốn.
- */
-const PICKER: Pick<DocDrugPickerProps, 'filters' | 'defaultFilters' | 'costColumn'> = {
-  filters: { category: true, inStock: true },
-  defaultFilters: { inStock: true },
-  costColumn: { label: 'Giá vốn', of: (d) => d.avgCost },
 }
 
 function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail; receiptId?: string; copySource?: PurchaseReturnDetail }) {
@@ -138,24 +125,7 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
     setTimeout(() => setHighlight((h) => (h === d.id ? null : h)), 1500)
     setTimeout(() => document.getElementById(`pr-drug-${d.id}`)?.scrollIntoView({ block: 'center' }), 30)
   }
-  // Danh sách chọn: cùng `addDrug` của ô tìm (+1, rải theo HSD), lặp từng hàng (addDrug ghi bằng updater).
-  const pickMany = (ds: PickedDrug[]) => {
-    const miss = ds.filter((d) => !editor.addDrug(d.id))
-    if (miss.length) toast.error(`${miss.map((d) => d.name).join(', ')} không còn lô tồn ở chi nhánh`)
-    const first = ds.find((d) => !miss.includes(d))
-    if (first) {
-      setHighlight(first.id)
-      setTimeout(() => setHighlight((h) => (h === first.id ? null : h)), 1500)
-      setTimeout(() => document.getElementById(`pr-drug-${first.id}`)?.scrollIntoView({ block: 'center' }), 30)
-    }
-  }
-  const { data: suppliers = [] } = useSuppliers()
-  const sup = suppliers.find((s) => s.id === editor.header.supplierId)
   const quickPick = !readOnly && !receiptId
-  const pickerProps = {
-    branchId, addedIds: editor.groups.map((g) => g.drugId), onAdd: pickMany,
-    inStockIds: stockRowsIndex(editor.stockRows).inStockIds, supplier: sup ? { id: sup.id, name: sup.name } : null, ...PICKER,
-  }
   const receiptCode = receiptId ? (editor.returnable.data?.receiptCode ?? doc?.goodsReceiptCode) : undefined
   const rb = editor.returnable.data
   const nothingLeft = !doc && !!rb && rb.lines.every((l) => l.maxReturnable === 0)
@@ -171,7 +141,6 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
           </Button>
           <h2 className='me-2 text-xl font-bold tracking-tight'>Trả hàng nhập</h2>
           {quickPick && <DocDrugSearch branchId={branchId} onPick={pick} />}
-          {quickPick && <DocDrugPickerButton {...pickerProps} />}
           {canWrite && readOnly && <span className='text-muted-foreground text-sm'>Phiếu đã trả / đã huỷ chỉ xem.</span>}
           {nothingLeft && <span className='text-destructive text-sm'>Phiếu nhập {receiptCode} đã trả hết hàng hoặc hết tồn.</span>}
         </div>

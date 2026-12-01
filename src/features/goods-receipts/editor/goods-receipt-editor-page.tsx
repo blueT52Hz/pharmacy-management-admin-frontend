@@ -15,7 +15,6 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
-import { DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
 import { ExcelButton, ExcelEmptyBlock } from '@/components/stock-doc/doc-excel-import-ui'
 import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
 import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
@@ -25,12 +24,6 @@ import { GoodsReceiptEditorTable } from './goods-receipt-editor-table'
 import { GoodsReceiptSidePanel } from './goods-receipt-side-panel'
 import { downloadGrTemplate, useGoodsReceiptExcelImport } from './use-goods-receipt-excel-import'
 import { useGoodsReceiptEditor } from './use-goods-receipt-editor'
-
-/** Danh sách chọn hàng: Nhóm hàng, NSX, Sắp hết hàng; cột giá nhập cuối (như gợi ý ô tìm). */
-const PICKER: Pick<DocDrugPickerProps, 'filters' | 'costColumn'> = {
-  filters: { category: true, manufacturer: true, lowStock: true },
-  costColumn: { label: 'Giá nhập cuối', of: (d) => d.lastPurchaseCost },
-}
 
 /** /goods-receipts/new (?copyFrom, ?drugIds) và /goods-receipts/$id. */
 export function GoodsReceiptEditorPage({ id, copyFrom, drugIds }: { id?: string; copyFrom?: string; drugIds?: string }) {
@@ -147,9 +140,6 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
     for (const d of [...fresh].reverse()) editor.addDrug(d.id)
     toast.success(`Đã thêm ${fresh.length} hàng từ ${categoryIds.length} nhóm`)
   }
-  // Danh sách chọn: cùng đường thêm của ô tìm; đảo ngược vì addDrug chèn lên đầu → giữ thứ tự đã tích.
-  const pickMany = (ds: PickedDrug[]) => { for (const d of [...ds].reverse()) pick(d) }
-  const addedIds = editor.items.map((i) => i.drugId)
   const title = doc ? `Phiếu nhập ${doc.code}` : 'Nhập hàng'
   const totalQty = editor.items.reduce((s, i) => s + itemQty(i), 0)
 
@@ -167,7 +157,6 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
           {!readOnly && (
             <>
               <DocDrugSearch branchId={branchId} onPick={pick} showCost onPickGroups={pickGroups} />
-              <DocDrugPickerButton branchId={branchId} addedIds={addedIds} onAdd={pickMany} {...PICKER} />
               {editor.items.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
             </>
           )}
