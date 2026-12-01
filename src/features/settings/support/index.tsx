@@ -1,5 +1,22 @@
 import { useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Loader2, Plus, Trash2 } from 'lucide-react'
+import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { GripVertical, Loader2, Plus, Trash2 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import {
@@ -71,12 +88,18 @@ function LinksEditor({ links }: { links: SupportLink[] }) {
 
   const update = (key: number, patch: Partial<Row>) =>
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)))
-  const move = (index: number, delta: number) =>
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  )
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return
     setRows((rs) => {
-      const next = [...rs]
-      ;[next[index], next[index + delta]] = [next[index + delta], next[index]]
-      return next
+      const from = rs.findIndex((r) => r.key === active.id)
+      const to = rs.findIndex((r) => r.key === over.id)
+      return from < 0 || to < 0 ? rs : arrayMove(rs, from, to)
     })
+  }
 
   const urlError = (r: Row, index: number) => {
     const bad = validateSupportUrl(r.url)
@@ -117,89 +140,85 @@ function LinksEditor({ links }: { links: SupportLink[] }) {
         {rows.length === 0 && (
           <p className='text-sm text-muted-foreground'>Chưa có kênh nào.</p>
         )}
-        <ul className='space-y-3'>
-          {rows.map((r, i) => {
-            const ue = touched || r.url ? urlError(r, i) : null
-            const le = touched ? labelError(r) : null
-            return (
-              <li key={r.key} className='flex items-start gap-2'>
-                <div className='flex flex-col'>
-                  <Button
-                    type='button'
-                    variant='ghost'
-                    size='icon'
-                    className='size-6'
-                    aria-label='Đưa lên'
-                    disabled={!canEdit || i === 0}
-                    onClick={() => move(i, -1)}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={onDragEnd}
+        >
+          <SortableContext
+            items={rows.map((r) => r.key)}
+            strategy={verticalListSortingStrategy}
+          >
+            <ul className='space-y-3'>
+              {rows.map((r, i) => {
+                const ue = touched || r.url ? urlError(r, i) : null
+                const le = touched ? labelError(r) : null
+                return (
+                  <SortableItem
+                    key={r.key}
+                    id={r.key}
+                    disabled={!canEdit}
+                    label={`Kéo để đổi thứ tự kênh ${i + 1}`}
                   >
-                    <ArrowUp className='size-4' />
-                  </Button>
-                  <Button
-                    type='button'
-                    variant='ghost'
-                    size='icon'
-                    className='size-6'
-                    aria-label='Đưa xuống'
-                    disabled={!canEdit || i === rows.length - 1}
-                    onClick={() => move(i, 1)}
-                  >
-                    <ArrowDown className='size-4' />
-                  </Button>
-                </div>
-                <div className='grid min-w-0 flex-1 gap-2 sm:grid-cols-[12rem_1fr]'>
-                  <div>
-                    <Input
-                      value={r.label}
-                      maxLength={MAX_SUPPORT_LABEL}
-                      placeholder='Nhãn (vd: Zalo kỹ thuật viên)'
-                      aria-label={`Nhãn kênh ${i + 1}`}
-                      disabled={!canEdit}
-                      onChange={(e) => update(r.key, { label: e.target.value })}
-                    />
-                    {le && (
-                      <p className='mt-1 text-xs text-destructive'>{le}</p>
+                    <div className='grid min-w-0 flex-1 gap-2 sm:grid-cols-[12rem_1fr]'>
+                      <div>
+                        <Input
+                          value={r.label}
+                          maxLength={MAX_SUPPORT_LABEL}
+                          placeholder='Nhãn (vd: Zalo kỹ thuật viên)'
+                          aria-label={`Nhãn kênh ${i + 1}`}
+                          disabled={!canEdit}
+                          onChange={(e) =>
+                            update(r.key, { label: e.target.value })
+                          }
+                        />
+                        {le && (
+                          <p className='mt-1 text-xs text-destructive'>{le}</p>
+                        )}
+                      </div>
+                      <div>
+                        <Input
+                          value={r.url}
+                          placeholder='https://zalo.me/0123456789'
+                          aria-label={`Link kênh ${i + 1}`}
+                          disabled={!canEdit}
+                          onChange={(e) =>
+                            update(r.key, { url: e.target.value })
+                          }
+                        />
+                        {ue && (
+                          <p className='mt-1 text-xs text-destructive'>{ue}</p>
+                        )}
+                      </div>
+                    </div>
+                    <div className='size-14 shrink-0 rounded-md border bg-white p-1'>
+                      {!validateSupportUrl(r.url) && (
+                        <QRCodeSVG
+                          value={r.url.trim()}
+                          size={46}
+                          aria-label={`Xem trước QR kênh ${i + 1}`}
+                        />
+                      )}
+                    </div>
+                    {canEdit && (
+                      <Button
+                        type='button'
+                        variant='ghost'
+                        size='icon'
+                        aria-label={`Xoá kênh ${i + 1}`}
+                        onClick={() =>
+                          setRows((rs) => rs.filter((x) => x.key !== r.key))
+                        }
+                      >
+                        <Trash2 className='size-4' />
+                      </Button>
                     )}
-                  </div>
-                  <div>
-                    <Input
-                      value={r.url}
-                      placeholder='https://zalo.me/0123456789'
-                      aria-label={`Link kênh ${i + 1}`}
-                      disabled={!canEdit}
-                      onChange={(e) => update(r.key, { url: e.target.value })}
-                    />
-                    {ue && (
-                      <p className='mt-1 text-xs text-destructive'>{ue}</p>
-                    )}
-                  </div>
-                </div>
-                <div className='size-14 shrink-0 rounded-md border bg-white p-1'>
-                  {!validateSupportUrl(r.url) && (
-                    <QRCodeSVG
-                      value={r.url.trim()}
-                      size={46}
-                      aria-label={`Xem trước QR kênh ${i + 1}`}
-                    />
-                  )}
-                </div>
-                {canEdit && (
-                  <Button
-                    type='button'
-                    variant='ghost'
-                    size='icon'
-                    aria-label={`Xoá kênh ${i + 1}`}
-                    onClick={() =>
-                      setRows((rs) => rs.filter((x) => x.key !== r.key))
-                    }
-                  >
-                    <Trash2 className='size-4' />
-                  </Button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+                  </SortableItem>
+                )
+              })}
+            </ul>
+          </SortableContext>
+        </DndContext>
         {canEdit && (
           <div className='flex flex-wrap items-center gap-2'>
             <Button
@@ -233,5 +252,48 @@ function LinksEditor({ links }: { links: SupportLink[] }) {
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/** Một dòng kênh kéo thả được: tay nắm ở đầu dòng (chuột/cảm ứng hoặc bàn phím: Space nhấc, mũi tên di chuyển, Space thả). */
+function SortableItem({
+  id,
+  disabled,
+  label,
+  children,
+}: {
+  id: number
+  disabled: boolean
+  label: string
+  children: React.ReactNode
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id, disabled })
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`flex items-start gap-2 bg-card ${isDragging ? 'relative z-10 opacity-80 shadow-md' : ''}`}
+    >
+      <Button
+        type='button'
+        variant='ghost'
+        size='icon'
+        className='size-9 shrink-0 cursor-grab touch-none active:cursor-grabbing'
+        aria-label={label}
+        disabled={disabled}
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical className='size-4' />
+      </Button>
+      {children}
+    </li>
   )
 }
