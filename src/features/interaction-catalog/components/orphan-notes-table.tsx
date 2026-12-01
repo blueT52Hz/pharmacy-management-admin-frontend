@@ -15,7 +15,7 @@ const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 /**
- * Ghi chú mồ côi: dòng nguồn của ghi chú không còn (dữ liệu nạp lại đã bỏ dòng, đổi tên bệnh/thức ăn hoặc đổi mã).
+ * Ghi chú không còn dòng gốc: dòng nguồn của ghi chú không còn (dữ liệu nạp lại đã bỏ dòng, đổi tên bệnh/thức ăn hoặc đổi mã).
  * Ghi chú không tự mất nên nằm ở đây để quản trị đọc lại nội dung, chép sang dòng mới nếu cần rồi xoá.
  */
 export function OrphanNotesTable() {
@@ -53,7 +53,7 @@ export function OrphanNotesTable() {
 
       {error ? (
         <Alert variant='destructive'>
-          <AlertTitle>Không tải được ghi chú mồ côi</AlertTitle>
+          <AlertTitle>Không tải được ghi chú không còn dòng gốc</AlertTitle>
           <AlertDescription>{getApiError(error)?.message ?? 'Đã có lỗi xảy ra, vui lòng thử lại.'}</AlertDescription>
         </Alert>
       ) : (
@@ -78,7 +78,7 @@ export function OrphanNotesTable() {
               ) : rows.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className='text-muted-foreground h-24 text-center'>
-                    Không có ghi chú mồ côi.
+                    Mọi ghi chú đều còn dòng gốc.
                   </TableCell>
                 </TableRow>
               ) : (
