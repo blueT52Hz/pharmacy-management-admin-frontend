@@ -89,15 +89,31 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
     setHeader({ itemNotes: value.trim() ? { ...rest, [drugId]: value } : rest })
   }
 
-  /** Trả nhanh: chọn thuốc = +1 rải theo HSD tăng dần (như Xuất huỷ). false = thuốc không còn lô tồn. */
-  const addDrug = (drugId: string) => {
+  /** Lô để rải FEFO của thuốc: theo nhóm đang có trên phiếu, không thì lô tồn > 0 của chi nhánh. spreadFefo chỉ đọc lotId + onHand; khoá ô trả nhanh = id lô. */
+  const spreadLotsOf = (drugId: string) => {
     const g = groups.find((x) => x.drugId === drugId)
-    // spreadFefo chỉ đọc lotId + onHand; khoá ô trả nhanh = id lô.
     const lots = (g
       ? g.lots.map((l) => ({ lotId: l.key, onHand: l.max }))
       : stockRows.filter((r) => r.drugId === drugId && r.qtyOnHand > 0)
         .sort((a, b) => a.lot.expDate.localeCompare(b.lot.expDate))
         .map((r) => ({ lotId: r.lot.id, onHand: r.qtyOnHand }))) as EditorLot[]
+    return { g, lots }
+  }
+  /** Số dòng LÔ MỚI nếu cộng `totals` (drugId → SL) vào phiếu — chặn vượt 200 dòng như Xuất huỷ/Xuất dùng (+1 vào hàng đã có vẫn có thể sang lô mới). */
+  const projectedAddLines = (totals: Record<string, number>) => {
+    let added = 0
+    for (const [id, n] of Object.entries(totals)) {
+      const { g, lots } = spreadLotsOf(id)
+      if (lots.length === 0) continue
+      const after = Object.values(spreadFefo(lots, (g?.total ?? 0) + n)).filter((v) => toQty(v) > 0).length
+      added += Math.max(0, after - (g ? g.lots.filter((l) => l.qty > 0).length : 0))
+    }
+    return added
+  }
+
+  /** Trả nhanh: chọn thuốc = +1 rải theo HSD tăng dần (như Xuất huỷ). false = thuốc không còn lô tồn. */
+  const addDrug = (drugId: string) => {
+    const { g, lots } = spreadLotsOf(drugId)
     if (lots.length === 0) return false
     if (!drugIds.includes(drugId)) setLocal((s) => ({ ...s, drugIds: [...(s.drugIds ?? server.drugIds), drugId] }))
     patchQty(spreadFefo(lots, (g?.total ?? 0) + 1))
@@ -169,7 +185,7 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
   })
 
   return {
-    beMode, drugOf, header, setHeader, groups, stockRows, setLotQty, setPrice, setItemNote, addDrug, addLotQty, removeDrug, applyCopy,
+    beMode, drugOf, header, setHeader, groups, stockRows, stockLoading: docRows.isLoading, projectedAddLines, setLotQty, setPrice, setItemNote, addDrug, addLotQty, removeDrug, applyCopy,
     returnable, refundRows, amounts, lines, over: groups.some((g) => g.over), dirty, toCreateInput, toUpdateInput,
     resetLocal: () => setLocal(EMPTY_LOCAL), draftSnapshot: local, restoreDraft: (s: PrDraftSnapshot) => setLocal(s),
   }

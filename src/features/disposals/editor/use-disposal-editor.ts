@@ -176,7 +176,7 @@ export function useDisposalEditor(doc: DisposalDetail | undefined, branchId: str
   }
 
   return {
-    header, setHeader, groups, stockRows, setTotal, setLotQty, setItemNote, addDrugs, addLotQty, removeDrug,
+    header, setHeader, groups, stockRows, stockLoading: docRows.isLoading, setTotal, setLotQty, setItemNote, addDrugs, addLotQty, removeDrug,
     hasDrug: (id: string) => drugIds.includes(id),
     lines, projectedAddLines: (totals: Record<string, number>) => countAddedLotLines(groups, stockRows, RULES, totals), totalValue, over, dirty, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }

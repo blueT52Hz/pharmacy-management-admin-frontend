@@ -36,7 +36,7 @@ const normQty = (q: Record<string, string>) =>
 export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchId: string | null, meId: string, readOnly: boolean) {
   const real = isRealDomain('internal-use')
   // BE (R3): lô BE khả dụng (trừ phần giữ), bỏ lô khoá/thu hồi; giá vốn tạm tính = bình quân importPrice của lô.
-  const { data: stockRows, costs: beCosts } = useDocStockRows({ branchId, domain: 'internal-use', basis: 'available', includeBlocked: false })
+  const { data: stockRows, costs: beCosts, isLoading: stockLoading } = useDocStockRows({ branchId, domain: 'internal-use', basis: 'available', includeBlocked: false })
   const { data: mockCosts = {} } = useInternalUseCosts(branchId)
   const costs = beCosts ?? mockCosts
   // Giờ mở trang — phiếu mới lấy làm thời gian xuất mặc định.
@@ -167,7 +167,7 @@ export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchI
   }
 
   return {
-    header, setHeader, groups, stockRows, setTotal, setLotQty, addDrugs, addLotQty, removeDrug,
+    header, setHeader, groups, stockRows, stockLoading, setTotal, setLotQty, addDrugs, addLotQty, removeDrug,
     hasDrug: (id: string) => drugIds.includes(id),
     lines, projectedAddLines: (totals: Record<string, number>) => countAddedLotLines(groups, stockRows, RULES, totals), totalValue, over, dirty, reasonInvalid, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }

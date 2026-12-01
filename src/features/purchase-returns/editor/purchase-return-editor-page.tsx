@@ -122,7 +122,7 @@ function EditorBody({ doc, receiptId, copySource }: { doc?: PurchaseReturnDetail
 
   // Như KiotViet: chọn thuốc (kể cả đã có) = +1; con trỏ ở lại ô tìm để quét tiếp.
   const pick = (d: PickedDrug) => {
-    if (editor.lines.length >= MAX_DOC_LINES && !editor.groups.some((g) => g.drugId === d.id)) return toast.error(lineLimitMessage())
+    if (editor.lines.length + editor.projectedAddLines({ [d.id]: 1 }) > MAX_DOC_LINES) return toast.error(lineLimitMessage())
     if (!editor.addDrug(d.id)) {
       toast.error(`${d.name} không còn lô tồn ở chi nhánh`)
       return
