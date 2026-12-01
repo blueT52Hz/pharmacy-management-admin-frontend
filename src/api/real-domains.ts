@@ -11,7 +11,7 @@ export type MockDomain =
   | 'supplier-debt' | 'customer' | 'lot' | 'stock' | 'goods-receipt' | 'purchase-return'
   | 'sales-order' | 'stock-transfer' | 'stock-count' | 'internal-use' | 'disposal' | 'user'
   | 'role' | 'report' | 'audit-log' | 'ai' | 'dqg' | 'manufacturer' | 'product'
-  | 'branch-product' | 'report-stock' | 'system-setting'
+  | 'branch-product' | 'report-stock' | 'system-setting' | 'interaction-catalog'
 // `system-setting` (Cài đặt → OCR): bản build production PHẢI có trong `VITE_REAL_DOMAINS`, thiếu thì màn OCR ghi
 // vào mock, báo "đã lưu" nhưng dịch vụ OCR không đổi gì.
 // `product` thật ⇒ `branch`, `unit`, `drug-category`, `manufacturer` cũng phải thật (cầu nối danh mục — đợt 3)

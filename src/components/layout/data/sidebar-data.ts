@@ -39,6 +39,7 @@ export const sidebarData: SidebarData = {
             { title: 'Nhà sản xuất', url: '/manufacturers', group: 'Hàng hóa', permission: 'manufacturer:read' },
             { title: 'Thiết lập giá', url: '/price-book', group: 'Hàng hóa', permission: 'product:read' },
             { title: 'Phân tích thuốc', url: '/drug-interactions', group: 'Hàng hóa', operational: true },
+            { title: 'Danh mục tương tác', url: '/interaction-catalog', group: 'Hàng hóa' },
             { title: 'Lô hàng', url: '/batches', group: 'Kho hàng', permission: 'stock:read' },
             { title: 'Sổ kho', url: '/stock-ledger', group: 'Kho hàng', permission: 'stock:read' },
             { title: 'Kiểm kho', url: '/stock-counts', group: 'Kho hàng', permission: 'stock-adjustment:read' },

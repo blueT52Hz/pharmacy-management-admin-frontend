@@ -104,6 +104,7 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1804: 'INTERACTION_APPROVAL_REQUIRED',
   1805: 'INTERACTION_APPROVAL_INVALID',
   1806: 'INTERACTION_APPROVER_INVALID',
+  1807: 'INTERACTION_NOTE_CONFLICT',
 }
 
 /** Mã chưa có trong bảng vẫn giữ được thông tin: `BE_<số>`. */
