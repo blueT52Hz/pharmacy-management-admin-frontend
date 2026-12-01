@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ImageIcon, LayoutGrid, Search } from 'lucide-react'
-import { useBranchProductSearch, type BranchProductSearchScope } from '@/api/hooks/use-branch-product-search'
+import { fetchBranchProductSearch, useBranchProductSearch, type BranchProductSearchScope } from '@/api/hooks/use-branch-product-search'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
@@ -30,7 +30,9 @@ export function DocDrugSearch({ branchId, scope, onPick, showCost = false, onPic
   const q = useDebouncedValue(text.trim(), 200)
   const wrapRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const { data, isFetching, isPlaceholderData, isError, refetch } = useBranchProductSearch({ branchId, scope, q, enabled: q !== '' })
+  // Phạm vi theo chi nhánh mà chưa chọn chi nhánh (ADMIN xem Toàn chuỗi): không gọi API, nhắc chọn chi nhánh.
+  const needBranch = scope !== 'chain' && !branchId
+  const { data, isFetching, isPlaceholderData, isError, refetch } = useBranchProductSearch({ branchId, scope, q, enabled: q !== '' && !needBranch })
   const items = data?.hits ?? []
 
   // F3 = vào ô tìm (chặn tìm-trong-trang của trình duyệt).
@@ -51,6 +53,26 @@ export function DocDrugSearch({ branchId, scope, onPick, showCost = false, onPic
     onPick({ id: d.id, name: d.name })
     setText('')
     setActive(0)
+  }
+
+  /**
+   * Máy quét barcode gõ xong là Enter ngay, trước khi debounce 200ms kịp chạy: tìm luôn với chữ hiện tại rồi chọn
+   * hàng khớp chính xác mã/barcode, hoặc hàng duy nhất; nhiều kết quả mơ hồ thì để người dùng chọn.
+   */
+  const pickNow = async (raw: string) => {
+    if (needBranch) return
+    try {
+      const { hits } = await fetchBranchProductSearch({ branchId, scope, q: raw, limit: 20 })
+      if (inputRef.current?.value.trim() !== raw) return // người dùng đã gõ tiếp
+      const lq = raw.toLowerCase()
+      const d = hits.find((h) => h.code.toLowerCase() === lq || h.barcode.toLowerCase() === lq) ?? (hits.length === 1 ? hits[0] : undefined)
+      if (!d) return
+      onPick({ id: d.id, name: d.name })
+      setText('')
+      setActive(0)
+    } catch {
+      // Lỗi mạng: giữ chữ, người dùng thử lại; popover có nút "Thử lại" khi debounce chạy.
+    }
   }
 
   return (
@@ -78,7 +100,11 @@ export function DocDrugSearch({ branchId, scope, onPick, showCost = false, onPic
               if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, items.length - 1)) }
               if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)) }
               // Enter ngay khi vừa gõ xong (debounce chưa kịp) vẫn chọn đúng nếu danh sách đã về.
-              if (e.key === 'Enter' && q === text.trim()) { e.preventDefault(); pick(active) }
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                if (q === text.trim()) pick(active)
+                else if (text.trim()) void pickNow(text.trim())
+              }
             }}
           />
           {onPickGroups && (
@@ -101,13 +127,14 @@ export function DocDrugSearch({ branchId, scope, onPick, showCost = false, onPic
         onInteractOutside={(e) => { if (wrapRef.current?.contains(e.target as Node)) e.preventDefault() }}
       >
         <ul className='max-h-96 overflow-y-auto py-1'>
-          {items.length === 0 && isError && !isFetching && (
+          {!needBranch && items.length === 0 && isError && !isFetching && (
             <li className='text-destructive flex items-center gap-2 px-3 py-2 text-sm'>
               Không tải được, thử lại
               <button type='button' className='underline' onMouseDown={(e) => { e.preventDefault(); void refetch() }}>Thử lại</button>
             </li>
           )}
-          {items.length === 0 && !isError && (
+          {needBranch && <li className='text-muted-foreground px-3 py-2 text-sm'>Chọn chi nhánh để tìm hàng</li>}
+          {!needBranch && items.length === 0 && !isError && (
             <li className='text-muted-foreground px-3 py-2 text-sm'>{isFetching ? 'Đang tìm...' : 'Không tìm thấy hàng hóa'}</li>
           )}
           {items.map((d, i) => (

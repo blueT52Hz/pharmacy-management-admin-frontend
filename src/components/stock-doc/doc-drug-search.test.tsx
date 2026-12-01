@@ -7,7 +7,8 @@ const hit = (id: string, extra: object = {}) => ({
   status: 'ACTIVE', unit: { id: 'u', code: 'V', name: 'Viên' }, qtyOnHand: 7, hasLot: true, lastPurchaseCost: null, avgCost: null, ...extra,
 })
 const search = vi.hoisted(() => vi.fn())
-vi.mock('@/api/hooks/use-branch-product-search', () => ({ useBranchProductSearch: search }))
+const fetchNow = vi.hoisted(() => vi.fn())
+vi.mock('@/api/hooks/use-branch-product-search', () => ({ useBranchProductSearch: search, fetchBranchProductSearch: fetchNow }))
 vi.mock('./doc-category-picker-dialog', () => ({ DocCategoryPickerDialog: () => null }))
 
 import { DocDrugSearch } from './doc-drug-search'
@@ -60,5 +61,61 @@ describe('DocDrugSearch', () => {
     await userEvent.keyboard('{F3}')
     await expect.element(s.getByRole('textbox')).toHaveFocus()
     await expect.element(s.getByRole('button', { name: 'Chọn nhóm hàng' })).toBeInTheDocument()
+  })
+
+  it('Enter khi ô đang hiện kết quả của từ khoá CŨ (placeholder) → KHÔNG chọn nhầm, giữ chữ', async () => {
+    search.mockReturnValue({ ...ok([hit('a')]), isPlaceholderData: true })
+    const onPick = vi.fn()
+    const s = await render(<DocDrugSearch branchId='b1' scope='chain' onPick={onPick} />)
+    const input = s.getByRole('textbox')
+    await userEvent.type(input, 'abc')
+    await expect.element(s.getByText('Thuốc a')).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 300)) // qua debounce: q === text, chỉ còn cờ placeholder chặn
+    await userEvent.keyboard('{Enter}')
+    expect(onPick).not.toHaveBeenCalled()
+    await expect.element(input).toHaveValue('abc')
+  })
+
+  it('máy quét: Enter ngay sau khi quét (trước debounce 200ms) vẫn thêm đúng hàng khớp barcode', async () => {
+    search.mockReturnValue(ok([]))
+    fetchNow.mockResolvedValue({ hits: [hit('x', { barcode: '8930001' }), hit('y', { barcode: '89300019' })] })
+    const onPick = vi.fn()
+    const s = await render(<DocDrugSearch branchId='b1' scope='branch-in-stock' onPick={onPick} />)
+    await userEvent.type(s.getByRole('textbox'), '8930001{Enter}')
+    await vi.waitFor(() => expect(onPick).toHaveBeenCalledWith({ id: 'x', name: 'Thuốc x' }))
+    expect(fetchNow).toHaveBeenCalledWith(expect.objectContaining({ branchId: 'b1', scope: 'branch-in-stock', q: '8930001' }))
+    await expect.element(s.getByRole('textbox')).toHaveValue('')
+  })
+
+  it('máy quét: một kết quả duy nhất (không khớp chính xác) vẫn chọn; nhiều kết quả mơ hồ thì không tự chọn', async () => {
+    search.mockReturnValue(ok([]))
+    const onPick = vi.fn()
+    fetchNow.mockReset()
+    const s = await render(<DocDrugSearch branchId='b1' scope='chain' onPick={onPick} />)
+    fetchNow.mockResolvedValueOnce({ hits: [hit('only')] })
+    await userEvent.type(s.getByRole('textbox'), 'zz{Enter}')
+    await vi.waitFor(() => expect(onPick).toHaveBeenCalledWith({ id: 'only', name: 'Thuốc only' }))
+    onPick.mockClear()
+    fetchNow.mockResolvedValueOnce({ hits: [hit('p'), hit('q')] })
+    await userEvent.type(s.getByRole('textbox'), 'mm{Enter}')
+    await vi.waitFor(() => expect(fetchNow).toHaveBeenCalledTimes(2))
+    expect(onPick).not.toHaveBeenCalled()
+  })
+
+  it('phạm vi theo chi nhánh mà chưa chọn chi nhánh (Toàn chuỗi) → không gọi API, nhắc "Chọn chi nhánh"', async () => {
+    search.mockReturnValue(ok([]))
+    fetchNow.mockClear()
+    const s = await render(<DocDrugSearch branchId={null} scope='branch-in-stock' onPick={() => {}} />)
+    await userEvent.type(s.getByRole('textbox'), 'n{Enter}')
+    await expect.element(s.getByText('Chọn chi nhánh để tìm hàng')).toBeInTheDocument()
+    expect(search).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }))
+    expect(fetchNow).not.toHaveBeenCalled()
+  })
+
+  it('phạm vi chain không cần chi nhánh: vẫn tìm', async () => {
+    search.mockReturnValue(ok([]))
+    await render(<DocDrugSearch branchId={null} scope='chain' onPick={() => {}} />)
+    await userEvent.type(document.querySelector('input')!, 'n')
+    await vi.waitFor(() => expect(search).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'chain', enabled: true })))
   })
 })

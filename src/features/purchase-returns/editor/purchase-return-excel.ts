@@ -1,5 +1,5 @@
 import type { StockRow } from '@/api/contract'
-import { downloadXlsxTemplate, normText, parseNonNegativeInt, readSheetByHeaders } from '@/components/stock-doc/doc-excel'
+import { codeIssue, downloadXlsxTemplate, normText, parseNonNegativeInt, readSheetByHeaders } from '@/components/stock-doc/doc-excel'
 import type { ImportRowError } from '@/components/stock-doc/doc-excel-import-ui'
 import { attachResolved, barcodeNotes, type ResolvedMap, type ResolvedRow } from '@/components/stock-doc/doc-excel-resolve'
 import { usableLots } from '@/components/stock-doc/stock-doc-lot-groups'
@@ -27,7 +27,8 @@ export async function readPurchaseReturnFile(file: File): Promise<{ rows: Purcha
   const errors: ImportRowError[] = []
   for (const { rowNo, cells } of sheet) {
     const code = String(cells.code ?? '').trim()
-    if (!code) { errors.push({ rowNo, code, message: 'Thiếu mã hàng' }); continue }
+    const codeErr = codeIssue(code)
+    if (codeErr) { errors.push({ rowNo, code, message: codeErr }); continue }
     const qty = parseNonNegativeInt(cells.qty)
     if (!qty) { errors.push({ rowNo, code, message: 'Số lượng phải là số nguyên lớn hơn 0' }); continue }
     rows.push({ rowNo, code, qty, lot: String(cells.lot ?? '').trim() })
@@ -61,7 +62,7 @@ export function planPurchaseReturnImport(
     const left = new Map(lots.map((l) => [l.lotId, (l.onHand ?? 0) - (current[l.lotId] ?? 0)]))
     const fail = (r: ResolvedRow<PurchaseReturnRow>, message: string) => errors.push({ rowNo: r.rowNo, code: r.code, message })
     if (lots.length === 0) {
-      for (const r of drugRows) fail(r, 'Hàng chưa có lô tồn trên màn hình, tải lại trang rồi nhập lại')
+      for (const r of drugRows) fail(r, 'Không còn lô tồn khả dụng (còn hạn) ở chi nhánh')
       continue
     }
     const take = (lotId: string, n: number) => {

@@ -1,4 +1,4 @@
-import { downloadXlsxTemplate, parseNonNegativeInt, readSheetByHeaders } from '@/components/stock-doc/doc-excel'
+import { codeIssue, downloadXlsxTemplate, parseNonNegativeInt, readSheetByHeaders } from '@/components/stock-doc/doc-excel'
 import type { ImportRowError } from '@/components/stock-doc/doc-excel-import-ui'
 import type { QtyRow } from '@/components/stock-doc/doc-excel-resolve'
 
@@ -18,7 +18,8 @@ export async function readInternalUseFile(file: File): Promise<{ rows: QtyRow[];
   const errors: ImportRowError[] = []
   for (const { rowNo, cells } of sheet) {
     const code = String(cells.code ?? '').trim()
-    if (!code) { errors.push({ rowNo, code, message: 'Thiếu mã hàng' }); continue }
+    const codeErr = codeIssue(code)
+    if (codeErr) { errors.push({ rowNo, code, message: codeErr }); continue }
     const qty = parseNonNegativeInt(cells.qty)
     if (!qty) { errors.push({ rowNo, code, message: 'SL xuất phải là số nguyên lớn hơn 0' }); continue }
     rows.push({ rowNo, code, qty })

@@ -54,6 +54,6 @@ describe('planPurchaseReturnImport', () => {
   })
   it('hàng found nhưng màn chưa có lô tồn → lỗi dòng, không nuốt', () => {
     const p = planPurchaseReturnImport([row(2, 'A', 1)], MAP, [], {})
-    expect(p.errors[0].message).toContain('tải lại trang')
+    expect(p.errors[0].message).toContain('Không còn lô tồn khả dụng')
   })
 })

@@ -32,7 +32,7 @@ export async function resolveFileCodes(codes: string[], opts: { branchId: string
   } catch (e) {
     // 400 của BE có lời giải thích cụ thể (vd mã quá dài, quá 2000 mã) → hiện nguyên văn thay vì câu chung.
     const be = e instanceof AxiosError && e.response?.status === 400 ? getApiError(e)?.message : undefined
-    throw new Error(be || RESOLVE_API_ERROR, { cause: e })
+    throw new Error(be || RESOLVE_API_ERROR)
   }
   for (const it of res.items) map.set(normText(it.code), it)
   // BE trả đúng thứ tự mã gửi: thiếu mục nào coi như lỗi tra, không phải "không có hàng".

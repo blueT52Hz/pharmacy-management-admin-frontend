@@ -55,7 +55,7 @@ export const stockBranchProductSearchHandlers = [
             id: d.id, code: d.code, name: d.name, barcode: d.barcode ?? '', registrationNumber: d.registrationNumber,
             image: d.images?.[0] ?? null, type: d.type, status: 'ACTIVE',
             unit: { id: d.baseUnitId, code: unit?.code ?? '', name: unit?.name ?? '' },
-            qtyOnHand: qty, hasLot: d.trackLots,
+            qtyOnHand: qty, hasLot: levels.length > 0, // cùng cách tính với resolve: có dòng tồn ở phạm vi
             lastPurchaseCost: showCost && cost ? cost.lastPurchaseCost : null,
             avgCost: showCost && cost ? cost.avgCost : null,
           },
@@ -74,11 +74,11 @@ export const stockBranchProductSearchHandlers = [
     const scope = body?.scope as Scope | undefined
     if (!scope || !SCOPES.includes(scope)) return apiError(400, 'VALIDATION_ERROR', 'scope không hợp lệ')
     if (!Array.isArray(body?.codes) || body.codes.some((c) => typeof c !== 'string')) return apiError(400, 'VALIDATION_ERROR', 'codes không hợp lệ')
-    // Chuẩn hoá như BE: trim, bỏ trống, bỏ trùng không phân biệt hoa thường.
+    // Chuẩn hoá như BE: trim + gộp khoảng trắng trong, bỏ trống, bỏ trùng không phân biệt hoa thường.
     const seen = new Set<string>()
     const codes: string[] = []
     for (const raw of body.codes as string[]) {
-      const c = raw.trim()
+      const c = raw.trim().replace(/\s+/g, ' ')
       if (!c || seen.has(c.toLowerCase())) continue
       if (c.length > 50) return apiError(400, 'VALIDATION_ERROR', 'Mỗi mã tối đa 50 ký tự')
       seen.add(c.toLowerCase())

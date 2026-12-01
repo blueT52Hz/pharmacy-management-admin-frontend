@@ -1,5 +1,5 @@
 import type { StockRow } from '@/api/contract'
-import { downloadXlsxTemplate, normText, parseNonNegativeInt, readSheetByHeaders } from '@/components/stock-doc/doc-excel'
+import { codeIssue, downloadXlsxTemplate, normText, parseNonNegativeInt, readSheetByHeaders } from '@/components/stock-doc/doc-excel'
 import type { ImportRowError } from '@/components/stock-doc/doc-excel-import-ui'
 import { attachResolved, barcodeNotes, type ResolvedMap, type ResolvedRow } from '@/components/stock-doc/doc-excel-resolve'
 import type { EditorLine } from './count-editor-groups'
@@ -57,8 +57,9 @@ export function resolveCountRows(rows: RawCountRow[], lines: EditorLine[], stock
   const matched: ResolvedRow<RawCountRow>[] = []
   for (const r of rows) {
     const fail = (message: string) => errors.push({ rowNo: r.rowNo, code: r.code, message })
-    if (!r.code) {
-      fail('Thiếu mã hàng')
+    const codeErr = codeIssue(r.code)
+    if (codeErr) {
+      fail(codeErr)
       continue
     }
     const hit = attachResolved([r], map, 'branch-known', errors as ImportRowError[])[0]
@@ -71,7 +72,7 @@ export function resolveCountRows(rows: RawCountRow[], lines: EditorLine[], stock
           .filter((s) => s.drugId === hit.drugId)
           .map((s) => ({ drugId: s.drugId, lotId: s.lot.id, lotNumber: s.lot.lotNumber }))
     if (lots.length === 0) {
-      fail('Chưa có lô nào của hàng này trên màn hình, tải lại trang')
+      fail('Hàng chưa có lô ở chi nhánh, hãy tạo phiếu Nhập hàng trước khi kiểm')
       continue
     }
     const lot = r.lot ? lots.find((l) => normText(l.lotNumber) === normText(r.lot)) : lots.length === 1 ? lots[0] : undefined
