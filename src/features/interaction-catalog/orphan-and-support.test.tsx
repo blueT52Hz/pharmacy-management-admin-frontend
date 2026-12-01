@@ -13,12 +13,12 @@ import { OrphanNotesTable } from './components/orphan-notes-table'
 const PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 
-describe('Ghi chú không còn dòng gốc (mock)', () => {
-  it('liệt kê ghi chú không còn dòng gốc và xoá được', async () => {
+describe('Ghi chú mất liên kết (mock)', () => {
+  it('liệt kê ghi chú mất liên kết và xoá được', async () => {
     const s = await renderEditorPage(<OrphanNotesTable />)
     await expect.element(s.getByText('Ghi chú cũ của một cặp không còn trong dữ liệu.')).toBeInTheDocument()
     await userEvent.click(s.getByRole('button', { name: 'Xoá ghi chú' }))
-    await expect.element(s.getByText('Mọi ghi chú đều còn dòng gốc.')).toBeInTheDocument()
+    await expect.element(s.getByText('Không có ghi chú nào mất liên kết.')).toBeInTheDocument()
     expect(toast.success).toHaveBeenCalledWith('Đã xoá ghi chú')
   })
 })

@@ -52,8 +52,8 @@ export function InteractionCatalog() {
             {CATALOG_TABS.map((t) => (
               <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>
             ))}
-            {/* Chỉ người sửa được ghi chú mới cần xem/xoá ghi chú không còn dòng gốc. */}
-            {canEdit && <TabsTrigger value='orphans'>Ghi chú không còn dòng gốc</TabsTrigger>}
+            {/* Chỉ người sửa được ghi chú mới cần xem/xoá ghi chú mất liên kết. */}
+            {canEdit && <TabsTrigger value='orphans'>Ghi chú mất liên kết</TabsTrigger>}
           </TabsList>
           {/* Chỉ dựng tab đang mở: tab khác không gọi API và không giữ hàng nghìn dòng trong DOM. */}
           <div className='mt-4'>

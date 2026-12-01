@@ -105,7 +105,7 @@ export const interactionCatalogHandlers = [
   }),
 ]
 
-// Một ghi chú không còn dòng gốc (minh hoạ): khoá không trỏ tới dòng nào của dữ liệu mock.
+// Một ghi chú mất liên kết (minh hoạ): khoá không trỏ tới dòng nào của dữ liệu mock.
 notes.set('PAIR:DDInter8|DDInter9', {
   content: 'Ghi chú cũ của một cặp không còn trong dữ liệu.',
   version: 1,
@@ -161,7 +161,7 @@ export const orphanNoteHandlers = [
   http.get('/api/interaction-catalog/orphan-notes', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'interaction-note:update')) return apiError(403, 'PERMISSION_DENIED', 'Bạn không có quyền xem ghi chú không còn dòng gốc')
+    if (!can(auth.session, 'interaction-note:update')) return apiError(403, 'PERMISSION_DENIED', 'Bạn không có quyền xem ghi chú mất liên kết')
     const url = new URL(request.url)
     const page = Math.max(1, Number(url.searchParams.get('page') ?? 1))
     const limit = Math.max(1, Number(url.searchParams.get('limit') ?? 10))

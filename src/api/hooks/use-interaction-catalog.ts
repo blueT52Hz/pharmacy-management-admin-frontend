@@ -157,7 +157,7 @@ export const KIND_LABELS: Record<string, string> = {
   DISEASE: 'Hoạt chất – Bệnh',
 }
 
-/** Ghi chú không còn dòng gốc: dòng nguồn không còn sau khi nạp lại dữ liệu. Chỉ người có `interaction-note:update`. */
+/** Ghi chú mất liên kết: dòng nguồn không còn sau khi nạp lại dữ liệu. Chỉ người có `interaction-note:update`. */
 export function useOrphanNotes(page: number, limit: number, enabled = true) {
   return useQuery({
     queryKey: [...KEY, 'orphans', page, limit],
@@ -172,7 +172,7 @@ export function useOrphanNotes(page: number, limit: number, enabled = true) {
   })
 }
 
-/** Xoá một ghi chú không còn dòng gốc; lệch phiên bản → 1807 (nơi gọi hiển thị). */
+/** Xoá một ghi chú mất liên kết; lệch phiên bản → 1807 (nơi gọi hiển thị). */
 export function useDeleteOrphanNote() {
   const qc = useQueryClient()
   return useMutation({
