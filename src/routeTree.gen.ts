@@ -58,6 +58,7 @@ import { Route as AuthenticatedBatchesIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedAuditLogsIndexRouteImport } from './routes/_authenticated/audit-logs/index'
 import { Route as AuthenticatedStockCountsNewRouteImport } from './routes/_authenticated/stock-counts/new'
 import { Route as AuthenticatedStockCountsIdRouteImport } from './routes/_authenticated/stock-counts/$id'
+import { Route as AuthenticatedSettingsSupportRouteImport } from './routes/_authenticated/settings/support'
 import { Route as AuthenticatedSettingsPurchaseRouteImport } from './routes/_authenticated/settings/purchase'
 import { Route as AuthenticatedSettingsProductsRouteImport } from './routes/_authenticated/settings/products'
 import { Route as AuthenticatedSettingsOcrRouteImport } from './routes/_authenticated/settings/ocr'
@@ -356,6 +357,12 @@ const AuthenticatedStockCountsIdRoute =
     path: '/stock-counts/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSettingsSupportRoute =
+  AuthenticatedSettingsSupportRouteImport.update({
+    id: '/support',
+    path: '/support',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
 const AuthenticatedSettingsPurchaseRoute =
   AuthenticatedSettingsPurchaseRouteImport.update({
     id: '/purchase',
@@ -493,6 +500,7 @@ export interface FileRoutesByFullPath {
   '/settings/ocr': typeof AuthenticatedSettingsOcrRoute
   '/settings/products': typeof AuthenticatedSettingsProductsRoute
   '/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
+  '/settings/support': typeof AuthenticatedSettingsSupportRoute
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
@@ -560,6 +568,7 @@ export interface FileRoutesByTo {
   '/settings/ocr': typeof AuthenticatedSettingsOcrRoute
   '/settings/products': typeof AuthenticatedSettingsProductsRoute
   '/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
+  '/settings/support': typeof AuthenticatedSettingsSupportRoute
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/audit-logs': typeof AuthenticatedAuditLogsIndexRoute
@@ -630,6 +639,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/ocr': typeof AuthenticatedSettingsOcrRoute
   '/_authenticated/settings/products': typeof AuthenticatedSettingsProductsRoute
   '/_authenticated/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
+  '/_authenticated/settings/support': typeof AuthenticatedSettingsSupportRoute
   '/_authenticated/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/_authenticated/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
   '/_authenticated/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
@@ -700,6 +710,7 @@ export interface FileRouteTypes {
     | '/settings/ocr'
     | '/settings/products'
     | '/settings/purchase'
+    | '/settings/support'
     | '/stock-counts/$id'
     | '/stock-counts/new'
     | '/audit-logs/'
@@ -767,6 +778,7 @@ export interface FileRouteTypes {
     | '/settings/ocr'
     | '/settings/products'
     | '/settings/purchase'
+    | '/settings/support'
     | '/stock-counts/$id'
     | '/stock-counts/new'
     | '/audit-logs'
@@ -836,6 +848,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/ocr'
     | '/_authenticated/settings/products'
     | '/_authenticated/settings/purchase'
+    | '/_authenticated/settings/support'
     | '/_authenticated/stock-counts/$id'
     | '/_authenticated/stock-counts/new'
     | '/_authenticated/audit-logs/'
@@ -1233,6 +1246,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStockCountsIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/settings/support': {
+      id: '/_authenticated/settings/support'
+      path: '/support'
+      fullPath: '/settings/support'
+      preLoaderRoute: typeof AuthenticatedSettingsSupportRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
     '/_authenticated/settings/purchase': {
       id: '/_authenticated/settings/purchase'
       path: '/purchase'
@@ -1370,6 +1390,7 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsOcrRoute: typeof AuthenticatedSettingsOcrRoute
   AuthenticatedSettingsProductsRoute: typeof AuthenticatedSettingsProductsRoute
   AuthenticatedSettingsPurchaseRoute: typeof AuthenticatedSettingsPurchaseRoute
+  AuthenticatedSettingsSupportRoute: typeof AuthenticatedSettingsSupportRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
 }
 
@@ -1382,6 +1403,7 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
     AuthenticatedSettingsOcrRoute: AuthenticatedSettingsOcrRoute,
     AuthenticatedSettingsProductsRoute: AuthenticatedSettingsProductsRoute,
     AuthenticatedSettingsPurchaseRoute: AuthenticatedSettingsPurchaseRoute,
+    AuthenticatedSettingsSupportRoute: AuthenticatedSettingsSupportRoute,
     AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
   }
 

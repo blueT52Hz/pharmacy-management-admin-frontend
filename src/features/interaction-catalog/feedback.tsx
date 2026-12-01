@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
-import zaloQr from '@/assets/custom/zalo-support-qr.jpeg'
+import { supportQrSrc, useSupportQr } from '@/api/hooks/use-support-qr'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 /** Góp ý / báo lỗi danh mục tương tác: quét QR để nhắn Zalo cho kỹ thuật viên. */
 export function InteractionFeedback() {
+  const { data } = useSupportQr()
   return (
     <>
       <Header fixed>
@@ -41,7 +42,7 @@ export function InteractionFeedback() {
             </CardDescription>
           </CardHeader>
           <CardContent className='flex justify-center'>
-            <img src={zaloQr} alt='Mã QR Zalo của kỹ thuật viên' className='max-h-[28rem] w-full rounded-md object-contain' />
+            <img src={supportQrSrc(data)} alt='Mã QR Zalo của kỹ thuật viên' className='max-h-[28rem] w-full rounded-md object-contain' />
           </CardContent>
         </Card>
       </Main>

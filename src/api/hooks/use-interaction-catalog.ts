@@ -138,3 +138,50 @@ export function useSaveInteractionNote() {
     onError: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }
+
+export const orphanNoteSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  refKey: z.string(),
+  content: z.string(),
+  version: z.number().int(),
+  updatedByName: z.string(),
+  updatedAt: z.string(),
+})
+export type OrphanNote = z.infer<typeof orphanNoteSchema>
+
+export const KIND_LABELS: Record<string, string> = {
+  DRUG: 'Hoạt chất',
+  PAIR: 'Hoạt chất – Hoạt chất',
+  FOOD: 'Hoạt chất – Thức ăn',
+  DISEASE: 'Hoạt chất – Bệnh',
+}
+
+/** Ghi chú mồ côi: dòng nguồn không còn sau khi nạp lại dữ liệu. Chỉ người có `interaction-note:update`. */
+export function useOrphanNotes(page: number, limit: number, enabled = true) {
+  return useQuery({
+    queryKey: [...KEY, 'orphans', page, limit],
+    enabled,
+    placeholderData: keepPreviousData,
+    retry: feedRetry,
+    refetchOnWindowFocus: false,
+    queryFn: async ({ signal }) =>
+      bePageSchema(orphanNoteSchema).parse(
+        (await api.get('/interaction-catalog/orphan-notes', { signal, params: { page, limit } })).data
+      ),
+  })
+}
+
+/** Xoá một ghi chú mồ côi; lệch phiên bản → 1807 (nơi gọi hiển thị). */
+export function useDeleteOrphanNote() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (n: Pick<OrphanNote, 'id' | 'version'>) => {
+      await api.delete(`/interaction-catalog/orphan-notes/${encodeURIComponent(n.id)}`, {
+        params: { expectedVersion: n.version },
+      })
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
+    onError: () => {},
+  })
+}

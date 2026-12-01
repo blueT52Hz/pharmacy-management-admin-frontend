@@ -42,6 +42,12 @@ const searchText = {
 const levelOf = (r: object) => ('level' in r ? (r.level as string) : 'severity' in r ? (r.severity as string) : undefined)
 
 const notes = new Map<string, Note>()
+let noteSeq = 0
+const noteIds = new Map<string, string>()
+const idOf = (key: string) => {
+  if (!noteIds.has(key)) noteIds.set(key, `note-${++noteSeq}`)
+  return noteIds.get(key)!
+}
 const mapKey = (kind: Kind, key: string) => `${kind}:${key}`
 
 function list<R extends object>(tab: keyof typeof noteKeyOf, kind: Kind, rows: R[]) {
@@ -96,5 +102,85 @@ export const interactionCatalogHandlers = [
     }
     notes.set(key, next)
     return HttpResponse.json(next)
+  }),
+]
+
+// Một ghi chú mồ côi minh hoạ: khoá không trỏ tới dòng nào của dữ liệu mock.
+notes.set('PAIR:DDInter8|DDInter9', {
+  content: 'Ghi chú cũ của một cặp không còn trong dữ liệu.',
+  version: 1,
+  updatedById: 'u1',
+  updatedByName: 'Quản trị viên',
+  updatedAt: '2026-11-20T08:00:00.000Z',
+  stale: false,
+})
+
+const aliveKeys = () =>
+  new Set([
+    ...drugs.map((r) => mapKey('DRUG', noteKeyOf.drugs(r))),
+    ...pairs.map((r) => mapKey('PAIR', noteKeyOf.pairs(r))),
+    ...diseases.map((r) => mapKey('DISEASE', noteKeyOf.diseases(r))),
+    ...foods.map((r) => mapKey('FOOD', noteKeyOf.foods(r))),
+  ])
+const orphans = () => {
+  const alive = aliveKeys()
+  return [...notes.entries()].filter(([k]) => !alive.has(k))
+}
+
+/** Ảnh QR Zalo tuỳ chỉnh (data URL) trong bộ nhớ; null = dùng ảnh mặc định của FE. */
+let customQr: { dataUrl: string; updatedAt: string } | null = null
+const qrInfo = () => ({ hasCustom: customQr !== null, updatedAt: customQr?.updatedAt ?? null })
+
+export const supportQrHandlers = [
+  http.get('/api/support-qr', () => HttpResponse.json(qrInfo())),
+  http.get('/api/support-qr/image', () => {
+    if (!customQr) return apiError(400, 'RECORD_NOT_FOUND', 'Chưa có ảnh QR tuỳ chỉnh')
+    const [head, b64] = customQr.dataUrl.split(',')
+    const type = /data:([^;]+)/.exec(head)?.[1] ?? 'image/png'
+    return new HttpResponse(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { headers: { 'Content-Type': type } })
+  }),
+  http.put('/api/support-qr', async ({ request }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'system-setting:update')) return apiError(403, 'PERMISSION_DENIED', 'Bạn không có quyền đổi ảnh QR')
+    const { dataUrl } = (await request.json()) as { dataUrl: string }
+    if (!/^data:image\/(png|jpeg|webp);base64,/.test(dataUrl)) return apiError(400, 'HTTP_BAD_REQUEST', 'Ảnh phải là tệp PNG, JPEG hoặc WEBP')
+    customQr = { dataUrl, updatedAt: new Date().toISOString() }
+    return HttpResponse.json(qrInfo())
+  }),
+  http.delete('/api/support-qr', ({ request }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'system-setting:update')) return apiError(403, 'PERMISSION_DENIED', 'Bạn không có quyền đổi ảnh QR')
+    customQr = null
+    return HttpResponse.json(qrInfo())
+  }),
+]
+
+export const orphanNoteHandlers = [
+  http.get('/api/interaction-catalog/orphan-notes', ({ request }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'interaction-note:update')) return apiError(403, 'PERMISSION_DENIED', 'Bạn không có quyền xem ghi chú mồ côi')
+    const url = new URL(request.url)
+    const page = Math.max(1, Number(url.searchParams.get('page') ?? 1))
+    const limit = Math.max(1, Number(url.searchParams.get('limit') ?? 10))
+    const all = orphans()
+    const hits = all.slice((page - 1) * limit, page * limit).map(([k, n]) => {
+      const [kind, ...rest] = k.split(':')
+      return { id: idOf(k), kind, refKey: rest.join(':'), content: n.content, version: n.version, updatedByName: n.updatedByName, updatedAt: n.updatedAt }
+    })
+    return HttpResponse.json({ hits, total: all.length, page, totalPages: Math.ceil(all.length / limit), limit })
+  }),
+  http.delete('/api/interaction-catalog/orphan-notes/:id', ({ request, params }) => {
+    const auth = requireAuth(request)
+    if (auth instanceof Response) return auth
+    if (!can(auth.session, 'interaction-note:update')) return apiError(403, 'PERMISSION_DENIED', 'Bạn không có quyền xoá ghi chú')
+    const found = orphans().find(([k]) => idOf(k) === params.id)
+    if (!found) return apiError(400, 'RECORD_NOT_FOUND', 'Ghi chú không tồn tại')
+    const expected = Number(new URL(request.url).searchParams.get('expectedVersion'))
+    if (found[1].version !== expected) return apiError(400, 'INTERACTION_NOTE_CONFLICT', `Ghi chú vừa được ${found[1].updatedByName} sửa, hãy tải lại để xem bản mới nhất`)
+    notes.delete(found[0])
+    return HttpResponse.json(null)
   }),
 ]

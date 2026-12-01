@@ -12,6 +12,7 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CatalogTable } from './components/catalog-table'
+import { OrphanNotesTable } from './components/orphan-notes-table'
 
 /**
  * Danh mục tương tác thuốc (quản trị): xem hoạt chất và 3 loại tương tác của dữ liệu DDInter, thêm ghi chú cho từng
@@ -19,7 +20,7 @@ import { CatalogTable } from './components/catalog-table'
  */
 export function InteractionCatalog() {
   const canEdit = useCan('interaction-note:update')
-  const [tab, setTab] = useState<CatalogTab>('drugs')
+  const [tab, setTab] = useState<CatalogTab | 'orphans'>('drugs')
 
   return (
     <>
@@ -35,8 +36,7 @@ export function InteractionCatalog() {
           <div>
             <h2 className='text-2xl font-bold tracking-tight'>Danh mục tương tác thuốc</h2>
             <p className='text-muted-foreground'>
-              Dữ liệu tương tác DDInter (chỉ đọc). Cột ghi chú dùng chung cho cả chuỗi
-              {canEdit ? '' : '; bạn chỉ được xem.'}
+              Dữ liệu tương tác DDInter2.0
             </p>
           </div>
           <Button variant='outline' asChild>
@@ -47,15 +47,17 @@ export function InteractionCatalog() {
           </Button>
         </div>
 
-        <Tabs value={tab} onValueChange={(v) => setTab(v as CatalogTab)} className='flex-1'>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as CatalogTab | 'orphans')} className='flex-1'>
           <TabsList className='h-auto flex-wrap'>
             {CATALOG_TABS.map((t) => (
               <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>
             ))}
+            {/* Chỉ người sửa được ghi chú mới cần xem/xoá ghi chú mồ côi. */}
+            {canEdit && <TabsTrigger value='orphans'>Ghi chú mồ côi</TabsTrigger>}
           </TabsList>
           {/* Chỉ dựng tab đang mở: tab khác không gọi API và không giữ hàng nghìn dòng trong DOM. */}
           <div className='mt-4'>
-            <CatalogTable key={tab} tab={tab} canEdit={canEdit} />
+            {tab === 'orphans' ? <OrphanNotesTable /> : <CatalogTable key={tab} tab={tab} canEdit={canEdit} />}
           </div>
         </Tabs>
       </Main>
