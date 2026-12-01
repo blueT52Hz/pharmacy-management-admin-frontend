@@ -1,5 +1,6 @@
 import { useAuthStore } from '@/stores/auth-store'
-import { ContentSection } from '../components/content-section'
+import { SettingsPage } from '../components/settings-page'
+import { SettingsRow, SettingsRows } from '../components/settings-row'
 
 /** Hồ sơ chỉ xem: dữ liệu lấy từ phiên đăng nhập, đổi mật khẩu ở mục Tài khoản. */
 export function SettingsProfile() {
@@ -10,15 +11,17 @@ export function SettingsProfile() {
     ['Email', user?.email],
   ]
   return (
-    <ContentSection title='Hồ sơ' desc='Thông tin tài khoản đang đăng nhập.'>
-      <dl data-tour='settings-profile-info' className='divide-y rounded-lg border text-sm'>
-        {rows.map(([label, value]) => (
-          <div key={label} className='flex items-center justify-between gap-4 px-4 py-3'>
-            <dt className='text-muted-foreground'>{label}</dt>
-            <dd className='font-medium'>{value ?? '—'}</dd>
-          </div>
-        ))}
-      </dl>
-    </ContentSection>
+    <SettingsPage page='profile' title='Hồ sơ' desc='Thông tin tài khoản đang đăng nhập.'>
+      <SettingsRows>
+        <SettingsRow data-tour='settings-profile-info' title='Thông tin tài khoản' desc='Lấy từ phiên đăng nhập.'>
+          {rows.map(([label, value]) => (
+            <dl key={label} className='min-w-0 space-y-1 text-sm'>
+              <dt className='text-muted-foreground'>{label}</dt>
+              <dd className='truncate font-medium'>{value ?? '-'}</dd>
+            </dl>
+          ))}
+        </SettingsRow>
+      </SettingsRows>
+    </SettingsPage>
   )
 }

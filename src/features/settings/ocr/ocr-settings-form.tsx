@@ -6,9 +6,14 @@ import type { OcrSettings } from '@/api/contract'
 import { useUpdateOcrSettings } from '@/api/hooks/use-ocr-settings'
 import { useCan } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
-import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
+import { SettingsEditActions } from '../components/settings-edit-actions'
+import { SettingsPage } from '../components/settings-page'
+import { SettingsRows } from '../components/settings-row'
+import { useSettingsEdit } from '../components/use-settings-edit'
 import { buildOcrSettingsPatch } from './build-ocr-settings-patch'
+import { OcrMockWarning } from './ocr-mock-warning'
+import { OCR_PAGE } from './ocr-page-meta'
 import { OcrExtractionCard, OcrProcessingCards, OcrRecognitionCard } from './ocr-settings-cards'
 import {
   ocrSettingsFormSchema,
@@ -16,6 +21,8 @@ import {
   type OcrSettingsFormOutput,
   type OcrSettingsFormValues,
 } from './ocr-settings-form-schema'
+
+const FORM_ID = 'settings-ocr-form'
 
 export function OcrSettingsForm({ settings }: { settings: OcrSettings }) {
   const canEdit = useCan('system-setting:update')
@@ -25,37 +32,30 @@ export function OcrSettingsForm({ settings }: { settings: OcrSettings }) {
   const form = useForm<OcrSettingsFormValues, unknown, OcrSettingsFormOutput>({
     resolver: zodResolver(schema),
     defaultValues: values,
-    values,
-    // Tải lại từ máy chủ không ghi đè ô người dùng đang sửa.
-    resetOptions: { keepDirtyValues: true },
     // Sửa xong ô nào thì dòng lỗi của ô đó mất ngay, không đợi tới lúc bấm Lưu.
     mode: 'onChange',
   })
-  const { isDirty } = form.formState
+  const edit = useSettingsEdit(form, values)
 
-  // Giá trị đang lưu mà sai luật (sửa bằng SQL) hiện lỗi ngay ở đúng ô. Kiểm lại mỗi khi dữ liệu tải lại, vì
-  // reset của form xoá hết lỗi.
+  // Giá trị đang lưu mà sai luật (sửa bằng SQL) hiện lỗi ngay ở đúng ô. Kiểm lại mỗi khi dữ liệu tải lại hoặc đổi
+  // chế độ, vì reset của form xoá hết lỗi.
   const { trigger } = form
   useEffect(() => {
     void trigger()
-  }, [trigger, values])
-
-  const discardChanges = () => {
-    form.reset(values)
-    void trigger()
-  }
+  }, [trigger, values, edit.editing])
 
   const onSubmit = (output: OcrSettingsFormOutput) => {
+    if (!edit.editing) return
     const patch = buildOcrSettingsPatch(settings, output)
     if (!Object.keys(patch).length) {
-      discardChanges()
+      edit.finishEdit()
       toast.info('Không có gì thay đổi')
       return
     }
     update.mutate(patch, {
       onSuccess: (saved) => {
         // Xoá luôn nội dung hai ô key vừa nhập.
-        form.reset(toOcrFormValues(saved))
+        edit.finishEdit(toOcrFormValues(saved))
         toast.success('Đã lưu cấu hình OCR')
       },
       onError: (error) => toast.error(getApiError(error)?.message ?? 'Lưu thất bại'),
@@ -63,24 +63,21 @@ export function OcrSettingsForm({ settings }: { settings: OcrSettings }) {
   }
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-4'>
-        <OcrRecognitionCard settings={settings} canEdit={canEdit} />
-        <OcrExtractionCard settings={settings} canEdit={canEdit} />
-        <OcrProcessingCards canEdit={canEdit} />
-        {canEdit ? (
-          <div className='flex justify-end gap-2'>
-            <Button type='button' variant='outline' disabled={!isDirty || update.isPending} onClick={discardChanges}>
-              Hủy thay đổi
-            </Button>
-            <Button type='submit' disabled={!isDirty || update.isPending}>
-              Lưu
-            </Button>
-          </div>
-        ) : (
-          <p className='text-xs text-muted-foreground'>Bạn chỉ xem được thiết lập này.</p>
-        )}
-      </form>
-    </Form>
+    <SettingsPage
+      {...OCR_PAGE}
+      readOnly={!canEdit}
+      actions={canEdit ? <SettingsEditActions edit={edit} formId={FORM_ID} isSaving={update.isPending} /> : undefined}
+    >
+      <OcrMockWarning />
+      <Form {...form}>
+        <form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit)}>
+          <SettingsRows>
+            <OcrRecognitionCard settings={settings} editing={edit.editing} />
+            <OcrExtractionCard settings={settings} editing={edit.editing} />
+            <OcrProcessingCards editing={edit.editing} />
+          </SettingsRows>
+        </form>
+      </Form>
+    </SettingsPage>
   )
 }
