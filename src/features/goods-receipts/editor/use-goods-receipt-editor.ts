@@ -77,11 +77,11 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   }
 
   /**
-   * Excel: thêm MỘT hàng theo lô với đủ số lô + NSX + HSD. Hàng đã có trên phiếu → nối thêm lô vào dòng hàng đó
+   * Excel: thêm MỘT hàng theo lô với đủ số lô + NSX + HSD (`opts.unitId` = ĐVT của dòng hàng mới, mặc định đơn vị gốc). Hàng đã có trên phiếu → nối thêm lô vào dòng hàng đó
    * (trùng số lô: cùng NSX/HSD thì cộng SL, khác ngày thì trả về trong `conflicts`, không ghi đè).
    * Hàng mới lên ĐẦU lưới, giá nhập mặc định = giá nhập cuối khi `unitCost` không có.
    */
-  const addLots = (drugId: string, lots: Omit<LotDraft, 'key'>[], opts?: { unitCost?: number; discount?: number }): { status: 'ok' | 'missing'; conflicts: string[] } => {
+  const addLots = (drugId: string, lots: Omit<LotDraft, 'key'>[], opts?: { unitCost?: number; discount?: number; unitId?: string }): { status: 'ok' | 'missing'; conflicts: string[] } => {
     const d = drugs.get(drugId)
     if (!d) return { status: 'missing', conflicts: [] }
     const existing = items.find((i) => i.drugId === drugId)
@@ -90,7 +90,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     setItems((xs) => {
       const ex = xs.find((i) => i.drugId === drugId)
       if (ex) return xs.map((i) => (i.key === ex.key ? { ...i, lots: mergeLots(i.lots, lots).lots } : i))
-      const unitId = d.baseUnitId
+      const unitId = opts?.unitId ?? d.baseUnitId
       const unitCost = opts?.unitCost ?? defaultCost(d, unitId)
       return [{ key: newKey(), drugId, unitId, qty: 0, unitCost, discount: Math.min(opts?.discount ?? 0, unitCost), lots: mergeLots([], lots).lots }, ...xs]
     })
@@ -101,7 +101,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
    * Như KiotViet: chọn lại hàng không lô = +qty; hàng lô đã có → 'exists' để nháy dòng. Hàng mới lên ĐẦU lưới.
    * `opts` (Excel, Sao chép) chỉ áp cho dòng mới. Ghi bằng updater để gọi nhiều lần liên tiếp không thêm trùng.
    */
-  const addDrug = (drugId: string, qtyArg?: number, opts?: { unitCost?: number; discount?: number }): 'added' | 'bumped' | 'exists' | 'missing' => {
+  const addDrug = (drugId: string, qtyArg?: number, opts?: { unitCost?: number; discount?: number; unitId?: string }): 'added' | 'bumped' | 'exists' | 'missing' => {
     const d = drugs.get(drugId)
     if (!d) return 'missing'
     const before = items.find((i) => i.drugId === drugId)
@@ -112,7 +112,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     setItems((xs) => {
       const ex = xs.find((i) => i.drugId === drugId)
       if (ex) return d.trackLots ? xs : xs.map((i) => (i.key === ex.key ? { ...i, qty: i.qty + qty } : i))
-      const unitId = d.baseUnitId
+      const unitId = opts?.unitId ?? d.baseUnitId
       const unitCost = opts?.unitCost ?? defaultCost(d, unitId)
       const discount = Math.min(opts?.discount ?? 0, unitCost)
       return [{ key: newKey(), drugId, unitId, qty, unitCost, discount, lots: [] }, ...xs]
