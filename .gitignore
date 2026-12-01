@@ -35,3 +35,5 @@ dist-ssr
 
 # Thư mục con trong docs (báo cáo, ảnh) chỉ để ở máy, không đưa lên git
 /docs/*/
+.env.dev
+.env.production

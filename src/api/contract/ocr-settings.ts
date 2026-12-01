@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { leafletUploadLimitsSchema } from './drug-leaflet'
 import { isHttpsUrl } from './ocr-base-url'
 
 /**
@@ -29,6 +30,7 @@ export const ocrSettingsSchema = z.object({
   }),
   sectionSplit: z.object({ enabled: stored, minFound: stored }),
   image: z.object({ maxSide: stored, quality: stored }),
+  upload: z.object({ maxImages: stored, maxImageMb: stored }),
   feedback: z.object({ minorEditThreshold: stored }),
 })
 export type OcrSettings = z.infer<typeof ocrSettingsSchema>
@@ -83,6 +85,7 @@ export const updateOcrSettingsSchema = z.strictObject({
   image: z
     .strictObject({ maxSide: ocrFieldRules.maxSide.optional(), quality: ocrFieldRules.quality.optional() })
     .optional(),
+  upload: leafletUploadLimitsSchema.partial().optional(),
   feedback: z.strictObject({ minorEditThreshold: ocrFieldRules.minorEditThreshold.optional() }).optional(),
 })
 export type UpdateOcrSettingsInput = z.infer<typeof updateOcrSettingsSchema>

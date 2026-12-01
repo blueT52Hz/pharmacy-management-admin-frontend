@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import {
-  drugLeafletDraftDetailSchema, drugLeafletDraftSummarySchema,
+  drugLeafletDraftDetailSchema, drugLeafletDraftSummarySchema, leafletUploadLimitsSchema,
   type DrugLeafletDraftDetail, type DrugLeafletDraftSummary,
 } from '@/api/contract'
 import { api } from '@/api/client'
@@ -16,10 +16,20 @@ import { handledByCaller } from './use-rbac-invalidate'
  */
 const KEY = 'drug-leaflet-drafts'
 const IMAGE_KEY = 'drug-leaflet-images'
+export const LEAFLET_UPLOAD_LIMITS_KEY = ['drug-leaflet-upload-limits'] as const
 const POLL_MS = 5000
 
 /** Bật nút "Nhập từ ảnh" / "Bản nháp từ ảnh" và các hook ở đây: chỉ khi domain `product` dùng BE thật. */
 export const isLeafletImportEnabled = () => isRealDomain('product')
+
+export function useLeafletUploadLimits(enabled: boolean) {
+  return useQuery({
+    queryKey: LEAFLET_UPLOAD_LIMITS_KEY,
+    enabled: isLeafletImportEnabled() && enabled,
+    staleTime: 0,
+    queryFn: async () => leafletUploadLimitsSchema.parse((await api.get('/drug-leaflet-draft/upload-limits')).data),
+  })
+}
 
 export function useDrugLeafletDrafts() {
   return useQuery<DrugLeafletDraftSummary[]>({
@@ -40,7 +50,7 @@ export function useDrugLeafletDraft(id: string | null) {
   })
 }
 
-/** Tải 1-20 ảnh (multipart, mỗi ảnh một phần `images`); trả bản nháp PROCESSING vừa tạo. */
+/** Tải ảnh (multipart, mỗi ảnh một phần `images`); trả bản nháp PROCESSING vừa tạo. */
 export function useCreateDrugLeafletDraft() {
   const qc = useQueryClient()
   return useMutation({
