@@ -1,0 +1,2 @@
+# TanStack Router sinh file này với xuống dòng LF; ép git checkout cũng dùng LF để tránh báo "modified" giả
+src/routeTree.gen.ts text eol=lf
