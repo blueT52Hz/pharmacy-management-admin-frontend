@@ -4,14 +4,14 @@ import { renderEditorPage } from '@/test-utils/render-editor-page'
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast }))
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to}>{children}</a>,
+}))
 
 import { SettingsSupport } from '@/features/settings/support'
-import { supportQrSrc } from '@/api/hooks/use-support-qr'
+import { SupportLinksPanel } from './feedback'
 import { OrphanNotesTable } from './components/orphan-notes-table'
-
-// PNG 1x1 hợp lệ.
-const PNG_B64 =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 
 describe('Ghi chú mất liên kết (mock)', () => {
   it('liệt kê ghi chú mất liên kết và xoá được', async () => {
@@ -23,30 +23,55 @@ describe('Ghi chú mất liên kết (mock)', () => {
   })
 })
 
-describe('Cài đặt → Hỗ trợ (ảnh QR Zalo)', () => {
-  it('quản trị toàn hệ thống đổi ảnh rồi quay về ảnh mặc định', async () => {
-    const s = await renderEditorPage(<SettingsSupport />, 'u0')
-    await expect.element(s.getByText('Đang dùng ảnh mặc định.', { exact: false })).toBeInTheDocument()
-    const file = new File([Uint8Array.from(atob(PNG_B64), (c) => c.charCodeAt(0))], 'qr.png', { type: 'image/png' })
-    await userEvent.upload(s.getByLabelText('Chọn ảnh QR mới'), file)
-    await expect.element(s.getByText('Đang dùng ảnh do quản trị tải lên.', { exact: false })).toBeInTheDocument()
-    expect(toast.success).toHaveBeenCalledWith('Đã đổi ảnh QR Zalo')
-    expect(supportQrSrc({ hasCustom: true, updatedAt: 'x' })).toContain('/support-qr/image?v=x')
-
-    await userEvent.click(s.getByRole('button', { name: 'Dùng ảnh mặc định' }))
-    await expect.element(s.getByText('Đang dùng ảnh mặc định.', { exact: false })).toBeInTheDocument()
+describe('Kênh hỗ trợ: trang Góp ý + Cài đặt → Hỗ trợ (QR tạo từ link)', () => {
+  it('chưa có kênh: trang Góp ý báo chưa cấu hình, quản trị có đường dẫn tới Cài đặt', async () => {
+    const s = await renderEditorPage(<SupportLinksPanel />, 'u0')
+    await expect.element(s.getByText('Chưa cấu hình kênh hỗ trợ')).toBeInTheDocument()
+    await expect.element(s.getByRole('link', { name: 'Mở Cài đặt → Hỗ trợ' })).toBeInTheDocument()
   })
 
-  it('từ chối tệp không phải ảnh và không có nút đổi với người thiếu quyền', async () => {
+  it('quản trị thêm hai kênh, từ chối link sai/trùng, lưu rồi trang Góp ý hiện QR + nút mở/sao chép', async () => {
     const s = await renderEditorPage(<SettingsSupport />, 'u0')
-    await expect.element(s.getByText('Đang dùng ảnh mặc định.', { exact: false })).toBeInTheDocument()
-    await userEvent.upload(s.getByLabelText('Chọn ảnh QR mới'), new File(['x'], 'a.pdf', { type: 'application/pdf' }))
-    expect(toast.error).toHaveBeenCalledWith('Chỉ nhận ảnh PNG, JPEG hoặc WEBP')
+    await expect.element(s.getByText('Chưa có kênh nào.')).toBeInTheDocument()
+    await userEvent.click(s.getByRole('button', { name: 'Thêm kênh' }))
+    await userEvent.fill(s.getByLabelText('Nhãn kênh 1'), 'Zalo kỹ thuật viên')
+    await userEvent.fill(s.getByLabelText('Link kênh 1'), 'zalo.me/123')
+    await expect.element(s.getByText('Link không hợp lệ', { exact: false })).toBeInTheDocument()
+    await userEvent.fill(s.getByLabelText('Link kênh 1'), '  https://zalo.me/0123  ')
+    await expect.element(s.getByLabelText('Xem trước QR kênh 1')).toBeInTheDocument()
+
+    await userEvent.click(s.getByRole('button', { name: 'Thêm kênh' }))
+    await userEvent.fill(s.getByLabelText('Nhãn kênh 2'), 'Facebook')
+    await userEvent.fill(s.getByLabelText('Link kênh 2'), 'https://zalo.me/0123')
+    await expect.element(s.getByText('Link bị trùng').first()).toBeInTheDocument()
+    await userEvent.click(s.getByRole('button', { name: 'Lưu thay đổi' }))
+    expect(toast.success).not.toHaveBeenCalledWith('Đã lưu kênh hỗ trợ')
+
+    await userEvent.fill(s.getByLabelText('Link kênh 2'), 'https://facebook.com/ktv')
+    await userEvent.click(s.getByRole('button', { name: 'Đưa lên' }).nth(1))
+    await userEvent.click(s.getByRole('button', { name: 'Lưu thay đổi' }))
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Đã lưu kênh hỗ trợ'))
+
+    const page = await renderEditorPage(<SupportLinksPanel />, 'u3')
+    await expect.element(page.getByText('Facebook', { exact: true })).toBeInTheDocument()
+    await expect.element(page.getByText('Zalo kỹ thuật viên', { exact: true })).toBeInTheDocument()
+    await expect.element(page.getByLabelText('Mã QR Facebook')).toBeInTheDocument()
+    await expect.element(page.getByRole('link', { name: 'Mở link' }).first()).toHaveAttribute('href', 'https://facebook.com/ktv')
+    expect(page.getByRole('link', { name: 'Mở Cài đặt → Hỗ trợ' }).query()).toBeNull()
   })
 
-  it('vai không có system-setting:update chỉ xem, không thấy nút đổi', async () => {
+  it('tối đa 6 kênh: hết nút thêm', async () => {
+    const s = await renderEditorPage(<SettingsSupport />, 'u0')
+    await expect.element(s.getByLabelText('Nhãn kênh 2')).toBeInTheDocument()
+    for (let n = 3; n <= 6; n++) await userEvent.click(s.getByRole('button', { name: 'Thêm kênh' }))
+    await expect.element(s.getByLabelText('Nhãn kênh 6')).toBeInTheDocument()
+    await expect.element(s.getByRole('button', { name: 'Thêm kênh' })).toBeDisabled()
+  })
+
+  it('vai không có system-setting:update chỉ xem, không có nút sửa', async () => {
     const s = await renderEditorPage(<SettingsSupport />, 'u3')
     await expect.element(s.getByText('Bạn chỉ xem được thiết lập này.')).toBeInTheDocument()
-    expect(s.getByRole('button', { name: 'Đổi ảnh' }).query()).toBeNull()
+    expect(s.getByRole('button', { name: 'Thêm kênh' }).query()).toBeNull()
+    expect(s.getByRole('button', { name: 'Lưu thay đổi' }).query()).toBeNull()
   })
 })

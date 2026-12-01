@@ -127,33 +127,29 @@ const orphans = () => {
   return [...notes.entries()].filter(([k]) => !alive.has(k))
 }
 
-/** Ảnh QR Zalo tuỳ chỉnh (data URL) trong bộ nhớ; null = dùng ảnh mặc định của FE. */
-let customQr: { dataUrl: string; updatedAt: string } | null = null
-const qrInfo = () => ({ hasCustom: customQr !== null, updatedAt: customQr?.updatedAt ?? null })
+/** Kênh hỗ trợ (nhãn + link) trong bộ nhớ; FE tự vẽ QR từ link. */
+let supportLinks: { id: string; label: string; url: string }[] = []
 
-export const supportQrHandlers = [
-  http.get('/api/support-qr', () => HttpResponse.json(qrInfo())),
-  http.get('/api/support-qr/image', () => {
-    if (!customQr) return apiError(400, 'RECORD_NOT_FOUND', 'Chưa có ảnh QR tuỳ chỉnh')
-    const [head, b64] = customQr.dataUrl.split(',')
-    const type = /data:([^;]+)/.exec(head)?.[1] ?? 'image/png'
-    return new HttpResponse(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { headers: { 'Content-Type': type } })
-  }),
-  http.put('/api/support-qr', async ({ request }) => {
+export const supportLinkHandlers = [
+  http.get('/api/support-links', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'system-setting:update')) return apiError(403, 'PERMISSION_DENIED', 'Bạn không có quyền đổi ảnh QR')
-    const { dataUrl } = (await request.json()) as { dataUrl: string }
-    if (!/^data:image\/(png|jpeg|webp);base64,/.test(dataUrl)) return apiError(400, 'HTTP_BAD_REQUEST', 'Ảnh phải là tệp PNG, JPEG hoặc WEBP')
-    customQr = { dataUrl, updatedAt: new Date().toISOString() }
-    return HttpResponse.json(qrInfo())
+    return HttpResponse.json(supportLinks)
   }),
-  http.delete('/api/support-qr', ({ request }) => {
+  http.put('/api/support-links', async ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!can(auth.session, 'system-setting:update')) return apiError(403, 'PERMISSION_DENIED', 'Bạn không có quyền đổi ảnh QR')
-    customQr = null
-    return HttpResponse.json(qrInfo())
+    if (!can(auth.session, 'system-setting:update')) return apiError(403, 'PERMISSION_DENIED', 'Bạn không có quyền đổi kênh hỗ trợ')
+    const { items } = (await request.json()) as { items: { label: string; url: string }[] }
+    if (items.length > 6) return apiError(400, 'HTTP_BAD_REQUEST', 'Tối đa 6 kênh hỗ trợ')
+    const urls = new Set<string>()
+    for (const it of items) {
+      if (!/^https?:\/\/[^\s/]+/.test(it.url.trim())) return apiError(400, 'HTTP_BAD_REQUEST', 'Link phải bắt đầu bằng http:// hoặc https://')
+      if (urls.has(it.url.trim())) return apiError(400, 'HTTP_BAD_REQUEST', `Link bị trùng: ${it.url.trim()}`)
+      urls.add(it.url.trim())
+    }
+    supportLinks = items.map((it, i) => ({ id: `sl-${i}-${Date.now()}`, label: it.label.trim(), url: it.url.trim() }))
+    return HttpResponse.json(supportLinks)
   }),
 ]
 
