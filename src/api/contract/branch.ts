@@ -23,6 +23,8 @@ export const branchSchema = z.object({
   openingHours: z.string().nullish().transform((v) => v ?? null),
   status: branchStatusSchema,
   createdAt: z.string(),
+  /** BE chỉ trả cờ này ở danh sách; vắng (undefined) = chưa biết, không hiện nhãn "chưa kết nối". */
+  dqgConnected: z.boolean().optional(),
 })
 export type Branch = z.infer<typeof branchSchema>
 

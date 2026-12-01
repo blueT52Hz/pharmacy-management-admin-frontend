@@ -1,5 +1,5 @@
 import {
-  PERMISSION_MODULES, PERMISSIONS, permissionModuleOf, type PermissionCode,
+  GRANTABLE_PERMISSIONS, PERMISSION_MODULES, permissionModuleOf, type PermissionCode,
 } from '@/api/contract'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -15,10 +15,10 @@ type Props = {
 
 const GROUPS = PERMISSION_MODULES.map((m) => ({
   ...m,
-  items: PERMISSIONS.filter((p) => permissionModuleOf(p.code) === m.key),
+  items: GRANTABLE_PERMISSIONS.filter((p) => permissionModuleOf(p.code) === m.key),
 }))
 
-const ALL_CODES: PermissionCode[] = PERMISSIONS.map((p) => p.code)
+const ALL_CODES: PermissionCode[] = GRANTABLE_PERMISSIONS.map((p) => p.code)
 
 /**
  * Chọn quyền theo nhóm module (theo giao diện bản mẫu recruiting-v3):

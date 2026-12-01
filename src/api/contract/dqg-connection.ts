@@ -53,6 +53,8 @@ export const dqgBranchConnectionSchema = z.object({
 export type DqgBranchConnection = z.infer<typeof dqgBranchConnectionSchema>
 
 export const dqgChainAccountSchema = z.object({
+  /** Tên đăng nhập đầy đủ: BE chỉ trả cho Quản trị toàn hệ thống (`canManage`); người khác không có key này. */
+  username: z.string().nullish(),
   usernameMasked: z.string(),
   connectedAt: z.string(),
   branchCount: z.number().int().nonnegative(),
@@ -66,6 +68,8 @@ export const dqgConnectionListSchema = z.object({
   items: z.array(dqgBranchConnectionSchema),
   chainAccount: dqgChainAccountSchema.nullish(),
   unmappedDrugCount: z.number().int().nonnegative(),
+  /** Chỉ Quản trị toàn hệ thống (SUPER_ADMIN) được nhập tài khoản chuỗi, kết nối, sửa, huỷ kết nối. */
+  canManage: z.boolean().nullish().transform((v) => v ?? false),
 })
 export type DqgConnectionList = z.infer<typeof dqgConnectionListSchema>
 
@@ -73,15 +77,12 @@ const optionalText = (max: number, label: string) =>
   z.string().trim().max(max, `${label} tối đa ${max} ký tự`).optional()
 
 /**
- * Body kết nối / sửa thiết lập. Việc username/password có bắt buộc hay không
- * phụ thuộc trạng thái server (đã có tài khoản chính chưa, đang sửa hay mới)
- * nên handler kiểm; form tự thêm refine riêng (dqg-connect-dialog).
+ * Body kết nối / sửa thiết lập. Tài khoản đăng nhập là của chuỗi (nhập ở Cài đặt),
+ * BE từ chối username/password ở body này.
  */
 export const connectDqgBranchSchema = z
   .object({
     connectionType: dqgConnectionTypeSchema,
-    username: optionalText(200, 'Tên đăng nhập'),
-    password: z.string().max(200, 'Mật khẩu tối đa 200 ký tự').optional(),
     storeId: optionalText(50, 'Mã chi nhánh'),
     practiceLicenseCode: optionalText(50, 'Số GCN'),
     pushOpeningBalance: z.boolean(),
@@ -116,8 +117,27 @@ export const dqgConnectResultSchema = z.object({
 })
 export type DqgConnectResult = z.infer<typeof dqgConnectResultSchema>
 
-export const updateDqgChainAccountSchema = z.object({
+export const testDqgChainLoginSchema = z.object({
   username: z.string().trim().min(1, 'Nhập tên đăng nhập (mã số thuế)').max(100, 'Tên đăng nhập tối đa 100 ký tự'),
   password: z.string().min(1, 'Nhập mật khẩu').max(200, 'Mật khẩu tối đa 200 ký tự'),
 })
+
+/**
+ * `password` = chỉ đổi mật khẩu (BE từ chối 1629 nếu khác tên hiện tại); `switch` = đổi sang tài khoản khác.
+ * Chưa có tài khoản thì BE bỏ qua mode (FE gửi `switch`).
+ */
+export const updateDqgChainAccountSchema = testDqgChainLoginSchema.extend({
+  mode: z.enum(['password', 'switch']),
+})
 export type UpdateDqgChainAccountInput = z.infer<typeof updateDqgChainAccountSchema>
+
+/** Mã lỗi BE (1627): còn phiếu đang gửi / chờ kết quả, chặn đổi sang tài khoản khác. */
+export const DQG_ERROR_CHAIN_ACCOUNT_IN_FLIGHT = 'DQG_CHAIN_ACCOUNT_IN_FLIGHT'
+/** Mã lỗi BE (1629): `mode='password'` nhưng tên đăng nhập khác tài khoản đang lưu. */
+export const DQG_ERROR_CHAIN_USERNAME_MISMATCH = 'DQG_CHAIN_USERNAME_MISMATCH'
+/** Mã lỗi BE (1621): tên đăng nhập trùng một tài khoản CSDL Dược khác đã có. */
+export const DQG_ERROR_CHAIN_ACCOUNT_EXISTS = 'DQG_CHAIN_ACCOUNT_EXISTS'
+/** Mã lỗi BE (1620): đăng nhập CSDL Dược thất bại. */
+export const DQG_ERROR_LOGIN_FAILED = 'DQG_LOGIN_FAILED'
+/** Mã lỗi BE (1628): chuỗi chưa có tài khoản CSDL Dược, chưa kết nối chi nhánh được. */
+export const DQG_ERROR_CHAIN_ACCOUNT_MISSING = 'DQG_CHAIN_ACCOUNT_MISSING'

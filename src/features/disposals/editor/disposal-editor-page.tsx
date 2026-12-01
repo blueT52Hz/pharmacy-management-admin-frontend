@@ -16,9 +16,7 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { DocCollapsiblePanel } from '@/components/stock-doc/doc-collapsible-panel'
 import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-search'
-import { DocDrugPicker, DocDrugPickerButton, type DocDrugPickerProps } from '@/components/stock-doc/doc-drug-picker'
-import { stockRowsIndex } from '@/components/stock-doc/doc-drug-picker-filter'
-import { DocExcelMenu } from '@/components/stock-doc/doc-excel-import-ui'
+import { ExcelButton, ExcelEmptyBlock } from '@/components/stock-doc/doc-excel-import-ui'
 import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
 import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
 import { DisposalEditorActions } from './disposal-editor-actions'
@@ -26,13 +24,6 @@ import { DisposalEditorTable } from './disposal-editor-table'
 import { DisposalSidePanel } from './disposal-side-panel'
 import { downloadDpTemplate, useDisposalExcelImport } from './use-disposal-excel-import'
 import { useDisposalEditor } from './use-disposal-editor'
-
-/** Danh sách chọn hàng: chỉ hàng còn tồn (bật sẵn), lô hết hạn/sắp hết hạn; cột HSD gần nhất. */
-const PICKER: Pick<DocDrugPickerProps, 'filters' | 'defaultFilters' | 'expiryColumn'> = {
-  filters: { inStock: true, nearExpiry: true },
-  defaultFilters: { inStock: true },
-  expiryColumn: true,
-}
 
 /** /disposals/new (id undefined, có thể ?copyFrom=) và /disposals/$id. */
 export function DisposalEditorPage({ id, copyFrom }: { id?: string; copyFrom?: string }) {
@@ -139,16 +130,6 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
     if (r.noStock.length) toast.error(`${d.name} không còn lô tồn ở chi nhánh`)
     else focusDrug(d.id)
   }
-  // Danh sách chọn: cùng `addDrugs` của ô tìm (+1 mỗi hàng, rải FEFO) — gọi MỘT lần cho cả nhóm vì addDrugs không cộng dồn qua nhiều lần gọi liền.
-  const pickMany = (ds: PickedDrug[]) => {
-    const r = editor.addDrugs(Object.fromEntries(ds.map((d) => [d.id, 1])))
-    const miss = ds.filter((d) => r.noStock.includes(d.id))
-    if (miss.length) toast.error(`${miss.map((d) => d.name).join(', ')} không còn lô tồn ở chi nhánh`)
-    const first = ds.find((d) => !r.noStock.includes(d.id))
-    if (first) focusDrug(first.id)
-  }
-  const stockIdx = stockRowsIndex(editor.stockRows)
-  const pickerProps = { branchId, addedIds: editor.groups.map((g) => g.drugId), onAdd: pickMany, inStockIds: stockIdx.inStockIds, expiryOf: stockIdx.expiryOf, ...PICKER }
 
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
@@ -164,12 +145,11 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
           {!readOnly && (
             <>
               <DocDrugSearch branchId={branchId} onPick={pick} />
-              {editor.groups.length > 0 && <DocDrugPickerButton {...pickerProps} />}
-              <DocExcelMenu open={excel.open} busy={excel.busy} onTemplate={downloadDpTemplate} />
+              {editor.groups.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
             </>
           )}
         </div>
-        {!readOnly && editor.groups.length === 0 ? <DocDrugPicker className='flex-1' {...pickerProps} /> : <DisposalEditorTable
+        <DisposalEditorTable
           groups={editor.groups}
           readOnly={readOnly}
           itemNotes={editor.header.itemNotes}
@@ -178,7 +158,10 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
           onTotal={editor.setTotal}
           onLot={editor.setLotQty}
           onRemove={editor.removeDrug}
-        />}
+          emptyContent={
+            <ExcelEmptyBlock open={excel.open} busy={excel.busy} onTemplate={downloadDpTemplate} hint='hoặc thêm hàng bằng ô tìm kiếm (F3)' />
+          }
+        />
       </section>
       <DocCollapsiblePanel storageKey='disposal-panel-collapsed'>
         <DisposalSidePanel

@@ -9,10 +9,10 @@ export const canWriteDqg = (s: Session) => can(s, 'dqg:write')
 export const FORBIDDEN_WRITE = () =>
   apiError(403, 'FORBIDDEN', 'Chỉ quản lý hoặc chủ nhà thuốc được thao tác liên thông CSDL Dược Quốc gia')
 
-export const canConnectDqg = (s: Session) => can(s, 'dqg:connect')
+export const canReadDqg = (s: Session) => can(s, 'dqg:read')
 
-export const FORBIDDEN_CONNECT = () =>
-  apiError(403, 'FORBIDDEN', 'Chỉ chủ nhà thuốc được kết nối hoặc huỷ kết nối tài khoản CSDL Dược')
+export const FORBIDDEN_READ = () =>
+  apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem liên thông CSDL Dược Quốc gia')
 
 /** Chế độ adapter: env của "backend" (ở đây là biến Vite), mặc định mô phỏng. */
 export function currentMode(): DqgMode {

@@ -19,7 +19,7 @@ import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 import { dqgConnectionHandlers } from './dqg-connection-handlers'
 import { dqgMappingHandlers } from './dqg-mapping-handlers'
-import { canConnectDqg, canWriteDqg, currentMode, DISABLED, FORBIDDEN_CONNECT, FORBIDDEN_WRITE } from './dqg-shared'
+import { canReadDqg, canWriteDqg, currentMode, DISABLED, FORBIDDEN_READ, FORBIDDEN_WRITE } from './dqg-shared'
 
 /**
  * `/api/integrations/dqg/*` — contract mà backend thật sẽ expose. Frontend chỉ
@@ -145,7 +145,7 @@ export const dqgHandlers = [
   http.post('/api/integrations/dqg/transactions/scan', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!canConnectDqg(auth.session)) return FORBIDDEN_CONNECT()
+    if (!canReadDqg(auth.session)) return FORBIDDEN_READ()
     return HttpResponse.json({ created: 0 })
   }),
 

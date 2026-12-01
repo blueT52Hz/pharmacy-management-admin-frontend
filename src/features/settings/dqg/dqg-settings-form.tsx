@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -23,7 +23,8 @@ import {
 
 const FORM_ID = 'settings-dqg-form'
 
-export function DqgSettingsForm({ settings }: { settings: DqgSettings }) {
+/** `top`: khối đứng trên các dòng cấu hình, nằm ngoài <form> và không theo chế độ Chỉnh sửa/Lưu. */
+export function DqgSettingsForm({ settings, top }: { settings: DqgSettings; top?: ReactNode }) {
   const canEdit = useCan('system-setting:update')
   const update = useUpdateDqgSettings()
   const values = useMemo(() => toDqgFormValues(settings), [settings])
@@ -63,6 +64,7 @@ export function DqgSettingsForm({ settings }: { settings: DqgSettings }) {
       readOnly={!canEdit}
       actions={canEdit ? <SettingsEditActions edit={edit} formId={FORM_ID} isSaving={update.isPending} /> : undefined}
     >
+      {top}
       <Form {...form}>
         <form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit)}>
           <SettingsRows>

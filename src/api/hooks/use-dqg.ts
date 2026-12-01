@@ -241,7 +241,7 @@ export function useCheckDqgTransaction() {
 }
 
 /**
- * Làm mới danh sách: `POST /transactions/scan` (quyền `dqg:connect`) chỉ lập phiếu "Đang chờ gửi" từ sổ kho, KHÔNG gửi.
+ * Làm mới danh sách: `POST /transactions/scan` (quyền `dqg:read`) chỉ lập phiếu "Đang chờ gửi" từ sổ kho, KHÔNG gửi.
  * Thân phản hồi không dùng; danh sách tải lại sau khi quét.
  */
 export function useScanDqgTransactions() {

@@ -66,7 +66,10 @@ export const branchHandlers = [
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.code.localeCompare(b.code))
 
     return HttpResponse.json({
-      hits: rows.slice((page - 1) * limit, page * limit),
+      hits: rows.slice((page - 1) * limit, page * limit).map((b) => ({
+        ...b,
+        dqgConnected: store.dqgConnections.some((c) => c.branchId === b.id),
+      })),
       total: rows.length,
       page,
       totalPages: Math.ceil(rows.length / limit),

@@ -117,6 +117,15 @@ export const PERMISSIONS = [
 
 export type PermissionCode = (typeof PERMISSIONS)[number]['code']
 
+/**
+ * Quyền chỉ Quản trị toàn hệ thống có (BE: `SUPER_ADMIN_ONLY_PERMISSIONS`), không cấp được cho vai trò (1509).
+ * Giữ trong `PermissionCode` để `useCan` dùng được; màn phân quyền lọc khỏi danh sách chọn.
+ */
+export const SUPER_ADMIN_ONLY_PERMISSIONS: readonly PermissionCode[] = ['dqg:connect']
+export const isGrantablePermission = (code: PermissionCode) => !SUPER_ADMIN_ONLY_PERMISSIONS.includes(code)
+/** Danh mục quyền hiển thị / cấp được cho vai trò. */
+export const GRANTABLE_PERMISSIONS = PERMISSIONS.filter((p) => isGrantablePermission(p.code))
+
 export const PERMISSION_CODES = PERMISSIONS.map((p) => p.code) as [
   PermissionCode,
   ...PermissionCode[],
