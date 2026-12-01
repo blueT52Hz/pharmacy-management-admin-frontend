@@ -87,6 +87,22 @@ export function spreadFefo(lots: EditorLot[], total: number): Record<string, str
   return out
 }
 
+/**
+ * Số dòng LÔ (SL > 0) mà `addDrugs(totals)` sẽ THÊM vào phiếu — tính trước để chặn phiếu vượt 200 dòng.
+ * Hàng không còn lô dùng được bị editor từ chối nên không tính.
+ */
+export function countAddedLotLines(groups: LotGroup[], stockRows: StockRow[], rules: LotRules, totals: Record<string, number>): number {
+  let added = 0
+  for (const [id, n] of Object.entries(totals)) {
+    const g = groups.find((x) => x.drugId === id)
+    const lots = g?.lots ?? usableLots(stockRows, id, rules)
+    if (lots.length === 0) continue
+    const after = Object.values(spreadFefo(lots, (g?.total ?? 0) + n)).filter((v) => toQty(v) > 0).length
+    added += Math.max(0, after - (g ? g.lots.filter((l) => l.qty > 0).length : 0))
+  }
+  return added
+}
+
 type Args = {
   drugIds: string[]
   savedLines: SavedLotLine[]

@@ -35,6 +35,46 @@ export const newKey = () => `k${++seq}`
 
 export const itemQty = (it: ItemDraft) => (it.lots.length ? it.lots.reduce((s, l) => s + l.qty, 0) : it.qty)
 
+/** Số dòng phiếu gửi BE (mỗi lô 1 dòng; hàng chưa có lô / không lô 1 dòng) — BE giới hạn 200. */
+export const receiptLineCount = (items: ItemDraft[]) => items.reduce((n, i) => n + Math.max(1, i.lots.length), 0)
+
+/** Trường còn thiếu của một lô (Excel cho phép để trống, người dùng bổ sung trên phiếu). Rỗng = đủ. */
+export const lotMissing = (l: Pick<LotDraft, 'lotNumber' | 'mfgDate' | 'expDate'>): ('lot' | 'mfg' | 'exp')[] => [
+  ...(l.lotNumber.trim() ? [] : ['lot' as const]), ...(l.mfgDate ? [] : ['mfg' as const]), ...(l.expDate ? [] : ['exp' as const]),
+]
+
+/**
+ * Hai lô CÙNG số lô: ngày tương thích khi mỗi ngày bằng nhau hoặc có một bên để trống → gộp, lấy ngày có giá trị.
+ * Hai bên đều có ngày mà khác nhau → null (xung đột); gộp xong mà HSD không sau NSX cũng null.
+ */
+export function mergeLotDates(a: Pick<LotDraft, 'mfgDate' | 'expDate'>, b: Pick<LotDraft, 'mfgDate' | 'expDate'>): { mfgDate: string; expDate: string } | null {
+  if (a.mfgDate && b.mfgDate && a.mfgDate !== b.mfgDate) return null
+  if (a.expDate && b.expDate && a.expDate !== b.expDate) return null
+  const mfgDate = a.mfgDate || b.mfgDate
+  const expDate = a.expDate || b.expDate
+  if (mfgDate && expDate && expDate <= mfgDate) return null
+  return { mfgDate, expDate }
+}
+
+/**
+ * Gộp lô mới vào danh sách lô của dòng hàng. Trùng số lô (không phân biệt hoa thường): ngày tương thích (bằng nhau hoặc một bên trống, xem `mergeLotDates`) → cộng SL, lấy ngày có giá trị;
+ * khác ngày (cả hai đều có) → bỏ qua và ghi số lô vào `conflicts` (BE cấm hai dòng cùng hàng + số lô).
+ */
+export function mergeLots(current: LotDraft[], add: Omit<LotDraft, 'key'>[]): { lots: LotDraft[]; conflicts: string[] } {
+  const lots = current.map((l) => ({ ...l }))
+  const conflicts: string[] = []
+  for (const n of add) {
+    // Lô chưa có số lô (Excel): luôn là lô riêng, không gộp / không báo trùng.
+    const same = n.lotNumber.trim() ? lots.find((l) => l.lotNumber.trim().toLowerCase() === n.lotNumber.trim().toLowerCase()) : undefined
+    if (!same) lots.push({ ...n, key: newKey() })
+    else {
+      const dates = mergeLotDates(same, n)
+      if (dates) { same.mfgDate = dates.mfgDate; same.expDate = dates.expDate; same.qty += n.qty } else conflicts.push(n.lotNumber)
+    }
+  }
+  return { lots, conflicts }
+}
+
 /** Dòng server (1 dòng = 1 lô) → dòng hàng: gom theo thuốc + ĐVT + đơn giá + giảm giá, giữ thứ tự gặp đầu. */
 export function itemsFromDoc(doc: GoodsReceiptWithLines): ItemDraft[] {
   const map = new Map<string, ItemDraft>()

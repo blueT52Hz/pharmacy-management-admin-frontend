@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
@@ -27,6 +27,8 @@ import { CountEditorSidePanel } from './count-editor-side-panel'
 import { CountEditorTable } from './count-editor-table'
 import { CountEditorTabs } from './count-editor-tabs'
 import { useStockCountEditor } from './use-stock-count-editor'
+import { DocLineLimitNote } from '@/components/stock-doc/doc-line-limit-note'
+import { MAX_DOC_LINES, lineLimitMessage } from '@/components/stock-doc/doc-excel-resolve'
 
 /** /stock-counts/new (id undefined) và /stock-counts/$id. */
 export function StockCountEditorPage({ id }: { id?: string }) {
@@ -74,7 +76,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
     // Gọi lúc bấm "Tải lại" (sau render) nên dùng `draft` khai báo bên dưới được.
     () => draft.clear()
   )
-  const excel = useCountExcelImport(editor)
+  const excel = useCountExcelImport(editor, branchId)
   const [tab, setTab] = useState<CountTab>('all')
   const [highlight, setHighlight] = useState<string | null>(null)
 
@@ -132,21 +134,25 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
     }, 30)
   }
 
+  /** Số dòng lô sẽ thêm khi thêm các thuốc chưa có trên phiếu (thêm hàng = thêm mọi lô của hàng ở chi nhánh). */
+  const lotLinesOf = (ids: string[]) =>
+    [...new Set(ids)].filter((id) => !editor.hasDrug(id)).reduce((n, id) => n + editor.stockRows.filter((r) => r.drugId === id).length, 0)
+
   // Thuốc mới: con trỏ ở lại ô tìm để quét/gõ tiếp (KiotViet). Thuốc đã có: nhảy tới ô đếm.
   const pick = (d: PickedDrug) => {
     if (editor.hasDrug(d.id)) return focusDrug(d.id, true)
+    if (editor.lines.length + lotLinesOf([d.id]) > MAX_DOC_LINES) return toast.error(lineLimitMessage())
     const r = editor.addDrugs([d.id])
     if (r.noStock.length) toast.error(`${d.name} chưa có lô nào ở chi nhánh`)
     else focusDrug(d.id, false)
   }
 
   const addMany = (ids: string[]) => {
+    if (editor.lines.length + lotLinesOf(ids) > MAX_DOC_LINES) return toast.error(lineLimitMessage())
     const r = editor.addDrugs(ids)
     if (r.added) toast.success(`Đã thêm ${r.added} hàng vào phiếu`)
     else toast.info('Các hàng đã chọn đã có trong phiếu')
   }
-  // Chỉ hàng có ít nhất 1 lô ở chi nhánh (kể cả tồn 0); đang tải lô → rỗng (không nháy cả danh mục).
-  const lotDrugIds = useMemo(() => new Set(editor.stockRows.map((r) => r.drugId)), [editor.stockRows])
 
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-3 lg:flex-row'>
@@ -161,9 +167,10 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
           <h2 data-tour='stock-count-editor-header' className='me-2 text-xl font-bold tracking-tight'>Kiểm kho</h2>
           {!fieldsLocked && (
             <>
-              <DocDrugSearch branchId={branchId} onPick={pick} restrictToIds={lotDrugIds} />
+              <DocDrugSearch branchId={branchId} scope='branch-known' onPick={pick} />
               <CountCategoryAddPopover branchId={branchId} onAdd={addMany} />
               {editor.lines.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
+              <DocLineLimitNote count={editor.lines.length} />
             </>
           )}
         </div>

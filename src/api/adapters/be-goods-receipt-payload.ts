@@ -1,6 +1,6 @@
 import type { CreateGoodsReceiptInput } from '@/api/contract'
 import type { GoodsReceiptsParams } from '@/api/hooks/use-goods-receipts'
-import { BE_NO_EXPIRY, DEFAULT_LOT_NUMBER } from '@/lib/default-lot'
+import { BE_NO_EXPIRY, DEFAULT_LOT_MFG, DEFAULT_LOT_NUMBER } from '@/lib/default-lot'
 import { beExpenseCode } from './be-goods-receipt-line-adapter'
 
 /**
@@ -20,7 +20,8 @@ export interface BeReceiptItemPayload {
   quantity: number
   importPrice: number
   batchNumber: string
-  manufacturingDate?: string
+  /** BE bắt buộc ngày sản xuất cho mọi dòng (hàng không theo lô gửi ngày canh gác). */
+  manufacturingDate: string
   expiryDate: string
   unitDiscount: number
   note?: string
@@ -79,15 +80,17 @@ function toBeItems(input: CreateGoodsReceiptInput, ctx: BeReceiptPayloadContext)
       quantity: requireInt(line.qty, `${row}: số lượng`),
       importPrice: requireInt(line.unitCost, `${row}: giá nhập`),
       unitDiscount,
-      // Hàng không theo lô: lô giả + hạn 2999-12-31 (R5).
+      // Hàng không theo lô: lô giả + NSX 2000-01-01 + hạn 2999-12-31 (R5; BE bắt buộc cả ba).
       batchNumber: DEFAULT_LOT_NUMBER,
+      manufacturingDate: DEFAULT_LOT_MFG,
       expiryDate: BE_NO_EXPIRY,
     }
     if (line.lotNumber.trim()) {
       if (!line.expDate) throw new Error(`${row}: thiếu hạn dùng của lô`)
       item.batchNumber = line.lotNumber.trim()
       item.expiryDate = dateOnly(line.expDate)
-      if (line.mfgDate) item.manufacturingDate = dateOnly(line.mfgDate)
+      if (!line.mfgDate) throw new Error(`${row}: thiếu ngày sản xuất của lô`)
+      item.manufacturingDate = dateOnly(line.mfgDate)
     }
     const note = itemNotes[line.drugId]?.trim()
     if (note) item.note = note

@@ -43,7 +43,7 @@ export type RecentItem = { drugId: string; drugName: string }
  */
 export function useStockCountEditor(count: StockCountDetail | undefined, branchId: string | null) {
   // R3: kiểm kê đếm theo tồn sổ sách, hiện cả lô khoá/thu hồi (BE: lô thật /stock/batches; mock: useStock).
-  const { data: stockRows, costs } = useDocStockRows({ branchId, domain: 'stock-count', basis: 'onHand', includeBlocked: true, includeZero: true })
+  const { data: stockRows, costs, isLoading: stockLoading } = useDocStockRows({ branchId, domain: 'stock-count', basis: 'onHand', includeBlocked: true, includeZero: true })
   const [added, setAdded] = useState<string[]>([])
   const [removed, setRemoved] = useState<string[]>([])
   const [drafts, setDrafts] = useState<Record<string, LotDraft>>({})
@@ -134,12 +134,14 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   /**
    * Nhập từ Excel: thêm các thuốc chưa có rồi ghi số đếm + lý do theo lô.
    * Gọi addDrugs trước để bản nháp của thuốc thêm lại bị xoá TRƯỚC khi ghi số mới.
+   * Ô Lý do trong file trống → GIỮ lý do người dùng đã có trên phiếu (chỉ với thuốc đã nằm trên phiếu).
    */
   const applyImport = (entries: { drugId: string; lotId: string; counted: number; reason: string }[]) => {
+    const keptReason = new Map(entries.filter((e) => drugIds.has(e.drugId)).map((e) => [e.lotId, draftOf(e.lotId).reason]))
     addDrugs(entries.map((e) => e.drugId))
     setDrafts((d) => {
       const next = { ...d }
-      for (const e of entries) next[e.lotId] = { counted: String(e.counted), reason: e.reason }
+      for (const e of entries) next[e.lotId] = { counted: String(e.counted), reason: e.reason || (keptReason.get(e.lotId) ?? '') }
       return next
     })
   }
@@ -207,7 +209,7 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   }
 
   return {
-    lines, draftOf, addDrugs, removeDrug, setLot, applyImport, stockRows, hasDrug: (id: string) => drugIds.has(id),
+    lines, draftOf, addDrugs, removeDrug, setLot, applyImport, stockRows, stockLoading, hasDrug: (id: string) => drugIds.has(id),
     note: noteValue, setNote, reason: reasonValue, setReason, code: codeValue, setCode, countDate: dateValue, setCountDate,
     recent, dirty, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }

@@ -1,51 +1,102 @@
-import { useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ImportResultDialog, type ImportResult, type ImportRowError } from '@/components/stock-doc/doc-excel-import-ui'
-import { downloadReceiptTemplate, readReceiptFile } from './goods-receipt-excel'
+import type { ImportRowError } from '@/components/stock-doc/doc-excel-import-ui'
+import { assertDocLineRoom, resolveFileCodes } from '@/components/stock-doc/doc-excel-resolve'
+import { useExcelFileImport, useLatest } from '@/components/stock-doc/use-excel-file-import'
+import { lotMissing, mergeLotDates, receiptLineCount } from './goods-receipt-draft'
+import { downloadReceiptTemplate, planReceiptImport, readReceiptFile, type ReceiptGroup } from './goods-receipt-excel'
 import type { GoodsReceiptEditor } from './use-goods-receipt-editor'
 
 export const downloadGrTemplate = () => void downloadReceiptTemplate().catch(() => toast.error('Tải file mẫu thất bại'))
 
-/** Ô chọn file + hộp kết quả ở cấp trang (như Xuất huỷ). Dòng trùng mã CỘNG SL vào dòng hàng không lô. */
-export function useGoodsReceiptExcelImport(editor: GoodsReceiptEditor) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<ImportResult | null>(null)
+const sameLot = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
-  const onFile = async (file: File | undefined) => {
-    if (!file) return
-    setBusy(true)
-    try {
-      const { ok, errors } = await readReceiptFile(file)
-      const more: ImportRowError[] = []
-      // Gộp theo thuốc (cộng SL, giữ giá/giảm giá/số dòng của dòng đầu) rồi addDrug MỘT lần mỗi thuốc.
-      const byDrug = new Map<string, { rowNo: number; code: string; qty: number; cost: number | null; discount: number; rows: number }>()
-      for (const r of ok) {
-        const d = editor.findDrugByCode(r.code)
-        if (!d || d.status !== 'active') { more.push({ rowNo: r.rowNo, code: r.code, message: 'Mã hàng không có hoặc đã ngừng kinh doanh' }); continue }
-        const g = byDrug.get(d.id)
-        if (g) { g.qty += r.qty; g.rows++ } else byDrug.set(d.id, { ...r, rows: 1 })
-      }
-      let imported = 0
-      for (const [drugId, g] of byDrug) {
-        const res = editor.addDrug(drugId, g.qty, { unitCost: g.cost ?? undefined, discount: g.discount })
-        if (res === 'exists') more.push({ rowNo: g.rowNo, code: g.code, message: 'Hàng theo lô đã có trên phiếu — nhập thêm lô trên màn hình' })
-        else imported += g.rows
-      }
-      setResult({ fileName: file.name, imported, errors: [...errors, ...more] })
-    } catch (e) {
-      toast.error(e instanceof Error && e.message ? e.message : 'Không đọc được file. Hãy dùng file Excel theo mẫu.')
-    } finally {
-      setBusy(false)
-      if (inputRef.current) inputRef.current.value = ''
+/** Số dòng LÔ file thêm vào phiếu (lô đã có trên phiếu chỉ cộng SL nên không tính; hàng không theo lô = 1 dòng). */
+function addedLines(editor: GoodsReceiptEditor, groups: ReceiptGroup[]) {
+  return groups.reduce((n, g) => {
+    const have = editor.items.find((i) => i.drugId === g.drugId)
+    if (!editor.tracksLots(g.drugId)) return n + (have ? 0 : 1)
+    return n + g.lots.filter((l) => !l.lotNumber.trim() || !have?.lots.some((e) => sameLot(e.lotNumber, l.lotNumber))).length
+  }, 0)
+}
+
+/**
+ * Ghi các hàng của file vào phiếu. Trả số dòng Excel đã nhập + lỗi dòng phát sinh ở bước ghi; `notes` được thêm ghi chú nhẹ.
+ * Tách riêng (nhận `editor`) để test được mà không cần render hook.
+ */
+export function applyReceiptGroups(editor: GoodsReceiptEditor, groups: ReceiptGroup[], notes: string[]) {
+  const more: ImportRowError[] = []
+  const itemNotes: Record<string, string> = {}
+  let imported = 0
+  const lack = { lot: 0, mfg: 0, exp: 0, lines: 0 }
+  for (const g of groups) {
+    const notFound = { rowNo: g.rowNo, code: g.code, message: 'Không tìm thấy trong danh mục đã tải, tải lại trang' }
+    if (!editor.drugOf(g.drugId)) { more.push(notFound); continue }
+    // Hàng đã có trên phiếu với ĐVT khác: không đổi ĐVT dòng đang có (đổi sẽ lệch SL/giá của dòng cũ).
+    // ĐVT trống trong file = đơn vị gốc, nên cũng phải so (vd phiếu đang để Hộp mà file ghi SL theo đơn vị gốc).
+    const have = editor.items.find((i) => i.drugId === g.drugId)
+    const fileUnitId = g.unitId ?? editor.drugOf(g.drugId)?.baseUnitId
+    if (have && fileUnitId !== have.unitId) {
+      for (const l of g.lots) for (const rowNo of l.rowNos) more.push({ rowNo, code: g.code, message: 'Hàng đã có trên phiếu với ĐVT khác (ĐVT trống trong file = đơn vị gốc), đổi ĐVT trên phiếu hoặc ghi đúng ĐVT trong file' })
+      continue
     }
+    // Hàng đã có trên phiếu: giá/giảm giá trong file không áp (chỉ dòng mới nhận giá) → báo nhẹ nếu khác.
+    if (have && g.cost !== null && (g.cost !== have.unitCost || g.discount !== have.discount)) {
+      notes.push(`Dòng ${g.rowNo}: hàng ${g.code} đã có trên phiếu, giữ đơn giá hiện tại (bỏ qua đơn giá/giảm giá trong file)`)
+    }
+    const opts = { unitCost: g.cost ?? undefined, discount: g.discount, unitId: g.unitId }
+    if (!editor.tracksLots(g.drugId)) {
+      // Hàng không theo lô: không có lô trên phiếu, chỉ cộng SL.
+      const res = editor.addDrug(g.drugId, g.lots.reduce((s, l) => s + l.qty, 0), opts)
+      if (res === 'missing') { more.push(notFound); continue }
+      imported += g.rows
+      if (g.note) itemNotes[g.drugId] = g.note
+      continue
+    }
+    const res = editor.addLots(g.drugId, g.lots, opts)
+    if (res.status === 'missing') { more.push(notFound); continue }
+    let lost = 0
+    for (const lotNumber of res.conflicts) {
+      const lot = g.lots.find((l) => sameLot(l.lotNumber, lotNumber))
+      // Lô gộp từ nhiều dòng Excel: mọi dòng đó đều bị bỏ → báo và trừ từng dòng.
+      for (const rowNo of lot?.rowNos ?? [g.rowNo]) {
+        lost++
+        more.push({ rowNo, code: g.code, message: `Số lô ${lotNumber} đã có trên phiếu với ngày sản xuất / hạn dùng khác` })
+      }
+    }
+    imported += g.rows - lost
+    // Đếm lô còn thiếu SAU khi gộp với lô đã có trên phiếu (lô đó đã đủ ngày thì không còn thiếu); lô bị từ chối không tính.
+    for (const l of g.lots) {
+      if (res.conflicts.some((c) => sameLot(c, l.lotNumber))) continue
+      const ex = l.lotNumber.trim() ? have?.lots.find((e) => sameLot(e.lotNumber, l.lotNumber)) : undefined
+      const miss = lotMissing(ex ? { ...ex, ...mergeLotDates(ex, l) } : l)
+      if (miss.length) { lack.lines++; for (const m of miss) lack[m]++ }
+    }
+    if (g.note) itemNotes[g.drugId] = g.note
   }
+  if (lack.lines) {
+    const parts = [lack.lot && `${lack.lot} thiếu Số lô`, lack.mfg && `${lack.mfg} thiếu Ngày SX`, lack.exp && `${lack.exp} thiếu Hạn dùng`].filter(Boolean).join(', ')
+    notes.push(`${lack.lines} dòng chưa đủ Số lô / Ngày SX / Hạn dùng (${parts}) — hãy bổ sung trên phiếu trước khi Lưu/Hoàn thành`)
+  }
+  // Ghi chú trong file ghi đè ghi chú cũ của đúng hàng đó; gộp một lần để không đè lẫn nhau.
+  if (Object.keys(itemNotes).length) editor.setHeader({ itemNotes: { ...editor.header.itemNotes, ...itemNotes } })
+  return { imported, more }
+}
 
-  const element = (
-    <>
-      <input ref={inputRef} type='file' accept='.xlsx,.xls,.csv' className='hidden' onChange={(e) => void onFile(e.target.files?.[0])} />
-      <ImportResultDialog result={result} onClose={() => setResult(null)} onTemplate={downloadGrTemplate} />
-    </>
-  )
-  return { open: () => inputRef.current?.click(), busy, element }
+/**
+ * Ô chọn file + hộp kết quả ở cấp trang. Mỗi dòng Excel = một lô (Số lô, NSX, HSD có thể trống — bổ sung trên phiếu) của một hàng;
+ * cùng hàng nhiều lô → nhiều lô trên cùng dòng hàng. ĐVT và Ghi chú tuỳ chọn (xem `planReceiptImport`).
+ */
+export function useGoodsReceiptExcelImport(editorNow: GoodsReceiptEditor, branchId: string | null) {
+  const latest = useLatest(editorNow)
+  return useExcelFileImport(async (file) => {
+    const { ok, errors: parseErrors } = await readReceiptFile(file)
+    const map = await resolveFileCodes(ok.map((r) => r.code), { branchId, scope: 'chain' })
+    const editor = latest.current // sau các await: lấy editor mới nhất
+    const { groups, errors, notes: planNotes } = planReceiptImport(ok, map, editor.unitsOf, parseErrors)
+    const notes = [...planNotes]
+    assertDocLineRoom(receiptLineCount(editor.items), addedLines(editor, groups))
+    const { imported, more } = applyReceiptGroups(editor, groups, notes)
+    const all = [...errors, ...more].sort((a, b) => a.rowNo - b.rowNo)
+    return { fileName: file.name, imported, errors: all, notes }
+  }, downloadGrTemplate)
 }

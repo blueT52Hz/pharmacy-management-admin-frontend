@@ -69,7 +69,7 @@ export const pageTours: PageTour[] = [
         target: 'disposals-editor-header',
         title: 'Thêm hàng cần huỷ',
         content:
-          'Nút mũi tên quay về danh sách phiếu. Gõ mã hoặc tên vào ô "Tìm hàng hóa theo mã hoặc tên (F3)" hoặc dùng "Nhập từ Excel" (có "Tải file mẫu") để thêm nhiều hàng một lần. Các nút này chỉ hiện khi phiếu còn sửa được.',
+          'Nút mũi tên quay về danh sách phiếu. Gõ mã, tên, barcode hoặc số đăng ký vào ô "Tìm hàng hóa theo mã, tên, barcode, số đăng ký (F3)" hoặc dùng "Nhập từ Excel" (có "Tải file mẫu") để thêm nhiều hàng một lần. Các nút này chỉ hiện khi phiếu còn sửa được.',
         placement: 'bottom',
       },
       {

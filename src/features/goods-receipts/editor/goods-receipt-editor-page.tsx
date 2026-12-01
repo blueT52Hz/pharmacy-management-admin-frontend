@@ -18,12 +18,14 @@ import { DocDrugSearch, type PickedDrug } from '@/components/stock-doc/doc-drug-
 import { ExcelButton, ExcelEmptyBlock } from '@/components/stock-doc/doc-excel-import-ui'
 import { useDocDraft } from '@/components/stock-doc/use-doc-draft'
 import { useLeaveGuard } from '@/components/stock-doc/use-leave-guard'
-import { itemQty, itemsFromDoc } from './goods-receipt-draft'
+import { itemQty, itemsFromDoc, receiptLineCount } from './goods-receipt-draft'
 import { GoodsReceiptEditorActions } from './goods-receipt-editor-actions'
 import { GoodsReceiptEditorTable } from './goods-receipt-editor-table'
 import { GoodsReceiptSidePanel } from './goods-receipt-side-panel'
 import { downloadGrTemplate, useGoodsReceiptExcelImport } from './use-goods-receipt-excel-import'
 import { useGoodsReceiptEditor } from './use-goods-receipt-editor'
+import { DocLineLimitNote } from '@/components/stock-doc/doc-line-limit-note'
+import { MAX_DOC_LINES, lineLimitMessage } from '@/components/stock-doc/doc-excel-resolve'
 
 /** /goods-receipts/new (?copyFrom, ?drugIds) và /goods-receipts/$id. */
 export function GoodsReceiptEditorPage({ id, copyFrom, drugIds }: { id?: string; copyFrom?: string; drugIds?: string }) {
@@ -85,7 +87,7 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
     draft.clear()
     allowNextLeave()
   }
-  const excel = useGoodsReceiptExcelImport(editor)
+  const excel = useGoodsReceiptExcelImport(editor, branchId)
   const [highlight, setHighlight] = useState<string | null>(null)
 
   useEffect(() => {
@@ -129,14 +131,16 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
     setTimeout(() => document.getElementById(`gr-drug-${drugId}`)?.scrollIntoView({ block: 'center' }), 30)
   }
   const pick = (d: PickedDrug) => {
+    if (!editor.items.some((i) => i.drugId === d.id) && receiptLineCount(editor.items) + 1 > MAX_DOC_LINES) return toast.error(lineLimitMessage())
     const r = editor.addDrug(d.id)
-    if (r === 'missing') toast.error(`${d.name} không còn kinh doanh`)
+    if (r === 'missing') toast.error(`Không tìm thấy ${d.name} trong danh mục đã tải, hãy tải lại trang rồi thử lại`)
     else focusDrug(d.id)
   }
   // Thêm mọi hàng đang KD của nhóm chưa có trên lưới (SL 1, giá nhập cuối); đảo ngược vì addDrug chèn lên đầu → giữ thứ tự danh mục.
   const pickGroups = (categoryIds: string[]) => {
     const fresh = editor.newDrugsInCategories(categoryIds)
     if (fresh.length === 0) { toast.info('Không có hàng mới để thêm'); return }
+    if (receiptLineCount(editor.items) + fresh.length > MAX_DOC_LINES) { toast.error(lineLimitMessage()); return }
     for (const d of [...fresh].reverse()) editor.addDrug(d.id)
     toast.success(`Đã thêm ${fresh.length} hàng từ ${categoryIds.length} nhóm`)
   }
@@ -156,8 +160,9 @@ function EditorBody({ doc, copySource, copyFrom, drugIds }: { doc: GoodsReceiptW
           <h2 data-tour='goods-receipt-editor-title' className='me-2 text-xl font-bold tracking-tight'>{title}</h2>
           {!readOnly && (
             <>
-              <DocDrugSearch branchId={branchId} onPick={pick} showCost onPickGroups={pickGroups} />
+              <DocDrugSearch branchId={branchId} scope='chain' onPick={pick} showCost onPickGroups={pickGroups} />
               {editor.items.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
+              <DocLineLimitNote count={receiptLineCount(editor.items)} />
             </>
           )}
           <span className='text-muted-foreground ms-auto text-sm'>Tổng SL: {totalQty.toLocaleString('vi-VN')}</span>

@@ -1,33 +1,27 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ImageIcon, LayoutGrid, Search } from 'lucide-react'
-import { useLiveStockByDrug } from '@/api/hooks/use-live-stock'
-import { useDrugs } from '@/api/hooks/use-drugs'
+import { fetchBranchProductSearch, useBranchProductSearch, type BranchProductSearchScope } from '@/api/hooks/use-branch-product-search'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { DocCategoryPickerDialog } from './doc-category-picker-dialog'
 
-/**
- * Số hàng tải khi cần lọc theo tập lô (lọc xong cắt về 20 gợi ý). `/drugs` không lọc theo id nên phải tải rộng:
- * từ khoá phổ biến khớp hàng trăm hàng, hàng có lô ở chi nhánh có thể nằm sau — dùng cùng trần với danh sách chọn.
- */
-export const RESTRICTED_FETCH = 1000
-
 export type PickedDrug = { id: string; name: string }
 
 /**
- * Ô "Tìm hàng hóa theo mã hoặc tên (F3)" như KiotViet: gợi ý ảnh, tên, mã, tồn chi nhánh;
+ * Ô "Tìm hàng hóa theo mã, tên, barcode, số đăng ký (F3)" như KiotViet: gợi ý ảnh, tên, mã · SĐK/barcode, tồn chi nhánh;
  * Enter/bấm → thêm vào phiếu, xoá chữ, giữ focus để quét/gõ tiếp. ↑↓ chọn gợi ý.
+ * Tìm ở BE (`GET /stock/branch-products/search`), phạm vi theo loại phiếu (`scope`); tồn lấy thẳng từ kết quả BE.
  */
-export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups, restrictToIds }: {
+export function DocDrugSearch({ branchId, scope, onPick, showCost = false, onPickGroups }: {
   branchId: string | null
+  /** Phạm vi theo loại phiếu: `chain` (Nhập hàng), `branch-known` (Kiểm kho), `branch-in-stock` (Xuất huỷ/Xuất dùng/Trả NCC). */
+  scope: BranchProductSearchScope
   onPick: (d: PickedDrug) => void
   /** Hiện "Giá" (giá nhập cuối theo chi nhánh) ở gợi ý — chỉ phiếu nhập hàng dùng. */
   showCost?: boolean
   /** Có truyền → hiện nút lưới "Chọn nhóm hàng" trong ô tìm; trả về id nhóm đã chọn (đã gồm nhóm con). */
   onPickGroups?: (categoryIds: string[]) => void
-  /** Có truyền → gợi ý chỉ gồm hàng có id trong tập (Kiểm kho: hàng có ≥1 lô ở chi nhánh). Không truyền = như cũ. */
-  restrictToIds?: ReadonlySet<string>
 }) {
   const [open, setOpen] = useState(false)
   const [groupsOpen, setGroupsOpen] = useState(false)
@@ -36,15 +30,11 @@ export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups
   const q = useDebouncedValue(text.trim(), 200)
   const wrapRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const { data, isFetching } = useDrugs({
-    q, statuses: ['active'], page: 1, pageSize: restrictToIds ? RESTRICTED_FETCH : 20,
-    ...(showCost ? { branchId: branchId ?? undefined } : {}),
-  })
-  // Lọc theo tập sau khi tải: tải rộng hơn để vẫn đủ gợi ý, rồi cắt về 20.
-  const items = restrictToIds ? restrictDrugsToIds(data?.items ?? [], restrictToIds).slice(0, 20) : data?.items ?? []
-  // F8: tồn đọc thẳng BE khi `stock` thật (không dùng bản chụp lúc đăng nhập).
-  const { data: live } = useLiveStockByDrug(branchId)
-  const onHand = useMemo(() => live?.onHand ?? new Map<string, number>(), [live])
+  const inFlightRef = useRef<string | null>(null)
+  // Phạm vi theo chi nhánh mà chưa chọn chi nhánh (ADMIN xem Toàn chuỗi): không gọi API, nhắc chọn chi nhánh.
+  const needBranch = scope !== 'chain' && !branchId
+  const { data, isFetching, isPlaceholderData, isError, refetch } = useBranchProductSearch({ branchId, scope, q, enabled: q !== '' && !needBranch })
+  const items = data?.hits ?? []
 
   // F3 = vào ô tìm (chặn tìm-trong-trang của trình duyệt).
   useEffect(() => {
@@ -58,11 +48,37 @@ export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups
   }, [])
 
   const pick = (i: number) => {
-    const d = items[i]
+    // Kết quả của từ khoá trước (đang tải từ khoá mới) → không chọn nhầm.
+    const d = isPlaceholderData ? undefined : items[i]
     if (!d) return
     onPick({ id: d.id, name: d.name })
     setText('')
     setActive(0)
+  }
+
+  /**
+   * Máy quét barcode gõ xong là Enter ngay, trước khi debounce 200ms kịp chạy: tìm luôn với chữ hiện tại rồi chọn
+   * hàng khớp chính xác mã/barcode, hoặc hàng duy nhất; nhiều kết quả mơ hồ thì để người dùng chọn.
+   */
+  const pickNow = async (raw: string) => {
+    if (needBranch) return
+    // Enter 2 lần nhanh cùng chữ khi chưa có kết quả: chỉ một lần chọn (khoá tới khi lần tra này xong).
+    if (inFlightRef.current === raw) return
+    inFlightRef.current = raw
+    try {
+      const { hits } = await fetchBranchProductSearch({ branchId, scope, q: raw, limit: 20 })
+      if (inputRef.current?.value.trim() !== raw) return // người dùng đã gõ tiếp
+      const lq = raw.toLowerCase()
+      const d = hits.find((h) => h.code.toLowerCase() === lq || h.barcode.toLowerCase() === lq) ?? (hits.length === 1 ? hits[0] : undefined)
+      if (!d) return
+      onPick({ id: d.id, name: d.name })
+      setText('')
+      setActive(0)
+    } catch {
+      // Lỗi mạng: giữ chữ, người dùng thử lại; popover có nút "Thử lại" khi debounce chạy.
+    } finally {
+      inFlightRef.current = null
+    }
   }
 
   return (
@@ -76,8 +92,8 @@ export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups
           <input
             ref={inputRef}
             value={text}
-            placeholder='Tìm hàng hóa theo mã hoặc tên (F3)'
-            aria-label='Tìm hàng hóa theo mã hoặc tên'
+            placeholder='Tìm hàng hóa theo mã, tên, barcode, số đăng ký (F3)'
+            aria-label='Tìm hàng hóa theo mã, tên, barcode, số đăng ký (F3)'
             className='placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent outline-none'
             onFocus={() => setOpen(true)}
             onChange={(e) => {
@@ -90,7 +106,12 @@ export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups
               if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, items.length - 1)) }
               if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)) }
               // Enter ngay khi vừa gõ xong (debounce chưa kịp) vẫn chọn đúng nếu danh sách đã về.
-              if (e.key === 'Enter' && q === text.trim()) { e.preventDefault(); pick(active) }
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                // Danh sách đã về cho đúng chữ này → chọn dòng đang sáng; đang tải (hoặc chưa có) → tra thẳng rồi chọn, không nuốt phím.
+                if (q === text.trim() && data && !isPlaceholderData) pick(active)
+                else if (text.trim()) void pickNow(text.trim())
+              }
             }}
           />
           {onPickGroups && (
@@ -113,7 +134,14 @@ export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups
         onInteractOutside={(e) => { if (wrapRef.current?.contains(e.target as Node)) e.preventDefault() }}
       >
         <ul className='max-h-96 overflow-y-auto py-1'>
-          {items.length === 0 && (
+          {!needBranch && items.length === 0 && isError && !isFetching && (
+            <li className='text-destructive flex items-center gap-2 px-3 py-2 text-sm'>
+              Không tải được, thử lại
+              <button type='button' className='underline' onMouseDown={(e) => { e.preventDefault(); void refetch() }}>Thử lại</button>
+            </li>
+          )}
+          {needBranch && <li className='text-muted-foreground px-3 py-2 text-sm'>Chọn chi nhánh để tìm hàng</li>}
+          {!needBranch && items.length === 0 && !isError && (
             <li className='text-muted-foreground px-3 py-2 text-sm'>{isFetching ? 'Đang tìm...' : 'Không tìm thấy hàng hóa'}</li>
           )}
           {items.map((d, i) => (
@@ -126,12 +154,13 @@ export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups
               onMouseDown={(e) => { e.preventDefault(); pick(i) }}
             >
               <div className='bg-muted flex size-10 shrink-0 items-center justify-center overflow-hidden rounded'>
-                {d.images?.[0] ? <img src={d.images[0]} alt='' className='size-full object-cover' /> : <ImageIcon className='text-muted-foreground size-5' />}
+                {d.image ? <img src={d.image} alt='' className='size-full object-cover' /> : <ImageIcon className='text-muted-foreground size-5' />}
               </div>
               <div className='min-w-0 flex-1'>
                 <p className='truncate text-sm font-medium'>{d.name}</p>
                 <p className='text-muted-foreground text-xs'>
-                  {d.code}{showCost && <> · Giá: {d.lastPurchaseCost.toLocaleString('vi-VN')}</>} · Tồn: {(onHand.get(d.id) ?? 0).toLocaleString('vi-VN')}
+                  {[d.code, d.registrationNumber, d.barcode].filter(Boolean).join(' · ')}
+                  {showCost && d.lastPurchaseCost != null && <> · Giá: {d.lastPurchaseCost.toLocaleString('vi-VN')}</>} · Tồn: {d.qtyOnHand.toLocaleString('vi-VN')}
                 </p>
               </div>
             </li>
@@ -143,9 +172,4 @@ export function DocDrugSearch({ branchId, onPick, showCost = false, onPickGroups
       )}
     </Popover>
   )
-}
-
-/** `ids` undefined = không giới hạn; có = chỉ giữ hàng nằm trong tập. */
-function restrictDrugsToIds<T extends { id: string }>(drugs: T[], ids: ReadonlySet<string> | undefined): T[] {
-  return ids ? drugs.filter((d) => ids.has(d.id)) : drugs
 }
