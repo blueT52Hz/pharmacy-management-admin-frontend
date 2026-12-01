@@ -5,7 +5,6 @@ import { useSession } from '@/hooks/use-can'
 import { can } from '@/lib/authz'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Select,
   SelectContent,
@@ -13,15 +12,30 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { SETTINGS_STORAGE_LABELS, getSettingsStorage, type SettingsPageId } from './settings-storage-status'
 
 type SidebarNavProps = React.HTMLAttributes<HTMLElement> & {
   items: {
+    page: SettingsPageId
     href: string
     title: string
     icon: JSX.Element
     /** Có thì chỉ hiện mục cho người có quyền này. */
     permission?: PermissionCode
   }[]
+}
+
+/** Chấm cam báo trước mục chưa lưu vào cơ sở dữ liệu. */
+function StorageDot({ page }: { page: SettingsPageId }) {
+  const storage = getSettingsStorage(page)
+  if (storage === 'database') return null
+  const label = SETTINGS_STORAGE_LABELS[storage]
+  return (
+    <span className='ms-auto flex shrink-0 ps-2' title={label}>
+      <span className='size-1.5 rounded-full bg-amber-500' />
+      <span className='sr-only'>{label}</span>
+    </span>
+  )
 }
 
 export function SidebarNav({ className, items: allItems, ...props }: SidebarNavProps) {
@@ -49,6 +63,7 @@ export function SidebarNav({ className, items: allItems, ...props }: SidebarNavP
                 <div className='flex gap-x-4 px-2 py-1'>
                   <span className='scale-125'>{item.icon}</span>
                   <span className='text-md'>{item.title}</span>
+                  <StorageDot page={item.page} />
                 </div>
               </SelectItem>
             ))}
@@ -56,36 +71,32 @@ export function SidebarNav({ className, items: allItems, ...props }: SidebarNavP
         </Select>
       </div>
 
-      <ScrollArea
-        orientation='horizontal'
-        type='always'
-        className='hidden w-full min-w-40 bg-background px-1 py-2 md:block'
+      {/* Không cuộn: màn vừa thì các mục xuống dòng, màn rộng thì xếp dọc và rộng theo mục dài nhất. */}
+      <nav
+        className={cn(
+          'hidden flex-wrap gap-1 px-1 py-2 md:flex lg:flex-col lg:flex-nowrap',
+          className
+        )}
+        {...props}
       >
-        <nav
-          className={cn(
-            'flex space-x-2 py-1 lg:flex-col lg:space-y-1 lg:space-x-0',
-            className
-          )}
-          {...props}
-        >
-          {items.map((item) => (
-            <Link
-              key={item.href}
-              to={item.href}
-              className={cn(
-                buttonVariants({ variant: 'ghost' }),
-                pathname === item.href
-                  ? 'bg-muted hover:bg-accent'
-                  : 'hover:bg-accent hover:underline',
-                'justify-start'
-              )}
-            >
-              <span className='me-2'>{item.icon}</span>
-              {item.title}
-            </Link>
-          ))}
-        </nav>
-      </ScrollArea>
+        {items.map((item) => (
+          <Link
+            key={item.href}
+            to={item.href}
+            className={cn(
+              buttonVariants({ variant: 'ghost' }),
+              pathname === item.href
+                ? 'bg-muted hover:bg-accent'
+                : 'hover:bg-accent hover:underline',
+              'justify-start'
+            )}
+          >
+            <span className='me-2'>{item.icon}</span>
+            {item.title}
+            <StorageDot page={item.page} />
+          </Link>
+        ))}
+      </nav>
     </>
   )
 }

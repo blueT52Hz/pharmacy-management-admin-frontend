@@ -11,11 +11,12 @@ import type { OcrSettingsFormValues } from './ocr-settings-form-schema'
 const canMaskWithCss = typeof CSS !== 'undefined' && CSS.supports('-webkit-text-security', 'disc')
 
 /** API key chỉ ghi: hiện trạng thái đã cấu hình, ô nhập luôn rỗng, để trống nghĩa là giữ nguyên key. */
-export function OcrApiKeyField({ name, label, configured, canEdit, hint }: {
+export function OcrApiKeyField({ name, label, configured, editing, hint }: {
   name: 'vision.apiKey' | 'extraction.apiKey'
   label: string
   configured: boolean
-  canEdit: boolean
+  /** Ô nhập chỉ hiện khi đang sửa. */
+  editing: boolean
   hint?: string
 }) {
   const { control } = useFormContext<OcrSettingsFormValues>()
@@ -29,7 +30,7 @@ export function OcrApiKeyField({ name, label, configured, canEdit, hint }: {
             <FormLabel>{label}</FormLabel>
             <Badge variant={configured ? 'secondary' : 'outline'}>{configured ? 'Đã cấu hình' : 'Chưa cấu hình'}</Badge>
           </div>
-          {canEdit && (
+          {editing && (
             <FormControl>
               {/* data-*-ignore: không để tiện ích quản lý mật khẩu tự điền hay lưu ô này. */}
               <Input

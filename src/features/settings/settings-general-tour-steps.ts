@@ -2,7 +2,7 @@ import type { PageTour } from '@/features/guided-tour'
 import { settingsIntroSteps } from './settings-tour-shared-steps'
 
 // Tour các trang Cài đặt về dữ liệu cửa hàng: Hồ sơ, Hàng hóa, Mua hàng, Khách hàng.
-// Hai bước mở đầu (tiêu đề + menu trái) dùng chung, xem settings-tour-shared-steps.ts.
+// Các bước mở đầu (tiêu đề, menu trái, nút "Chỉnh sửa") dùng chung, xem settings-tour-shared-steps.ts.
 export const pageTours: PageTour[] = [
   {
     routeIds: ['/_authenticated/settings/'],
@@ -32,7 +32,7 @@ export const pageTours: PageTour[] = [
         target: 'settings-products-track-lots',
         title: 'Quản lý tồn kho theo Lô, hạn sử dụng',
         content:
-          'Gạt công tắc để bật hoặc tắt việc theo dõi lô và hạn sử dụng cho hàng hóa, thay đổi được lưu ngay. Thuốc luôn quản lý theo lô. Tài khoản không có quyền sửa hàng chỉ xem được thiết lập này.',
+          'Bấm "Chỉnh sửa", gạt công tắc để bật hoặc tắt việc theo dõi lô và hạn sử dụng, rồi bấm "Lưu". Thuốc luôn quản lý theo lô. Tài khoản không có quyền sửa hàng chỉ xem được thiết lập này.',
         placement: 'bottom',
       },
     ],
@@ -49,21 +49,21 @@ export const pageTours: PageTour[] = [
         target: 'settings-purchase-expense-toggle',
         title: 'Quản lý chi phí nhập hàng',
         content:
-          'Gạt công tắc để theo dõi các chi phí phát sinh khi nhập hàng như phí dịch vụ, phí lưu kho. Chỉ khi bật, phần danh mục chi phí bên dưới mới hiện ra.',
+          'Bấm "Chỉnh sửa", gạt công tắc rồi bấm "Lưu" để theo dõi các chi phí phát sinh khi nhập hàng như phí dịch vụ, phí lưu kho. Chỉ khi đã lưu trạng thái bật, phần danh mục chi phí bên dưới mới hiện ra.',
         placement: 'bottom',
       },
       {
         target: 'settings-purchase-expense-add',
         title: 'Tạo chi phí nhập hàng',
         content:
-          'Bấm nút này để mở hộp nhập một loại chi phí mới. Nút chỉ hiện khi đã bật quản lý chi phí và tài khoản có quyền sửa.',
+          'Bấm nút này để mở hộp nhập một loại chi phí mới. Nút chỉ hiện khi đang sửa, đã bật quản lý chi phí và tài khoản có quyền sửa.',
         placement: 'left',
       },
       {
         target: 'settings-purchase-expense-table',
         title: 'Danh mục chi phí nhập hàng',
         content:
-          'Bảng liệt kê mã, tên, giá trị, hình thức, tự động áp dụng và trạng thái của từng chi phí. Tài khoản có quyền sửa còn thấy các nút "Sửa", "Ngừng" hoặc "Kích hoạt" và "Xoá" ở cuối mỗi dòng.',
+          'Bảng liệt kê mã, tên, giá trị, hình thức, tự động áp dụng và trạng thái của từng chi phí. Khi đang sửa, tài khoản có quyền còn thấy các nút "Sửa", "Ngừng" hoặc "Kích hoạt" và "Xoá" ở cuối mỗi dòng. Các thao tác này lưu ngay, nút "Hủy" không hoàn tác.',
         placement: 'top',
       },
     ],
@@ -80,14 +80,14 @@ export const pageTours: PageTour[] = [
         target: 'settings-customers-by-branch',
         title: 'Quản lý khách hàng theo chi nhánh',
         content:
-          'Bật để mỗi khách hàng thuộc chi nhánh đã tạo ra họ, bán hàng chỉ tìm được khách của chi nhánh đang làm việc. Gạt công tắc sẽ hỏi xác nhận trước khi lưu.',
+          'Bật để mỗi khách hàng thuộc chi nhánh đã tạo ra họ, bán hàng chỉ tìm được khách của chi nhánh đang làm việc. Khi bấm "Lưu" mà mục này đã đổi, hệ thống hỏi xác nhận.',
         placement: 'bottom',
       },
       {
         target: 'settings-customers-required-fields',
         title: 'Thông tin bắt buộc',
         content:
-          'Chọn trường nào bắt buộc khi nhập khách hàng, riêng Tên khách hàng luôn bắt buộc. Gạt công tắc là lưu ngay, khách cũ còn thiếu thông tin vẫn bán hàng bình thường. Tài khoản không có quyền sửa khách hàng chỉ xem được.',
+          'Chọn trường nào bắt buộc khi nhập khách hàng, riêng Tên khách hàng luôn bắt buộc. Bấm "Chỉnh sửa", chọn xong rồi bấm "Lưu"; khách cũ còn thiếu thông tin vẫn bán hàng bình thường. Tài khoản không có quyền sửa khách hàng chỉ xem được.',
         placement: 'top',
       },
     ],
