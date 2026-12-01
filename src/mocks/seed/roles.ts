@@ -36,6 +36,7 @@ const STOCK_WRITE: PermissionCode[] = [
 const UI_ONLY: PermissionCode[] = [
   'customer:read', 'customer:create', 'customer:update', 'customer:delete', 'customer-debt:read',
   'supplier-debt:read', 'supplier-debt:write', 'price-book:update', 'report:read', 'dqg:read', 'dqg:write',
+  'interaction-note:update',
 ]
 
 /**

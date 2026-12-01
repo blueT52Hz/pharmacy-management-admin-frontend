@@ -18,6 +18,8 @@ export const CHAIN_VIEW_ROUTES: readonly ChainViewRoute[] = [
   { path: '/branch-products', real: 'branch-product' }, // ▸ từng chi nhánh, đọc phạm vi qua useBranchViewScope
   '/drug-catalog',
   '/drug-interactions',
+  '/interaction-catalog', // dữ liệu chung toàn chuỗi, không theo chi nhánh
+  '/interaction-catalog/*', // gồm trang Góp ý / Báo lỗi
   // Danh mục chung toàn chuỗi
   '/manufacturers',
   '/drug-categories',
