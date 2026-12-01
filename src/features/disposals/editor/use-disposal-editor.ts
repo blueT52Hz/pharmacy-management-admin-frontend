@@ -109,6 +109,24 @@ export function useDisposalEditor(doc: DisposalDetail | undefined, branchId: str
     return { added: add.length, noStock }
   }
 
+  /**
+   * Nhập Excel: CỘNG thêm SL theo lô (`add`: lotId → SL) và thêm các thuốc chưa có vào phiếu; `notes` = ghi chú theo hàng
+   * (ghi đè ghi chú cũ của đúng hàng đó). Ghi bằng updater để không phụ thuộc state cũ.
+   */
+  const addLotQty = (add: Record<string, number>, ids: string[], notes: Record<string, string> = {}) => {
+    setLocalQty((q) => {
+      const base = q ?? server.qty
+      const next = { ...base }
+      for (const [lotId, n] of Object.entries(add)) next[lotId] = String(toQty(base[lotId]) + n)
+      return next
+    })
+    setLocalIds((cur) => {
+      const base = cur ?? server.drugIds
+      return [...base, ...ids.filter((id) => !base.includes(id))]
+    })
+    if (Object.keys(notes).length) setHeaderPatch((h) => ({ ...h, itemNotes: { ...(h.itemNotes ?? server.header.itemNotes), ...notes } }))
+  }
+
   const removeDrug = (drugId: string) => {
     const lotIds = new Set(groupOf(drugId)?.lots.map((l) => l.lotId))
     setLocalIds(drugIds.filter((x) => x !== drugId))
@@ -158,7 +176,7 @@ export function useDisposalEditor(doc: DisposalDetail | undefined, branchId: str
   }
 
   return {
-    header, setHeader, groups, stockRows, setTotal, setLotQty, setItemNote, addDrugs, removeDrug,
+    header, setHeader, groups, stockRows, setTotal, setLotQty, setItemNote, addDrugs, addLotQty, removeDrug,
     hasDrug: (id: string) => drugIds.includes(id),
     lines, projectedAddLines: (totals: Record<string, number>) => countAddedLotLines(groups, stockRows, RULES, totals), totalValue, over, dirty, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }

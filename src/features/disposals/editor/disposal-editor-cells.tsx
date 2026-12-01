@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
+import { ITEM_NOTE_MAX } from '@/components/stock-doc/doc-excel'
 import type { LotGroup } from '@/components/stock-doc/stock-doc-lot-groups'
 import { money } from '../components/disposals-columns'
 
@@ -69,7 +70,7 @@ export function ItemNoteCell({ note, readOnly, drugName, onChange }: {
         </button>
       </PopoverTrigger>
       <PopoverContent align='start' className='w-72 p-2'>
-        <Textarea autoFocus rows={3} maxLength={200} className='resize-none text-sm' placeholder='Ghi chú cho hàng này'
+        <Textarea autoFocus rows={3} maxLength={ITEM_NOTE_MAX} className='resize-none text-sm' placeholder='Ghi chú cho hàng này'
           aria-label={`Ghi chú cho ${drugName}`} value={note ?? ''} onChange={(e) => onChange(e.target.value)} />
       </PopoverContent>
     </Popover>

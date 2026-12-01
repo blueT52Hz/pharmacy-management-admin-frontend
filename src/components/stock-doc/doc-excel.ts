@@ -11,6 +11,26 @@ export const cleanCode = (s: string) => s.trim().replace(/\s+/g, ' ')
 
 export const normText = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
 
+/** Tên cột tiêu đề: như `normText` nhưng bỏ dấu tiếng Việt ("Số lô" = "so lo" = "SỐ LÔ"). */
+export const normHeader = (s: string) => normText(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
+
+/** Ghi chú theo hàng trên phiếu (ô `ItemNoteCell`): tối đa 200 ký tự. */
+export const ITEM_NOTE_MAX = 200
+/** Lý do/ghi chú của dòng gửi BE (DTO adjustment): tối đa 500 ký tự. */
+export const LINE_REASON_MAX = 500
+
+/** Ô ghi chú → chuỗi đã trim; `null` = quá dài (> `max`). */
+export function parseNoteCell(v: unknown, max = ITEM_NOTE_MAX): string | null {
+  const s = String(v ?? '').trim()
+  return s.length > max ? null : s
+}
+
+/** Ô giá tuỳ chọn: trống → `undefined`; số nguyên ≥ 0 → số; còn lại (âm, thập phân, chữ) → `null`. */
+export function parseOptionalMoney(v: unknown): number | null | undefined {
+  if (v === undefined || v === null || String(v).trim() === '') return undefined
+  return parseNonNegativeInt(v)
+}
+
 /** Tải file mẫu .xlsx: `rows[0]` là tiêu đề, còn lại là dòng ví dụ. */
 export async function downloadXlsxTemplate(fileName: string, sheetName: string, rows: (string | number)[][], widths: number[]) {
   const XLSX = await import('xlsx')
@@ -39,9 +59,10 @@ export async function readSheetByHeaders<K extends string>(
   if (!ws) return []
   const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, blankrows: false, defval: '' })
   const [header = [], ...body] = rows
+  const keyOfHeader = new Map(Object.entries(headerKeys).map(([name, k]) => [normHeader(name), k]))
   const colOf = new Map<K, number>()
   header.forEach((h, i) => {
-    const key = headerKeys[normText(String(h))]
+    const key = keyOfHeader.get(normHeader(String(h)))
     if (key && !colOf.has(key)) colOf.set(key, i)
   })
   if (required.some((k) => !colOf.has(k))) throw new Error(missingMsg)

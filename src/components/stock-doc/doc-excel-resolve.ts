@@ -1,8 +1,10 @@
+import type { StockRow } from '@/api/contract'
 import { resolveProductCodes, type BranchProductSearchScope, type ResolvedProduct } from '@/api/hooks/use-branch-product-search'
 import { AxiosError } from 'axios'
 import { getApiError } from '@/lib/get-api-error'
 import { cleanCode, normText } from './doc-excel'
 import type { ImportRowError } from './doc-excel-import-ui'
+import { usableLots, type LotRules } from './stock-doc-lot-groups'
 
 /** BE chỉ cho lưu phiếu tối đa 200 dòng (`MAX_DOCUMENT_LINES`, giữ 200 vì khả năng chịu tải) — hằng số FE duy nhất. */
 export const MAX_DOC_LINES = 200
@@ -107,27 +109,96 @@ export function barcodeNotes<R extends { rowNo: number; code: string }>(rows: (R
     .map((r) => `Dòng ${r.rowNo}: barcode ${r.code} khớp hàng ${r.product.drug!.code} - ${r.product.drug!.name}`)
 }
 
-export type QtyRow = { rowNo: number; code: string; qty: number }
+/** Dòng file của màn xuất theo lô (Xuất huỷ / Xuất dùng nội bộ / Trả NCC). `lot` trống = tự rải; `note`/`price` chỉ có ở màn có ô tương ứng. */
+export type LotQtyRow = { rowNo: number; code: string; qty: number; lot: string; note?: string; price?: number }
+
+/** Tên lô trên editor có thể kèm nhãn trạng thái ("L1 · Khoá") — so khớp cả khi người dùng chỉ ghi số lô. */
+const sameLotNumber = (editorLot: string, fileLot: string) => {
+  const a = normText(editorLot)
+  const b = normText(fileLot)
+  return a === b || a.startsWith(`${b} · `)
+}
 
 /**
- * Xuất huỷ / Xuất dùng nội bộ: gộp SL theo hàng (dòng trùng mã hoặc mã + barcode cùng hàng CỘNG dồn),
- * dòng lỗi theo trạng thái bị bỏ. `first` = dòng đầu của mỗi hàng, để báo lỗi sau khi editor từ chối.
+ * Xuất huỷ / Xuất dùng nội bộ / Trả nhanh: đối chiếu từng dòng file với lô còn dùng được của hàng (`stockRows`, luật `rules`).
+ * - Có Số lô: trừ đúng lô đó; lô không thuộc hàng / hết tồn / hết hạn (khi `rules` cấm) / vượt tồn còn lại → lỗi dòng.
+ * - Trống Số lô: rải HSD sớm nhất trước trên phần tồn còn lại. Vượt tổng tồn: `overflow: 'error'` → lỗi dòng;
+ *   `'last-lot'` → phần dư dồn vào lô cuối (ô đỏ vượt tồn để người dùng tự quyết, như thêm tay).
+ * Dòng có Số lô xử lý TRƯỚC để dòng tự rải không chiếm mất lô được chỉ định; cùng hàng + cùng lô thì cộng SL.
+ * `current` = SL đã có trên phiếu theo lô. Trả `add` = SL CỘNG THÊM theo lô, `notes`/`prices` = ghi chú / giá theo hàng (dòng đầu thắng).
  */
-export function planQtyImport(rows: QtyRow[], map: ResolvedMap, scope: BranchProductSearchScope, parseErrors: ImportRowError[] = []) {
+export function planLotImport(
+  rows: LotQtyRow[],
+  map: ResolvedMap,
+  scope: BranchProductSearchScope,
+  stockRows: StockRow[],
+  rules: LotRules,
+  current: Record<string, number>,
+  overflow: 'error' | 'last-lot',
+  parseErrors: ImportRowError[] = []
+) {
   const errors = [...parseErrors]
   const ok = attachResolved(rows, map, scope, errors)
-  const totals: Record<string, number> = {}
-  const first: Record<string, ResolvedRow<QtyRow>> = {}
-  for (const r of ok) {
-    totals[r.drugId] = (totals[r.drugId] ?? 0) + r.qty
-    first[r.drugId] ??= r
+  const add: Record<string, number> = {}
+  const accepted = new Set<number>()
+  const byDrug = new Map<string, ResolvedRow<LotQtyRow>[]>()
+  for (const r of ok) byDrug.set(r.drugId, [...(byDrug.get(r.drugId) ?? []), r])
+
+  for (const [drugId, drugRows] of byDrug) {
+    const lots = usableLots(stockRows, drugId, rules)
+    const left = new Map(lots.map((l) => [l.lotId, (l.onHand ?? 0) - (current[l.lotId] ?? 0)]))
+    const fail = (r: ResolvedRow<LotQtyRow>, message: string) => errors.push({ rowNo: r.rowNo, code: r.code, message })
+    if (lots.length === 0) {
+      for (const r of drugRows) fail(r, 'Không còn lô tồn khả dụng (còn hạn) ở chi nhánh')
+      continue
+    }
+    const take = (lotId: string, n: number) => {
+      add[lotId] = (add[lotId] ?? 0) + n
+      left.set(lotId, (left.get(lotId) ?? 0) - n)
+    }
+    for (const r of drugRows.filter((x) => x.lot)) {
+      const lot = lots.find((l) => sameLotNumber(l.lotNumber, r.lot))
+      if (!lot) {
+        const any = stockRows.filter((s) => s.drugId === drugId).find((s) => sameLotNumber(s.lot.lotNumber, r.lot))
+        fail(r, !any ? `Không có lô ${r.lot} của hàng này ở chi nhánh`
+          : any.qtyOnHand <= 0 ? `Lô ${r.lot} đã hết tồn`
+            : `Lô ${r.lot} đã hết hạn, không dùng được`)
+        continue
+      }
+      const avail = Math.max(0, left.get(lot.lotId) ?? 0)
+      if (r.qty > avail) { fail(r, `Vượt tồn lô ${lot.lotNumber} (còn ${avail})`); continue }
+      take(lot.lotId, r.qty)
+      accepted.add(r.rowNo)
+    }
+    for (const r of drugRows.filter((x) => !x.lot)) {
+      const avail = lots.reduce((n, l) => n + Math.max(0, left.get(l.lotId) ?? 0), 0)
+      if (r.qty > avail && overflow === 'error') { fail(r, `Vượt tồn (còn ${avail})`); continue }
+      let rest = r.qty
+      for (const [i, l] of lots.entries()) {
+        const n = i === lots.length - 1 && overflow === 'last-lot' ? rest : Math.min(Math.max(0, left.get(l.lotId) ?? 0), rest)
+        if (n > 0) { take(l.lotId, n); rest -= n }
+        if (rest === 0) break
+      }
+      accepted.add(r.rowNo)
+    }
   }
-  return { ok, totals, first, errors, notes: barcodeNotes(ok) }
+  const good = ok.filter((r) => accepted.has(r.rowNo))
+  const notes = barcodeNotes(good)
+  const itemNotes: Record<string, string> = {}
+  const prices: Record<string, number> = {}
+  for (const r of good) {
+    if (r.note) {
+      if (itemNotes[r.drugId] === undefined) itemNotes[r.drugId] = r.note
+      else if (itemNotes[r.drugId] !== r.note) notes.push(`Dòng ${r.rowNo}: hàng ${r.code} đã có ghi chú ở dòng trước, dùng ghi chú đó`)
+    }
+    if (r.price !== undefined) {
+      if (prices[r.drugId] === undefined) prices[r.drugId] = r.price
+      else if (prices[r.drugId] !== r.price) notes.push(`Dòng ${r.rowNo}: hàng ${r.code} đã có giá trả lại ở dòng trước, dùng giá đó`)
+    }
+  }
+  return { add, drugIds: [...new Set(good.map((r) => r.drugId))], imported: good.length, errors: errors.sort((a, b) => a.rowNo - b.rowNo), notes, itemNotes, prices }
 }
 
-/** Sau khi editor từ chối một số hàng (không có lô dùng được trên màn): chuyển thành lỗi dòng và trừ khỏi số đã nhập. */
-export function rejectedToErrors(ok: ResolvedRow<QtyRow>[], noStock: string[], message: string, errors: ImportRowError[]) {
-  const bad = new Set(noStock)
-  for (const r of ok) if (bad.has(r.drugId)) errors.push({ rowNo: r.rowNo, code: r.code, message })
-  return ok.filter((r) => !bad.has(r.drugId)).length
-}
+/** Số dòng lô MỚI mà `add` thêm vào phiếu (lô nhận SL mà trên phiếu chưa có SL) — để chặn vượt 200 dòng. */
+export const newLotLines = (add: Record<string, number>, current: Record<string, number>) =>
+  Object.entries(add).filter(([lotId, n]) => n > 0 && !(current[lotId] > 0)).length
