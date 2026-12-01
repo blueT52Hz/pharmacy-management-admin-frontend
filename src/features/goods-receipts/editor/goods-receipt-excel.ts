@@ -4,7 +4,7 @@ import { attachResolved, barcodeNotes, type ResolvedMap } from '@/components/sto
 import { lotIssue } from './goods-receipt-draft'
 
 /**
- * File mẫu: mỗi dòng = MỘT lô của một hàng. Số lô, Ngày sản xuất, Hạn dùng bắt buộc (phiếu nhập luôn có đủ lô);
+ * File mẫu: mỗi dòng = MỘT lô của một hàng. Ngày sản xuất, Hạn dùng bắt buộc; Số lô có thể để trống (dòng vẫn vào phiếu, điền số lô trên phiếu trước khi Lưu/Hoàn thành);
  * ĐVT (tuỳ chọn, trống = đơn vị gốc; SL/Đơn giá/Giảm giá theo ĐVT đó), Đơn giá trống = giá nhập cuối của hàng (theo ĐVT),
  * Ghi chú (tuỳ chọn, ghi chú theo hàng ≤ 200 ký tự). Ngày dạng dd/MM/yyyy (nhận cả ô ngày của Excel).
  */
@@ -35,7 +35,7 @@ export type ImportedRow = {
 const MISSING_COLS = 'File thiếu cột bắt buộc ("Mã hàng", "Số lô", "Ngày sản xuất", "Hạn dùng", "Số lượng"). Hãy dùng file mẫu.'
 const MAX_LOT_LENGTH = 50
 
-/** Đọc file → các dòng hợp lệ về cú pháp (lô + ngày đủ và đúng luật như form nhập lô) + dòng lỗi. Mã hàng tra qua BE ở hook. */
+/** Đọc file → các dòng hợp lệ về cú pháp (ngày đủ và đúng luật như form nhập lô; Số lô trống được chấp nhận) + dòng lỗi. Mã hàng tra qua BE ở hook. */
 export async function readReceiptFile(file: File) {
   const rows = await readSheetByHeaders(file, HEADER_KEYS, ['code', 'lot', 'mfg', 'exp', 'qty'], MISSING_COLS)
   const ok: ImportedRow[] = []
@@ -46,7 +46,6 @@ export async function readReceiptFile(file: File) {
     const codeErr = codeIssue(code)
     if (codeErr) { fail(codeErr); continue }
     const lotNumber = String(cells.lot ?? '').trim()
-    if (!lotNumber) { fail('Thiếu số lô'); continue }
     if (lotNumber.length > MAX_LOT_LENGTH) { fail(`Số lô quá dài (tối đa ${MAX_LOT_LENGTH} ký tự)`); continue }
     const mfgDate = parseDateCell(cells.mfg)
     if (mfgDate === '') { fail('Thiếu ngày sản xuất'); continue }
@@ -57,7 +56,8 @@ export async function readReceiptFile(file: File) {
     const qty = parseNonNegativeInt(cells.qty)
     if (!qty) { fail('Số lượng phải là số nguyên lớn hơn 0'); continue }
     // Luật form nhập lô: HSD sau NSX, lô chưa hết hạn.
-    const issue = lotIssue({ lotNumber, mfgDate, expDate, qty })
+    // Số lô trống không phải lỗi (điền trên phiếu) → đưa placeholder để lotIssue chỉ kiểm phần còn lại.
+    const issue = lotIssue({ lotNumber: lotNumber || '-', mfgDate, expDate, qty })
     if (issue) { fail(issue); continue }
     // Cùng bộ đọc số với Số lượng: số nguyên ≥ 0 (ô chữ nhận dấu chấm nghìn), thập phân/âm/chữ → lỗi.
     const costCell = parseOptionalMoney(cells.cost)
@@ -89,7 +89,7 @@ export type UnitsOf = (drugId: string) => { id: string; name: string }[]
 
 /**
  * Nhập hàng tra theo phạm vi `chain`: chỉ `found` (hàng chưa có lô ở chi nhánh vẫn thêm được);
- * `not_found`/`inactive` → lỗi dòng. Mỗi dòng Excel = một lô; cùng hàng nhiều lô → nhiều lô trên một dòng hàng.
+ * `not_found`/`inactive` → lỗi dòng. Mỗi dòng Excel = một lô (thiếu số lô → lô riêng, số lô trống); cùng hàng nhiều lô → nhiều lô trên một dòng hàng.
  * Trùng số lô của cùng hàng: cùng NSX + HSD thì CỘNG SL, khác ngày thì báo lỗi dòng (BE cấm hai dòng cùng hàng + số lô).
  * Giá/giảm giá/ĐVT/ghi chú lấy theo dòng đầu của hàng; dòng sau ghi giá/ghi chú khác thì có ghi chú, ghi ĐVT khác thì lỗi dòng
  * (mỗi hàng chỉ một ĐVT trên phiếu). ĐVT lạ (hàng không có đơn vị đó) → lỗi dòng.
@@ -123,13 +123,14 @@ export function planReceiptImport(rows: ImportedRow[], map: ResolvedMap, unitsOf
       if (!g.note) g.note = r.note
       else if (g.note !== r.note) notes.push(`Dòng ${r.rowNo}: hàng ${r.code} đã có ghi chú ở dòng trước, dùng ghi chú đó`)
     }
-    const same = g.lots.find((l) => normText(l.lotNumber) === normText(r.lotNumber))
+    // Dòng thiếu số lô: không gộp/không báo trùng, mỗi dòng Excel là một lô riêng (điền số lô trên phiếu).
+    const same = r.lotNumber.trim() ? g.lots.find((l) => normText(l.lotNumber) === normText(r.lotNumber)) : undefined
     if (same) {
       if (same.mfgDate === r.mfgDate && same.expDate === r.expDate) { same.qty += r.qty; same.rowNos.push(r.rowNo); g.rows++ }
       else errors.push({ rowNo: r.rowNo, code: r.code, message: `Trùng số lô ${r.lotNumber} với dòng ${same.rowNo} nhưng khác ngày sản xuất / hạn dùng` })
       continue
     }
-    g.lots.push({ rowNo: r.rowNo, rowNos: [r.rowNo], lotNumber: r.lotNumber, mfgDate: r.mfgDate, expDate: r.expDate, qty: r.qty })
+    g.lots.push({ rowNo: r.rowNo, rowNos: [r.rowNo], lotNumber: r.lotNumber.trim(), mfgDate: r.mfgDate, expDate: r.expDate, qty: r.qty })
     g.rows++
   }
   return { groups: [...byDrug.values()], errors, notes }

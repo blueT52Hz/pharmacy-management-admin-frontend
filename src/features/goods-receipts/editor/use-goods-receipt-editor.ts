@@ -167,9 +167,12 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const nonInt = (n: number) => !Number.isInteger(n)
   // Hàng theo lô chưa có lô và SL 0 → báo thiếu lô thay cho "SL phải > 0" (ô SL đã khoá, chỉ nhập qua lô).
   const noLotYet = items.find((i) => tracksLots(i.drugId) && i.lots.length === 0 && !(i.qty > 0))
+  // Lô từ Excel thiếu Số lô: vào phiếu bình thường, nhưng chặn Lưu/Hoàn thành tới khi điền.
+  const lotNoNumber = items.find((i) => tracksLots(i.drugId) && i.lots.some((l) => !l.lotNumber.trim()))
   const saveIssue =
     items.length === 0 ? 'Phiếu chưa có hàng nào'
       : !header.supplierId ? 'Chọn nhà cung cấp'
+        : lotNoNumber ? `${drugs.get(lotNoNumber.drugId)?.code ?? ''}: có lô chưa nhập Số lô`
         : noLotYet ? `${drugs.get(noLotYet.drugId)?.code ?? ''}: chưa nhập Lô cho sản phẩm`
         : items.some((i) => !(itemQty(i) > 0) || i.lots.some((l) => !(l.qty > 0))) ? 'Số lượng phải lớn hơn 0'
           : header.discountType === 'pct' && header.discountValue > 100 ? 'Giảm giá phiếu không vượt quá 100%'
@@ -178,7 +181,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
                 : null
   const missingLot = items.find((i) => tracksLots(i.drugId) && i.lots.length === 0)
   const completeIssue = saveIssue
-    ? { message: saveIssue, drugId: null as string | null }
+    ? { message: saveIssue, drugId: (saveIssue.includes('chưa nhập Số lô') ? lotNoNumber?.drugId ?? null : null) as string | null }
     : missingLot ? { message: `${drugs.get(missingLot.drugId)?.code ?? ''}: chưa nhập Lô cho sản phẩm`, drugId: missingLot.drugId } : null
 
   const strip = (xs: ItemDraft[]) => JSON.stringify(xs.map(({ key: _k, lots, ...r }) => ({ ...r, lots: lots.map(({ key: _l, ...x }) => x) })))

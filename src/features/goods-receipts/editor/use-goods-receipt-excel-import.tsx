@@ -15,7 +15,7 @@ function addedLines(editor: GoodsReceiptEditor, groups: ReceiptGroup[]) {
   return groups.reduce((n, g) => {
     const have = editor.items.find((i) => i.drugId === g.drugId)
     if (!editor.tracksLots(g.drugId)) return n + (have ? 0 : 1)
-    return n + g.lots.filter((l) => !have?.lots.some((e) => sameLot(e.lotNumber, l.lotNumber))).length
+    return n + g.lots.filter((l) => !l.lotNumber.trim() || !have?.lots.some((e) => sameLot(e.lotNumber, l.lotNumber))).length
   }, 0)
 }
 
@@ -27,6 +27,7 @@ export function applyReceiptGroups(editor: GoodsReceiptEditor, groups: ReceiptGr
   const more: ImportRowError[] = []
   const itemNotes: Record<string, string> = {}
   let imported = 0
+  let noLotLines = 0
   for (const g of groups) {
     const notFound = { rowNo: g.rowNo, code: g.code, message: 'Không tìm thấy trong danh mục đã tải, tải lại trang' }
     if (!editor.drugOf(g.drugId)) { more.push(notFound); continue }
@@ -54,6 +55,8 @@ export function applyReceiptGroups(editor: GoodsReceiptEditor, groups: ReceiptGr
     const res = editor.addLots(g.drugId, g.lots, opts)
     if (res.status === 'missing') { more.push(notFound); continue }
     let lost = 0
+    const noLot = g.lots.filter((l) => !l.lotNumber.trim()).length
+    if (noLot) noLotLines += noLot
     for (const lotNumber of res.conflicts) {
       const lot = g.lots.find((l) => sameLot(l.lotNumber, lotNumber))
       // Lô gộp từ nhiều dòng Excel: mọi dòng đó đều bị bỏ → báo và trừ từng dòng.
@@ -65,13 +68,14 @@ export function applyReceiptGroups(editor: GoodsReceiptEditor, groups: ReceiptGr
     imported += g.rows - lost
     if (g.note) itemNotes[g.drugId] = g.note
   }
+  if (noLotLines) notes.push(`${noLotLines} dòng chưa có Số lô — hãy điền trên phiếu trước khi Lưu/Hoàn thành`)
   // Ghi chú trong file ghi đè ghi chú cũ của đúng hàng đó; gộp một lần để không đè lẫn nhau.
   if (Object.keys(itemNotes).length) editor.setHeader({ itemNotes: { ...editor.header.itemNotes, ...itemNotes } })
   return { imported, more }
 }
 
 /**
- * Ô chọn file + hộp kết quả ở cấp trang. Mỗi dòng Excel = một lô (Số lô + NSX + HSD bắt buộc) của một hàng;
+ * Ô chọn file + hộp kết quả ở cấp trang. Mỗi dòng Excel = một lô (NSX + HSD bắt buộc; Số lô trống thì điền trên phiếu) của một hàng;
  * cùng hàng nhiều lô → nhiều lô trên cùng dòng hàng. ĐVT và Ghi chú tuỳ chọn (xem `planReceiptImport`).
  */
 export function useGoodsReceiptExcelImport(editorNow: GoodsReceiptEditor, branchId: string | null) {

@@ -46,7 +46,8 @@ export function mergeLots(current: LotDraft[], add: Omit<LotDraft, 'key'>[]): { 
   const lots = current.map((l) => ({ ...l }))
   const conflicts: string[] = []
   for (const n of add) {
-    const same = lots.find((l) => l.lotNumber.trim().toLowerCase() === n.lotNumber.trim().toLowerCase())
+    // Lô chưa có số lô (Excel): luôn là lô riêng, không gộp / không báo trùng.
+    const same = n.lotNumber.trim() ? lots.find((l) => l.lotNumber.trim().toLowerCase() === n.lotNumber.trim().toLowerCase()) : undefined
     if (!same) lots.push({ ...n, key: newKey() })
     else if (same.mfgDate === n.mfgDate && same.expDate === n.expDate) same.qty += n.qty
     else conflicts.push(n.lotNumber)

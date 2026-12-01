@@ -77,6 +77,32 @@ describe('applyReceiptGroups', () => {
     expect(out!.more.map((e) => e.rowNo)).toEqual([2, 3])
     expect(out!.imported).toBe(1) // chỉ dòng 4 (L2)
   })
+  it('thiếu số lô: vào phiếu là lô rỗng (giữ NSX/HSD/SL), nhiều dòng thiếu lô = nhiều lô riêng, có ghi chú nhẹ, Lưu/Hoàn thành bị chặn tới khi điền', async () => {
+    const { result, act } = await setup()
+    await act(() => { result.current.setHeader({ supplierId: 's1' }) })
+    const plan = planReceiptImport([row(2, 'A'), row(3, 'A', { lotNumber: '', qty: 4 }), row(4, 'A', { lotNumber: '', qty: 6, expDate: '2098-01-01' })], MAP, result.current.unitsOf)
+    expect(plan.errors).toEqual([])
+    const notes: string[] = []
+    let out: ReturnType<typeof applyReceiptGroups> | undefined
+    await act(() => { out = applyReceiptGroups(result.current, plan.groups, notes) })
+    expect(out!.imported).toBe(3)
+    expect(out!.more).toEqual([])
+    expect(notes).toEqual(['2 dòng chưa có Số lô — hãy điền trên phiếu trước khi Lưu/Hoàn thành'])
+    expect(result.current.items[0].lots.map((l) => [l.lotNumber, l.qty, l.expDate])).toEqual([['L1', 100, '2099-01-01'], ['', 4, '2099-01-01'], ['', 6, '2098-01-01']])
+    expect(result.current.saveIssue).toBe('id-A: có lô chưa nhập Số lô')
+    expect(result.current.completeIssue).toEqual({ message: 'id-A: có lô chưa nhập Số lô', drugId: 'id-A' })
+    // Điền số lô trên phiếu → hết chặn.
+    await act(() => { result.current.setLots(result.current.items[0].key, result.current.items[0].lots.map((l, i) => ({ ...l, lotNumber: l.lotNumber || `X${i}` }))) })
+    expect(result.current.saveIssue).toBeNull()
+  })
+  it('thiếu số lô ở hàng không theo lô: không ghi chú, không chặn', async () => {
+    const { result, act } = await setup()
+    await act(() => { result.current.setHeader({ supplierId: 's1' }) })
+    const plan = planReceiptImport([row(2, 'N', { lotNumber: '' })], MAP, result.current.unitsOf)
+    const notes: string[] = []
+    await act(() => { applyReceiptGroups(result.current, plan.groups, notes) })
+    expect(result.current.saveIssue).toBeNull()
+  })
   it('#5: hàng đã có trên phiếu, đơn giá file khác → ghi chú nhẹ, không đổi giá', async () => {
     const { result, act } = await setup()
     await act(() => { result.current.addLots('id-A', [{ lotNumber: 'L9', mfgDate: '2026-01-01', expDate: '2099-01-01', qty: 1 }], { unitCost: 500 }) })
