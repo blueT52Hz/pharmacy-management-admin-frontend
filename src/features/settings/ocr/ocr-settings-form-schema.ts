@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ocrFieldRules, type OcrSettings } from '@/api/contract'
+import { leafletUploadLimitsSchema, ocrFieldRules, type OcrSettings } from '@/api/contract'
 
 /** Chỉ nhận chữ số: "0x10", "1e3" bị từ chối; ô số nguyên không nhận dấu phân cách ("1,000", "1.000"). */
 const WHOLE_TEXT = /^-?\d+$/
@@ -39,6 +39,10 @@ export function ocrSettingsFormSchema(loadedBaseUrl: string) {
         minFound: numeric(ocrFieldRules.minFound),
       }),
       image: z.object({ maxSide: numeric(ocrFieldRules.maxSide), quality: numeric(ocrFieldRules.quality) }),
+      upload: z.object({
+        maxImages: numeric(leafletUploadLimitsSchema.shape.maxImages),
+        maxImageMb: numeric(leafletUploadLimitsSchema.shape.maxImageMb),
+      }),
       feedback: z.object({ minorEditThreshold: numeric(ocrFieldRules.minorEditThreshold, DECIMAL_TEXT) }),
     })
     .superRefine(({ extraction }, ctx) => {
@@ -66,6 +70,7 @@ export function toOcrFormValues({
   extraction,
   sectionSplit,
   image,
+  upload,
   feedback,
 }: OcrSettings): OcrSettingsFormValues {
   return {
@@ -83,6 +88,7 @@ export function toOcrFormValues({
       minFound: numberText(sectionSplit.minFound),
     },
     image: { maxSide: numberText(image.maxSide), quality: numberText(image.quality) },
+    upload: { maxImages: numberText(upload.maxImages), maxImageMb: numberText(upload.maxImageMb) },
     feedback: { minorEditThreshold: numberText(feedback.minorEditThreshold) },
   }
 }

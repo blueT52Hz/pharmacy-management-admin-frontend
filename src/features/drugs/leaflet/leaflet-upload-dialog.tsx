@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2, ScanText } from 'lucide-react'
 import { toast } from 'sonner'
 import {
-  useCreateDrugLeafletDraft, useDrugLeafletDraft, useRetryDrugLeafletDraft,
+  useCreateDrugLeafletDraft, useDrugLeafletDraft, useLeafletUploadLimits, useRetryDrugLeafletDraft,
 } from '@/api/hooks/use-drug-leaflet-drafts'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,6 +13,7 @@ import { LeafletFileList } from './leaflet-file-list'
 import { leafletErrorMessage } from './leaflet-error-message'
 import { LEAFLET_ACCEPT, validateLeafletFiles } from './leaflet-file-validation'
 import { LeafletReadStatus } from './leaflet-read-status'
+import { LeafletUploadLimitsStatus } from './leaflet-upload-limits-status'
 import { unwatchLeafletDraft, watchLeafletDraft } from './use-leaflet-ready-toast'
 
 type Props = {
@@ -22,7 +23,7 @@ type Props = {
   onOpenDraft: (draftId: string) => void
 }
 
-/** Chọn 1-20 ảnh HDSD, gửi lên rồi chờ OCR; READY thì tự mở drawer thêm thuốc đã điền sẵn. */
+/** Chọn ảnh HDSD theo giới hạn trong cài đặt, gửi lên rồi chờ OCR; READY thì tự mở drawer thêm thuốc đã điền sẵn. */
 export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft }: Props) {
   const [files, setFiles] = useState<File[]>([])
   const [draftId, setDraftId] = useState<string | null>(null)
@@ -34,9 +35,14 @@ export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft
   const draft = useDrugLeafletDraft(open ? draftId : null)
   const status = draft.data?.status
 
-  const validation = useMemo(() => validateLeafletFiles(files), [files])
-  const errorMap = useMemo(() => new Map(validation.errors.map((e) => [e.file, e.reason])), [validation])
-  const canSubmit = !validation.general && validation.errors.length === 0 && !create.isPending
+  const limitsQuery = useLeafletUploadLimits(open && draftId === null)
+  const limits = limitsQuery.data
+  const validation = useMemo(() => (limits ? validateLeafletFiles(files, limits) : null), [files, limits])
+  const errorMap = useMemo(() => new Map(validation?.errors.map((e) => [e.file, e.reason] as const)), [validation])
+  // Không gửi theo giới hạn cũ trong cache khi đang làm mới hoặc làm mới lỗi.
+  const limitsReady = !limitsQuery.isFetching && !limitsQuery.isError
+  const canSubmit =
+    limitsReady && validation !== null && !validation.general && validation.errors.length === 0 && !create.isPending
 
   const reset = () => {
     if (draftId) unwatchLeafletDraft(draftId)
@@ -78,7 +84,11 @@ export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft
         watchLeafletDraft(id)
         setDraftId(id)
       },
-      onError: (e) => setSubmitError(leafletErrorMessage(e)),
+      onError: (e) => {
+        setSubmitError(leafletErrorMessage(e))
+        // Admin có thể vừa hạ giới hạn: lấy lại để danh sách ảnh báo đúng chỗ vượt.
+        void limitsQuery.refetch()
+      },
     })
   }
 
@@ -88,8 +98,8 @@ export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft
   }
 
   const pick = () => inputRef.current?.click()
-  // Chỉ nhận thả file khi còn ở bước chọn ảnh và không đang gửi.
-  const canDrop = draftId === null && !create.isPending
+  // Chỉ nhận thả file khi còn ở bước chọn ảnh, đã có giới hạn và không đang gửi.
+  const canDrop = draftId === null && !!limits && !create.isPending
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -124,21 +134,30 @@ export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft
               className='hidden'
               onChange={(e) => addFiles(e.target.files)}
             />
-            {files.length === 0 ? (
-              <LeafletDropzone dragging={dragging} onPick={pick} />
-            ) : (
-              <div className={dragging ? 'ring-primary rounded-lg ring-2 ring-offset-4' : undefined}>
-                <LeafletFileList
-                  files={files}
-                  errorOf={(f) => errorMap.get(f)}
-                  onRemove={(f) => setFiles((prev) => prev.filter((x) => x !== f))}
-                  onClear={() => setFiles([])}
-                  onAdd={pick}
-                  disabled={create.isPending}
-                />
-              </div>
+            {limits &&
+              (files.length === 0 ? (
+                <LeafletDropzone dragging={dragging} onPick={pick} limits={limits} />
+              ) : (
+                <div className={dragging ? 'ring-primary rounded-lg ring-2 ring-offset-4' : undefined}>
+                  <LeafletFileList
+                    files={files}
+                    maxImages={limits.maxImages}
+                    errorOf={(f) => errorMap.get(f)}
+                    onRemove={(f) => setFiles((prev) => prev.filter((x) => x !== f))}
+                    onClear={() => setFiles([])}
+                    onAdd={pick}
+                    disabled={create.isPending}
+                  />
+                </div>
+              ))}
+            {(!limits || limitsQuery.isError) && (
+              <LeafletUploadLimitsStatus
+                failed={limitsQuery.isError}
+                retrying={limitsQuery.isFetching}
+                onRetry={() => void limitsQuery.refetch()}
+              />
             )}
-            {files.length > 0 && validation.general && <p className='text-destructive text-sm'>{validation.general}</p>}
+            {files.length > 0 && validation?.general && <p className='text-destructive text-sm'>{validation.general}</p>}
             {submitError && <p className='text-destructive text-sm'>{submitError}</p>}
           </div>
         ) : (

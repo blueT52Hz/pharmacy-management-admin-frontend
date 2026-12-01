@@ -20,6 +20,7 @@ let settings: OcrSettings = {
   },
   sectionSplit: { enabled: false, minFound: 3 },
   image: { maxSide: 2400, quality: 85 },
+  upload: { maxImages: 20, maxImageMb: 5 },
   feedback: { minorEditThreshold: 0.9 },
 }
 
@@ -44,7 +45,7 @@ export const ocrSettingsHandlers = [
     // Không trả `issues` về: lỗi không được nhắc lại giá trị đã gửi.
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ')
 
-    const { engine, sectionSplit, image, feedback } = parsed.data
+    const { engine, sectionSplit, image, upload, feedback } = parsed.data
     const visionPatch: NonNullable<UpdateOcrSettingsInput['vision']> = parsed.data.vision ?? {}
     const extractionPatch: NonNullable<UpdateOcrSettingsInput['extraction']> = parsed.data.extraction ?? {}
     const { apiKey: visionKey, ...visionValues } = visionPatch
@@ -68,6 +69,7 @@ export const ocrSettingsHandlers = [
       },
       sectionSplit: { ...settings.sectionSplit, ...sectionSplit },
       image: { ...settings.image, ...image },
+      upload: { ...settings.upload, ...upload },
       feedback: { ...settings.feedback, ...feedback },
     }
     recordAudit({
@@ -77,3 +79,9 @@ export const ocrSettingsHandlers = [
     return HttpResponse.json(settings)
   }),
 ]
+
+export const leafletUploadLimitsHandler = http.get('/api/drug-leaflet-draft/upload-limits', ({ request }) => {
+  const auth = authorize(request, 'product:create')
+  if (auth instanceof Response) return auth
+  return HttpResponse.json(settings.upload)
+})

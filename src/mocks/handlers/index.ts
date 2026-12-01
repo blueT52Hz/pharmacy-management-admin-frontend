@@ -21,7 +21,7 @@ import { lotHandlers } from './lots'
 import { manufacturerHandlers } from './manufacturers'
 import { nationalDrugHandlers } from './national-drugs'
 import { dqgSettingsHandlers } from './dqg-settings'
-import { ocrSettingsHandlers } from './ocr-settings'
+import { leafletUploadLimitsHandler, ocrSettingsHandlers } from './ocr-settings'
 import { priceBookHandlers } from './price-books'
 import { purchaseExpenseTypeHandlers } from './purchase-expense-types'
 import { storeSettingsHandlers } from './store-settings'
@@ -54,6 +54,7 @@ const handlersByDomain: [MockDomain, RequestHandler[]][] = [
   ['manufacturer', manufacturerHandlers],
   ['route-location', [...routeHandlers, ...locationHandlers]],
   ['drug', drugHandlers],
+  ['product', [leafletUploadLimitsHandler]],
   ['national-drug', nationalDrugHandlers],
   ['price-book', priceBookHandlers],
   ['store-settings', storeSettingsHandlers],

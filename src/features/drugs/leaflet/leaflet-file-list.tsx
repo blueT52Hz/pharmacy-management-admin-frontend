@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { FileImage, Plus, X } from 'lucide-react'
-import { LEAFLET_MAX_IMAGES } from '@/api/contract'
+import { BYTES_PER_MIB } from '@/api/contract'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { isHeicFile } from './leaflet-file-validation'
 
 type Props = {
   files: File[]
+  maxImages: number
   /** File lỗi -> lý do (so sánh theo tham chiếu File). */
   errorOf: (file: File) => string | undefined
   onRemove: (file: File) => void
@@ -16,7 +17,7 @@ type Props = {
   disabled?: boolean
 }
 
-const toMb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
+const toMb = (bytes: number) => `${(bytes / BYTES_PER_MIB).toFixed(1)} MiB`
 
 /** Xem trước bằng object URL; HEIC trình duyệt không vẽ được nên hiện biểu tượng + tên file. */
 function Thumb({ file }: { file: File }) {
@@ -39,14 +40,14 @@ function Thumb({ file }: { file: File }) {
 }
 
 /** Lưới ảnh đã chọn: đánh số trang theo thứ tự gửi, viền đỏ + lý do với file không hợp lệ, ô thêm ảnh ở cuối. */
-export function LeafletFileList({ files, errorOf, onRemove, onClear, onAdd, disabled }: Props) {
+export function LeafletFileList({ files, maxImages, errorOf, onRemove, onClear, onAdd, disabled }: Props) {
   const total = files.reduce((sum, f) => sum + f.size, 0)
   const invalid = files.filter((f) => errorOf(f))
   return (
     <div className='space-y-2'>
       <div className='flex items-center justify-between gap-2'>
         <p className='text-sm'>
-          <span className='font-medium'>{files.length}/{LEAFLET_MAX_IMAGES} ảnh</span>
+          <span className='font-medium'>{files.length}/{maxImages} ảnh</span>
           <span className='text-muted-foreground'> · {toMb(total)}</span>
         </p>
         <Button type='button' variant='ghost' size='sm' disabled={disabled} onClick={onClear}>
@@ -83,7 +84,7 @@ export function LeafletFileList({ files, errorOf, onRemove, onClear, onAdd, disa
             </li>
           )
         })}
-        {files.length < LEAFLET_MAX_IMAGES && (
+        {files.length < maxImages && (
           <li className='aspect-square'>
             <button
               type='button'

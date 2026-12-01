@@ -9,9 +9,13 @@ export const DRUG_LEAFLET_STATUSES = ['PROCESSING', 'READY', 'FAILED'] as const
 export const drugLeafletStatusSchema = z.enum(DRUG_LEAFLET_STATUSES)
 export type DrugLeafletStatus = z.infer<typeof drugLeafletStatusSchema>
 
-/** Giới hạn tải ảnh (khớp BE): 1-20 ảnh, mỗi ảnh tối đa 5 MB. */
-export const LEAFLET_MAX_IMAGES = 20
-export const LEAFLET_MAX_IMAGE_BYTES = 5 * 1024 * 1024
+export const BYTES_PER_MIB = 1024 * 1024
+const positiveInteger = z.number({ error: 'Nhập số nguyên' }).int('Nhập số nguyên').positive('Phải lớn hơn 0')
+export const leafletUploadLimitsSchema = z.strictObject({
+  maxImages: positiveInteger.max(1_000, 'Tối đa 1000 ảnh'),
+  maxImageMb: positiveInteger.max(Math.floor(Number.MAX_SAFE_INTEGER / BYTES_PER_MIB), 'Dung lượng quá lớn'),
+})
+export type LeafletUploadLimits = z.infer<typeof leafletUploadLimitsSchema>
 
 export const drugLeafletDraftSummarySchema = z.object({
   id: z.string(),

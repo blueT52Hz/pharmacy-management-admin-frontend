@@ -18,6 +18,7 @@ export function buildOcrSettingsPatch(loaded: OcrSettings, values: OcrSettingsFo
     extraction: changedFields(values.extraction, loaded.extraction),
     sectionSplit: changedFields(values.sectionSplit, loaded.sectionSplit),
     image: changedFields(values.image, loaded.image),
+    upload: changedFields(values.upload, loaded.upload),
     feedback: changedFields(values.feedback, loaded.feedback),
   }
   // Giá trị đã qua schema form (cùng luật với `updateOcrSettingsSchema`).
