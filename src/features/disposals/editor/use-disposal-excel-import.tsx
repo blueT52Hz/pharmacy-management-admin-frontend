@@ -1,44 +1,30 @@
-import { useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ImportResultDialog, type ImportResult } from '@/components/stock-doc/doc-excel-import-ui'
+import { assertDocLineRoom, newLotLines, planLotImport, resolveFileCodes } from '@/components/stock-doc/doc-excel-resolve'
+import { useExcelFileImport, useLatest } from '@/components/stock-doc/use-excel-file-import'
 import { downloadDisposalTemplate, readDisposalFile } from './disposal-excel'
 import type { DisposalEditor } from './use-disposal-editor'
 
+/** Chỉ hàng còn lô tồn > 0 ở chi nhánh của phiếu. */
+const SCOPE = 'branch-in-stock' as const
+/** Phiếu huỷ được chọn cả lô hết hạn (cùng luật với `use-disposal-editor`). */
+const RULES = { allowExpired: true }
+
 export const downloadDpTemplate = () => void downloadDisposalTemplate().catch(() => toast.error('Tải file mẫu thất bại'))
 
-/** Ô chọn file + hộp kết quả sống ở cấp TRANG (`element`) — như Kiểm kho. */
-export function useDisposalExcelImport(editor: DisposalEditor) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<ImportResult | null>(null)
-
-  const onFile = async (file: File | undefined) => {
-    if (!file) return
-    setBusy(true)
-    try {
-      const { totals, errors, imported } = await readDisposalFile(file, editor.stockRows)
-      if (imported) editor.addDrugs(totals)
-      setResult({ fileName: file.name, imported, errors })
-    } catch (e) {
-      toast.error(e instanceof Error && e.message ? e.message : 'Không đọc được file. Hãy dùng file Excel theo mẫu.')
-    } finally {
-      setBusy(false)
-      // Cho phép chọn lại đúng file vừa chọn.
-      if (inputRef.current) inputRef.current.value = ''
-    }
-  }
-
-  const element = (
-    <>
-      <input
-        ref={inputRef}
-        type='file'
-        accept='.xlsx,.xls,.csv'
-        className='hidden'
-        onChange={(e) => void onFile(e.target.files?.[0])}
-      />
-      <ImportResultDialog result={result} onClose={() => setResult(null)} onTemplate={downloadDpTemplate} />
-    </>
-  )
-  return { open: () => inputRef.current?.click(), busy, element }
+/**
+ * Ô chọn file + hộp kết quả sống ở cấp TRANG (`element`). Mỗi dòng: Mã hàng + SL huỷ, Số lô (tuỳ chọn) và Ghi chú (tuỳ chọn).
+ * Có Số lô → đúng lô đó; trống → rải theo HSD sớm nhất. Giới hạn 200 dòng đếm theo DÒNG LÔ.
+ */
+export function useDisposalExcelImport(editorNow: DisposalEditor, branchId: string | null) {
+  const latest = useLatest(editorNow)
+  return useExcelFileImport(async (file) => {
+    const parsed = await readDisposalFile(file)
+    const map = await resolveFileCodes(parsed.rows.map((r) => r.code), { branchId, scope: SCOPE })
+    const editor = latest.current // sau các await: lấy editor mới nhất
+    const current = Object.fromEntries(editor.groups.flatMap((g) => g.lots.map((l) => [l.lotId, l.qty])))
+    const plan = planLotImport(parsed.rows, map, SCOPE, editor.stockRows, RULES, current, 'last-lot', parsed.errors)
+    assertDocLineRoom(editor.lines.length, newLotLines(plan.add, current))
+    if (plan.imported) editor.addLotQty(plan.add, plan.drugIds, plan.itemNotes)
+    return { fileName: file.name, imported: plan.imported, errors: plan.errors, notes: plan.notes }
+  }, downloadDpTemplate, !editorNow.stockLoading)
 }

@@ -89,20 +89,52 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
     setHeader({ itemNotes: value.trim() ? { ...rest, [drugId]: value } : rest })
   }
 
-  /** Trả nhanh: chọn thuốc = +1 rải theo HSD tăng dần (như Xuất huỷ). false = thuốc không còn lô tồn. */
-  const addDrug = (drugId: string) => {
+  /** Lô để rải FEFO của thuốc: theo nhóm đang có trên phiếu, không thì lô tồn > 0 của chi nhánh. spreadFefo chỉ đọc lotId + onHand; khoá ô trả nhanh = id lô. */
+  const spreadLotsOf = (drugId: string) => {
     const g = groups.find((x) => x.drugId === drugId)
-    // spreadFefo chỉ đọc lotId + onHand; khoá ô trả nhanh = id lô.
     const lots = (g
       ? g.lots.map((l) => ({ lotId: l.key, onHand: l.max }))
       : stockRows.filter((r) => r.drugId === drugId && r.qtyOnHand > 0)
         .sort((a, b) => a.lot.expDate.localeCompare(b.lot.expDate))
         .map((r) => ({ lotId: r.lot.id, onHand: r.qtyOnHand }))) as EditorLot[]
+    return { g, lots }
+  }
+  /** Số dòng LÔ MỚI nếu cộng `totals` (drugId → SL) vào phiếu — chặn vượt 200 dòng như Xuất huỷ/Xuất dùng (+1 vào hàng đã có vẫn có thể sang lô mới). */
+  const projectedAddLines = (totals: Record<string, number>) => {
+    let added = 0
+    for (const [id, n] of Object.entries(totals)) {
+      const { g, lots } = spreadLotsOf(id)
+      if (lots.length === 0) continue
+      const after = Object.values(spreadFefo(lots, (g?.total ?? 0) + n)).filter((v) => toQty(v) > 0).length
+      added += Math.max(0, after - (g ? g.lots.filter((l) => l.qty > 0).length : 0))
+    }
+    return added
+  }
+
+  /** Trả nhanh: chọn thuốc = +1 rải theo HSD tăng dần (như Xuất huỷ). false = thuốc không còn lô tồn. */
+  const addDrug = (drugId: string) => {
+    const { g, lots } = spreadLotsOf(drugId)
     if (lots.length === 0) return false
     if (!drugIds.includes(drugId)) setLocal((s) => ({ ...s, drugIds: [...(s.drugIds ?? server.drugIds), drugId] }))
     patchQty(spreadFefo(lots, (g?.total ?? 0) + 1))
     return true
   }
+  /**
+   * Nhập Excel (trả nhanh): CỘNG thêm SL theo lô (`add`: lotId → SL), thêm các thuốc chưa có vào phiếu, ghi giá trả lại / ghi chú theo hàng.
+   * Ghi bằng updater để không phụ thuộc state cũ; khoá ô trả nhanh = id lô.
+   */
+  const addLotQty = (add: Record<string, number>, ids: string[], extra: { prices?: Record<string, number>; notes?: Record<string, string> } = {}) =>
+    setLocal((s) => {
+      const base = s.qty ?? server.qty
+      const qtyNext = { ...base }
+      for (const [lotId, n] of Object.entries(add)) qtyNext[lotId] = String(toQty(base[lotId]) + n)
+      const cur = s.drugIds ?? server.drugIds
+      // Giá trả lại / ghi chú trong file ghi đè giá / ghi chú cũ của đúng hàng đó.
+      const priceNext = { ...(s.prices ?? server.prices), ...Object.fromEntries(Object.entries(extra.prices ?? {}).map(([id, v]) => [id, String(v)])) }
+      const notes = extra.notes ?? {}
+      const headerNext = Object.keys(notes).length ? { ...s.header, itemNotes: { ...(s.header.itemNotes ?? server.header.itemNotes), ...notes } } : s.header
+      return { ...s, header: headerNext, qty: qtyNext, prices: priceNext, drugIds: [...cur, ...ids.filter((id) => !cur.includes(id))] }
+    })
   const removeDrug = (drugId: string) => {
     const keys = new Set(groups.find((g) => g.drugId === drugId)?.lots.map((l) => l.key))
     setLocal((s) => ({ ...s, drugIds: drugIds.filter((x) => x !== drugId), qty: Object.fromEntries(Object.entries(qty).filter(([k]) => !keys.has(k))) }))
@@ -153,7 +185,7 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
   })
 
   return {
-    beMode, drugOf, header, setHeader, groups, stockRows, setLotQty, setPrice, setItemNote, addDrug, removeDrug, applyCopy,
+    beMode, drugOf, header, setHeader, groups, stockRows, stockLoading: docRows.isLoading, projectedAddLines, setLotQty, setPrice, setItemNote, addDrug, addLotQty, removeDrug, applyCopy,
     returnable, refundRows, amounts, lines, over: groups.some((g) => g.over), dirty, toCreateInput, toUpdateInput,
     resetLocal: () => setLocal(EMPTY_LOCAL), draftSnapshot: local, restoreDraft: (s: PrDraftSnapshot) => setLocal(s),
   }

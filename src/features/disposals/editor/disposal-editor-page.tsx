@@ -24,6 +24,8 @@ import { DisposalEditorTable } from './disposal-editor-table'
 import { DisposalSidePanel } from './disposal-side-panel'
 import { downloadDpTemplate, useDisposalExcelImport } from './use-disposal-excel-import'
 import { useDisposalEditor } from './use-disposal-editor'
+import { DocLineLimitNote } from '@/components/stock-doc/doc-line-limit-note'
+import { MAX_DOC_LINES, lineLimitMessage } from '@/components/stock-doc/doc-excel-resolve'
 
 /** /disposals/new (id undefined, có thể ?copyFrom=) và /disposals/$id. */
 export function DisposalEditorPage({ id, copyFrom }: { id?: string; copyFrom?: string }) {
@@ -74,7 +76,7 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
     // Gọi lúc bấm "Tải lại" (sau render) nên dùng `draft` khai báo bên dưới được.
     () => draft.clear()
   )
-  const excel = useDisposalExcelImport(editor)
+  const excel = useDisposalExcelImport(editor, branchId)
   const [highlight, setHighlight] = useState<string | null>(null)
   // Sao chép chỉ một lần; nhận bản nháp cũng tính là đã sao chép (nháp thắng ?copyFrom).
   const copied = useRef(false)
@@ -126,6 +128,7 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
   }
   // Như KiotViet: chọn thuốc (kể cả đã có) = +1; con trỏ ở lại ô tìm để quét tiếp.
   const pick = (d: PickedDrug) => {
+    if (editor.lines.length + editor.projectedAddLines({ [d.id]: 1 }) > MAX_DOC_LINES) return toast.error(lineLimitMessage())
     const r = editor.addDrugs({ [d.id]: 1 })
     if (r.noStock.length) toast.error(`${d.name} không còn lô tồn ở chi nhánh`)
     else focusDrug(d.id)
@@ -144,8 +147,9 @@ function DisposalEditorBody({ doc, copySource }: { doc: DisposalDetail | undefin
           <h2 className='me-2 text-xl font-bold tracking-tight'>Xuất huỷ</h2>
           {!readOnly && (
             <>
-              <DocDrugSearch branchId={branchId} onPick={pick} />
+              <DocDrugSearch branchId={branchId} scope='branch-in-stock' onPick={pick} />
               {editor.groups.length > 0 && <ExcelButton open={excel.open} busy={excel.busy} />}
+              <DocLineLimitNote count={editor.lines.length} />
             </>
           )}
         </div>

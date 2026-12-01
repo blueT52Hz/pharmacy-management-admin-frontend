@@ -31,6 +31,7 @@ import { roleHandlers } from './roles'
 import { salesOrderHandlers } from './sales-orders'
 import { stockCountHandlers } from './stock-counts'
 import { stockHandlers } from './stock'
+import { stockBranchProductSearchHandlers } from './stock-branch-product-search'
 import { stockTransferHandlers } from './stock-transfers'
 import { supplierDebtAdjustmentHandlers } from './supplier-debt-adjustments'
 import { supplierDebtReadHandlers } from './supplier-debt-read'
@@ -81,6 +82,8 @@ const handlersByDomain: [MockDomain, RequestHandler[]][] = [
   ['audit-log', auditLogHandlers],
   ['ai', aiHandlers],
   ['dqg', dqgHandlers],
+  // Tìm hàng F3 theo chi nhánh: `stock` thật thì đi thẳng BE.
+  ['stock', stockBranchProductSearchHandlers],
 ]
 
 const mockedHandlers: RequestHandler[] = [

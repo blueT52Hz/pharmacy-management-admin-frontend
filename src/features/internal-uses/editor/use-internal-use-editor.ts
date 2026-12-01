@@ -5,7 +5,7 @@ import { useDocStockRows } from '@/api/hooks/use-doc-stock-rows'
 import { isRealDomain } from '@/api/real-domains'
 import { DEFAULT_ADJUSTMENT_REASON } from '@/api/adapters/be-adjustment-adapter'
 import { toLocalInput } from '@/lib/local-datetime-input'
-import { buildGroups, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
+import { buildGroups, countAddedLotLines, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
 
 export type Header = {
   code: string; usedAt: string; typeId: string; issuerId: string; receiverId: string; note: string
@@ -36,7 +36,7 @@ const normQty = (q: Record<string, string>) =>
 export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchId: string | null, meId: string, readOnly: boolean) {
   const real = isRealDomain('internal-use')
   // BE (R3): lô BE khả dụng (trừ phần giữ), bỏ lô khoá/thu hồi; giá vốn tạm tính = bình quân importPrice của lô.
-  const { data: stockRows, costs: beCosts } = useDocStockRows({ branchId, domain: 'internal-use', basis: 'available', includeBlocked: false })
+  const { data: stockRows, costs: beCosts, isLoading: stockLoading } = useDocStockRows({ branchId, domain: 'internal-use', basis: 'available', includeBlocked: false })
   const { data: mockCosts = {} } = useInternalUseCosts(branchId)
   const costs = beCosts ?? mockCosts
   // Giờ mở trang — phiếu mới lấy làm thời gian xuất mặc định.
@@ -102,6 +102,20 @@ export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchI
     return { added: add.length, noStock }
   }
 
+  /** Nhập Excel: CỘNG thêm SL theo lô (`add`: lotId → SL) và thêm các thuốc chưa có vào phiếu. Ghi bằng updater để không phụ thuộc state cũ. */
+  const addLotQty = (add: Record<string, number>, ids: string[]) => {
+    setLocalQty((q) => {
+      const base = q ?? server.qty
+      const next = { ...base }
+      for (const [lotId, n] of Object.entries(add)) next[lotId] = String(toQty(base[lotId]) + n)
+      return next
+    })
+    setLocalIds((cur) => {
+      const base = cur ?? server.drugIds
+      return [...base, ...ids.filter((id) => !base.includes(id))]
+    })
+  }
+
   const removeDrug = (drugId: string) => {
     const lotIds = new Set(groupOf(drugId)?.lots.map((l) => l.lotId))
     setLocalIds(drugIds.filter((x) => x !== drugId))
@@ -153,9 +167,9 @@ export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchI
   }
 
   return {
-    header, setHeader, groups, stockRows, setTotal, setLotQty, addDrugs, removeDrug,
+    header, setHeader, groups, stockRows, stockLoading, setTotal, setLotQty, addDrugs, addLotQty, removeDrug,
     hasDrug: (id: string) => drugIds.includes(id),
-    lines, totalValue, over, dirty, reasonInvalid, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
+    lines, projectedAddLines: (totals: Record<string, number>) => countAddedLotLines(groups, stockRows, RULES, totals), totalValue, over, dirty, reasonInvalid, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }
 }
 export type InternalUseEditor = ReturnType<typeof useInternalUseEditor>

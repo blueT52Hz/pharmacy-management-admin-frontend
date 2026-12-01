@@ -47,3 +47,21 @@ describe('useStockCountEditor — lô tồn 0', () => {
     expect(result.current.lines).toEqual([])
   })
 })
+
+describe('useStockCountEditor — applyImport giữ lý do', () => {
+  it('ô Lý do trong file trống → giữ lý do đã gõ; có lý do → ghi đè', async () => {
+    rows.splice(0, rows.length, stock('a', 'l1', 4), stock('b', 'l2', 4))
+    const { result, act } = await renderHook(() => useStockCountEditor(undefined, 'b1'))
+    await act(() => { result.current.addDrugs(['a', 'b']) })
+    await act(() => { result.current.setLot('l1', { counted: '1', reason: 'Vỡ' }) })
+    await act(() => { result.current.setLot('l2', { counted: '1', reason: 'Cũ' }) })
+    await act(() => {
+      result.current.applyImport([
+        { drugId: 'a', lotId: 'l1', counted: 3, reason: '' },
+        { drugId: 'b', lotId: 'l2', counted: 2, reason: 'Mới' },
+      ])
+    })
+    expect(result.current.draftOf('l1')).toMatchObject({ counted: '3', reason: 'Vỡ' })
+    expect(result.current.draftOf('l2')).toMatchObject({ counted: '2', reason: 'Mới' })
+  })
+})
