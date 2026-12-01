@@ -75,6 +75,10 @@ export function OcrProcessingCards({ editing }: { editing: boolean }) {
         <OcrSectionSplitSwitch disabled={!editing} />
         <OcrTextField name='sectionSplit.minFound' label='Số tiêu đề tối thiểu' inputMode='numeric' disabled={!editing} />
       </SettingsRow>
+      <SettingsRow title='Tải ảnh tờ hướng dẫn' desc='Giới hạn áp dụng cho mỗi lần nhập thuốc từ ảnh.'>
+        <OcrTextField name='upload.maxImages' label='Số ảnh tối đa mỗi lần' unit='ảnh' inputMode='numeric' disabled={!editing} />
+        <OcrTextField name='upload.maxImageMb' label='Dung lượng tối đa mỗi ảnh' unit='MiB' inputMode='numeric' disabled={!editing} />
+      </SettingsRow>
       <SettingsRow title='Tối ưu ảnh' desc='Thu nhỏ trước khi đọc.'>
         <OcrTextField name='image.maxSide' label='Cạnh dài tối đa' unit='px' inputMode='numeric' disabled={!editing} />
         <OcrTextField

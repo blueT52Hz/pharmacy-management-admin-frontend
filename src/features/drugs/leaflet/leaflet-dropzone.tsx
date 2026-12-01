@@ -1,18 +1,13 @@
 import { ImageUp } from 'lucide-react'
-import { LEAFLET_MAX_IMAGE_BYTES, LEAFLET_MAX_IMAGES } from '@/api/contract'
+import type { LeafletUploadLimits } from '@/api/contract'
 import { cn } from '@/lib/utils'
-
-const RULES = [
-  'JPEG, PNG, WebP, HEIC',
-  `Tối đa ${LEAFLET_MAX_IMAGE_BYTES / 1024 / 1024} MB mỗi ảnh`,
-  `1-${LEAFLET_MAX_IMAGES} ảnh`,
-]
 
 /**
  * Vùng chọn ảnh khi chưa có file nào: bấm để mở hộp chọn file. Kéo-thả do khung ngoài (dialog) nhận, `dragging` chỉ để
  * đổi màu.
  */
-export function LeafletDropzone({ dragging, onPick }: { dragging: boolean; onPick: () => void }) {
+export function LeafletDropzone({ dragging, onPick, limits }: { dragging: boolean; onPick: () => void; limits: LeafletUploadLimits }) {
+  const rules = ['JPEG, PNG, WebP, HEIC', `Tối đa ${limits.maxImageMb} MiB mỗi ảnh`, `Tối đa ${limits.maxImages} ảnh`]
   return (
     <button
       type='button'
@@ -32,7 +27,7 @@ export function LeafletDropzone({ dragging, onPick }: { dragging: boolean; onPic
         <span className='text-muted-foreground block text-xs'>Chụp rõ chữ, đủ các mặt của tờ hướng dẫn sử dụng</span>
       </span>
       <span className='flex flex-wrap justify-center gap-1.5'>
-        {RULES.map((rule) => (
+        {rules.map((rule) => (
           <span key={rule} className='bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs'>{rule}</span>
         ))}
       </span>

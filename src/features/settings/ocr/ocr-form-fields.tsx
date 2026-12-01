@@ -13,6 +13,8 @@ type TextFieldName =
   | 'sectionSplit.minFound'
   | 'image.maxSide'
   | 'image.quality'
+  | 'upload.maxImages'
+  | 'upload.maxImageMb'
   | 'feedback.minorEditThreshold'
 
 export function OcrTextField({ name, label, unit, inputMode, disabled }: {
