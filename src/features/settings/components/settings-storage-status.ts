@@ -6,6 +6,7 @@ export type SettingsPageId =
   | 'purchase'
   | 'customers'
   | 'ocr'
+  | 'ai'
   | 'dqg'
   | 'support'
   | 'account'
@@ -26,6 +27,7 @@ const PAGE_DOMAINS: Record<Exclude<SettingsPageId, 'appearance'>, readonly MockD
   purchase: ['store-settings', 'purchase-expense-type'],
   customers: ['store-settings'],
   ocr: ['system-setting'],
+  ai: ['system-setting'],
   dqg: ['system-setting'],
   support: ['interaction-catalog'],
   account: ['auth'],
