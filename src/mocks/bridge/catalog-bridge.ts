@@ -41,6 +41,26 @@ export function onCatalogBridgeChange(listener: (s: CatalogBridgeStatus) => void
   return () => listeners.delete(listener)
 }
 
+/** Cầu nối có chạy ở cấu hình này không (domain `product` thật và đủ domain phụ thuộc). */
+export const catalogBridgeEnabled = () => isRealDomain('product') && REQUIRED.every((d) => isRealDomain(d))
+
+/**
+ * Chờ cầu nối rời `idle` (tối đa `maxMs`). Có access token nhưng session chưa nạp xong (`fetchSession`) thì cầu nối
+ * chưa được gọi: request mock lúc này không được đọc store seed. Quá hạn thì thôi chờ để không treo vô hạn.
+ */
+export function waitCatalogBridgeStart(maxMs = 5000): Promise<void> {
+  if (status !== 'idle') return Promise.resolve()
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer)
+      off()
+      resolve()
+    }
+    const off = onCatalogBridgeChange(done)
+    const timer = setTimeout(done, maxMs)
+  })
+}
+
 let loading: Promise<void> | null = null
 /** User đã nạp cầu nối trong tab này. */
 let loadedFor: string | null = null
