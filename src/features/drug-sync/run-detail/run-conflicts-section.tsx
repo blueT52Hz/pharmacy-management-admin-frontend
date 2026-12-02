@@ -372,7 +372,7 @@ export function RunConflictsSection({ run, latestDrugRunId, onOpenRun, onRefetch
                 <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => goPage(page - 1)}>
                   Trước
                 </Button>
-                <span className='tabular-nums'>
+                <span className='whitespace-nowrap tabular-nums'>
                   Trang {page} / {totalPages}
                 </span>
                 <Button variant='outline' size='sm' disabled={page >= totalPages} onClick={() => goPage(page + 1)}>

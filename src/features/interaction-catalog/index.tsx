@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { MessageSquareWarning } from 'lucide-react'
 import { CATALOG_TABS, type CatalogTab } from '@/api/hooks/use-interaction-catalog'
@@ -13,7 +13,11 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CatalogTable } from './components/catalog-table'
+import { DrugPairsTab } from './components/drug-pairs-tab'
 import { OrphanNotesTable } from './components/orphan-notes-table'
+
+/** Ngoài các tab danh mục: tra thuốc - thuốc và ghi chú mất liên kết. */
+type PageTab = CatalogTab | 'drug-pairs' | 'orphans'
 
 /**
  * Danh mục tương tác thuốc (quản trị): xem hoạt chất, 3 loại tương tác của dữ liệu DDInter và ánh xạ thuốc → hoạt chất,
@@ -21,7 +25,7 @@ import { OrphanNotesTable } from './components/orphan-notes-table'
  */
 export function InteractionCatalog() {
   const canEdit = useCan('interaction-note:update')
-  const [tab, setTab] = useState<CatalogTab | 'orphans'>(CATALOG_TABS[0].value)
+  const [tab, setTab] = useState<PageTab>(CATALOG_TABS[0].value)
 
   return (
     <>
@@ -48,17 +52,26 @@ export function InteractionCatalog() {
           </Button>
         </div>
 
-        <Tabs value={tab} onValueChange={(v) => setTab(v as CatalogTab | 'orphans')} className='min-h-0 flex-1 max-md:flex-none'>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as PageTab)} className='min-h-0 flex-1 max-md:flex-none'>
           <TabsList className='h-auto flex-wrap'>
             {CATALOG_TABS.map((t) => (
-              <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>
+              <Fragment key={t.value}>
+                <TabsTrigger value={t.value}>{t.label}</TabsTrigger>
+                {t.value === 'mappings' && <TabsTrigger value='drug-pairs'>Thuốc - Thuốc</TabsTrigger>}
+              </Fragment>
             ))}
             {/* Chỉ người sửa được ghi chú mới cần xem/xoá ghi chú mất liên kết. */}
             {canEdit && <TabsTrigger value='orphans'>Ghi chú mất liên kết</TabsTrigger>}
           </TabsList>
           {/* Chỉ dựng tab đang mở: tab khác không gọi API và không giữ hàng nghìn dòng trong DOM. */}
           <div className='mt-2 flex min-h-0 flex-1 flex-col max-md:flex-none'>
-            {tab === 'orphans' ? <OrphanNotesTable /> : <CatalogTable key={tab} tab={tab} canEdit={canEdit} />}
+            {tab === 'orphans' ? (
+              <OrphanNotesTable />
+            ) : tab === 'drug-pairs' ? (
+              <DrugPairsTab />
+            ) : (
+              <CatalogTable key={tab} tab={tab} canEdit={canEdit} />
+            )}
           </div>
         </Tabs>
       </Main>

@@ -259,7 +259,7 @@ export function ReconcileRuns() {
                 <span className='text-muted-foreground'>{data.total} lần đối soát</span>
                 <div className='flex items-center gap-2'>
                   <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Trước</Button>
-                  <span className='tabular-nums'>Trang {page} / {Math.max(totalPages, 1)}</span>
+                  <span className='whitespace-nowrap tabular-nums'>Trang {page} / {Math.max(totalPages, 1)}</span>
                   <Button variant='outline' size='sm' disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Sau</Button>
                 </div>
               </div>

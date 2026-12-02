@@ -152,7 +152,7 @@ export function DeletedProductsPanel() {
           >
             Trước
           </Button>
-          <span className='text-muted-foreground'>
+          <span className='text-muted-foreground whitespace-nowrap'>
             Trang {page} / {totalPages}
           </span>
           <Button

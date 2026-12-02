@@ -220,7 +220,7 @@ function RunsHistoryContent({
                   <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                     Trước
                   </Button>
-                  <span className='tabular-nums'>
+                  <span className='whitespace-nowrap tabular-nums'>
                     Trang {page} / {totalPages}
                   </span>
                   <Button
