@@ -4,6 +4,7 @@ import { MessageSquareWarning } from 'lucide-react'
 import { CATALOG_TABS, type CatalogTab } from '@/api/hooks/use-interaction-catalog'
 import { useCan } from '@/hooks/use-can'
 import { ConfigDrawer } from '@/components/config-drawer'
+import { FIXED_PAGE_MAIN_CLASS } from '@/components/data-table'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -31,7 +32,7 @@ export function InteractionCatalog() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main fixed className={FIXED_PAGE_MAIN_CLASS}>
         <div className='flex flex-wrap items-end justify-between gap-2'>
           <div>
             <h2 className='text-2xl font-bold tracking-tight'>Danh mục tương tác thuốc</h2>
@@ -47,7 +48,7 @@ export function InteractionCatalog() {
           </Button>
         </div>
 
-        <Tabs value={tab} onValueChange={(v) => setTab(v as CatalogTab | 'orphans')} className='flex-1'>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as CatalogTab | 'orphans')} className='min-h-0 flex-1 max-md:flex-none'>
           <TabsList className='h-auto flex-wrap'>
             {CATALOG_TABS.map((t) => (
               <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>
@@ -56,7 +57,7 @@ export function InteractionCatalog() {
             {canEdit && <TabsTrigger value='orphans'>Ghi chú mất liên kết</TabsTrigger>}
           </TabsList>
           {/* Chỉ dựng tab đang mở: tab khác không gọi API và không giữ hàng nghìn dòng trong DOM. */}
-          <div className='mt-4'>
+          <div className='mt-2 flex min-h-0 flex-1 flex-col max-md:flex-none'>
             {tab === 'orphans' ? <OrphanNotesTable /> : <CatalogTable key={tab} tab={tab} canEdit={canEdit} />}
           </div>
         </Tabs>

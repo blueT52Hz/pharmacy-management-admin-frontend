@@ -50,6 +50,7 @@ export function ManufacturersTable() {
 
   return (
     <SimpleDataTable
+      scrollBody
       error={error}
       onRetry={() => void refetch()}
       errorWhat='danh sách nhà sản xuất'

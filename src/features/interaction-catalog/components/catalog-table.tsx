@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, Loader2, Search as SearchIcon } from 'lucide-react'
+import { Loader2, Search as SearchIcon } from 'lucide-react'
 import {
   ITEM_LEVELS, LEVEL_LABELS, MAPPING_STATUS_LABELS, MAPPING_STATUSES, PAIR_LEVELS, useInteractionCatalog,
   type CatalogKind, type CatalogNote, type CatalogTab, type DiseaseRow, type DrugRow, type FoodRow, type MappingIngredient, type MappingRow, type PairRow,
@@ -8,17 +8,18 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { getApiError } from '@/lib/get-api-error'
 import { cn } from '@/lib/utils'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { DataTablePagination, FIXED_TABLE_FRAME_CLASS, STICKY_TABLE_HEADER_CLASS } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ClampText } from './clamp-text'
 import { NoteCell } from './note-cell'
+import { useServerPaginationTable } from './use-server-pagination-table'
 
 const ALL = '__all__'
-const PAGE_SIZE = 20
+const DEFAULT_PAGE_SIZE = 20
 
 const LEVEL_CLASS: Record<string, string> = {
   Major: 'border-destructive/30 bg-destructive/10 text-destructive',
@@ -211,16 +212,23 @@ export function CatalogTable({ tab, canEdit }: { tab: CatalogTab; canEdit: boole
   const filterKey = `${search}\u0000${level ?? ''}`
   const [pageState, setPageState] = useState({ key: filterKey, page: 1 })
   const page = pageState.key === filterKey ? pageState.page : 1
-  const setPage = (p: number) => setPageState({ key: filterKey, page: p })
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
 
-  const { data, isLoading, isFetching, isPlaceholderData, error } = useInteractionCatalog(tab, { page, limit: PAGE_SIZE, search, level })
+  const { data, isLoading, isFetching, isPlaceholderData, error } = useInteractionCatalog(tab, { page, limit: pageSize, search, level })
   const rows = (data?.hits ?? []) as unknown as (Row & Record<string, never>)[]
-  const totalPages = data?.totalPages ?? 0
-  // Chống nhảy trang trống khi đổi bộ lọc: dữ liệu giữ lại nên `data.page` là trang đang hiển thị.
-  const shownPage = data?.page ?? page
+  const paginationTable = useServerPaginationTable({
+    page,
+    pageSize,
+    pageCount: data?.totalPages ?? 0,
+    locked: isPlaceholderData,
+    onChange: (nextPage, nextSize) => {
+      setPageSize(nextSize)
+      setPageState({ key: filterKey, page: nextPage })
+    },
+  })
 
   return (
-    <div className='space-y-3'>
+    <div className='flex min-h-0 flex-1 flex-col gap-3'>
       <div className='flex flex-wrap items-center gap-2'>
         <div className='relative w-full max-w-sm'>
           <SearchIcon className='text-muted-foreground absolute start-2.5 top-2 size-4' />
@@ -257,9 +265,9 @@ export function CatalogTable({ tab, canEdit }: { tab: CatalogTab; canEdit: boole
           <AlertDescription>{getApiError(error)?.message ?? 'Đã có lỗi xảy ra, vui lòng thử lại.'}</AlertDescription>
         </Alert>
       ) : (
-        <div className='overflow-x-auto rounded-md border'>
-          <Table>
-            <TableHeader>
+        <div className={FIXED_TABLE_FRAME_CLASS}>
+          <Table containerClassName='h-full overflow-auto'>
+            <TableHeader className={STICKY_TABLE_HEADER_CLASS}>
               <TableRow>
                 {cfg.columns.map((c) => (
                   <TableHead key={c.head} className={c.className}>{c.headNode ?? c.head}</TableHead>
@@ -297,17 +305,7 @@ export function CatalogTable({ tab, canEdit }: { tab: CatalogTab; canEdit: boole
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className='flex items-center justify-end gap-2'>
-          <span className='text-muted-foreground text-sm'>Trang {shownPage}/{totalPages}</span>
-          <Button variant='outline' size='icon' className='size-8' aria-label='Trang trước' disabled={isPlaceholderData || shownPage <= 1} onClick={() => setPage(shownPage - 1)}>
-            <ChevronLeft className='size-4' />
-          </Button>
-          <Button variant='outline' size='icon' className='size-8' aria-label='Trang sau' disabled={isPlaceholderData || shownPage >= totalPages} onClick={() => setPage(shownPage + 1)}>
-            <ChevronRight className='size-4' />
-          </Button>
-        </div>
-      )}
+      <DataTablePagination table={paginationTable} className='mt-auto' />
     </div>
   )
 }
