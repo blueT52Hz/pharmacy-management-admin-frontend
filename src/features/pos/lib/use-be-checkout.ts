@@ -74,7 +74,12 @@ export function useBeCheckout({
   const [failure, setFailure] = useState<BeCheckoutFailure | null>(null)
   const [busy, setBusy] = useState(false)
 
+  // Bản khai trong đơn chỉ đi cùng lúc LẬP đơn (PUT items không nhận bệnh sử): còn bản chưa gửi thì không dùng lại /
+  // thay dòng đơn cũ, mà huỷ đơn cũ và lập đơn mới kèm bản khai. Bản đã gửi đã bị xoá khỏi giỏ nên không khai lặp.
+  const hasUnsentDrafts = () => (cart.healthDrafts ?? []).some((d) => d.forWhom.trim() || d.content.trim())
+
   const matches = (p: Pending, f: BeCheckoutFields) =>
+    !hasUnsentDrafts() &&
     p.snap.branchId === branchId &&
     p.snap.lines === cart.lines &&
     p.snap.customerId === cart.customerId &&
@@ -136,6 +141,7 @@ export function useBeCheckout({
 
   /** BE chỉ thay được dòng, đơn thuốc, giảm giá, ghi đè; chi nhánh/khách/ghi chú/bảng giá đổi thì phải lập đơn mới. */
   const replaceable = (p: Pending) =>
+    !hasUnsentDrafts() &&
     p.snap.branchId === branchId &&
     p.snap.customerId === cart.customerId &&
     p.snap.note === cart.note &&

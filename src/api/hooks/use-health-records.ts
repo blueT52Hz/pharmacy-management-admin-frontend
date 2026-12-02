@@ -69,7 +69,8 @@ export function useInvalidateHealthRecord() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: InvalidateHealthRecordInput }) =>
       beInvalidateHealthRecord(id, input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    // Cả khi lỗi 1903 (người khác vừa đánh dấu): làm mới để thấy trạng thái thật.
+    onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
     onError: handledByCaller,
   })
 }

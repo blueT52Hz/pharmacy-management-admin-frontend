@@ -32,7 +32,7 @@ export function HealthRecordInvalidateDialog({ record, onClose }: { record: Heal
       close()
     } catch (e) {
       const err = getApiError(e)
-      // 1903: người khác vừa đánh dấu; danh sách đã được làm mới nên đóng hộp.
+      // 1903: người khác vừa đánh dấu; danh sách được làm mới ở onSettled của mutation nên đóng hộp.
       if (err?.code === 'HEALTH_RECORD_ALREADY_INVALIDATED') {
         toast.info('Bản bệnh sử này đã được đánh dấu trước đó')
         close()

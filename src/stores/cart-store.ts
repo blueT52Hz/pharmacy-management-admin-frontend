@@ -143,7 +143,8 @@ export const useCartStore = create<CartState>()((set, get) => ({
   removeLine: (index) =>
     set((s) => ({ lines: s.lines.filter((_, i) => i !== index) })),
   patch: (p) => set(p),
-  setCustomerId: (customerId) => set({ customerId }),
+  // Đổi khách thì bỏ đồng ý đã tích: không gửi nhầm đồng ý của người này cho khách khác.
+  setCustomerId: (customerId) => set({ customerId, healthConsent: undefined }),
   setDiscount: (discount) => set({ discount, discountPct: undefined }),
   setPaymentMethod: (paymentMethod) => set({ paymentMethod, payments: undefined }),
   setNote: (note) => set({ note }),
