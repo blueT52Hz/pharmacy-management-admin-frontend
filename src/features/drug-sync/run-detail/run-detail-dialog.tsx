@@ -96,11 +96,13 @@ export function RunDetailDialog({ runId: runIdProp, latestDrugRunId, onClose, on
             <Separator />
 
             {run.error && (
-              <Alert variant='destructive'>
-                <AlertTitle>Lỗi</AlertTitle>
-                <AlertDescription className='break-words whitespace-pre-wrap'>{run.error}</AlertDescription>
-                {run.status === 'FAILED' && <AccountSettingsButton className='mt-2' />}
-              </Alert>
+              <div className='space-y-2'>
+                <Alert variant={run.status === 'PAUSED' ? 'default' : 'destructive'}>
+                  <AlertTitle>{run.status === 'PAUSED' ? 'Đã tự tạm dừng' : 'Lỗi'}</AlertTitle>
+                  <AlertDescription className='break-words whitespace-pre-wrap'>{run.error}</AlertDescription>
+                </Alert>
+                {run.status === 'FAILED' && <AccountSettingsButton />}
+              </div>
             )}
 
             <section className='space-y-1.5'>

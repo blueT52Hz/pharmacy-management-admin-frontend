@@ -5,6 +5,7 @@ import { useStartDrugSync } from '@/api/hooks/use-drug-sync'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { getApiError } from '@/lib/get-api-error'
 import { isSyncInProgressError, toastDrugSyncError } from './drug-sync-errors'
 
 export type SyncTarget = 'DRUGS' | 'UNITS'
@@ -33,6 +34,9 @@ export function DrugSyncStartForm({ target, onStarted, onAlreadyRunning, onCance
         onError: (err) => {
           if (isSyncInProgressError(err)) {
             onAlreadyRunning()
+          } else if (String(getApiError(err)?.code) === '1607' || getApiError(err)?.code === 'DRUG_SOURCE_UNAVAILABLE') {
+            // BE kiểm tra kết nối ngay lúc bấm: chưa tạo đợt nào.
+            toast.error('Không kết nối được CSDL Dược nên chưa bắt đầu đồng bộ. Kiểm tra kết nối mạng rồi thử lại.')
           } else {
             toastDrugSyncError(err, 'Không bắt đầu được đợt đồng bộ')
           }
@@ -63,7 +67,7 @@ export function DrugSyncStartForm({ target, onStarted, onAlreadyRunning, onCance
           Huỷ
         </Button>
         <Button onClick={submit} disabled={start.isPending}>
-          <Play className='size-4' /> {start.isPending ? 'Đang bắt đầu...' : 'Bắt đầu'}
+          <Play className='size-4' /> {start.isPending ? 'Đang kiểm tra kết nối...' : 'Bắt đầu'}
         </Button>
       </DialogFooter>
     </>

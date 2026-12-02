@@ -47,13 +47,13 @@ export function RunRowsTable({
 }) {
   return (
     <div className='overflow-x-auto rounded-md border'>
-      <Table className='min-w-6xl'>
+      <Table className='min-w-5xl'>
         <TableHeader>
           <TableRow>
             <TableHead>Bắt đầu</TableHead>
             <TableHead>Loại</TableHead>
             <TableHead>Trạng thái</TableHead>
-            <TableHead className='min-w-72'>Lỗi</TableHead>
+            <TableHead className='min-w-48'>Lỗi</TableHead>
             <TableHead className='text-end'>Tổng</TableHead>
             <TableHead className='text-end'>Thêm mới</TableHead>
             <TableHead className='text-end'>Cập nhật</TableHead>
@@ -97,7 +97,7 @@ export function RunRowsTable({
                       {r.status === 'FAILED' && <AccountSettingsButton />}
                     </div>
                   </TableCell>
-                  <TableCell className='min-w-72 align-top whitespace-normal'>
+                  <TableCell className='max-w-sm min-w-48 align-top whitespace-normal'>
                     {r.error ? (
                       <span className='text-destructive text-xs break-words whitespace-pre-wrap'>{r.error}</span>
                     ) : (
