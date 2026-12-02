@@ -16,12 +16,11 @@ type Props = {
 }
 
 /**
- * Nút thao tác theo trạng thái: "Gửi" khi `not_sent` / `rejected` / `error` (cần `dqg:write`),
- * "Kiểm tra" khi `accepted` / `processing` (cần `dqg:read`). Gửi do người dùng bấm, không có gửi tự động.
+ * Nút thao tác theo trạng thái: "Gửi" khi `not_sent` / `rejected` / `error` (cần `dqg:send`),
+ * "Kiểm tra" khi `accepted` / `processing` (cũng cần `dqg:send`). Phiếu `skipped` (ngoài phạm vi liên thông) không gửi được ở mọi quyền. Gửi do người dùng bấm, không có gửi tự động.
  */
 export function DqgTxActions({ tx, onViewDetail }: Props) {
-  const canWrite = useCan('dqg:write')
-  const canRead = useCan('dqg:read')
+  const canSend = useCan('dqg:send')
   const send = useSendDqgTransaction()
   const check = useCheckDqgTransaction()
   const navigate = useNavigate()
@@ -45,12 +44,12 @@ export function DqgTxActions({ tx, onViewDetail }: Props) {
 
   return (
     <div className='flex flex-wrap items-center gap-2'>
-      {canWrite && sendable && (
+      {canSend && sendable && (
         <Button size='sm' onClick={doSend} disabled={send.isPending}>
           {send.isPending ? 'Đang gửi...' : 'Gửi'}
         </Button>
       )}
-      {canRead && checkable && (
+      {canSend && checkable && (
         <Button size='sm' onClick={doCheck} disabled={check.isPending}>
           {check.isPending ? 'Đang kiểm tra...' : 'Kiểm tra'}
         </Button>

@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { requirePermission } from '@/lib/require-permission'
 import { DqgQueue } from '@/features/dqg-queue'
 
-// Cần dqg:read để xem danh sách; nút Gửi/Tra trạng thái và payload chỉ có với
-// người có dqg:write (UI ẩn, handler chặn ghi bằng 403).
+// Cần dqg:read để xem danh sách; nút Gửi/Kiểm tra chỉ có với người có dqg:send (ADMIN, SUPER_ADMIN; UI ẩn,
+// BE chặn 403). Payload chỉ vai trò toàn chuỗi xem được.
 // `branchId`: lọc sẵn khi mở từ màn Kết nối CSDL Dược.
 const searchSchema = z.object({ branchId: z.string().optional() })
 

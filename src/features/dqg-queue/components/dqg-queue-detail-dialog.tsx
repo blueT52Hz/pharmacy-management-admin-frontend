@@ -70,7 +70,9 @@ export function DqgQueueDetailDialog({ id, onOpenChange }: Props) {
 
             {tx.warnings.length > 0 && (
               <section className='space-y-1'>
-                <h3 className='text-sm font-semibold text-amber-700 dark:text-amber-400'>Cảnh báo</h3>
+                <h3 className='text-sm font-semibold text-amber-700 dark:text-amber-400'>
+                  {tx.status === 'skipped' ? 'Vì sao ngoài phạm vi liên thông' : 'Dòng không gửi lên CSDL Dược'}
+                </h3>
                 <ul className='list-disc space-y-0.5 ps-5 text-sm break-words'>
                   {tx.warnings.map((m, i) => (
                     <li key={i}>{m}</li>

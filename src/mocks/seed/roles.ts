@@ -71,7 +71,7 @@ export const seedRoles = (): StoredRole[] => [
       'unit:create', 'unit:update', 'unit:delete',
       'product:create', 'product:update', 'product:delete',
       'supplier:create', 'supplier:update', 'supplier:delete',
-      ...CATALOG_READ, ...STOCK_WRITE, ...SALES, 'order:void', 'order:handle-others', ...UI_ONLY,
+      ...CATALOG_READ, ...STOCK_WRITE, ...SALES, 'order:void', 'order:handle-others', ...UI_ONLY, 'dqg:send',
     ],
     isSystem: true,
     createdAt: CREATED_AT,

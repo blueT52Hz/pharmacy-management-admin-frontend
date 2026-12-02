@@ -15,7 +15,7 @@ export const isSendable = (tx: DqgTransaction) =>
 
 export function dqgQueueColumns(
   onViewDetail: (tx: DqgTransaction) => void,
-  /** Có = hiện cột checkbox chọn nhiều (người có `dqg:write`). */
+  /** Có = hiện cột checkbox chọn nhiều (người có `dqg:send`). */
   selectable = false
 ): ColumnDef<DqgTransaction>[] {
   const selectColumn: ColumnDef<DqgTransaction> = {

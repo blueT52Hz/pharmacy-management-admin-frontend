@@ -68,7 +68,7 @@ export const DQG_LOCKED_TOOLTIP =
   'Chứng từ đã gửi CSDL Dược, không sửa/huỷ được. Nếu sai, huỷ phiếu trên cổng CSDL Dược hoặc lập chứng từ điều chỉnh.'
 
 export const DQG_TX_STATUS_LABELS: Record<DqgTxStatus, string> = {
-  not_sent: 'Đang chờ gửi',
+  not_sent: 'Chưa gửi',
   skipped: 'Ngoài phạm vi liên thông',
   accepted: 'Đã tiếp nhận',
   processing: 'Đang xử lý',

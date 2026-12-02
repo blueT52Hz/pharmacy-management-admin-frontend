@@ -3,7 +3,7 @@ import {
   DQG_TX_STATUS_LABELS,
   type DqgStatusSummary,
 } from '@/api/contract'
-import { can, canAccessBranch, visibleBranchIds } from '@/lib/authz'
+import { can, canAccessAllBranches, canAccessBranch, visibleBranchIds } from '@/lib/authz'
 import { recordAudit } from '@/mocks/domain/audit'
 import { countUnmappedDrugs } from '@/mocks/domain/dqg-mapping'
 import {
@@ -19,7 +19,7 @@ import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
 import { dqgConnectionHandlers } from './dqg-connection-handlers'
 import { dqgMappingHandlers } from './dqg-mapping-handlers'
-import { canReadDqg, canWriteDqg, currentMode, DISABLED, FORBIDDEN_READ, FORBIDDEN_WRITE } from './dqg-shared'
+import { canReadDqg, canSendDqg, currentMode, DISABLED, FORBIDDEN_READ, FORBIDDEN_SEND } from './dqg-shared'
 
 /**
  * `/api/integrations/dqg/*` — contract mà backend thật sẽ expose. Frontend chỉ
@@ -45,11 +45,11 @@ function runAction(
   id: string,
   run: (txId: string) => TransitionResult,
   audit: boolean,
-  perm: 'dqg:write' | 'dqg:read' = 'dqg:write'
+  perm: 'dqg:send' = 'dqg:send'
 ) {
   const auth = requireAuth(request)
   if (auth instanceof Response) return auth
-  if (perm === 'dqg:write' ? !canWriteDqg(auth.session) : !can(auth.session, perm)) return FORBIDDEN_WRITE()
+  if (!can(auth.session, perm)) return FORBIDDEN_SEND()
 
   const rec = store.dqgTransactions.find((t) => t.id === id)
   if (!rec) return apiError(404, 'NOT_FOUND', 'Không tìm thấy bản ghi liên thông')
@@ -126,7 +126,7 @@ export const dqgHandlers = [
     // Trạng thái đổi theo thời gian: làm mới trước khi lọc theo `status`.
     matched.forEach((t) => refreshStatus(t))
 
-    const includePayload = canWriteDqg(auth.session)
+    const includePayload = canAccessAllBranches(auth.session)
     const sorted = matched
       .filter((t) => !status || t.status === status)
       .reverse() // mới tạo trước
@@ -153,7 +153,7 @@ export const dqgHandlers = [
   http.post('/api/integrations/dqg/transactions/send', async ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
-    if (!canWriteDqg(auth.session)) return FORBIDDEN_WRITE()
+    if (!canSendDqg(auth.session)) return FORBIDDEN_SEND()
     if (currentMode() === 'disabled') return DISABLED()
     const body = (await request.json().catch(() => ({}))) as { ids?: string[]; branchId?: string }
     if (body.branchId && !canAccessBranch(auth.session, body.branchId)) {
@@ -184,6 +184,7 @@ export const dqgHandlers = [
   http.post('/api/integrations/dqg/transactions/check', async ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
+    if (!canSendDqg(auth.session)) return FORBIDDEN_SEND()
     if (currentMode() === 'disabled') return DISABLED()
     const body = (await request.json().catch(() => ({}))) as { ids?: string[]; branchId?: string }
     if (body.branchId && !canAccessBranch(auth.session, body.branchId)) {
@@ -213,7 +214,7 @@ export const dqgHandlers = [
       return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem chi nhánh này')
     }
     refreshStatus(rec)
-    return HttpResponse.json(toTransactionDto(rec, canWriteDqg(auth.session)))
+    return HttpResponse.json(toTransactionDto(rec, canAccessAllBranches(auth.session)))
   }),
 
   http.post('/api/integrations/dqg/transactions/:id/send', ({ request, params }) =>
@@ -221,6 +222,6 @@ export const dqgHandlers = [
   ),
 
   http.post('/api/integrations/dqg/transactions/:id/check', ({ request, params }) =>
-    runAction(request, String(params.id), (id) => checkTransactionStatus(id), false, 'dqg:read')
+    runAction(request, String(params.id), (id) => checkTransactionStatus(id), false)
   ),
 ]

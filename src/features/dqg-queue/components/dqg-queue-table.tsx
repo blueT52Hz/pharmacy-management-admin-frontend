@@ -27,7 +27,7 @@ export function DqgQueueTable({ initialBranchId }: { initialBranchId?: string })
   })
   const [detailId, setDetailId] = useState<string>()
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
-  const canWrite = useCan('dqg:write')
+  const canSend = useCan('dqg:send')
   const debouncedSearch = useDebouncedValue(filters.search?.trim() ?? '', 300)
 
   // Handler trả mới nhất trước. Poll 10s chỉ khi còn bản ghi accepted/processing
@@ -46,7 +46,7 @@ export function DqgQueueTable({ initialBranchId }: { initialBranchId?: string })
     { pollWhilePending: true }
   )
 
-  const columns = useMemo(() => dqgQueueColumns((tx) => setDetailId(tx.id), canWrite), [canWrite])
+  const columns = useMemo(() => dqgQueueColumns((tx) => setDetailId(tx.id), canSend), [canSend])
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({

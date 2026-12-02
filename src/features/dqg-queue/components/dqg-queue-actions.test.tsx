@@ -27,4 +27,19 @@ describe('DqgQueueActions - nút Làm mới', () => {
     await userEvent.click(s.getByRole('button', { name: /Làm mới/ }))
     expect(h.scan).toHaveBeenCalledOnce()
   })
+
+  it('chỉ có dqg:read (+ dqg:write ghép mã): không có nút Gửi và Kiểm tra', async () => {
+    h.perms = new Set(['dqg:read', 'dqg:write'])
+    const s = await render(<DqgQueueActions selectedIds={[]} onSent={vi.fn()} />)
+    expect(s.getByRole('button', { name: /Gửi/ }).query()).toBeNull()
+    expect(s.getByRole('button', { name: /Kiểm tra tất cả/ }).query()).toBeNull()
+    await expect.element(s.getByRole('button', { name: /Làm mới/ })).toBeInTheDocument()
+  })
+
+  it('có dqg:send: hiện Gửi và Kiểm tra tất cả phiếu đang chờ', async () => {
+    h.perms = new Set(['dqg:read', 'dqg:send'])
+    const s = await render(<DqgQueueActions selectedIds={[]} onSent={vi.fn()} />)
+    await expect.element(s.getByRole('button', { name: /Gửi đã chọn/ })).toBeInTheDocument()
+    await expect.element(s.getByRole('button', { name: /Kiểm tra tất cả/ })).toBeInTheDocument()
+  })
 })

@@ -6,8 +6,14 @@ import { apiError } from '@/mocks/lib/crud-handlers'
 
 export const canWriteDqg = (s: Session) => can(s, 'dqg:write')
 
+/** Gửi / kiểm tra phiếu liên thông: chỉ ADMIN + SUPER_ADMIN (BE `dqg:send`). */
+export const canSendDqg = (s: Session) => can(s, 'dqg:send')
+
 export const FORBIDDEN_WRITE = () =>
-  apiError(403, 'FORBIDDEN', 'Chỉ quản lý hoặc chủ nhà thuốc được thao tác liên thông CSDL Dược Quốc gia')
+  apiError(403, 'FORBIDDEN', 'Chỉ quản lý hoặc chủ nhà thuốc được ghép mã thuốc với CSDL Dược Quốc gia')
+
+export const FORBIDDEN_SEND = () =>
+  apiError(403, 'FORBIDDEN', 'Chỉ quản trị viên được gửi và kiểm tra phiếu liên thông CSDL Dược Quốc gia')
 
 export const canReadDqg = (s: Session) => can(s, 'dqg:read')
 
