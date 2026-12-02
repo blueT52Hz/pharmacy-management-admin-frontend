@@ -50,7 +50,7 @@ const sidebarNavItems = [
   },
   {
     page: 'support' as const,
-    title: 'Hỗ trợ (QR Zalo)',
+    title: 'Hỗ trợ (QR, Link)',
     href: '/settings/support',
     icon: <Headset size={18} />,
     permission: 'system-setting:update' as const,

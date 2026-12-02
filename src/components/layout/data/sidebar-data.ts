@@ -135,7 +135,7 @@ export const sidebarData: SidebarData = {
             { title: 'Khách hàng', url: '/settings/customers' },
             { title: 'OCR', url: '/settings/ocr', permission: 'system-setting:read' },
             { title: 'Liên thông CSDL Dược', url: '/settings/dqg', permission: 'system-setting:read' },
-            { title: 'Hỗ trợ (QR Zalo)', url: '/settings/support', permission: 'system-setting:update' },
+            { title: 'Hỗ trợ (QR, Link)', url: '/settings/support', permission: 'system-setting:update' },
             { title: 'Tài khoản', url: '/settings/account' },
             { title: 'Giao diện', url: '/settings/appearance' },
           ],
