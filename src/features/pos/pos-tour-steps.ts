@@ -11,7 +11,7 @@ export const pageTours: PageTour[] = [
         target: 'pos-search',
         title: 'Bán hàng tại quầy',
         content:
-          'Màn này dùng để lập hoá đơn bán cho khách. Bắt đầu ở ô "Tìm hàng hóa (F3)": gõ tên hoặc mã hàng, hoặc quét mã vạch, rồi chọn hàng trong danh sách gợi ý (Enter để thêm dòng đang chọn). Hai nút bên phải mở "Tìm thuốc bằng câu hỏi" và "Trợ lý hỏi đáp thuốc".',
+          'Màn này dùng để lập hoá đơn bán cho khách. Bắt đầu ở ô "Tìm hàng hóa (F3)": gõ tên hoặc mã hàng, hoặc quét mã vạch, rồi chọn hàng trong danh sách gợi ý (Enter để thêm dòng đang chọn). Hai nút bên phải mở "Tìm thuốc bằng câu hỏi" và "Trợ lý hỏi đáp thuốc". Ở Bán nhanh ô này nằm trên thanh xanh; ở Bán thường nó nằm đầu cột phải, ngay trên lưới hàng.',
         placement: 'bottom',
       },
       {
@@ -39,14 +39,14 @@ export const pageTours: PageTour[] = [
         target: 'pos-customer',
         title: 'Chọn khách hàng',
         content:
-          'Gõ vào ô "Tìm khách hàng (F4)" để chọn khách đã có, hoặc bấm nút "+" để thêm khách mới ngay tại đây. Không chọn thì hoá đơn tính cho khách lẻ.',
-        placement: 'left',
+          'Gõ vào ô "Tìm khách hàng (F4)" để chọn khách đã có, hoặc bấm nút "+" để thêm khách mới ngay tại đây. Không chọn thì hoá đơn tính cho khách lẻ. Ở Bán thường ô này nằm đầu hoá đơn (cột trái), ở Bán nhanh nằm trong khung thanh toán (cột phải).',
+        placement: 'bottom',
       },
       {
         target: 'pos-product-grid',
         title: 'Lưới hàng (Bán thường)',
         content:
-          'Ở chế độ Bán thường, bấm vào một hàng trong lưới để thêm vào hoá đơn. Các nút cạnh ô khách hàng đổi giữa dạng lưới và danh sách, lọc theo nhóm hàng, hoặc ẩn và hiện ảnh. Dùng số trang bên dưới để xem tiếp.',
+          'Ở chế độ Bán thường, bấm vào một hàng trong lưới để thêm vào hoá đơn. Các nút phía trên lưới đổi giữa dạng lưới và danh sách, lọc theo nhóm hàng, hoặc ẩn và hiện ảnh. Dùng số trang bên dưới để xem tiếp.',
         placement: 'left',
       },
       {

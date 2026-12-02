@@ -5,9 +5,11 @@ import { cn } from '@/lib/utils'
 import { useCartStore } from '@/stores/cart-store'
 import type { PosSale } from '../lib/use-pos-sale'
 import { CartLineRow } from './cart-line-row'
+import { CustomerCombobox } from './customer-combobox'
 import { CartLinesHeader } from './pos-line-parts'
 import { InteractionPanel } from './interaction-panel'
-import { PosHealthSection } from './pos-health-section'
+import { PosHealthDrafts } from './pos-health-drafts'
+import { PosHealthPanel } from './pos-health-panel'
 
 type Props = {
   sale: PosSale
@@ -33,11 +35,19 @@ function groupLines(lines: { drugId: string }[]) {
 export function CartPanel({ sale, layout, onOpenOverride }: Props) {
   const note = useCartStore((s) => s.note)
   const setNote = useCartStore((s) => s.setNote)
+  const customerId = useCartStore((s) => s.customerId)
+  const setCustomerId = useCartStore((s) => s.setCustomerId)
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const { lines, gate, allocation, canSell } = sale
 
   return (
     <div className='flex h-full min-h-0 flex-col gap-3'>
+      {/* Bán thường: khách thuộc về hoá đơn nên nằm đầu giỏ. Bán nhanh: ô này ở khung thanh toán bên phải. */}
+      {layout === 'normal' && (
+        <div data-pos-customer data-tour='pos-customer' className='shrink-0'>
+          <CustomerCombobox value={customerId} onChange={setCustomerId} disabled={!canSell} />
+        </div>
+      )}
       <div className='min-h-0 flex-1 space-y-2 overflow-y-auto p-px pe-1'>
         {lines.length === 0 ? (
           <div className='text-muted-foreground flex h-full flex-col items-center justify-center gap-2 text-sm'>
@@ -86,8 +96,11 @@ export function CartPanel({ sale, layout, onOpenOverride }: Props) {
           onManualConfirmedChange={gate.setManualConfirmed}
           realMode={gate.realMode}
         />
-        <PosHealthSection disabled={!canSell} />
+        <PosHealthPanel />
       </div>
+
+      {/* Khai bệnh sử ghim sát ô ghi chú: giỏ dài cũng không đẩy khối này ra khỏi màn. */}
+      <PosHealthDrafts disabled={!canSell} />
 
       <div className='bg-card flex h-[78px] shrink-0 items-center gap-4 rounded-xl px-[15px] shadow-sm'>
         <label className='text-muted-foreground flex min-w-0 flex-1 items-center gap-2'>

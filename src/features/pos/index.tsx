@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Bot, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import type { SalesOrderDetail } from '@/api/contract'
 import { usePatientContextStore } from '@/stores/patient-context-store'
-import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AssistantSheet } from '@/features/drug-assistant'
 import { CartPanel } from './components/cart-panel'
@@ -17,7 +15,8 @@ import { PosModeBar } from './components/pos-mode-bar'
 import { PosNormalSalePanel } from './components/pos-normal-sale-panel'
 import { PosPendingOrders } from './components/pos-pending-orders'
 import { PosPaymentPanel } from './components/pos-payment-panel'
-import { POS_PRODUCT_SEARCH_ID, PosProductSearchBox } from './components/pos-product-search-box'
+import { POS_PRODUCT_SEARCH_ID } from './components/pos-product-search-box'
+import { PosSearchWithAi } from './components/pos-search-with-ai'
 import { ReceiptPrint } from './components/receipt-print'
 import { useCheckout } from './lib/use-checkout'
 import { useControlledDrugAlert } from './lib/use-controlled-drug-alert'
@@ -92,31 +91,11 @@ export function Pos() {
     // Màu xanh KiotViet chỉ áp cho màn bán (biến CSS cục bộ), không đổi theme các trang quản trị.
     <div className='bg-muted/50 flex h-svh flex-col text-sm' style={{ ...POS_THEME, fontFamily: POS_FONT }}>
       <header className='bg-primary text-primary-foreground flex h-14 shrink-0 items-end gap-2 ps-[7px] pe-3 xl:gap-4 xl:pe-4 max-md:h-auto max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-1 max-md:px-2 max-md:pt-2'>
-        <div data-tour='pos-search' className='flex min-w-0 shrink items-center gap-2 self-center md:w-[clamp(17.5rem,36vw,30rem)] md:shrink-0 max-md:order-first max-md:w-full max-md:min-w-0'>
-          <PosProductSearchBox disabled={!sale.canSell} />
-          <div className='flex shrink-0 items-center'>
-          <Button
-            variant='ghost'
-            size='icon'
-            className='hover:bg-primary-foreground/15 hover:text-primary-foreground shrink-0'
-            title='Tìm thuốc bằng câu hỏi'
-            aria-label='Tìm thuốc bằng câu hỏi'
-            onClick={() => setNluOpen(true)}
-          >
-            <Sparkles className='size-5' />
-          </Button>
-          <Button
-            variant='ghost'
-            size='icon'
-            className='hover:bg-primary-foreground/15 hover:text-primary-foreground shrink-0'
-            title='Trợ lý hỏi đáp thuốc'
-            aria-label='Trợ lý hỏi đáp thuốc'
-            onClick={() => setAssistantOpen(true)}
-          >
-            <Bot className='size-5' />
-          </Button>
-          </div>
-        </div>
+        {/* Bán nhanh: ô tìm hàng ở thanh xanh. Bán thường: ô này nằm đầu cột phải, trên lưới hàng. */}
+        {mode === 'quick' && (
+          <PosSearchWithAi variant='bar' disabled={!sale.canSell} onOpenNlu={() => setNluOpen(true)}
+            onOpenAssistant={() => setAssistantOpen(true)} />
+        )}
         <PosInvoiceTabs />
         <div className='ms-auto flex shrink-0 items-center gap-1 self-center'>
           <PosPendingOrders />
@@ -177,6 +156,8 @@ export function Pos() {
               payOpen={payOpen}
               onPayOpenChange={setPayOpen}
               onPay={pay}
+              onOpenNlu={() => setNluOpen(true)}
+              onOpenAssistant={() => setAssistantOpen(true)}
             />
           )}
         </aside>
