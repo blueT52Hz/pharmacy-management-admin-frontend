@@ -38,7 +38,7 @@ function SummaryItemRow({ item }: { item: HealthSummaryItem }) {
       <span className='text-muted-foreground text-xs'>
         [{item.sources.length} nguồn]
         {item.sources.map((s, i) => (
-          <span key={`${s.kind}-${s.id}`}>{i === 0 ? ': ' : ', '}<SourceChip source={s} /></span>
+          <span key={`${i}-${s.kind}-${s.id}`}>{i === 0 ? ': ' : ', '}<SourceChip source={s} /></span>
         ))}
       </span>
     </li>

@@ -110,9 +110,10 @@ export function PosPendingOrders() {
     let customerId = phone ? customers?.find((c) => normalizeVnPhone(c.phone) === phone)?.id : undefined
     if (!customerId && phone && isRealDomain('customer')) {
       try {
-        const found = (await beLookupCustomer(phone)).customer
+        const looked = await beLookupCustomer(phone)
+        const found = looked.customer
         if (found) {
-          rememberPickedCustomer(qc, found)
+          rememberPickedCustomer(qc, found, !looked.linkedToBranch)
           customerId = found.id
         }
       } catch {
@@ -209,7 +210,7 @@ export function PosPendingOrders() {
                       </Button>
                     )}
                     {canEdit && (
-                      <Button size='sm' variant='outline' onClick={() => openInCart(o)}>
+                      <Button size='sm' variant='outline' onClick={() => void openInCart(o)}>
                         Mở vào giỏ
                       </Button>
                     )}

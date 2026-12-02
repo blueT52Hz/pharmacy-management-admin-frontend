@@ -9,8 +9,14 @@ import type { Customer } from '@/api/contract'
 const PICKED_KEY = ['customers-picked']
 const MAX_PICKED = 50
 
+/**
+ * Khách đã chọn. `lookedUpUnlinked` = chọn qua tra cứu trọn SĐT và CHƯA liên kết chi nhánh: chỉ khi đó mới gửi
+ * `lookupPhone` cho BE khi xem bệnh sử (khách đã liên kết thì BE tra bằng id, không cần SĐT trên URL).
+ */
+export type PickedCustomer = Customer & { lookedUpUnlinked?: boolean }
+
 export function usePickedCustomers() {
-  return useQuery<Customer[]>({
+  return useQuery<PickedCustomer[]>({
     queryKey: PICKED_KEY,
     queryFn: async () => [],
     // enabled:false: invalidateQueries() toàn cục (vd catalog-bridge-banner) không refetch, nên cache không bị xoá về [].
@@ -21,9 +27,10 @@ export function usePickedCustomers() {
   })
 }
 
-/** Ghi nhớ khách vừa chọn / tạo (mới nhất trước, không trùng id). */
-export function rememberPickedCustomer(qc: QueryClient, customer: Customer): void {
-  qc.setQueryData<Customer[]>(PICKED_KEY, (prev = []) =>
-    [customer, ...prev.filter((c) => c.id !== customer.id)].slice(0, MAX_PICKED)
+/** Ghi nhớ khách vừa chọn / tạo (mới nhất trước, không trùng id). `unlinked`: khách tra theo SĐT, chưa liên kết chi nhánh. */
+export function rememberPickedCustomer(qc: QueryClient, customer: Customer, unlinked = false): void {
+  const entry: PickedCustomer = unlinked ? { ...customer, lookedUpUnlinked: true } : customer
+  qc.setQueryData<PickedCustomer[]>(PICKED_KEY, (prev = []) =>
+    [entry, ...prev.filter((c) => c.id !== customer.id)].slice(0, MAX_PICKED)
   )
 }

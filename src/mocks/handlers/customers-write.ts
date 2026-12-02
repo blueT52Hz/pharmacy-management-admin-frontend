@@ -60,9 +60,9 @@ function load(request: Request, id: unknown, perm: PermissionCode) {
   return customer ? { auth, customer } : NOT_FOUND()
 }
 
-/** Ngừng / cho phép hoạt động: cùng quyền customer:delete. */
+/** Ngừng / cho phép hoạt động: quyền customer:manage (khớp BE và UI). */
 function setActive(request: Request, id: unknown, active: boolean) {
-  const r = load(request, id, 'customer:delete')
+  const r = load(request, id, 'customer:manage')
   if (r instanceof Response) return r
   // Đã đúng trạng thái → không đổi gì, không ghi thêm nhật ký.
   if (r.customer.isActive === active) return HttpResponse.json(r.customer)

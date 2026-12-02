@@ -36,7 +36,7 @@ export function CustomerCombobox({ value, onChange, disabled }: Props) {
 
   const pick = (customer: Customer) => {
     // Bản BE: ghi nhớ để POS tra SĐT/tên theo id khi lập đơn (không có API "mọi khách").
-    rememberPickedCustomer(qc, customer)
+    rememberPickedCustomer(qc, customer, unlinkedIds.has(customer.id))
     onChange(customer.id)
     setText('')
     setOpen(false)

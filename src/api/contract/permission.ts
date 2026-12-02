@@ -104,7 +104,7 @@ export const PERMISSIONS = [
   { code: 'customer:read', label: 'Xem khách hàng' },
   { code: 'customer:create', label: 'Tạo khách hàng' },
   { code: 'customer:update', label: 'Sửa khách hàng' },
-  { code: 'customer:delete', label: 'Ngừng hoạt động / xoá khách hàng' },
+  { code: 'customer:delete', label: 'Xoá khách hàng (chưa có đơn)' },
   { code: 'customer:manage', label: 'Đổi SĐT, ngừng hoạt động khách hàng' },
   { code: 'customer-debt:read', label: 'Xem công nợ khách hàng' },
   { code: 'health-record:read', label: 'Xem bệnh sử khách hàng' },
