@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import {
-  attachOrderCustomerResultSchema, forWhomLabelsSchema,
+  attachOrderCustomerResultSchema, forWhomLabelsSchema, healthSummaryResultSchema,
   type AttachOrderCustomerInput, type AttachOrderCustomerResult, type CreateHealthRecordInput, type HealthRecord,
-  type InvalidateHealthRecordInput,
+  type HealthSummaryResult, type InvalidateHealthRecordInput,
 } from '@/api/contract'
 import {
   beHealthRecordSchema, toBeHealthRecordCreate, toBeHealthRecordInvalidate, toFeHealthRecord, toLookupPhoneParam,
@@ -52,4 +52,13 @@ export async function beAttachOrderCustomer(
   const name = input.name?.trim()
   const res = await api.patch(`/order/${orderId}/customer`, { phone, ...(name ? { name } : {}) })
   return attachOrderCustomerResultSchema.parse(res.data)
+}
+
+/**
+ * Tóm tắt sức khỏe AI (chỉ đọc). Mỗi lần gọi BE ghi nhật ký xem (có thể tốn một lần gọi LLM).
+ * AI tắt/lỗi KHÔNG phải lỗi HTTP: BE trả 200 với `status: 'UNAVAILABLE'`.
+ */
+export async function beGetHealthSummary(customerId: string, lookupPhone?: string | null): Promise<HealthSummaryResult> {
+  const res = await api.get(`/customer/${customerId}/health-summary`, { params: toLookupPhoneParam(lookupPhone) })
+  return healthSummaryResultSchema.parse(res.data)
 }
