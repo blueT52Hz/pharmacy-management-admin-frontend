@@ -26,11 +26,13 @@ import { useSelectedPriceBook } from '../lib/use-selected-price-book'
 export const POS_PRODUCT_SEARCH_ID = 'pos-product-search'
 
 /**
- * Ô "Tìm hàng hóa (F3)" trên thanh xanh: gõ tên/mã/hoạt chất (không cần dấu) hoặc
+ * Ô "Tìm hàng hóa (F3)" (thanh xanh ở Bán nhanh, đầu cột phải ở Bán thường): gõ tên/mã/hoạt chất (không cần dấu) hoặc
  * quét mã vạch. Enter thêm dòng đang chọn; mã quét khớp đúng thì thêm luôn (+1).
  * Chế độ BE: gợi ý từ `/order/pos-products` (giá theo bảng + tồn bán được), mã vạch tra BE.
  */
-export function PosProductSearchBox({ disabled }: { disabled?: boolean }) {
+export function PosProductSearchBox({ disabled, variant = 'bar' }: { disabled?: boolean; variant?: 'bar' | 'panel' }) {
+  // `panel`: nằm trong cột phải nền trắng → cần viền, kéo hết chiều ngang, dropdown căn mép phải để không tràn màn.
+  const panel = variant === 'panel'
   const beMode = isRealDomain('sales-order')
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const book = useSelectedPriceBook()
@@ -87,7 +89,7 @@ export function PosProductSearchBox({ disabled }: { disabled?: boolean }) {
   }
 
   return (
-    <div className='relative w-[480px] min-w-0 max-w-full'>
+    <div className={cn('relative min-w-0 max-w-full', panel ? 'flex-1' : 'w-[480px]')}>
       <Search className='text-muted-foreground absolute start-3 top-1/2 size-4 -translate-y-1/2' />
       <input
         id={POS_PRODUCT_SEARCH_ID}
@@ -96,7 +98,10 @@ export function PosProductSearchBox({ disabled }: { disabled?: boolean }) {
         disabled={disabled}
         value={text}
         placeholder='Tìm hàng hóa (F3)'
-        className='bg-background text-foreground placeholder:text-muted-foreground h-[39px] w-full rounded-md ps-10 pe-3 text-sm outline-none'
+        className={cn(
+          'bg-background text-foreground placeholder:text-muted-foreground h-[39px] w-full rounded-md ps-10 pe-3 text-sm outline-none',
+          panel && 'border-input focus-visible:border-primary border'
+        )}
         onChange={(e) => {
           setText(e.target.value)
           setActive(0)
@@ -125,7 +130,12 @@ export function PosProductSearchBox({ disabled }: { disabled?: boolean }) {
       />
 
       {open && text.trim() && (
-        <div className='bg-popover text-popover-foreground absolute start-0 top-full z-50 mt-2 max-h-[70vh] w-[34rem] overflow-y-auto rounded-md p-2 shadow-xl'>
+        <div
+          className={cn(
+            'bg-popover text-popover-foreground absolute top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-md p-2 shadow-xl',
+            panel ? 'end-0 w-[min(34rem,calc(100vw-3rem))] border' : 'start-0 w-[34rem]'
+          )}
+        >
           {rows.length === 0 ? (
             <p className='text-muted-foreground p-3 text-sm'>
               {settled ? 'Không tìm thấy hàng hóa phù hợp' : 'Đang tìm...'}
