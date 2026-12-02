@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AccountSettingsButton } from '../components/account-settings-button'
 import { formatSyncNum, runKindLabel } from '../components/drug-sync-errors'
 import { DrugSyncProgress, DrugSyncRunControls, DrugSyncStatusBadge } from '../components/drug-sync-progress'
 import { RunItemsSection } from './run-items-section'
@@ -98,6 +99,7 @@ export function RunDetailDialog({ runId: runIdProp, latestDrugRunId, onClose, on
               <Alert variant='destructive'>
                 <AlertTitle>Lỗi</AlertTitle>
                 <AlertDescription className='break-words whitespace-pre-wrap'>{run.error}</AlertDescription>
+                {run.status === 'FAILED' && <AccountSettingsButton className='mt-2' />}
               </Alert>
             )}
 

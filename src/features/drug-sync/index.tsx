@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { AccountSettingsButton } from './components/account-settings-button'
 import { CONFLICT_LIVE_HINT, formatSyncNum, isConflictCountLive, pendingConflictCount, runKindLabel } from './components/drug-sync-errors'
 import { DrugSyncStatusBadge } from './components/drug-sync-progress'
 import { RunDetailDialog } from './run-detail/run-detail-dialog'
@@ -31,7 +32,7 @@ import { RunDetailDialog } from './run-detail/run-detail-dialog'
 const PAGE_SIZE = 10
 type HistoryTab = 'ALL' | DrugSyncScope
 
-function RunRowsTable({
+export function RunRowsTable({
   rows,
   isLoading,
   emptyText,
@@ -46,12 +47,13 @@ function RunRowsTable({
 }) {
   return (
     <div className='overflow-x-auto rounded-md border'>
-      <Table className='min-w-4xl'>
+      <Table className='min-w-6xl'>
         <TableHeader>
           <TableRow>
             <TableHead>Bắt đầu</TableHead>
             <TableHead>Loại</TableHead>
             <TableHead>Trạng thái</TableHead>
+            <TableHead className='min-w-72'>Lỗi</TableHead>
             <TableHead className='text-end'>Tổng</TableHead>
             <TableHead className='text-end'>Thêm mới</TableHead>
             <TableHead className='text-end'>Cập nhật</TableHead>
@@ -64,14 +66,14 @@ function RunRowsTable({
           {isLoading ? (
             Array.from({ length: 3 }).map((_, i) => (
               <TableRow key={i}>
-                <TableCell colSpan={9}>
+                <TableCell colSpan={10}>
                   <Skeleton className='h-8 w-full' />
                 </TableCell>
               </TableRow>
             ))
           ) : rows.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={9} className='text-muted-foreground h-16 text-center text-sm'>
+              <TableCell colSpan={10} className='text-muted-foreground h-16 text-center text-sm'>
                 {emptyText}
               </TableCell>
             </TableRow>
@@ -90,8 +92,17 @@ function RunRowsTable({
                   </TableCell>
                   <TableCell>{runKindLabel(r)}</TableCell>
                   <TableCell>
-                    <DrugSyncStatusBadge status={r.status} />
-                    {r.error && <div className='text-destructive mt-1 line-clamp-2 max-w-xs text-xs'>{r.error}</div>}
+                    <div className='flex flex-col items-start gap-1.5'>
+                      <DrugSyncStatusBadge status={r.status} />
+                      {r.status === 'FAILED' && <AccountSettingsButton />}
+                    </div>
+                  </TableCell>
+                  <TableCell className='min-w-72 align-top whitespace-normal'>
+                    {r.error ? (
+                      <span className='text-destructive text-xs break-words whitespace-pre-wrap'>{r.error}</span>
+                    ) : (
+                      <span className='text-muted-foreground'>—</span>
+                    )}
                   </TableCell>
                   <TableCell className='text-end tabular-nums'>{formatSyncNum(r.total)}</TableCell>
                   <TableCell className='text-end tabular-nums'>{formatSyncNum(r.inserted)}</TableCell>
