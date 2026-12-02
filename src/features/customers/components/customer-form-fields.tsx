@@ -21,13 +21,14 @@ const FieldLabel = ({ text, required }: { text: string; required?: boolean }) =>
   <FormLabel>{text}{required && <span className='text-destructive'> *</span>}</FormLabel>
 )
 
-export function TextField({ form, name, label, placeholder, required, multiline }: {
+export function TextField({ form, name, label, placeholder, required, multiline, disabled }: {
   form: Form
   name: TextName
   label: string
   placeholder?: string
   required?: boolean
   multiline?: boolean
+  disabled?: boolean
 }) {
   return (
     <FormField
@@ -37,7 +38,7 @@ export function TextField({ form, name, label, placeholder, required, multiline 
         <FormItem>
           <FieldLabel text={label} required={required} />
           <FormControl>
-            {multiline ? <Textarea rows={2} placeholder={placeholder} {...field} /> : <Input placeholder={placeholder} {...field} />}
+            {multiline ? <Textarea rows={2} placeholder={placeholder} disabled={disabled} {...field} /> : <Input placeholder={placeholder} disabled={disabled} {...field} />}
           </FormControl>
           <FormMessage />
         </FormItem>

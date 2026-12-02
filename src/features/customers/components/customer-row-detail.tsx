@@ -9,6 +9,7 @@ import { CustomerAddressesTab } from './customer-addresses-tab'
 import { CustomerFormDialog } from './customer-form-dialog'
 import { CustomerInfoTab } from './customer-info-tab'
 import { CustomerOrdersTab } from './customer-orders-tab'
+import { useCustomersSearch } from './use-customers-search'
 import { useCustomerStatusActions } from './use-customer-status-actions'
 
 /**
@@ -20,6 +21,10 @@ export function CustomerRowDetail({ customer: c }: { customer: CustomerListItem 
   const canSeeOrders = useCan('order:read')
   const canUpdate = useCan('customer:update')
   const canDelete = useCan('customer:delete')
+  // Ngừng/cho phép hoạt động cần customer:manage (BE gate); xoá vẫn customer:delete.
+  const canManage = useCan('customer:manage')
+  // Chi nhánh ĐANG XEM trên danh sách (URL): tab Lịch sử và form sửa theo đó, không theo chi nhánh làm việc.
+  const viewBranch = useCustomersSearch().search.branchId
   const [editing, setEditing] = useState(false)
   const actions = useCustomerStatusActions()
 
@@ -34,11 +39,11 @@ export function CustomerRowDetail({ customer: c }: { customer: CustomerListItem 
         </TabsList>
         <TabsContent value='info'><CustomerInfoTab customer={c} /></TabsContent>
         {canSeeOrders && (
-          <TabsContent value='orders'><CustomerOrdersTab customerId={c.id} customerCode={c.code} /></TabsContent>
+          <TabsContent value='orders'><CustomerOrdersTab customerId={c.id} customerCode={c.code} viewBranch={viewBranch} /></TabsContent>
         )}
         <TabsContent value='addresses'><CustomerAddressesTab customer={c} /></TabsContent>
       </Tabs>
-      {(canDelete || canUpdate) && (
+      {(canDelete || canUpdate || canManage) && (
         <div className='-mx-4 flex flex-wrap items-center justify-between gap-2 border-t px-4 pt-3'>
           <div>
             {canDelete && (
@@ -53,7 +58,7 @@ export function CustomerRowDetail({ customer: c }: { customer: CustomerListItem 
                 <Pencil className='size-4' /> Chỉnh sửa
               </Button>
             )}
-            {canDelete && (c.isActive ? (
+            {canManage && (c.isActive ? (
               <Button variant='outline' size='sm' onClick={() => actions.requestDeactivate(c)}>
                 <Lock className='size-4' /> Ngừng hoạt động
               </Button>
@@ -65,7 +70,7 @@ export function CustomerRowDetail({ customer: c }: { customer: CustomerListItem 
           </div>
         </div>
       )}
-      <CustomerFormDialog open={editing} onOpenChange={setEditing} customer={c} />
+      <CustomerFormDialog open={editing} onOpenChange={setEditing} customer={c} viewBranch={viewBranch} />
       {actions.dialog}
     </div>
   )

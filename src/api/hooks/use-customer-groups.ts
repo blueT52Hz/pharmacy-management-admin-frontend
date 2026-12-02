@@ -14,8 +14,10 @@ const KEY = ['customer-groups']
  * Chế độ BE: nhóm KH thuộc TỪNG chi nhánh (`/customer-group`), nên luôn làm việc với chi nhánh đang chọn
  * (nhân viên chi nhánh bị khoá vào chi nhánh mình). Mock: `/customer-groups` (một danh sách chung).
  */
-export function useCustomerGroups() {
-  const branchId = useBranchStore((s) => s.selectedBranchId) ?? undefined
+export function useCustomerGroups(viewBranch?: string) {
+  const working = useBranchStore((s) => s.selectedBranchId) ?? undefined
+  // `viewBranch` = branchId trên URL danh sách: id = chi nhánh đang xem, 'all' = mọi chi nhánh, trống = chi nhánh làm việc.
+  const branchId = viewBranch === 'all' ? undefined : (viewBranch ?? working)
   return useQuery<CustomerGroup[]>({
     queryKey: [...KEY, branchId ?? ''],
     queryFn: async () =>

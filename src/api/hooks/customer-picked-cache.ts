@@ -13,6 +13,8 @@ export function usePickedCustomers() {
   return useQuery<Customer[]>({
     queryKey: PICKED_KEY,
     queryFn: async () => [],
+    // enabled:false: invalidateQueries() toàn cục (vd catalog-bridge-banner) không refetch, nên cache không bị xoá về [].
+    enabled: false,
     initialData: [],
     staleTime: Infinity,
     gcTime: Infinity,

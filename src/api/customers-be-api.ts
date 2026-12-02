@@ -102,18 +102,21 @@ export async function beCustomerOrders(id: string, page: number, pageSize = 10, 
 }
 
 /** Toàn bộ lịch sử bán của KH - cho Xuất file ở tab Lịch sử (lặp từng trang 100). */
-export async function beFetchAllCustomerOrders(id: string): Promise<CustomerOrderPage['items']> {
+export async function beFetchAllCustomerOrders(id: string, viewBranch?: string): Promise<CustomerOrderPage['items']> {
   const out: CustomerOrderPage['items'] = []
   for (let page = 1; page <= 100; page++) {
-    const res = await beCustomerOrders(id, page, 100)
+    const res = await beCustomerOrders(id, page, 100, viewBranch)
     out.push(...res.items)
     if (out.length >= res.total || res.items.length === 0) break
   }
   return out
 }
 
+/** Kết quả ghi hồ sơ 2 bước: `profileFailed` = hồ sơ đã lưu nhưng bước nhóm/ghi chú lỗi (UI cảnh báo, vẫn coi là đã tạo). */
+export type CustomerWriteResult = Customer & { profileFailed?: boolean }
+
 /** Nhóm + ghi chú của chi nhánh (bước ghi thứ hai sau tạo/sửa hồ sơ). */
-async function saveBranchProfile(id: string, input: CreateCustomerInput, branchId?: string): Promise<Customer> {
+export async function saveBranchProfile(id: string, input: CreateCustomerInput, branchId?: string): Promise<Customer> {
   const body = toBeBranchProfile(input, branchId)
   return toFeCustomer(beCustomerSchema.parse((await api.put(`/customer/${id}/branch-profile`, body)).data))
 }
@@ -122,24 +125,48 @@ async function saveBranchProfile(id: string, input: CreateCustomerInput, branchI
  * Tạo hồ sơ rồi (nếu có chọn nhóm / nhập ghi chú) lưu nhóm + ghi chú của chi nhánh. Trùng SĐT: BE trả 409
  * `CUSTOMER_PHONE_EXISTS` kèm `details { id, code, name }` - form hỏi "Thêm vào chi nhánh này?" rồi gọi `beLinkCustomer`.
  */
-export async function beCreateCustomer(input: CreateCustomerInput): Promise<Customer> {
+export async function beCreateCustomer(input: CreateCustomerInput): Promise<CustomerWriteResult> {
   const branchId = input.branchId || workingBranchId()
-  const created = beCustomerSchema.parse((await api.post('/customer', toBeCustomerCreate({ ...input, branchId }))).data)
-  if (!input.groupId && !input.note.trim()) return toFeCustomer(created)
-  return saveBranchProfile(created.id, input, branchId)
+  const created = toFeCustomer(beCustomerSchema.parse((await api.post('/customer', toBeCustomerCreate({ ...input, branchId }))).data))
+  return withProfile(created, input, branchId)
 }
 
-/** Sửa hồ sơ (PUT) rồi ghi nhóm + ghi chú của chi nhánh đang làm việc. */
-export async function beUpdateCustomer(id: string, input: CreateCustomerInput): Promise<Customer> {
-  const branchId = workingBranchId()
-  await api.put(`/customer/${id}`, toBeCustomerUpdate(input, branchId))
+/** Bước 2 (nhóm + ghi chú) chỉ khi form có nhập; lỗi bước này không làm mất khách vừa tạo/liên kết. */
+async function withProfile(customer: Customer, input: CreateCustomerInput, branchId?: string): Promise<CustomerWriteResult> {
+  if (!input.groupId && !input.note.trim()) return customer
+  try {
+    return await saveBranchProfile(customer.id, input, branchId)
+  } catch {
+    return { ...customer, profileFailed: true }
+  }
+}
+
+/**
+ * Sửa hồ sơ (PUT) rồi ghi nhóm + ghi chú của chi nhánh ĐANG XEM (`viewBranch` = giá trị `branchId` trên URL).
+ * Xem toàn chuỗi: nhóm/ghi chú không thuộc chi nhánh nào nên không gọi branch-profile.
+ */
+export async function beUpdateCustomer(id: string, input: CreateCustomerInput, viewBranch?: string): Promise<Customer> {
+  const branchId = viewBranchOf(viewBranch)
+  const res = await api.put(`/customer/${id}`, toBeCustomerUpdate(input, branchId))
+  if (!branchId) return toFeCustomer(beCustomerSchema.parse(res.data))
   return saveBranchProfile(id, input, branchId)
 }
 
-/** Liên kết khách đã có trong pool với chi nhánh đang làm việc (sau khi người dùng xác nhận ở form tạo). */
-export async function beLinkCustomer(id: string): Promise<Customer> {
-  const body = { branchId: workingBranchId() }
-  return toFeCustomer(beCustomerSchema.parse((await api.post(`/customer/${id}/link-branch`, body)).data))
+/** Chỉ đổi nhóm (và giữ ghi chú) của chi nhánh đang xem - dùng cho đổi nhóm hàng loạt. Toàn chuỗi: không hỗ trợ. */
+export async function beSaveBranchProfile(id: string, input: CreateCustomerInput, viewBranch?: string): Promise<Customer> {
+  const branchId = viewBranchOf(viewBranch)
+  if (!branchId) throw new Error('Chọn một chi nhánh cụ thể để đổi nhóm')
+  return saveBranchProfile(id, input, branchId)
+}
+
+/**
+ * Liên kết khách đã có trong pool với chi nhánh đang làm việc (sau khi người dùng xác nhận ở form tạo), rồi lưu
+ * nhóm + ghi chú đã nhập (nếu có).
+ */
+export async function beLinkCustomer(id: string, input?: CreateCustomerInput): Promise<CustomerWriteResult> {
+  const branchId = workingBranchId()
+  const linked = toFeCustomer(beCustomerSchema.parse((await api.post(`/customer/${id}/link-branch`, { branchId })).data))
+  return input ? withProfile(linked, input, branchId) : linked
 }
 
 /** Ngừng / cho phép hoạt động lại (cần `customer:manage`). */

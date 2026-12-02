@@ -104,6 +104,7 @@ export const PERMISSIONS = [
   { code: 'customer:create', label: 'Tạo khách hàng' },
   { code: 'customer:update', label: 'Sửa khách hàng' },
   { code: 'customer:delete', label: 'Ngừng hoạt động / xoá khách hàng' },
+  { code: 'customer:manage', label: 'Đổi SĐT, ngừng hoạt động khách hàng' },
   { code: 'customer-debt:read', label: 'Xem công nợ khách hàng' },
   { code: 'supplier-debt:read', label: 'Xem công nợ nhà cung cấp' },
   { code: 'supplier-debt:write', label: 'Thanh toán, điều chỉnh công nợ nhà cung cấp' },

@@ -18,7 +18,7 @@ const findCustomer = (id: unknown) => store.customers.find((c) => c.id === id)
 
 /** Đọc KH. Ghi ở customers-write.ts. Path tĩnh (/list) khai báo trước /:id. */
 export const customerHandlers = [
-  // Mảng thô cho ô chọn ở POS / hoá đơn — không lọc isActive ở server (khách là hồ sơ dùng chung, không còn chi nhánh).
+  // Mảng thô cho ô chọn ở POS / hoá đơn - không lọc isActive ở server (khách là hồ sơ dùng chung, không còn chi nhánh).
   http.get('/api/customers', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth

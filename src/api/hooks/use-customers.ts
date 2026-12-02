@@ -12,8 +12,8 @@ import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
 import {
   beCreateCustomer, beCustomerCreators, beCustomerOrders, beDeleteCustomer, beFetchAllCustomerOrders,
-  beFetchAllCustomers, beLinkCustomer, beListCustomers, beSearchCustomers, beSetCustomerStatus,
-  beUpdateCustomer,
+  beFetchAllCustomers, beLinkCustomer, beListCustomers, beSaveBranchProfile, beSearchCustomers, beSetCustomerStatus,
+  beUpdateCustomer, type CustomerWriteResult,
 } from '@/api/customers-be-api'
 import { rememberPickedCustomer, usePickedCustomers } from './customer-picked-cache'
 
@@ -73,20 +73,20 @@ export async function fetchCustomerListAll(params: CustomerListParams): Promise<
 }
 
 /** Tab "Lịch sử bán hàng". */
-export function useCustomerOrders(id: string, page: number) {
+export function useCustomerOrders(id: string, page: number, viewBranch?: string) {
   return useQuery({
-    queryKey: [...KEY, 'orders', id, page],
+    queryKey: [...KEY, 'orders', id, page, viewBranch ?? ''],
     placeholderData: (prev) => prev,
     queryFn: async () =>
       isRealDomain('customer')
-        ? beCustomerOrders(id, page)
+        ? beCustomerOrders(id, page, 10, viewBranch)
         : customerOrderPageSchema.parse((await api.get(`/customers/${id}/orders`, { params: { page, pageSize: 10 } })).data),
   })
 }
 
 /** Toàn bộ lịch sử bán của KH - cho Xuất file ở tab Lịch sử. */
-export async function fetchCustomerOrdersAll(id: string) {
-  if (isRealDomain('customer')) return beFetchAllCustomerOrders(id)
+export async function fetchCustomerOrdersAll(id: string, viewBranch?: string) {
+  if (isRealDomain('customer')) return beFetchAllCustomerOrders(id, viewBranch)
   const { data } = await api.get(`/customers/${id}/orders`, { params: { page: 1, pageSize: 100_000 } })
   return customerOrderPageSchema.parse(data).items
 }
@@ -103,7 +103,7 @@ export function useCreateCustomer() {
   const qc = useQueryClient()
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (input: CreateCustomerInput) =>
+    mutationFn: async (input: CreateCustomerInput): Promise<CustomerWriteResult> =>
       isRealDomain('customer')
         ? beCreateCustomer(input)
         : customerSchema.parse((await api.post('/customers', input)).data),
@@ -119,9 +119,23 @@ export function useCreateCustomer() {
 export function useUpdateCustomer() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: CreateCustomerInput }) =>
+    // `viewBranch` = branchId trên URL danh sách (chi nhánh ĐANG XEM; 'all' = toàn chuỗi).
+    mutationFn: async ({ id, input, viewBranch }: { id: string; input: CreateCustomerInput; viewBranch?: string }) =>
       isRealDomain('customer')
-        ? beUpdateCustomer(id, input)
+        ? beUpdateCustomer(id, input, viewBranch)
+        : customerSchema.parse((await api.put(`/customers/${id}`, input)).data),
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+/** Đổi nhóm hàng loạt từng KH: bản BE chỉ gọi branch-profile của chi nhánh đang xem (không PUT cả hồ sơ). */
+export function useChangeCustomerGroup() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: async ({ id, input, viewBranch }: { id: string; input: CreateCustomerInput; viewBranch?: string }) =>
+      isRealDomain('customer')
+        ? beSaveBranchProfile(id, input, viewBranch)
         : customerSchema.parse((await api.put(`/customers/${id}`, input)).data),
     onSuccess: invalidate,
     onError: handledByCaller,
@@ -133,9 +147,10 @@ export function useLinkCustomerBranch() {
   const qc = useQueryClient()
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (id: string) =>
+    // `input` = giá trị form để lưu nhóm/ghi chú sau khi liên kết (bản BE).
+    mutationFn: async ({ id, input }: { id: string; input?: CreateCustomerInput }): Promise<CustomerWriteResult> =>
       isRealDomain('customer')
-        ? beLinkCustomer(id)
+        ? beLinkCustomer(id, input)
         : customerSchema.parse((await api.post(`/customers/${id}/link-branch`)).data),
     onSuccess: (saved) => {
       if (isRealDomain('customer')) rememberPickedCustomer(qc, saved)

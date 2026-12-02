@@ -3,7 +3,8 @@ import { FileDown, Lock, Tags, Trash2, Unlock, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { CustomerListItem } from '@/api/contract'
 import { useCustomerGroups } from '@/api/hooks/use-customer-groups'
-import { useActivateCustomer, useDeactivateCustomer, useDeleteCustomer, useUpdateCustomer } from '@/api/hooks/use-customers'
+import { useActivateCustomer, useChangeCustomerGroup, useDeactivateCustomer, useDeleteCustomer } from '@/api/hooks/use-customers'
+import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { toInput } from './customer-form-values'
 import { downloadCustomersCsv } from './customers-export'
+import { useCustomersSearch } from './use-customers-search'
 
 type Pending = 'deactivate' | 'activate' | 'delete' | null
 
@@ -21,8 +23,12 @@ type Pending = 'deactivate' | 'activate' | 'delete' | null
 export function CustomersBulkActions({ selected, onDone }: { selected: CustomerListItem[]; onDone: () => void }) {
   const canUpdate = useCan('customer:update')
   const canDelete = useCan('customer:delete')
-  const { data: groups = [] } = useCustomerGroups()
-  const update = useUpdateCustomer()
+  // Chi nhánh ĐANG XEM: nhóm lấy theo chi nhánh đó; xem toàn chuỗi (bản BE) thì không đổi nhóm được.
+  const viewBranch = useCustomersSearch().search.branchId
+  const chainView = isRealDomain('customer') && viewBranch === 'all'
+  const canManage = useCan('customer:manage')
+  const { data: groups = [] } = useCustomerGroups(viewBranch)
+  const update = useChangeCustomerGroup()
   const deactivate = useDeactivateCustomer()
   const activate = useActivateCustomer()
   const remove = useDeleteCustomer()
@@ -54,7 +60,7 @@ export function CustomersBulkActions({ selected, onDone }: { selected: CustomerL
   const changeGroup = async (groupId: string | null) => {
     let missing = 0
     const ok = await runEach(selected, (c) =>
-      update.mutateAsync({ id: c.id, input: { ...toInput(c), groupId } }).catch((e) => {
+      update.mutateAsync({ id: c.id, input: { ...toInput(c), groupId }, viewBranch }).catch((e) => {
         if (getApiError(e)?.code === 'VALIDATION_ERROR') missing++
         throw e
       })
@@ -97,7 +103,8 @@ export function CustomersBulkActions({ selected, onDone }: { selected: CustomerL
       {canUpdate && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant='ghost' size='sm' className='h-6 px-2' disabled={busy}><Tags className='size-3.5' /> Đổi nhóm</Button>
+            <Button variant='ghost' size='sm' className='h-6 px-2' disabled={busy || chainView}
+              title={chainView ? 'Chọn một chi nhánh cụ thể để đổi nhóm' : undefined}><Tags className='size-3.5' /> Đổi nhóm</Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align='start'>
             <DropdownMenuItem onClick={() => changeGroup(null)}>Chưa có nhóm</DropdownMenuItem>
@@ -105,12 +112,12 @@ export function CustomersBulkActions({ selected, onDone }: { selected: CustomerL
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      {canDelete && targets('deactivate').length > 0 && (
+      {canManage && targets('deactivate').length > 0 && (
         <Button variant='ghost' size='sm' className='h-6 px-2' disabled={busy} onClick={() => setPending('deactivate')}>
           <Lock className='size-3.5' /> Ngừng hoạt động
         </Button>
       )}
-      {canDelete && targets('activate').length > 0 && (
+      {canManage && targets('activate').length > 0 && (
         <Button variant='ghost' size='sm' className='h-6 px-2' disabled={busy} onClick={() => setPending('activate')}>
           <Unlock className='size-3.5' /> Cho phép hoạt động
         </Button>

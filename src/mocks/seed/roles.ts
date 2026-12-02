@@ -34,7 +34,7 @@ const STOCK_WRITE: PermissionCode[] = [
   'stock-batch:block',
 ]
 const UI_ONLY: PermissionCode[] = [
-  'customer:read', 'customer:create', 'customer:update', 'customer:delete', 'customer-debt:read',
+  'customer:read', 'customer:create', 'customer:update', 'customer:delete', 'customer:manage', 'customer-debt:read',
   'supplier-debt:read', 'supplier-debt:write', 'price-book:update', 'report:read', 'dqg:read', 'dqg:write',
   'interaction-note:update',
 ]

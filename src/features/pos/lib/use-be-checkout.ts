@@ -212,6 +212,11 @@ export function useBeCheckout({
 
   /** Tạo đơn PENDING mới. Trả null khi lỗi hoặc giá BE lệch tạm tính (đơn vẫn được nhớ). */
   const createPending = async (f: BeCheckoutFields, branch: string): Promise<Pending | null> => {
+    // Giỏ có khách mà không đọc được thông tin khách (cache phiên mất) → không lập đơn khách lẻ ngầm.
+    if (cart.customerId && !customer) {
+      setFailure({ message: 'Chọn lại khách hàng' })
+      return null
+    }
     try {
       const created = await createOrder.mutateAsync({
         branchId: branch,
