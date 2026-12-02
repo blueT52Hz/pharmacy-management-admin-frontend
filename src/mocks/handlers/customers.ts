@@ -1,7 +1,5 @@
 import { http, HttpResponse } from 'msw'
 import { can, canAccessBranch } from '@/lib/authz'
-import { customerByBranchOn, findVisibleCustomer } from '@/mocks/domain/customer-branch-scope'
-import { customerDebtLedger } from '@/mocks/domain/customer-debt'
 import { customerOrders, listCustomers, readCustomerFilter } from '@/mocks/domain/customer-list'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { matchesText, paginate } from '@/mocks/lib/paginate'
@@ -16,21 +14,18 @@ const intOr = (v: string | null, fallback: number) => {
 }
 
 const NOT_FOUND = () => apiError(404, 'NOT_FOUND', 'Không tìm thấy khách hàng')
+const findCustomer = (id: unknown) => store.customers.find((c) => c.id === id)
 
 /** Đọc KH. Ghi ở customers-write.ts. Path tĩnh (/list) khai báo trước /:id. */
 export const customerHandlers = [
-  // Mảng thô cho ô chọn ở POS / hoá đơn — giữ hành vi cũ (không lọc isActive ở server).
-  // `branchId` chỉ ô chọn KH ở POS gửi: bật "theo chi nhánh" → chỉ KH chi nhánh đó. Không gửi = như cũ
-  // (bảng/chi tiết/bản in hoá đơn tra tên KH theo id, không được mất tên KH chi nhánh khác).
+  // Mảng thô cho ô chọn ở POS / hoá đơn — không lọc isActive ở server (khách là hồ sơ dùng chung, không còn chi nhánh).
   http.get('/api/customers', ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
     const params = new URL(request.url).searchParams
     const q = params.get('q') ?? ''
-    const branchId = customerByBranchOn() ? params.get('branchId') : null
     return HttpResponse.json(
       store.customers
-        .filter((c) => !branchId || c.branchId === branchId)
         .filter((c) => (q ? [c.code, c.name, c.phone, c.address].some((f) => matchesText(f, q)) : true))
     )
   }),
@@ -41,11 +36,7 @@ export const customerHandlers = [
     if (!can(auth.session, 'customer:read')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem khách hàng')
     const url = new URL(request.url)
     const q = (k: string) => url.searchParams.get(k)
-    const filter = readCustomerFilter(
-      q,
-      (b) => canAccessBranch(auth.session, b),
-      can(auth.session, 'customer-debt:read')
-    )
+    const filter = readCustomerFilter(q, (b) => canAccessBranch(auth.session, b))
     const { items, summary } = listCustomers(filter)
     return HttpResponse.json({ ...paginate(items, intOr(q('page'), 1), intOr(q('pageSize'), 15)), summary })
   }),
@@ -67,28 +58,11 @@ export const customerHandlers = [
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
     if (!can(auth.session, 'order:read')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem hoá đơn')
-    if (!findVisibleCustomer(auth.session, params.id)) return NOT_FOUND()
+    if (!findCustomer(params.id)) return NOT_FOUND()
     const url = new URL(request.url)
     const items = customerOrders(String(params.id), (b) => canAccessBranch(auth.session, b))
     return HttpResponse.json(
       paginate(items, intOr(url.searchParams.get('page'), 1), intOr(url.searchParams.get('pageSize'), 10))
-    )
-  }),
-
-  // Sổ nợ: hoá đơn POS khách trả thiếu (chưa có phiếu thu nợ / điều chỉnh).
-  http.get('/api/customers/:id/debt-ledger', ({ request, params }) => {
-    const auth = requireAuth(request)
-    if (auth instanceof Response) return auth
-    if (!can(auth.session, 'customer-debt:read'))
-      return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem công nợ khách hàng')
-    if (!findVisibleCustomer(auth.session, params.id)) return NOT_FOUND()
-    const url = new URL(request.url)
-    return HttpResponse.json(
-      paginate(
-        customerDebtLedger(String(params.id)),
-        intOr(url.searchParams.get('page'), 1),
-        intOr(url.searchParams.get('pageSize'), 10)
-      )
     )
   }),
 

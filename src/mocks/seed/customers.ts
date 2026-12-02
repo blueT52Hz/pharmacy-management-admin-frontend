@@ -19,12 +19,10 @@ const rows: SeedRow[] = [
     note: 'Khách quen, mua thuốc huyết áp hàng tháng',
   },
   { id: 'k-10', name: 'Dương Văn Tuấn', phone: '0990011223', gender: 'male' },
-  // Hai khách lẻ không số điện thoại — hợp lệ, và phải cùng tồn tại được.
-  { id: 'k-11', name: 'Khách lẻ' },
-  { id: 'k-12', name: 'Khách lẻ' },
+  // SĐT luôn bắt buộc (khoá tra cứu toàn chuỗi) nên khách lẻ mẫu cũng có SĐT riêng.
+  { id: 'k-11', name: 'Khách lẻ', phone: '0911000011' },
+  { id: 'k-12', name: 'Khách lẻ', phone: '0911000012' },
 ]
-
-const BRANCH_OF: Record<string, string> = { 'k-04': 'b2', 'k-08': 'b2', 'k-10': 'b3' }
 
 const BASE = Date.parse('2026-07-01T08:00:00.000Z')
 const WEEK = 7 * 86_400_000
@@ -49,7 +47,5 @@ export const seedCustomers = (): Customer[] =>
     isActive: true,
     createdAt: new Date(BASE + i * WEEK).toISOString(),
     createdBy: 'u1',
-    // Phần lớn tạo ở CN01; vài KH ở CN02/CN03 để demo "Quản lý KH theo chi nhánh".
-    branchId: BRANCH_OF[r.id] ?? 'b1',
     ...r,
   }))
