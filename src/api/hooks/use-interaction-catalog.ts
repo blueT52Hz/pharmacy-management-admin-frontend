@@ -5,14 +5,15 @@ import { api } from '@/api/client'
 import { feedRetry } from './use-audit-logs'
 
 /**
- * Danh mục tương tác thuốc (màn quản trị): hoạt chất, tương tác hoạt chất–hoạt chất / thức ăn / bệnh — dữ liệu DDInter
- * chỉ đọc, phân trang phía BE (bảng cặp 235 nghìn dòng) — kèm ghi chú của quản trị (cột duy nhất sửa được).
- * Bảng ánh xạ số đăng ký → hoạt chất không có trên màn này. POS (`use-interactions`) không đụng tới.
+ * Danh mục tương tác thuốc (màn quản trị): hoạt chất, tương tác hoạt chất–hoạt chất / thức ăn / bệnh và ánh xạ thuốc →
+ * hoạt chất (mỗi thuốc một dòng, gộp các hoạt chất) — dữ liệu DDInter chỉ đọc, phân trang phía BE (bảng cặp 235 nghìn dòng,
+ * ánh xạ 54 nghìn thuốc) — kèm ghi chú của quản trị (cột duy nhất sửa được). POS (`use-interactions`) không đụng tới.
  */
-export type CatalogKind = 'DRUG' | 'PAIR' | 'DISEASE' | 'FOOD'
-export type CatalogTab = 'drugs' | 'pairs' | 'diseases' | 'foods'
+export type CatalogKind = 'DRUG' | 'PAIR' | 'DISEASE' | 'FOOD' | 'MAPPING'
+export type CatalogTab = 'drugs' | 'pairs' | 'diseases' | 'foods' | 'mappings'
 
 export const CATALOG_TABS: { value: CatalogTab; kind: CatalogKind; label: string }[] = [
+  { value: 'mappings', kind: 'MAPPING', label: 'Thuốc – Hoạt chất' },
   { value: 'drugs', kind: 'DRUG', label: 'Hoạt chất' },
   { value: 'pairs', kind: 'PAIR', label: 'Hoạt chất – Hoạt chất' },
   { value: 'foods', kind: 'FOOD', label: 'Hoạt chất – Thức ăn' },
@@ -29,6 +30,16 @@ export const LEVEL_LABELS: Record<string, string> = {
   Unknown: 'Chưa rõ',
 }
 
+/**
+ * Trạng thái lọc của tab ánh xạ (BE dùng chung tham số `level`), tính trên tất cả hoạt chất của thuốc. Không loại trừ
+ * nhau: thuốc "cần xem lại" có thể còn hoạt chất chưa khớp.
+ */
+export const MAPPING_STATUSES = ['MATCHED', 'UNMATCHED', 'REVIEW'] as const
+export const MAPPING_STATUS_LABELS: Record<string, string> = {
+  MATCHED: 'Khớp đủ hoạt chất',
+  UNMATCHED: 'Còn hoạt chất chưa khớp',
+  REVIEW: 'Cần xem lại',
+}
 export const NOTE_MAX_LENGTH = 2000
 
 export const noteSchema = z.object({
@@ -78,14 +89,36 @@ export const foodRowSchema = z.object({
   mechanism: z.string().nullable(),
   references: z.string().nullable(),
 })
+export const mappingIngredientSchema = z.object({
+  order: z.number(),
+  name: z.string().nullable(),
+  ddinterId: z.string().nullable(),
+  ddinterDrug: z.string().nullable(),
+  needsReview: z.boolean(),
+})
+export const mappingRowSchema = z.object({
+  ...base,
+  registrationNumber: z.string(),
+  drugName: z.string(),
+  /** Tất cả hoạt chất của thuốc, theo thứ tự trong nguồn. */
+  ingredients: z.array(mappingIngredientSchema),
+})
+export type MappingIngredient = z.infer<typeof mappingIngredientSchema>
 export type DrugRow = z.infer<typeof drugRowSchema>
 export type PairRow = z.infer<typeof pairRowSchema>
 export type DiseaseRow = z.infer<typeof diseaseRowSchema>
 export type FoodRow = z.infer<typeof foodRowSchema>
+export type MappingRow = z.infer<typeof mappingRowSchema>
 
-type RowOf = { drugs: DrugRow; pairs: PairRow; diseases: DiseaseRow; foods: FoodRow }
+type RowOf = { drugs: DrugRow; pairs: PairRow; diseases: DiseaseRow; foods: FoodRow; mappings: MappingRow }
 
-const SCHEMAS = { drugs: drugRowSchema, pairs: pairRowSchema, diseases: diseaseRowSchema, foods: foodRowSchema }
+const SCHEMAS = {
+  drugs: drugRowSchema,
+  pairs: pairRowSchema,
+  diseases: diseaseRowSchema,
+  foods: foodRowSchema,
+  mappings: mappingRowSchema,
+}
 
 export interface CatalogQuery {
   page: number
@@ -96,7 +129,7 @@ export interface CatalogQuery {
 
 const KEY = ['interaction-catalog'] as const
 
-/** Một hook cho cả 4 tab: tab nào chưa mở thì `enabled=false`, đổi tab/lọc giữ dữ liệu cũ tới khi có trang mới. */
+/** Một hook cho cả các tab: tab nào chưa mở thì `enabled=false`, đổi tab/lọc giữ dữ liệu cũ tới khi có trang mới. */
 export function useInteractionCatalog<T extends CatalogTab>(tab: T, q: CatalogQuery, enabled = true) {
   return useQuery({
     queryKey: [...KEY, tab, q],
@@ -155,6 +188,7 @@ export const KIND_LABELS: Record<string, string> = {
   PAIR: 'Hoạt chất – Hoạt chất',
   FOOD: 'Hoạt chất – Thức ăn',
   DISEASE: 'Hoạt chất – Bệnh',
+  MAPPING: 'Thuốc – Hoạt chất',
 }
 
 /** Ghi chú mất liên kết: dòng nguồn không còn sau khi nạp lại dữ liệu. Chỉ người có `interaction-note:update`. */

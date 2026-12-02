@@ -1,3 +1,6 @@
+/** `DELETE /auth/sessions/:sid` với phiên không còn / không thuộc mình / hết hạn (404) — BE đa phiên 2-12. */
+export const SESSION_NOT_FOUND_CODE = 1304
+
 /**
  * Bảng tra mã lỗi số của BE (`src/common/types/error-code.ts`) → mã chuỗi mà FE đang so khớp.
  *
@@ -26,6 +29,7 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1301: 'TOKEN_EXPIRED',
   1302: 'TOKEN_REUSED',
   1303: 'SESSION_REVOKED',
+  [SESSION_NOT_FOUND_CODE]: 'SESSION_NOT_FOUND',
 
   // Phân quyền
   1500: 'FORBIDDEN',
@@ -74,6 +78,8 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1627: 'DQG_CHAIN_ACCOUNT_IN_FLIGHT',
   1628: 'DQG_CHAIN_ACCOUNT_MISSING',
   1629: 'DQG_CHAIN_USERNAME_MISMATCH',
+  1630: 'DQG_CHAIN_ACCOUNT_IN_USE',
+  1631: 'DQG_CHAIN_ACCOUNT_SYNC_OPEN',
   1640: 'DQG_ACCOUNT_NOT_CONFIGURED',
   1641: 'DQG_BASE_UNIT_CODE_REQUIRED',
   1642: 'DQG_BASE_UNIT_CODE_NOT_IN_PACKAGING',

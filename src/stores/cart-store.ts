@@ -54,6 +54,10 @@ export interface CartData {
   healthDrafts?: OrderHealthDraft[]
   /** Chỉ chế độ BE: đã tích "Khách đồng ý lưu thông tin sức khỏe" cho các bản khai trong đơn. */
   healthConsent?: boolean
+  /** Chỉ chế độ BE: danh sách người "Mua cho" của hoá đơn (tạo một lần, chạm để gán cho từng dòng). */
+  forWhomChips?: string[]
+  /** Chip đang được chọn để gán: chạm vào dòng thuốc sẽ gán / bỏ gán người này. undefined = không chọn chip nào. */
+  forWhomBrush?: string
 }
 
 /** Một tab hoá đơn. `data` của tab đang mở có thể cũ — bản đúng nằm ở gốc store. */
@@ -106,6 +110,8 @@ const emptyData = (): CartData => ({
   bePending: undefined,
   healthDrafts: undefined,
   healthConsent: undefined,
+  forWhomChips: undefined,
+  forWhomBrush: undefined,
 })
 
 const DATA_KEYS = Object.keys(emptyData()) as (keyof CartData)[]

@@ -219,7 +219,7 @@ export function DrugSyncRunControls({ run, size = 'sm' }: { run: DrugSyncRun; si
       },
       onError: (e) => {
         setConfirmResume(false)
-        toastDrugSyncError(e, 'Không tiếp tục được đợt đồng bộ')
+        toastDrugSyncError(e, 'Không tiếp tục được đợt đồng bộ, đợt vẫn đang tạm dừng')
       },
     })
 

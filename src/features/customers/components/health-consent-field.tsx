@@ -16,9 +16,8 @@ export function HealthConsentField({ checked, onChange, disabled }: {
     <div className='flex items-start gap-2'>
       <Checkbox id={id} checked={checked} disabled={disabled} className='mt-0.5'
         onCheckedChange={(v) => onChange(v === true)} />
-      <Label htmlFor={id} className='text-sm leading-snug font-normal'>
+      <Label htmlFor={id} className='flex-col items-start gap-0.5 text-sm leading-snug font-normal'>
         Khách đồng ý lưu thông tin sức khỏe
-        <span className='text-muted-foreground block text-xs'>(người mua đồng ý thay nếu mua cho người khác)</span>
       </Label>
     </div>
   )

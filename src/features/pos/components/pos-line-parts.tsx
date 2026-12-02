@@ -14,10 +14,11 @@ export const CART_COL = {
   stt: 'w-5',
   trash: 'w-[18px]',
   code: 'w-[140px]',
-  unit: 'w-24',
-  qty: 'w-28',
-  price: 'w-28',
-  amount: 'w-28',
+  // Điện thoại (< md): bỏ độ rộng cố định để dòng giỏ tự co, không tràn ngang.
+  unit: 'w-24 max-md:w-20',
+  qty: 'w-28 max-md:w-auto',
+  price: 'w-28 max-md:w-auto',
+  amount: 'w-28 max-md:w-auto',
   actions: 'w-16',
 } as const
 
@@ -26,10 +27,10 @@ export const CART_COL = {
  * giải thích (SL · ĐVT × đơn giá, thành tiền ở góc phải) nên không cần header - header cũ chỉ khớp được hàng dưới.
  */
 export function CartLinesHeader({ layout }: { layout: 'normal' | 'quick' }) {
-  if (layout === 'normal') return null
   const h = 'shrink-0 truncate'
   return (
-    <div className='bg-background text-muted-foreground sticky top-0 z-10 rounded-md border px-[17px] py-1.5 text-xs font-medium'>
+    // Bán thường trên điện thoại có tiêu đề bảng riêng ở CartPanel, nên ẩn tiêu đề nhiều cột này.
+    <div className={cn('bg-background text-muted-foreground sticky top-0 z-10 rounded-md border px-[17px] py-1.5 text-xs font-medium', layout === 'normal' && 'max-md:hidden')}>
       <div className='flex items-center gap-4'>
         <span className={cn(h, CART_COL.stt)}>#</span>
         <span className={cn(h, CART_COL.trash)} />
@@ -85,7 +86,7 @@ export function PosQtyStepper({
           if (Number.isFinite(n) && n > 0) onChange(n)
         }}
         onBlur={() => setText(String(qty))}
-        className='focus:border-primary w-14 border-b bg-transparent text-center text-sm tabular-nums outline-none'
+        className='focus:border-primary w-14 border-b bg-transparent text-center text-sm tabular-nums outline-none max-md:w-10 max-md:text-base'
       />
       <StepButton hidden={!showSteppers} disabled={disabled} onClick={() => step(1)} label='Tăng 1'>
         <Plus className='size-3.5' />
@@ -107,8 +108,9 @@ function StepButton({ hidden, label, children, ...rest }: {
       aria-label={label}
       tabIndex={hidden ? -1 : 0}
       className={cn(
-        'bg-muted hover:bg-accent grid size-6 place-items-center rounded-full disabled:opacity-40',
-        hidden && 'invisible'
+        'bg-muted hover:bg-accent grid size-6 place-items-center rounded-full disabled:opacity-40 max-md:size-8',
+        // Cảm ứng: luôn hiện − + để chạm được, không cần "chọn dòng" trước.
+        hidden && 'invisible max-md:visible'
       )}
       {...rest}
     >

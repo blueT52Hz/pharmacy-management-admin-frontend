@@ -1,4 +1,7 @@
 import { useSearch } from '@tanstack/react-router'
+import { LogOut } from 'lucide-react'
+import { useSessionNoticeStore } from '@/api/session-revoked'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
   Card,
   CardContent,
@@ -12,6 +15,8 @@ import { UserAuthForm } from './components/user-auth-form'
 
 export function SignIn() {
   const { redirect } = useSearch({ from: '/(auth)/sign-in' })
+  // Bị đăng xuất vì phiên bị thu hồi (quá 5 thiết bị, đổi mật khẩu, đăng xuất từ thiết bị khác...): hiện lý do.
+  const notice = useSessionNoticeStore((s) => s.notice)
 
   return (
     <AuthLayout>
@@ -22,7 +27,14 @@ export function SignIn() {
             Nhập tên đăng nhập và mật khẩu để vào hệ thống quản lý nhà thuốc.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className='space-y-4'>
+          {notice && (
+            <Alert data-testid='session-revoked-notice'>
+              <LogOut />
+              <AlertTitle>Bạn đã bị đăng xuất</AlertTitle>
+              <AlertDescription>{notice.message}</AlertDescription>
+            </Alert>
+          )}
           <UserAuthForm redirectTo={redirect} />
         </CardContent>
         <CardFooter>

@@ -47,6 +47,21 @@ export function useConnectDqgBranch() {
   })
 }
 
+/**
+ * Xoá tài khoản chuỗi đã lưu trong hệ thống (không đụng tới tài khoản trên CSDL Dược). Còn chi nhánh đang kết nối → BE trả
+ * 1630 (`DQG_CHAIN_ACCOUNT_IN_USE`): nơi gọi hiển thị và dẫn tới màn kết nối chi nhánh.
+ */
+export function useDeleteDqgChainAccount() {
+  const invalidate = useInvalidateConnections()
+  return useMutation({
+    mutationFn: async () => {
+      await api.delete(`${BASE}/chain-account`)
+    },
+    onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
 export function useDisconnectDqgBranch() {
   const invalidate = useInvalidateConnections()
   return useMutation({
