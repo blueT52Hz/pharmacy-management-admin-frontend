@@ -3,6 +3,7 @@ import { loginResponseSchema, type LoginRequest, type Session } from '@/api/cont
 import { toSession } from '@/api/adapters/be-session-adapter'
 import { api, setAccessToken } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
+import { useSessionNoticeStore } from '@/api/session-revoked'
 import { useAuthStore } from '@/stores/auth-store'
 
 /** Lỗi khi tài khoản đăng nhập được nhưng vai trò không dùng trang quản trị (CUSTOMER). */
@@ -30,7 +31,11 @@ export function useLogin() {
         throw e
       }
     },
-    onSuccess: (session) => setSession(session),
+    onSuccess: (session) => {
+      setSession(session)
+      // Đã đăng nhập lại: bỏ câu báo "bị đăng xuất vì..." của phiên trước.
+      useSessionNoticeStore.getState().clear()
+    },
     // Form đăng nhập tự hiện lỗi ở ô mật khẩu — tắt toast chung để không báo hai lần.
     onError: () => {},
   })

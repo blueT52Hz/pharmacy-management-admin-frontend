@@ -3,6 +3,7 @@ import { SettingsPage } from '../components/settings-page'
 import { SettingsRow, SettingsRows } from '../components/settings-row'
 import { ChangePasswordFields } from './change-password-form'
 import { LogoutAllCard } from './logout-all-card'
+import { SessionsCard } from './sessions-card'
 import { useChangePasswordForm } from './use-change-password-form'
 
 const FORM_ID = 'settings-account-form'
@@ -24,6 +25,13 @@ export function SettingsAccount() {
           ) : (
             <p className='text-sm font-medium tracking-widest'>********</p>
           )}
+        </SettingsRow>
+        <SettingsRow
+          data-tour='settings-account-sessions'
+          title='Thiết bị đang đăng nhập'
+          desc='Tối đa 5 thiết bị cùng lúc. Đăng xuất thiết bị lạ hoặc không còn dùng.'
+        >
+          <SessionsCard />
         </SettingsRow>
         <SettingsRow
           data-tour='settings-account-logout-all'

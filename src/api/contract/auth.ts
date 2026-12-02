@@ -50,5 +50,26 @@ export type LoginResponse = z.infer<typeof loginResponseSchema>
 export const jwtPayloadSchema = z.object({
   sub: idSchema,
   exp: z.number().int('Thời điểm hết hạn phải là số nguyên'),
+  /** Mã phiên (BE ghi `sid` vào JWT); mock dùng để biết token thuộc phiên nào. */
+  sid: z.string().optional(),
 })
 export type JwtPayload = z.infer<typeof jwtPayloadSchema>
+
+/**
+ * Một phiên đăng nhập còn sống của chính mình — `GET /auth/sessions` (đa phiên, BE 2-12, tối đa 5 phiên).
+ * `device` do BE dựng từ user-agent; `current` = phiên của chính request đang gọi.
+ */
+export const authSessionSchema = z.object({
+  sid: z.string().min(1, 'Thiếu mã phiên'),
+  device: z.string(),
+  userAgent: z.string().nullish().transform((v) => v ?? null),
+  ip: z.string().nullish().transform((v) => v ?? null),
+  createdAt: z.string(),
+  lastUsedAt: z.string().nullish().transform((v) => v ?? null),
+  expiresAt: z.string(),
+  current: z.boolean(),
+})
+export type AuthSession = z.infer<typeof authSessionSchema>
+
+/** Số phiên tối đa mỗi tài khoản (BE `MAX_SESSIONS_PER_USER`): đăng nhập phiên thứ 6 thu hồi cả 5 phiên cũ. */
+export const MAX_AUTH_SESSIONS = 5

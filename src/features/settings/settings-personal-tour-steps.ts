@@ -20,6 +20,13 @@ export const pageTours: PageTour[] = [
         placement: 'right',
       },
       {
+        target: 'settings-account-sessions',
+        title: 'Thiết bị đang đăng nhập',
+        content:
+          'Danh sách thiết bị đang đăng nhập tài khoản của bạn (tối đa 5; đăng nhập thiết bị thứ 6 sẽ đăng xuất mọi thiết bị cũ). Bấm "Đăng xuất" ở một dòng để đăng xuất riêng thiết bị đó.',
+        placement: 'top',
+      },
+      {
         target: 'settings-account-logout-all',
         title: 'Đăng xuất khỏi mọi thiết bị',
         content:

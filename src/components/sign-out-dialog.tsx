@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useLocation } from '@tanstack/react-router'
 import { logoutOnServer } from '@/api/hooks/use-auth'
+import { markSessionEndedLocally } from '@/api/session-revoked'
 import { useAuthStore } from '@/stores/auth-store'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 
@@ -18,6 +19,8 @@ export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
   const handleSignOut = async () => {
     // Thu hồi phiên ở server TRƯỚC khi xoá access token — logout cần Bearer để xác định phiên.
     await logoutOnServer()
+    // Tự đăng xuất: 401 thu hồi đến muộn của request đang bay không báo "bị đăng xuất".
+    markSessionEndedLocally()
     // Preserve current location for redirect after sign-in
     const currentPath = location.href
     // Rời trang TRƯỚC khi xoá token/cache: nếu xoá trước, query của trang đang mở refetch

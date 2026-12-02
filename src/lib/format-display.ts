@@ -1,3 +1,5 @@
+import { formatDistance } from 'date-fns'
+import { vi } from 'date-fns/locale'
 import { DEFAULT_LOT_MFG, isNoExpiry } from './default-lot'
 
 /**
@@ -33,4 +35,12 @@ export function formatDateTime(iso: string): string {
   const d = new Date(iso)
   const p = (n: number) => String(n).padStart(2, '0')
   return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+/** "Vừa xong" / "5 phút trước"; chưa có lần dùng nào (mới đăng nhập) thì lấy giờ đăng nhập. */
+export function formatLastActive(iso: string, now = Date.now()): string {
+  const t = new Date(iso).getTime()
+  if (!Number.isFinite(t)) return '—'
+  if (now - t < 60_000) return 'Vừa xong'
+  return formatDistance(t, now, { addSuffix: true, locale: vi })
 }
