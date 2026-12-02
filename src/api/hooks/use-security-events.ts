@@ -18,6 +18,9 @@ export const SECURITY_EVENT_TYPE_LABELS: Record<string, string> = {
   'AUTH.PASSWORD_CHANGED': 'Đổi mật khẩu',
   'AUTH.PASSWORD_CHANGE_FAILED': 'Đổi mật khẩu thất bại',
   'AUTH.SESSIONS_REVOKED_BY_ADMIN': 'Quản trị thu hồi phiên đăng nhập',
+  // Đa phiên (BE 2-12): metadata { limit, revokedCount } / { revokedSessionId }
+  'AUTH.SESSION_LIMIT_EXCEEDED': 'Vượt số thiết bị đăng nhập, đăng xuất mọi thiết bị cũ',
+  'AUTH.SESSION_REVOKED_BY_USER': 'Đăng xuất một thiết bị từ thiết bị khác',
 }
 export const SECURITY_EVENT_TYPES = Object.keys(SECURITY_EVENT_TYPE_LABELS)
 

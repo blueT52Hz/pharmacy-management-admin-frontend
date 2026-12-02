@@ -9,6 +9,7 @@ import {
 import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
+import { isSessionEnded, markSessionEndedLocally, onSessionRevoked } from '@/api/session-revoked'
 import { handleServerError } from '@/lib/handle-server-error'
 import { SERVER_ERROR_TOAST_ID, serverErrorMessage, shouldRetryQuery } from '@/lib/query-server-error'
 import { startMocks } from '@/mocks/browser'
@@ -20,6 +21,8 @@ import { routeTree } from './routeTree.gen'
 // Styles
 import './styles/index.css'
 
+const SESSION_EXPIRED_TOAST_ID = 'session-expired'
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -30,6 +33,8 @@ const queryClient = new QueryClient({
     },
     mutations: {
       onError: (error) => {
+        // Phiên đã kết thúc (bị thu hồi / tự đăng xuất): đang chuyển về trang đăng nhập, không báo lỗi chung.
+        if (error instanceof AxiosError && error.response?.status === 401 && isSessionEnded()) return
         handleServerError(error)
 
         if (error instanceof AxiosError) {
@@ -43,8 +48,11 @@ const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error) => {
       if (error instanceof AxiosError) {
-        if (error.response?.status === 401) {
-          toast.error('Phiên đăng nhập đã hết hạn!')
+        // Đợt 401 đã xử lý (phiên bị thu hồi có lý do — listener bên dưới lo; hoặc truy vấn khác đã báo): bỏ qua,
+        // nhiều truy vấn cùng 401 chỉ báo và điều hướng MỘT lần.
+        if (error.response?.status === 401 && !isSessionEnded()) {
+          markSessionEndedLocally()
+          toast.error('Phiên đăng nhập đã hết hạn!', { id: SESSION_EXPIRED_TOAST_ID })
           useAuthStore.getState().auth.reset()
           // Cache đã lọc theo quyền của phiên cũ — không giữ lại cho người kế tiếp.
           queryClient.clear()
@@ -69,6 +77,20 @@ const router = createRouter({
   context: { queryClient },
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,
+})
+
+/**
+ * Đa phiên: phiên bị thu hồi (quá 5 thiết bị, đổi mật khẩu, bị đăng xuất từ thiết bị khác...) — interceptor gọi đúng
+ * MỘT lần mỗi đợt. Câu báo lý do đã nằm trong store, trang đăng nhập tự hiện. Thứ tự như useEndSession: rời trang
+ * TRƯỚC rồi mới xoá phiên + cache. Chưa vào app (F5, beforeLoad đang refresh) thì beforeLoad tự chuyển về đăng nhập.
+ */
+onSessionRevoked(() => {
+  if (!useAuthStore.getState().auth.session) return
+  const redirect = `${router.history.location.href}`
+  void router.navigate({ to: '/sign-in', search: { redirect }, replace: true }).then(() => {
+    useAuthStore.getState().auth.reset()
+    queryClient.clear()
+  })
 })
 
 // Register the router instance for type safety

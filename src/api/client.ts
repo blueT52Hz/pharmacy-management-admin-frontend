@@ -1,5 +1,6 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { toFeApiError, unwrapBeEnvelope } from './adapters/be-response-adapter'
+import { reportSessionRevoked, resetSessionEnded } from './session-revoked'
 
 declare module 'axios' {
   interface AxiosRequestConfig {
@@ -25,6 +26,8 @@ let accessToken = ''
 
 export function setAccessToken(token: string) {
   accessToken = token
+  // Có token mới = phiên mới đang sống: lần bị thu hồi sau lại được báo lý do.
+  resetSessionEnded()
 }
 
 export function clearAccessToken() {
@@ -122,7 +125,11 @@ api.interceptors.response.use(
       ) &&
       accessToken
 
-    if (!shouldRefresh) throw error
+    if (!shouldRefresh) {
+      // Đa phiên: 401 SESSION_REVOKED (kể cả của chính request refresh) → báo lý do MỘT lần cho cả đợt.
+      reportSessionRevoked(error)
+      throw error
+    }
 
     config._retried = true
     try {
@@ -134,6 +141,9 @@ api.interceptors.response.use(
       // F7: refresh lỗi tạm thời (429 / mạng / 5xx) → ném lỗi ĐÓ (không phải 401) để nơi xử lý 401 không đăng xuất;
       // màn chỉ báo lỗi tải, lần gọi sau thử refresh lại.
       if (isTransientAuthError(refreshError)) throw refreshError
+      // Lỗi refresh SESSION_REVOKED đã báo ở lượt interceptor của chính nó; request gốc có thể mang lý do khi refresh
+      // trả mã khác (vd cookie đã mất).
+      reportSessionRevoked(error)
       throw error
     }
   }

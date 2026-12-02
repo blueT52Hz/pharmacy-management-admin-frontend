@@ -1,5 +1,6 @@
 import { setupWorker } from 'msw/browser'
 import { handlers } from './handlers'
+import { mockRevokeThisBrowser } from './handlers/auth'
 
 export const worker = setupWorker(...handlers)
 
@@ -27,4 +28,5 @@ export async function startMocks(): Promise<void> {
   // body (kể cả mật khẩu đăng nhập) ra console, nên bỏ qua.
   const mixed = String(import.meta.env.VITE_REAL_DOMAINS ?? '').trim() !== ''
   await worker.start({ onUnhandledRequest: mixed ? 'bypass' : onlyApiUnhandled('warn') })
+  if (import.meta.env.DEV) Object.assign(window, { __mockAuth: { revokeThisBrowser: mockRevokeThisBrowser } })
 }
