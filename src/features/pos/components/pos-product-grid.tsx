@@ -38,7 +38,7 @@ export function PosProductGrid({ items, isLoading, view, showImages, disabled }:
   }
 
   return (
-    <div className={cn('grid auto-rows-min gap-x-4', view === 'grid' ? 'grid-cols-2 gap-y-[22px] xl:grid-cols-3' : 'grid-cols-1 gap-y-1')}>
+    <div className={cn('grid auto-rows-min gap-x-4', view === 'grid' ? 'grid-cols-2 gap-y-[22px] max-md:grid-cols-1 max-md:gap-y-1 xl:grid-cols-3' : 'grid-cols-1 gap-y-1')}>
       {items.map((d, i) => {
         const stock = sellable.get(d.id) ?? 0
         const reason = whyNotAddable(d, stock, book)
@@ -51,7 +51,7 @@ export function PosProductGrid({ items, isLoading, view, showImages, disabled }:
             title={`${d.name} - Tồn: ${stock}${reason ? ` - ${reason}` : ''}`}
             onClick={() => addDrugToCart(d, stock, book)}
             className={cn(
-              'hover:border-primary flex items-center gap-3 rounded-md border border-transparent p-1 text-start',
+              'hover:border-primary flex items-center gap-3 rounded-md border border-transparent p-1 text-start max-md:min-h-14 max-md:justify-between max-md:active:bg-accent',
               view === 'list' && 'justify-between',
               reason && 'opacity-60'
             )}
@@ -64,9 +64,10 @@ export function PosProductGrid({ items, isLoading, view, showImages, disabled }:
                   <ImageIcon className='size-[29px]' />
                 </span>
               ))}
-            <span className={cn('min-w-0', view === 'list' && 'flex flex-1 items-center justify-between gap-3')}>
+            {/* Điện thoại: một cột, tên (tối đa 2 dòng) bên trái, giá bên phải, ai cũng chạm trúng cả hàng. */}
+            <span className={cn('min-w-0 max-md:flex max-md:flex-1 max-md:items-center max-md:justify-between max-md:gap-3', view === 'list' && 'flex flex-1 items-center justify-between gap-3')}>
               <span className='line-clamp-2 text-[0.988rem] leading-[1.3]'>{d.name}</span>
-              <span className='text-primary block text-sm font-medium'>{price === null ? '—' : posMoney(price)}</span>
+              <span className='text-primary block text-sm font-medium tabular-nums max-md:shrink-0'>{price === null ? '—' : posMoney(price)}</span>
             </span>
           </button>
         )

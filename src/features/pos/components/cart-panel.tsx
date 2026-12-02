@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Pencil, ScanBarcode } from 'lucide-react'
+import { Pencil, Plus, ScanBarcode } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { posMoney } from '../lib/pos-format'
 import { cn } from '@/lib/utils'
 import { useCartStore } from '@/stores/cart-store'
@@ -8,6 +9,7 @@ import { CartLineRow } from './cart-line-row'
 import { CustomerCombobox } from './customer-combobox'
 import { CartLinesHeader } from './pos-line-parts'
 import { InteractionPanel } from './interaction-panel'
+import { PosForWhomChips } from './pos-for-whom-chips'
 import { PosHealthDrafts } from './pos-health-drafts'
 import { PosHealthPanel } from './pos-health-panel'
 
@@ -15,6 +17,8 @@ type Props = {
   sale: PosSale
   layout: 'normal' | 'quick'
   onOpenOverride: () => void
+  /** Điện thoại: chuyển sang tab chọn hàng (dùng ở trạng thái giỏ trống). */
+  onPickGoods?: () => void
 }
 
 /**
@@ -32,7 +36,7 @@ function groupLines(lines: { drugId: string }[]) {
 }
 
 /** Cột trái màn bán: các dòng hoá đơn đang mở + ghi chú (+ tổng tiền hàng ở Bán thường). */
-export function CartPanel({ sale, layout, onOpenOverride }: Props) {
+export function CartPanel({ sale, layout, onOpenOverride, onPickGoods }: Props) {
   const note = useCartStore((s) => s.note)
   const setNote = useCartStore((s) => s.setNote)
   const customerId = useCartStore((s) => s.customerId)
@@ -48,21 +52,44 @@ export function CartPanel({ sale, layout, onOpenOverride }: Props) {
           <CustomerCombobox value={customerId} onChange={setCustomerId} disabled={!canSell} />
         </div>
       )}
+      {/* Khai người "Mua cho" một lần ở đây, từng dòng thuốc chỉ chạm chip để gán. */}
+      <PosForWhomChips disabled={!canSell} />
       <div className='min-h-0 flex-1 space-y-2 overflow-y-auto p-px pe-1'>
         {lines.length === 0 ? (
           <div className='text-muted-foreground flex h-full flex-col items-center justify-center gap-2 text-sm'>
             <ScanBarcode className='size-10 opacity-40' />
-            Chưa có hàng trong hoá đơn. Gõ tên, mã hoặc quét mã vạch ở ô tìm hàng (F3).
+            {/* Điện thoại không có phím tắt F3: chỉ đường theo bố cục (Bán thường chọn hàng ở tab bên cạnh, Bán nhanh có ô tìm ở trên). */}
+            <span className='text-center max-md:hidden'>Chưa có hàng trong hoá đơn. Gõ tên, mã hoặc quét mã vạch ở ô tìm hàng (F3).</span>
+            <span className='px-6 text-center md:hidden'>
+              {layout === 'normal'
+                ? 'Chưa có hàng trong hoá đơn.'
+                : 'Chưa có hàng trong hoá đơn. Gõ tên, mã hoặc quét mã vạch ở ô tìm hàng phía trên.'}
+            </span>
+            {layout === 'normal' && onPickGoods && (
+              <Button type='button' className='h-11 md:hidden' disabled={!canSell} onClick={onPickGoods}>
+                <Plus className='size-4' /> Chọn hàng hoá
+              </Button>
+            )}
           </div>
         ) : (
           <>
             <CartLinesHeader layout={layout} />
+            {/* Điện thoại, Bán thường: các mặt hàng gom thành MỘT bảng (tiêu đề cột + dòng kẻ ngang) thay vì mỗi hàng một thẻ. */}
+            <div className={cn(layout === 'normal' && 'max-md:bg-card max-md:overflow-hidden max-md:rounded-lg max-md:border max-md:shadow-sm', 'space-y-2 max-md:space-y-0')}>
+            {layout === 'normal' && (
+              <div className='bg-muted/50 text-muted-foreground grid grid-cols-[minmax(0,1fr)_7rem_4.5rem] gap-x-1.5 px-3 py-1.5 text-xs font-medium md:hidden'>
+                <span>Hàng hoá</span>
+                <span className='text-center'>SL</span>
+                <span className='text-end'>Thành tiền</span>
+              </div>
+            )}
             {groupLines(lines).map((g) => (
             <div
               key={g.drugId}
               className={cn(
                 'bg-card rounded-lg border shadow-sm',
-                activeIndex !== null && g.indexes.includes(activeIndex) && 'border-primary'
+                layout === 'normal' && 'max-md:rounded-none max-md:border-0 max-md:border-t max-md:shadow-none',
+                activeIndex !== null && g.indexes.includes(activeIndex) && 'border-primary max-md:bg-primary/5'
               )}
             >
               {g.indexes.map((i, k) => (
@@ -85,6 +112,7 @@ export function CartPanel({ sale, layout, onOpenOverride }: Props) {
               ))}
             </div>
             ))}
+            </div>
           </>
         )}
         <InteractionPanel
@@ -102,8 +130,8 @@ export function CartPanel({ sale, layout, onOpenOverride }: Props) {
       {/* Khai bệnh sử ghim sát ô ghi chú: giỏ dài cũng không đẩy khối này ra khỏi màn. */}
       <PosHealthDrafts disabled={!canSell} />
 
-      <div className='bg-card flex h-[78px] shrink-0 items-center gap-4 rounded-xl px-[15px] shadow-sm'>
-        <label className='text-muted-foreground flex min-w-0 flex-1 items-center gap-2'>
+      <div className='bg-card flex h-[78px] shrink-0 items-center gap-4 rounded-xl px-[15px] shadow-sm max-md:h-auto max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1 max-md:px-3 max-md:py-2'>
+        <label className='text-muted-foreground flex min-w-0 flex-1 items-center gap-2 max-md:basis-full'>
           <Pencil className='size-4 shrink-0' />
           <input
             className='placeholder:text-muted-foreground text-foreground min-w-0 flex-1 bg-transparent text-sm outline-none'
@@ -119,8 +147,8 @@ export function CartPanel({ sale, layout, onOpenOverride }: Props) {
             <span className='text-muted-foreground text-sm whitespace-nowrap'>
               Tổng SL: <span className='text-foreground font-medium tabular-nums'>{sale.totalQty}</span>
             </span>
-            <span className='text-sm'>Tổng tiền hàng</span>
-            <span className='w-32 text-end text-lg font-bold'>{posMoney(sale.subtotal)}</span>
+            <span className='text-sm whitespace-nowrap max-md:ms-auto'>Tổng tiền hàng</span>
+            <span className='w-32 text-end text-lg font-bold max-md:w-auto'>{posMoney(sale.subtotal)}</span>
           </>
         )}
       </div>

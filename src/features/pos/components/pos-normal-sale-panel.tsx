@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { posMoney } from '../lib/pos-format'
 import { POS_THEME } from '../lib/pos-theme'
 import type { useCheckout } from '../lib/use-checkout'
 import type { PosSale } from '../lib/use-pos-sale'
@@ -68,9 +69,13 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
   const iconBtn = 'size-9 text-foreground'
 
   return (
-    <div className='flex h-full min-h-0 flex-col gap-4'>
+    <div className='flex h-full min-h-0 flex-col gap-4 max-md:gap-2'>
       <PosSearchWithAi variant='panel' disabled={!sale.canSell} onOpenNlu={onOpenNlu} onOpenAssistant={onOpenAssistant} />
       <div className='flex items-center justify-end gap-2'>
+        {/* Điện thoại: tab này không thấy giỏ, nên nhắc nhanh số mặt hàng và tổng tiền ở hàng công cụ. */}
+        <span className='text-muted-foreground me-auto text-sm md:hidden'>
+          {sale.lines.length > 0 ? <>Hoá đơn: <b className='text-foreground tabular-nums'>{sale.lines.length}</b> hàng</> : 'Chạm hàng để thêm'}
+        </span>
         <Button variant='ghost' size='icon' className={iconBtn} title={view === 'grid' ? 'Dạng danh sách' : 'Dạng lưới'}
           onClick={() => setView((v) => (v === 'grid' ? 'list' : 'grid'))}>
           {view === 'grid' ? <List className='size-5' /> : <LayoutGrid className='size-5' />}
@@ -98,12 +103,12 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
         </Button>
       </div>
 
-      <div data-tour='pos-product-grid' className='min-h-0 flex-1 overflow-y-auto pt-4'>
+      <div data-tour='pos-product-grid' className='min-h-0 flex-1 overflow-y-auto pt-4 max-md:-me-3 max-md:pe-3 max-md:pt-0'>
         <PosProductGrid items={data?.items ?? []} isLoading={isLoading} view={view} showImages={showImages} disabled={!sale.canSell} />
       </div>
 
-      <div className='flex items-center gap-4'>
-        <div className='flex items-center gap-3 text-sm'>
+      <div className='flex items-center gap-4 max-md:gap-2'>
+        <div className='flex items-center gap-3 text-sm max-md:gap-1.5'>
           <Button variant='outline' size='icon' className='size-7 rounded-full' disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)} aria-label='Trang trước'>
             <ChevronLeft className='size-4' />
@@ -114,9 +119,11 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
             <ChevronRight className='size-4' />
           </Button>
         </div>
-        <Button size='lg' data-tour='pos-pay-button' className='h-[61px] flex-1 rounded-xl text-lg font-medium uppercase' disabled={!sale.canSell}
+        <Button size='lg' data-tour='pos-pay-button' className='h-[61px] flex-1 rounded-xl text-lg font-medium uppercase max-md:h-12 max-md:text-base' disabled={!sale.canSell}
           onClick={() => onPayOpenChange(true)}>
           Thanh toán
+          {/* Điện thoại: ghi luôn số tiền cần thu ngay trên nút. */}
+          {sale.lines.length > 0 && <span className='tabular-nums md:hidden'> · {posMoney(sale.subtotal)}</span>}
         </Button>
       </div>
 

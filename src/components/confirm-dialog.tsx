@@ -21,6 +21,8 @@ type ConfirmDialogProps = {
   destructive?: boolean
   isLoading?: boolean
   className?: string
+  /** Hai nút cùng một hàng trên điện thoại (mặc định xếp dọc, nút xác nhận ở trên). */
+  inlineActions?: boolean
   children?: React.ReactNode
 } & (
   | { form: string; handleConfirm?: undefined }
@@ -37,6 +39,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
     cancelBtnText,
     destructive,
     isLoading,
+    inlineActions,
     disabled = false,
     form,
     handleConfirm,
@@ -52,7 +55,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           </AlertDialogDescription>
         </AlertDialogHeader>
         {children}
-        <AlertDialogFooter>
+        <AlertDialogFooter className={cn(inlineActions && 'flex-row justify-end *:flex-1 sm:*:flex-none')}>
           <AlertDialogCancel disabled={isLoading}>
             {cancelBtnText ?? 'Huỷ'}
           </AlertDialogCancel>

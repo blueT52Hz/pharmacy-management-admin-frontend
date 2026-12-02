@@ -37,14 +37,16 @@ export function HealthRecordFields({ value, onChange, labels, records, disabled,
   if (compact) {
     return (
       <div className='space-y-2'>
-        <div className='grid grid-cols-[minmax(7rem,10rem)_1fr] gap-x-2 gap-y-1'>
-          <Label htmlFor={`${id}-for-whom`} className='text-xs'>Mua cho *</Label>
-          <Label htmlFor={`${id}-content`} className='text-xs'>Nội dung *</Label>
+        {/* Điện thoại: xếp dọc (nhãn - ô, nhãn - ô) full chiều ngang; từ md trở lên hai cột như cũ. */}
+        <div className='grid grid-cols-[minmax(7rem,10rem)_1fr] gap-x-2 gap-y-1 max-md:flex max-md:flex-col'>
+          <Label htmlFor={`${id}-for-whom`} className='text-xs max-md:order-1'>Mua cho *</Label>
+          <Label htmlFor={`${id}-content`} className='text-xs max-md:order-3 max-md:mt-1'>Nội dung *</Label>
           <Input id={`${id}-for-whom`} list={listId} autoComplete='off' maxLength={HEALTH_FOR_WHOM_MAX} disabled={disabled}
+            className='max-md:order-2'
             placeholder='Bản thân, Mẹ...' value={value.forWhom}
             onChange={(e) => onChange({ ...value, forWhom: e.target.value })} />
           <Textarea id={`${id}-content`} rows={2} maxLength={HEALTH_CONTENT_MAX} disabled={disabled}
-            className='min-h-14 resize-none' placeholder={CONTENT_HINT} value={value.content}
+            className='min-h-14 resize-none max-md:order-4' placeholder={CONTENT_HINT} value={value.content}
             onChange={(e) => onChange({ ...value, content: e.target.value })} />
           <datalist id={listId}>
             {options.map((l) => <option key={l} value={l} />)}
