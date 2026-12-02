@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { HealthRecordFormDialog } from './health-record-form-dialog'
 import { HealthRecordInvalidateDialog } from './health-record-invalidate-dialog'
 import { HealthRecordList } from './health-record-list'
+import { HealthSummaryCard } from './health-summary-card'
 import { healthErrorMessage } from './health-record-utils'
 
 /**
@@ -43,7 +44,10 @@ export function CustomerHealthTab({ customer }: { customer: CustomerListItem }) 
         </div>
       )}
       {records && records.length > 0 ? (
-        <HealthRecordList records={records} onInvalidate={canInvalidate ? setInvalidating : undefined} />
+        <>
+          <HealthSummaryCard customerId={customer.id} />
+          <HealthRecordList records={records} onInvalidate={canInvalidate ? setInvalidating : undefined} />
+        </>
       ) : (
         <p className='text-muted-foreground py-6 text-center text-sm'>Chưa có bệnh sử</p>
       )}

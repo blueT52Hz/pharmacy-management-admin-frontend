@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { groupByForWhom } from './health-record-utils'
+import { healthRecordDomId } from './health-summary-scroll'
 
 type Props = {
   records: HealthRecord[]
@@ -23,7 +24,7 @@ export function HealthRecordList({ records, onInvalidate }: Props) {
           <h4 className='text-sm font-semibold'>Mua cho: {g.forWhom}</h4>
           <ul className='space-y-1.5'>
             {g.records.map((r) => (
-              <li key={r.id} className={cn('rounded-md border p-2 text-sm', r.invalidated && 'bg-muted/40 text-muted-foreground')}>
+              <li key={r.id} id={healthRecordDomId(r.id)} className={cn('rounded-md border p-2 text-sm transition-shadow', r.invalidated && 'bg-muted/40 text-muted-foreground')}>
                 <p className={cn('whitespace-pre-wrap', r.invalidated && 'line-through')}>{r.content}</p>
                 <div className='text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs'>
                   <span>{formatDateTime(r.createdAt)}</span>

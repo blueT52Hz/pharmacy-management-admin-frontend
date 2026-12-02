@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, ChevronRight, HeartPulse } from 'lucide-react'
 import { useHealthRecords } from '@/api/hooks/use-health-records'
 import { HealthRecordList } from '@/features/customers/components/health-record-list'
+import { HealthSummaryCard } from '@/features/customers/components/health-summary-card'
 import { usePosHealthContext } from '../lib/use-pos-health-context'
 
 /**
@@ -26,8 +27,11 @@ export function PosHealthPanel() {
         <span className='text-muted-foreground text-xs font-normal'>({valid} còn đúng / {records.length} bản)</span>
       </button>
       {open && (
-        <div className='mt-2 max-h-56 overflow-y-auto pe-1'>
-          <HealthRecordList records={records} />
+        <div className='mt-2'>
+          <HealthSummaryCard customerId={customerId} lookupPhone={lookupPhone} />
+          <div className='max-h-56 overflow-y-auto pe-1'>
+            <HealthRecordList records={records} />
+          </div>
         </div>
       )}
     </div>
