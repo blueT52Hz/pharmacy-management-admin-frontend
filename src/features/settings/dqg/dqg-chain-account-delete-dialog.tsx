@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { DQG_ERROR_CHAIN_ACCOUNT_IN_USE, type DqgChainAccount } from '@/api/contract'
+import { DQG_ERROR_CHAIN_ACCOUNT_IN_USE, DQG_ERROR_CHAIN_ACCOUNT_SYNC_OPEN, type DqgChainAccount } from '@/api/contract'
 import { useDeleteDqgChainAccount } from '@/api/hooks/use-dqg-connections'
 import { getApiError } from '@/lib/get-api-error'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -16,13 +16,15 @@ type Props = {
 
 /**
  * Xoá tài khoản CSDL Dược của chuỗi đã lưu trong hệ thống (không đụng tới tài khoản trên CSDL Dược).
- * Còn chi nhánh đang dùng thì chặn: chỉ giải thích và dẫn tới màn Kết nối chi nhánh để ngắt trước. Cha chỉ dựng hộp thoại
+ * Còn chi nhánh đang dùng thì chặn: chỉ giải thích và dẫn tới màn Kết nối chi nhánh để ngắt trước. Còn đợt đồng bộ thuốc
+ * chạy / tạm dừng (BE báo lúc bấm xoá) cũng chặn, dẫn tới màn Đồng bộ thuốc để chạy xong hoặc dừng hẳn. Cha chỉ dựng hộp thoại
  * khi đang mở nên trạng thái luôn mới mỗi lần mở.
  */
 export function DqgChainAccountDeleteDialog({ onClose, account }: Props) {
   const remove = useDeleteDqgChainAccount()
   // Nội dung BE khi chặn lúc bấm xoá (người khác vừa kết nối thêm chi nhánh sau khi trang tải).
   const [blockedByServer, setBlockedByServer] = useState<string | null>(null)
+  const [syncOpen, setSyncOpen] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const inUse = account.branchCount > 0 || blockedByServer !== null
 
@@ -36,6 +38,8 @@ export function DqgChainAccountDeleteDialog({ onClose, account }: Props) {
       const err = getApiError(e)
       if (err?.code === DQG_ERROR_CHAIN_ACCOUNT_IN_USE) {
         setBlockedByServer(err.message ?? 'Còn chi nhánh đang kết nối CSDL Dược bằng tài khoản này.')
+      } else if (err?.code === DQG_ERROR_CHAIN_ACCOUNT_SYNC_OPEN) {
+        setSyncOpen(err.message ?? 'Đang có đợt đồng bộ thuốc chạy hoặc tạm dừng.')
       } else {
         setError(err?.message ?? 'Không xoá được tài khoản, vui lòng thử lại')
       }
@@ -45,7 +49,22 @@ export function DqgChainAccountDeleteDialog({ onClose, account }: Props) {
   return (
     <Dialog open onOpenChange={(open) => !open && !remove.isPending && onClose()}>
       <DialogContent className='sm:max-w-md'>
-        {inUse ? (
+        {syncOpen !== null ? (
+          <>
+            <DialogHeader className='text-start'>
+              <DialogTitle>Chưa xoá được tài khoản</DialogTitle>
+              <DialogDescription>{syncOpen}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant='outline' onClick={onClose}>
+                Đóng
+              </Button>
+              <Button asChild>
+                <Link to='/drug-sync'>Đến màn Đồng bộ thuốc</Link>
+              </Button>
+            </DialogFooter>
+          </>
+        ) : inUse ? (
           <>
             <DialogHeader className='text-start'>
               <DialogTitle>Chưa xoá được tài khoản</DialogTitle>

@@ -137,6 +137,17 @@ describe('DqgChainAccountSection', () => {
       await expect.element(s.getByRole('link', { name: 'Đến màn Kết nối chi nhánh' })).toBeInTheDocument()
     })
 
+    it('BE chặn vì còn đợt đồng bộ thuốc dở (1631): thông báo kèm nút tới màn Đồng bộ thuốc', async () => {
+      h.deleteAsync.mockRejectedValue(
+        apiErr('DQG_CHAIN_ACCOUNT_SYNC_OPEN', 'Đang có đợt đồng bộ thuốc từ CSDL Dược chạy hoặc tạm dừng.'),
+      )
+      const s = await openDelete({ chainAccount: { ...account, branchCount: 0 }, canManage: true })
+      await userEvent.click(s.getByRole('button', { name: 'Xoá tài khoản' }))
+      await expect.element(s.getByText('Chưa xoá được tài khoản')).toBeInTheDocument()
+      await expect.element(s.getByText(/đồng bộ thuốc từ CSDL Dược/)).toBeInTheDocument()
+      await expect.element(s.getByRole('link', { name: 'Đến màn Đồng bộ thuốc' })).toHaveAttribute('href', '/drug-sync')
+    })
+
     it('lỗi khác: hiện lỗi ngay trong hộp thoại, vẫn cho thử lại', async () => {
       h.deleteAsync.mockRejectedValue(apiErr('X', 'Máy chủ bận'))
       const s = await openDelete({ chainAccount: { ...account, branchCount: 0 }, canManage: true })
