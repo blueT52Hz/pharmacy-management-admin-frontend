@@ -135,7 +135,7 @@ export function Pos() {
 
       <main className='flex min-h-0 flex-1 gap-3 p-3 max-md:p-2'>
         <section data-tour='pos-cart' className={cn('min-w-0 flex-1', mobilePane !== 'cart' && 'max-md:hidden')}>
-          <CartPanel sale={sale} layout={mode} onOpenOverride={() => setOverrideOpen(true)} />
+          <CartPanel sale={sale} layout={mode} onOpenOverride={() => setOverrideOpen(true)} onPickGoods={() => setMobilePane('panel')} />
         </section>
         {/* Bán nhanh: cột phải hẹp chỉ có khung thanh toán; Bán thường: rộng hơn cho lưới hàng. */}
         <aside
@@ -162,6 +162,19 @@ export function Pos() {
           )}
         </aside>
       </main>
+
+      {/* Điện thoại: tab Hoá đơn không có nút trả tiền, thêm lối tắt sang tab Thanh toán khi đã có hàng. */}
+      {mobilePane === 'cart' && lineCount > 0 && (
+        <div className='bg-card shrink-0 border-t px-2 py-2 md:hidden'>
+          <button
+            type='button'
+            onClick={() => setMobilePane('panel')}
+            className='bg-primary text-primary-foreground h-11 w-full rounded-lg text-sm font-semibold active:scale-[0.98]'
+          >
+            {mode === 'quick' ? 'Thanh toán' : 'Chọn thêm hàng / Thanh toán'}
+          </button>
+        </div>
+      )}
 
       <PosModeBar mode={mode} onChange={setMode} />
 

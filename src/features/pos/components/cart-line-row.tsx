@@ -13,7 +13,7 @@ import { posMoney } from '../lib/pos-format'
 import { AllocationHint } from './allocation-hint'
 import { PosDrugDetailDialog } from './pos-drug-detail-dialog'
 import { CART_COL, PosLineActions, PosQtyStepper } from './pos-line-parts'
-import { PosForWhomInput } from './pos-for-whom-input'
+import { PosForWhomPicker } from './pos-for-whom-chips'
 import { PosLinePricePopover } from './pos-line-price-popover'
 import { forWhomSupported } from '../lib/use-pos-health-context'
 
@@ -44,6 +44,16 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
   const [noteOpen, setNoteOpen] = useState(false)
   const [detailOpen, setDetailOpen] = useState(false)
 
+  // Đang chọn một chip "Mua cho": chạm vùng trống của dòng thì gán / bỏ gán người đó (bỏ qua chạm vào nút, ô nhập, ô chọn).
+  const brush = useCartStore((s) => s.forWhomBrush)
+  const handleRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    onActivate()
+    const t = e.target as HTMLElement
+    if (!brush || disabled || !forWhomSupported() || !e.currentTarget.contains(t)) return
+    if (t.closest('button,input,select,textarea,a,[role=combobox],[role=option]')) return
+    updateLine(index, { forWhom: line.forWhom === brush ? undefined : brush })
+  }
+
   const sub = stt === undefined
   const sellable = (drug?.conversions ?? []).filter((c) => c.allowLooseSale)
   const p = linePrice(drug, line, book)
@@ -66,20 +76,6 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
     <div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5'>
       <span className='truncate'>{drug?.name ?? '(thuốc đã xoá)'}</span>
       {badges}
-    </div>
-  )
-  // Bán thường: tên đậm, mã hàng nhỏ ngay dưới (thay cột mã rộng 140px), dòng con (＋) để trống.
-  const stackedName = (
-    <div className='min-w-0 flex-1'>
-      {!sub && (
-        <>
-          <div className='flex flex-wrap items-center gap-1.5'>
-            <span className='truncate font-medium'>{drug?.name ?? '(thuốc đã xoá)'}</span>
-            {badges}
-          </div>
-          <span className='text-muted-foreground text-xs'>{drug?.code}</span>
-        </>
-      )}
     </div>
   )
   const unit = sellable.length > 1 ? (
@@ -117,47 +113,52 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
   )
 
   return (
-    <div onClick={onActivate} className={cn('space-y-1.5 px-4 py-2.5', sub && 'border-t border-dashed')}>
-      {layout === 'quick' ? (
-        <div className='flex items-center gap-4'>
-          <span className={cn('shrink-0 text-sm', CART_COL.stt)}>{stt}</span>
-          {trash}
-          <span className={cn('shrink-0 text-sm', CART_COL.code)}>{!sub && drug?.code}</span>
-          {name || <div className='flex-1' />}
-          {unit}{qty}{price}{amount}{actions}
+    <div onClick={handleRowClick}
+      className={cn('space-y-1.5 px-4 py-2.5 max-md:px-3', sub && 'border-t border-dashed', brush && 'cursor-pointer')}>
+      {/* Điện thoại, Bán thường: bảng 3 cột (Hàng hoá | SL | Thành tiền), ĐVT · Mua cho · thao tác ở hàng phụ bên dưới. */}
+      {layout === 'normal' && (
+        <div className='grid grid-cols-[minmax(0,1fr)_7rem_4.5rem] items-start gap-x-1.5 gap-y-1.5 md:hidden'>
+          <div className='min-w-0'>
+            {sub ? (
+              <span className='text-muted-foreground text-xs'>Dòng thêm</span>
+            ) : (
+              <>
+                <div className='flex flex-wrap items-center gap-1'>
+                  <span className='line-clamp-2 min-w-0 text-sm leading-snug font-medium'>{drug?.name ?? '(thuốc đã xoá)'}</span>
+                  {badges}
+                </div>
+                <span className='text-muted-foreground text-xs'>{drug?.code}</span>
+              </>
+            )}
+          </div>
+          <div className='flex justify-center'>{qty}</div>
+          <div className='pt-1.5 text-end text-sm'>{amount}</div>
+          <div className='col-span-3 flex flex-wrap items-center gap-x-2 gap-y-1'>
+            {unit}
+            {forWhomSupported() && (
+              <PosForWhomPicker value={line.forWhom} disabled={disabled} onChange={(forWhom) => updateLine(index, { forWhom })} />
+            )}
+            <div className='ms-auto flex items-center'>{actions}{trash}</div>
+          </div>
         </div>
-      ) : (
-        // 2 hàng, mọi thứ gom về bên trái cho mắt đi một đường: hàng trên = tên (mã nhỏ bên dưới) · thành tiền · ＋ ⋮;
-        // hàng dưới = SL · ĐVT × đơn giá. Dòng con (＋) không có tên nên gộp thành MỘT hàng, SL thẳng cột với hàng chính.
-        sub ? (
-          <div className='flex items-center gap-3'>
-            <span className={cn('shrink-0', CART_COL.stt)} />
-            {trash}
-            {qty}{unit}<span className='text-muted-foreground'>×</span>{price}
-            <div className='flex-1' />
-            {amount}{actions}
-          </div>
-        ) : (
-        <>
-          <div className='flex items-center gap-3'>
-            <span className={cn('text-muted-foreground shrink-0 text-sm tabular-nums', CART_COL.stt)}>{stt}</span>
-            {trash}
-            {stackedName}
-            {amount}{actions}
-          </div>
-          <div className='flex items-center gap-3 ps-[62px]'>
-            {qty}{unit}<span className='text-muted-foreground'>×</span>{price}
-          </div>
-        </>
-        )
       )}
+      {/* Máy tính: cả Bán nhanh và Bán thường dùng chung một hàng bảng (STT · xoá · mã · tên · ĐVT · SL · đơn giá · thành tiền · ＋ ⋮). */}
+      <div className={cn('flex items-center gap-4', layout === 'normal' && 'max-md:hidden')}>
+        <span className={cn('shrink-0 text-sm', CART_COL.stt)}>{stt}</span>
+        {trash}
+        <span className={cn('shrink-0 text-sm', CART_COL.code)}>{!sub && drug?.code}</span>
+        {name || <div className='flex-1' />}
+        {unit}{qty}{price}{amount}{actions}
+      </div>
 
-      <div className={cn('space-y-1', layout === 'quick' ? 'ps-[4.75rem]' : 'ps-[62px]')}>
+      <div className={cn('ps-[4.75rem]', layout === 'normal' && 'max-md:ps-0')}>
+      <div className='min-w-0 flex-1 space-y-1'>
         {/* Bán thường: "Mua cho" và "Lấy từ" cùng một hàng (tự xuống dòng khi hẹp) thay vì mỗi thứ một dòng. */}
         <div className={cn(layout === 'normal' && 'flex flex-wrap items-center gap-x-6 gap-y-1')}>
           {forWhomSupported() && (
-            <div className={cn(layout === 'normal' && 'w-full max-w-sm')}>
-              <PosForWhomInput value={line.forWhom} disabled={disabled} onChange={(forWhom) => updateLine(index, { forWhom })} />
+            // Điện thoại, Bán thường: "Mua cho" đã nằm trong hàng phụ của bảng ở trên.
+            <div className={cn(layout === 'normal' && 'w-full max-w-sm max-md:hidden')}>
+              <PosForWhomPicker value={line.forWhom} disabled={disabled} onChange={(forWhom) => updateLine(index, { forWhom })} />
             </div>
           )}
           {showHint && <AllocationHint preview={preview} formatQty={formatQty} />}
@@ -170,6 +171,7 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
         )}
         {p.blocked && <p className='text-destructive text-xs font-medium'>Không có trong bảng giá "{book?.name}"</p>}
         {!p.blocked && p.outOfBook && <p className='text-muted-foreground text-xs'>Không có trong bảng giá — bán theo giá chung</p>}
+      </div>
       </div>
 
       <PosDrugDetailDialog drug={drug} units={units} open={detailOpen} onOpenChange={setDetailOpen} />

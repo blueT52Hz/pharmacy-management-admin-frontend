@@ -1,8 +1,4 @@
 import type { AllocationPreview } from '@/api/contract'
-import { formatIsoDate } from '@/lib/format-display'
-import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
-import { cn } from '@/lib/utils'
-import { ExpiryBadge } from '@/components/expiry-badge'
 
 type Props = {
   /** undefined: chưa có kết quả cho dòng này (đang tính). */
@@ -12,9 +8,8 @@ type Props = {
 }
 
 /**
- * Cho người bán THẤY lô FEFO sẽ rút. FEFO tự chọn nên người bán không bấm chọn
- * lô — nhưng ẩn đi thì thành hộp đen: không ai biết đang bán lô cận hạn nào,
- * và khi thu hồi lô thì không ai tin được con số.
+ * Chỉ báo vấn đề của dòng hàng: đang tính lô xuất, hoặc thiếu tồn. FEFO vẫn tự chọn lô ở BE;
+ * khi đủ hàng thì không hiện gì (không còn dòng "Lấy từ: <lô> (HSD ...)").
  */
 export function AllocationHint({ preview, formatQty }: Props) {
   if (!preview) {
@@ -32,23 +27,5 @@ export function AllocationHint({ preview, formatQty }: Props) {
     )
   }
 
-  // allocations đã theo thứ tự FEFO nên lô đầu là lô cận hạn nhất.
-  const nearest = preview.allocations[0]
-  return (
-    <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-xs')}>
-      <span className='text-muted-foreground'>
-        Lấy từ:{' '}
-        {preview.allocations.map((a, i) => (
-          <span key={a.lotId}>
-            {i > 0 && ' → '}
-            <span className='text-foreground font-mono'>{formatLotNumber(a.lotNumber)}</span> (
-            {/* Hàng không theo lô: HSD canh gác, không in "HSD —". */}
-            {!isNoExpiry(a.expDate) && `HSD ${formatIsoDate(a.expDate)}, `}
-            {formatQty(a.qtyInBase)})
-          </span>
-        ))}
-      </span>
-      {nearest && <ExpiryBadge expDate={nearest.expDate} />}
-    </div>
-  )
+  return null
 }
