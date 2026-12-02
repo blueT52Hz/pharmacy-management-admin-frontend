@@ -469,7 +469,7 @@ export function RunItemsSection({
                     >
                       Trước
                     </Button>
-                    <span className='tabular-nums'>
+                    <span className='whitespace-nowrap tabular-nums'>
                       Trang {page} / {totalPages}
                     </span>
                     <Button

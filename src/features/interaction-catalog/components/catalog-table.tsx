@@ -9,28 +9,17 @@ import { getApiError } from '@/lib/get-api-error'
 import { cn } from '@/lib/utils'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { DataTablePagination, FIXED_TABLE_FRAME_CLASS, STICKY_TABLE_HEADER_CLASS } from '@/components/data-table'
-import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ClampText } from './clamp-text'
+import { LevelBadge } from './level-badge'
 import { NoteCell } from './note-cell'
 import { useServerPaginationTable } from './use-server-pagination-table'
 
 const ALL = '__all__'
 const DEFAULT_PAGE_SIZE = 20
-
-const LEVEL_CLASS: Record<string, string> = {
-  Major: 'border-destructive/30 bg-destructive/10 text-destructive',
-  Moderate: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  Minor: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400',
-  Unknown: 'text-muted-foreground',
-}
-
-const LevelBadge = ({ level }: { level: string }) => (
-  <Badge variant='outline' className={cn('whitespace-nowrap', LEVEL_CLASS[level])}>{LEVEL_LABELS[level] ?? level}</Badge>
-)
 
 interface NoteProps { noteKey: string; note: CatalogNote | null }
 type Row = { noteKey: string; note: CatalogNote | null }

@@ -111,7 +111,7 @@ export function SupplierDebtTab({ supplier }: { supplier: SupplierListItem }) {
             <>
               <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => setPage(page - 1)}>Trước</Button>
               <Button variant='outline' size='sm' disabled={page >= last} onClick={() => setPage(page + 1)}>Sau</Button>
-              <span className='text-muted-foreground'>Trang {page}/{last} · {data.total} giao dịch</span>
+              <span className='text-muted-foreground whitespace-nowrap'>Trang {page}/{last} · {data.total} giao dịch</span>
             </>
           )}
         </div>
