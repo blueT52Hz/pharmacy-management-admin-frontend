@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { UNDERLINE_TAB, UNDERLINE_TAB_LIST } from '@/features/drugs/components/underline-tabs-classes'
 import { CustomerAddressesTab } from './customer-addresses-tab'
-import { CustomerDebtTab } from './customer-debt-tab'
 import { CustomerFormDialog } from './customer-form-dialog'
 import { CustomerInfoTab } from './customer-info-tab'
 import { CustomerOrdersTab } from './customer-orders-tab'
@@ -15,11 +14,10 @@ import { useCustomerStatusActions } from './use-customer-status-actions'
 /**
  * Chi tiết mở ngay dưới dòng — cùng khuôn NCC: tab gạch chân (KiotViet),
  * footer: trái Xoá, phải Chỉnh sửa + Ngừng/Cho phép hoạt động.
- * Tab Lịch sử bán cần order:read, tab Nợ cần customer-debt:read.
+ * Tab Lịch sử bán cần order:read.
  */
 export function CustomerRowDetail({ customer: c }: { customer: CustomerListItem }) {
   const canSeeOrders = useCan('order:read')
-  const canSeeDebt = useCan('customer-debt:read')
   const canUpdate = useCan('customer:update')
   const canDelete = useCan('customer:delete')
   const [editing, setEditing] = useState(false)
@@ -32,14 +30,12 @@ export function CustomerRowDetail({ customer: c }: { customer: CustomerListItem 
         <TabsList className={UNDERLINE_TAB_LIST}>
           <TabsTrigger value='info' className={UNDERLINE_TAB}>Thông tin</TabsTrigger>
           {canSeeOrders && <TabsTrigger value='orders' className={UNDERLINE_TAB}>Lịch sử bán hàng</TabsTrigger>}
-          {canSeeDebt && <TabsTrigger value='debt' className={UNDERLINE_TAB}>Nợ cần thu từ khách</TabsTrigger>}
           <TabsTrigger value='addresses' className={UNDERLINE_TAB}>Địa chỉ nhận hàng</TabsTrigger>
         </TabsList>
         <TabsContent value='info'><CustomerInfoTab customer={c} /></TabsContent>
         {canSeeOrders && (
           <TabsContent value='orders'><CustomerOrdersTab customerId={c.id} customerCode={c.code} /></TabsContent>
         )}
-        {canSeeDebt && <TabsContent value='debt'><CustomerDebtTab customerId={c.id} /></TabsContent>}
         <TabsContent value='addresses'><CustomerAddressesTab customer={c} /></TabsContent>
       </Tabs>
       {(canDelete || canUpdate) && (

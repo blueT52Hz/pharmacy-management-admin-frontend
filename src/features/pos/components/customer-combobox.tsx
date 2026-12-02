@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Plus, Search, UserRound, X } from 'lucide-react'
+import type { Customer } from '@/api/contract'
+import { rememberPickedCustomer } from '@/api/hooks/customer-picked-cache'
+import { useCustomerPicker } from '@/api/hooks/use-customer-picker'
 import { useCustomers } from '@/api/hooks/use-customers'
-import { useStoreSettings } from '@/api/hooks/use-store-settings'
-import { useBranchStore } from '@/stores/branch-store'
-import { containsVi } from '@/lib/text'
 import { cn } from '@/lib/utils'
 import { CustomerFormDialog } from '@/features/customers/components/customer-form-dialog'
 
@@ -17,28 +18,26 @@ type Props = {
 }
 
 /**
- * Ô "Tìm khách hàng (F4)" của KiotViet: gõ mã/tên/SĐT (không cần dấu) → chọn trong
- * danh sách; nút ＋ tạo khách mới. Đã chọn → hiện tên xanh kèm × để bỏ (về khách lẻ).
+ * Ô "Tìm khách hàng (F4)" của KiotViet: gõ tên/SĐT → chọn trong danh sách; nút ＋ tạo khách mới. Đã chọn → hiện
+ * tên xanh kèm × để bỏ (về khách lẻ, mặc định). Gõ đủ SĐT 10 số thì tra thêm toàn chuỗi: khách chưa liên kết chi
+ * nhánh vẫn chọn được (đơn POS sẽ liên kết họ với chi nhánh). Xem use-customer-picker.ts.
  */
 export function CustomerCombobox({ value, onChange, disabled }: Props) {
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const [createOpen, setCreateOpen] = useState(false)
-  const byBranch = useStoreSettings().settings.customerByBranch
-  const workingBranchId = useBranchStore((s) => s.selectedBranchId)
-  // Bật "Quản lý KH theo chi nhánh" → chỉ chọn được KH của chi nhánh đang làm việc.
-  const { data: choices } = useCustomers(undefined, { branchId: byBranch ? (workingBranchId ?? undefined) : undefined })
+  const qc = useQueryClient()
+  const { matches, unlinkedIds } = useCustomerPicker(text)
+  // KH đang chọn có thể đã ngừng hoạt động - vẫn hiện tên (tra từ danh sách không lọc; bản BE: khách đã chọn/tạo).
   const { data: all } = useCustomers()
-  // KH đang chọn có thể đã ngừng hoạt động / khác chi nhánh — vẫn hiện tên (tra từ danh sách không lọc).
   const selected = (all ?? []).find((c) => c.id === value)
   const q = text.trim()
-  const matches = (choices ?? [])
-    .filter((c) => c.isActive && (!q || containsVi([c.code, c.name, c.phone].join(' '), q)))
-    .slice(0, 10)
 
-  const pick = (id: string) => {
-    onChange(id)
+  const pick = (customer: Customer) => {
+    // Bản BE: ghi nhớ để POS tra SĐT/tên theo id khi lập đơn (không có API "mọi khách").
+    rememberPickedCustomer(qc, customer)
+    onChange(customer.id)
     setText('')
     setOpen(false)
   }
@@ -78,7 +77,7 @@ export function CustomerCombobox({ value, onChange, disabled }: Props) {
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') setActive((i) => Math.min(i + 1, matches.length - 1))
             else if (e.key === 'ArrowUp') setActive((i) => Math.max(i - 1, 0))
-            else if (e.key === 'Enter' && matches[active]) pick(matches[active].id)
+            else if (e.key === 'Enter' && matches[active]) pick(matches[active])
             else if (e.key === 'Escape') setOpen(false)
           }}
         />
@@ -97,18 +96,21 @@ export function CustomerCombobox({ value, onChange, disabled }: Props) {
               <button key={c.id} type='button' onMouseEnter={() => setActive(i)}
                 onMouseDown={(e) => {
                   e.preventDefault()
-                  pick(c.id)
+                  pick(c)
                 }}
                 className={cn('block w-full px-6 py-2 text-start text-sm', i === active && 'bg-accent')}>
                 <span className='block'>{c.name}</span>
                 <span className='block'>Mã: {c.code}{c.phone ? ` · ${c.phone}` : ''}</span>
+                {unlinkedIds.has(c.id) && (
+                  <span className='text-muted-foreground block text-xs'>Chưa có ở chi nhánh này, sẽ được thêm khi bán</span>
+                )}
               </button>
             ))
           )}
         </div>
       )}
 
-      <CustomerFormDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={(c) => pick(c.id)} />
+      <CustomerFormDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={pick} />
     </div>
   )
 }

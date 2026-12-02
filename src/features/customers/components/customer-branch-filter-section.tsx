@@ -1,44 +1,38 @@
 import { useBranches } from '@/api/hooks/use-branches'
+import { isRealDomain } from '@/api/real-domains'
 import { useBranchStore } from '@/stores/branch-store'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { FilterSection } from '@/features/drugs/components/products-filter-sections'
 
 /**
- * "Chi nhánh" — chỉ hiện khi bật "Quản lý KH theo chi nhánh" (KiotViet: xem KH chi nhánh khác nếu được phân quyền).
- * value: undefined = chi nhánh đang làm việc, 'all' = mọi chi nhánh truy cập được, còn lại id phân cách dấu phẩy.
- * Bỏ chọn hết → về mặc định (chi nhánh đang làm việc).
+ * "Chi nhánh đang xem" (bản BE). Khách là hồ sơ dùng chung toàn chuỗi; nhóm, ghi chú, tổng bán luôn tính theo MỘT
+ * chi nhánh (hoặc toàn chuỗi). value: undefined = chi nhánh đang làm việc, 'all' = toàn chuỗi, còn lại = id chi nhánh.
+ * Chỉ hiện khi tài khoản có nhiều hơn một chi nhánh (nhân viên chi nhánh bị khoá vào chi nhánh mình).
  */
 export function CustomerBranchFilterSection({ value, onChange }: { value?: string; onChange: (v?: string) => void }) {
   const { data: branches = [] } = useBranches()
   const workingBranchId = useBranchStore((s) => s.selectedBranchId)
-  const all = value === 'all'
-  const picked = all ? branches.map((b) => b.id) : value ? value.split(',') : workingBranchId ? [workingBranchId] : []
+  if (!isRealDomain('customer') || branches.length <= 1) return null
 
-  const toggle = (id: string, on: boolean) => {
-    const next = on ? [...new Set([...picked, id])] : picked.filter((x) => x !== id)
-    if (next.length === 0) return onChange(undefined)
-    // Chọn đủ mọi chi nhánh = "Tất cả"; đúng một chi nhánh đang làm việc = mặc định.
-    if (next.length === branches.length && branches.length > 1) return onChange('all')
-    if (next.length === 1 && next[0] === workingBranchId) return onChange(undefined)
-    onChange(next.join(','))
-  }
-
-  if (branches.length <= 1) return null
+  const current = value ?? workingBranchId ?? 'all'
   return (
     <FilterSection title='Chi nhánh' active={Boolean(value)}>
-      <div className='space-y-2'>
+      <RadioGroup
+        value={current}
+        // Chọn lại chi nhánh đang làm việc = về mặc định (bỏ khỏi URL).
+        onValueChange={(v) => onChange(v === workingBranchId ? undefined : v)}
+        className='space-y-1'
+      >
         <Label className='flex items-center gap-2 font-normal'>
-          <Checkbox checked={all} onCheckedChange={(v) => onChange(v === true ? 'all' : undefined)} />
-          Tất cả chi nhánh
+          <RadioGroupItem value='all' /> Toàn chuỗi
         </Label>
         {branches.map((b) => (
           <Label key={b.id} className='flex items-center gap-2 font-normal'>
-            <Checkbox checked={picked.includes(b.id)} onCheckedChange={(v) => toggle(b.id, v === true)} />
-            {b.name}
+            <RadioGroupItem value={b.id} /> {b.name}
           </Label>
         ))}
-      </div>
+      </RadioGroup>
     </FilterSection>
   )
 }

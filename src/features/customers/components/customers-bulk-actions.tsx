@@ -3,7 +3,6 @@ import { FileDown, Lock, Tags, Trash2, Unlock, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { CustomerListItem } from '@/api/contract'
 import { useCustomerGroups } from '@/api/hooks/use-customer-groups'
-import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { useActivateCustomer, useDeactivateCustomer, useDeleteCustomer, useUpdateCustomer } from '@/api/hooks/use-customers'
 import { useCan } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
@@ -22,8 +21,6 @@ type Pending = 'deactivate' | 'activate' | 'delete' | null
 export function CustomersBulkActions({ selected, onDone }: { selected: CustomerListItem[]; onDone: () => void }) {
   const canUpdate = useCan('customer:update')
   const canDelete = useCan('customer:delete')
-  const canSeeDebt = useCan('customer-debt:read')
-  const byBranch = useStoreSettings().settings.customerByBranch
   const { data: groups = [] } = useCustomerGroups()
   const update = useUpdateCustomer()
   const deactivate = useDeactivateCustomer()
@@ -94,7 +91,7 @@ export function CustomersBulkActions({ selected, onDone }: { selected: CustomerL
   return (
     <div className='bg-primary/10 text-primary flex h-8 items-center gap-1 rounded-md ps-3 pe-1 text-sm font-medium'>
       <span className='me-1'>Đã chọn {selected.length} khách hàng</span>
-      <Button variant='ghost' size='sm' className='h-6 px-2' onClick={() => downloadCustomersCsv(selected, canSeeDebt, byBranch)}>
+      <Button variant='ghost' size='sm' className='h-6 px-2' onClick={() => downloadCustomersCsv(selected)}>
         <FileDown className='size-3.5' /> Xuất file
       </Button>
       {canUpdate && (

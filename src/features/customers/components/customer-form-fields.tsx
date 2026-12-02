@@ -98,7 +98,7 @@ export const GenderField = ({ form, required }: { form: Form; required?: boolean
     toValue={(v) => v as CreateCustomerInput['gender']} required={required} />
 )
 
-/** Chi nhánh của KH — chỉ hiện khi bật "Quản lý KH theo chi nhánh"; đổi = chuyển KH sang chi nhánh khác. */
+/** Chi nhánh sẽ liên kết khách khi TẠO - chỉ hiện cho tài khoản toàn chuỗi chưa chọn chi nhánh làm việc. */
 export function BranchField({ form, branches }: { form: Form; branches: Branch[] }) {
   return (
     <FormField
