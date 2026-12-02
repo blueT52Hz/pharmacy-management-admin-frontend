@@ -104,10 +104,10 @@ export function PosPendingOrders() {
       invoiceTabs.switchTab(opened.id)
       return
     }
-    if (st.lines.length > 0 || st.bePending) invoiceTabs.newTab()
+    // Tra khách của đơn TRƯỚC khi mở tab / nạp giỏ: không mở giỏ thiếu khách (sửa ghi chú/bảng giá sẽ huỷ đơn cũ
+    // và lập đơn khách lẻ). Đơn khách lẻ (không SĐT) mở bình thường.
     const phone = normalizeVnPhone(o.customerPhone)
     let customerId = phone ? customers?.find((c) => normalizeVnPhone(c.phone) === phone)?.id : undefined
-    // Bản BE: khách của đơn có thể chưa nằm trong cache phiên → tra theo SĐT rồi ghi nhớ, để giỏ vẫn giữ khách.
     if (!customerId && phone && isRealDomain('customer')) {
       try {
         const found = (await beLookupCustomer(phone)).customer
@@ -116,9 +116,16 @@ export function PosPendingOrders() {
           customerId = found.id
         }
       } catch {
-        /* không tra được: mở giỏ không khách, đơn BE vẫn giữ khách cũ nếu chỉ sửa dòng */
+        /* xử lý chung bên dưới */
+      }
+      if (!customerId) {
+        toast.error('Không tải được khách của đơn, thử lại')
+        return
       }
     }
+    // Sau lúc chờ mạng người dùng có thể đã đổi tab: đọc lại trạng thái giỏ rồi mới mở tab mới.
+    const cur = useCartStore.getState()
+    if (cur.lines.length > 0 || cur.bePending) invoiceTabs.newTab()
     const { cart, priceBookId } = pendingOrderToCart(o, customerId)
     useCartStore.setState(cart)
     if (useCartStore.getState().priceBookId !== priceBookId) useCartStore.getState().setPriceBookId(priceBookId)
