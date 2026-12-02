@@ -58,7 +58,7 @@ export function DrugDetailMovementsTab({ drugId }: { drugId: string }) {
       {pages > 1 && (
         <div className='flex items-center justify-end gap-2 text-sm'>
           <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => setPage(page - 1)}>Trước</Button>
-          <span>Trang {page}/{pages}</span>
+          <span className='whitespace-nowrap'>Trang {page}/{pages}</span>
           <Button variant='outline' size='sm' disabled={page >= pages} onClick={() => setPage(page + 1)}>Sau</Button>
         </div>
       )}
