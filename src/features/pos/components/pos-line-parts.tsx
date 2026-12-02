@@ -21,32 +21,26 @@ export const CART_COL = {
   actions: 'w-16',
 } as const
 
-/** Header mini của giỏ: nhãn cột số. Bán nhanh: đủ cột; Bán thường: khớp hàng dưới (SL · đơn giá · thành tiền). */
+/**
+ * Header mini của giỏ: nhãn cột, chỉ cho Bán nhanh (một hàng/dòng, đủ cột). Bán thường mỗi dòng là thẻ 2 hàng tự
+ * giải thích (SL · ĐVT × đơn giá, thành tiền ở góc phải) nên không cần header - header cũ chỉ khớp được hàng dưới.
+ */
 export function CartLinesHeader({ layout }: { layout: 'normal' | 'quick' }) {
+  if (layout === 'normal') return null
   const h = 'shrink-0 truncate'
   return (
     <div className='bg-background text-muted-foreground sticky top-0 z-10 rounded-md border px-[17px] py-1.5 text-xs font-medium'>
-      {layout === 'quick' ? (
-        <div className='flex items-center gap-4'>
-          <span className={cn(h, CART_COL.stt)}>#</span>
-          <span className={cn(h, CART_COL.trash)} />
-          <span className={cn(h, CART_COL.code)}>Mã hàng</span>
-          <span className='min-w-0 flex-1 truncate'>Tên hàng</span>
-          <span className={cn(h, CART_COL.unit)}>ĐVT</span>
-          <span className={cn(h, CART_COL.qty, 'text-center')}>Số lượng</span>
-          <span className={cn(h, CART_COL.price, 'text-end')}>Đơn giá</span>
-          <span className={cn(h, CART_COL.amount, 'text-end')}>Thành tiền</span>
-          <span className={cn(h, CART_COL.actions)} />
-        </div>
-      ) : (
-        <div className='flex items-center gap-4 ps-[4.75rem]'>
-          <span className={cn(h, CART_COL.qty, 'text-center')}>Số lượng</span>
-          <div className='flex-1' />
-          <span className={cn(h, CART_COL.price, 'text-end')}>Đơn giá</span>
-          <span className={cn(h, CART_COL.amount, 'text-end')}>Thành tiền</span>
-          <span className={cn(h, CART_COL.actions)} />
-        </div>
-      )}
+      <div className='flex items-center gap-4'>
+        <span className={cn(h, CART_COL.stt)}>#</span>
+        <span className={cn(h, CART_COL.trash)} />
+        <span className={cn(h, CART_COL.code)}>Mã hàng</span>
+        <span className='min-w-0 flex-1 truncate'>Tên hàng</span>
+        <span className={cn(h, CART_COL.unit)}>ĐVT</span>
+        <span className={cn(h, CART_COL.qty, 'text-center')}>Số lượng</span>
+        <span className={cn(h, CART_COL.price, 'text-end')}>Đơn giá</span>
+        <span className={cn(h, CART_COL.amount, 'text-end')}>Thành tiền</span>
+        <span className={cn(h, CART_COL.actions)} />
+      </div>
     </div>
   )
 }

@@ -23,7 +23,7 @@ export function PosForWhomInput({ value, onChange, disabled }: Props) {
     <label className='text-muted-foreground flex items-center gap-2 text-xs'>
       <span className='shrink-0'>Mua cho</span>
       <input list={id} autoComplete='off' maxLength={HEALTH_FOR_WHOM_MAX} disabled={disabled}
-        placeholder='Bản thân, Mẹ, Con trai... (bỏ trống nếu không cần)' value={value ?? ''}
+        placeholder='Bản thân, Mẹ, Con trai...' title='Bỏ trống nếu không cần' value={value ?? ''}
         onChange={(e) => onChange(e.target.value || undefined)}
         className='text-foreground focus:border-primary min-w-0 flex-1 border-b bg-transparent outline-none' />
       <datalist id={id}>
