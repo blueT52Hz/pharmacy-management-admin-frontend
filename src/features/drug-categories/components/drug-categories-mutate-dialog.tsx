@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import {
-  BRANCH_STATUS_LABELS,
   createDrugCategorySchema,
   type CreateDrugCategoryInput,
   type DrugCategory,
@@ -22,27 +21,16 @@ import {
 import { getApiError } from '@/lib/get-api-error'
 import { Button } from '@/components/ui/button'
 import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
-import { NumberInput } from '@/components/number-input'
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
-import { SelectDropdown } from '@/components/select-dropdown'
-import { SCROLL_BODY, SCROLL_SHEET_CONTENT } from '@/components/ui/scroll-layout'
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Form } from '@/components/ui/form'
+import { DrugCategoriesFormFields } from './drug-categories-form-fields'
 
 type Props = {
   open: boolean
@@ -51,9 +39,6 @@ type Props = {
   /** Nhóm cha điền sẵn khi tạo nhóm con từ cây. */
   presetParentId?: string | null
 }
-
-/** Radix Select không nhận value rỗng nên dùng sentinel cho "không có nhóm cha". */
-const NO_PARENT = '__none__'
 
 const emptyValues = (parentId: string | null): CreateDrugCategoryInput => ({
   code: '', name: '', parentId, sortOrder: 0, status: 'ACTIVE',
@@ -70,7 +55,7 @@ function changedFields(v: CreateDrugCategoryInput, init: CreateDrugCategoryInput
   return out
 }
 
-export function DrugCategoriesMutateDrawer({
+export function DrugCategoriesMutateDialog({
   open,
   onOpenChange,
   currentRow,
@@ -93,7 +78,7 @@ export function DrugCategoriesMutateDrawer({
     defaultValues: initial,
   })
 
-  // Drawer tạo luôn mounted nên defaultValues chỉ chạy 1 lần: nạp lại nhóm cha mỗi lần mở.
+  // Hộp thoại tạo luôn mounted nên defaultValues chỉ chạy 1 lần: nạp lại nhóm cha mỗi lần mở.
   useEffect(() => {
     if (open && !currentRow) form.reset(emptyValues(presetParentId))
   }, [open, currentRow, presetParentId, form])
@@ -142,123 +127,37 @@ export function DrugCategoriesMutateDrawer({
   const isPending = createCategory.isPending || updateCategory.isPending
 
   return (
-    <Sheet
+    <Dialog
       open={open}
       onOpenChange={(v) => {
         onOpenChange(v)
         form.reset()
       }}
     >
-      <SheetContent className={SCROLL_SHEET_CONTENT}>
-        <SheetHeader className='text-start'>
-          <SheetTitle>{isUpdate ? 'Sửa nhóm hàng' : 'Thêm nhóm hàng'}</SheetTitle>
-          <SheetDescription>
+      <DialogContent className='sm:max-w-lg'>
+        <DialogHeader className='text-start'>
+          <DialogTitle>{isUpdate ? 'Sửa nhóm hàng' : 'Thêm nhóm hàng'}</DialogTitle>
+          <DialogDescription>
             {isUpdate
               ? 'Cập nhật tên và nhóm cha. '
               : 'Nhập tên nhóm hàng mới. '}
             Bấm Lưu khi hoàn tất.
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
         <Form {...form}>
           <form
             id='drug-categories-form'
             onSubmit={form.handleSubmit(onSubmit)}
-            className={`${SCROLL_BODY} space-y-5 px-4`}
+            // 16rem ≈ tiêu đề + chân + padding: màn rất thấp chỉ thân form cuộn, nút Lưu không bị đẩy khuất.
+            className='max-h-[min(65vh,calc(100dvh-16rem))] space-y-5 overflow-y-auto px-1'
           >
-            <FormField
-              control={form.control}
-              name='name'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Tên nhóm *</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name='code'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Mã nhóm</FormLabel>
-                  <FormControl>
-                    <Input placeholder='THUOC_KE_DON' {...field} />
-                  </FormControl>
-                  <FormDescription>Tuỳ chọn. Tự viết hoa; chỉ chữ không dấu, số, - và _</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className='grid grid-cols-2 gap-4'>
-              <FormField
-                control={form.control}
-                name='sortOrder'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Thứ tự</FormLabel>
-                    <FormControl>
-                      <NumberInput
-                        min={0}
-                        name={field.name}
-                        ref={field.ref}
-                        onBlur={field.onBlur}
-                        value={field.value}
-                        onValueChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name='status'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Trạng thái</FormLabel>
-                    <SelectDropdown
-                      isControlled
-                      defaultValue={field.value}
-                      onValueChange={field.onChange}
-                      items={(['ACTIVE', 'INACTIVE'] as const).map((s) => ({
-                        value: s, label: BRANCH_STATUS_LABELS[s],
-                      }))}
-                    />
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <FormField
-              control={form.control}
-              name='parentId'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nhóm cha</FormLabel>
-                  <SelectDropdown
-                    isControlled
-                    defaultValue={field.value ?? NO_PARENT}
-                    onValueChange={(v) =>
-                      field.onChange(v === NO_PARENT ? null : v)
-                    }
-                    items={[
-                      { value: NO_PARENT, label: 'Không có (nhóm gốc)' },
-                      ...parentOptions,
-                    ]}
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <DrugCategoriesFormFields control={form.control} parentOptions={parentOptions} />
           </form>
         </Form>
-        <SheetFooter className='gap-2'>
-          <SheetClose asChild>
+        <DialogFooter className='gap-2'>
+          <DialogClose asChild>
             <Button variant='outline'>Huỷ</Button>
-          </SheetClose>
+          </DialogClose>
           <Button
             form='drug-categories-form'
             type='submit'
@@ -266,8 +165,8 @@ export function DrugCategoriesMutateDrawer({
           >
             Lưu
           </Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
