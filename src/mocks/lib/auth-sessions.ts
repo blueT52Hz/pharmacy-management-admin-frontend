@@ -112,30 +112,42 @@ export function openSession(userId: string, previousSid: string | undefined, ttl
   return session
 }
 
-/** Tên thiết bị gọn từ user-agent (BE `describeUserAgent`): "Chrome trên Windows". */
-export function describeUserAgent(ua: string | null): string {
-  if (!ua) return 'Thiết bị không rõ'
-  const browser = /Edg\//.test(ua)
-    ? 'Edge'
-    : /Firefox\//.test(ua)
-      ? 'Firefox'
-      : /Chrome\//.test(ua)
-        ? 'Chrome'
-        : /Safari\//.test(ua)
-          ? 'Safari'
-          : 'Trình duyệt'
-  const os = /iPhone|iPad/.test(ua)
-    ? 'iOS'
-    : /Android/.test(ua)
-      ? 'Android'
-      : /Windows/.test(ua)
-        ? 'Windows'
-        : /Mac OS X/.test(ua)
-          ? 'macOS'
-          : /Linux/.test(ua)
-            ? 'Linux'
-            : null
-  return os ? `${browser} trên ${os}` : browser
+/**
+ * Tên thiết bị từ user-agent — chép nguyên `describeUserAgent` của BE (`user-agent.util.ts`): "Chrome · Windows",
+ * "Safari · iOS"; không nhận ra gì thì "Thiết bị không xác định". Thứ tự kiểm tra quan trọng (Edge/Opera mang chuỗi
+ * "Chrome", Chrome mang chuỗi "Safari").
+ */
+const BROWSERS: [RegExp, string][] = [
+  [/Edg(e|A|iOS)?\//, 'Edge'],
+  [/OPR\/|Opera/, 'Opera'],
+  [/coc_coc_browser/i, 'Cốc Cốc'],
+  [/SamsungBrowser\//, 'Samsung Internet'],
+  [/Firefox\/|FxiOS\//, 'Firefox'],
+  [/Chrome\/|CriOS\/|Chromium\//, 'Chrome'],
+  [/Version\/[\d.]+.*Safari\//, 'Safari'],
+  [/PostmanRuntime\//, 'Postman'],
+  [/^curl\//, 'curl'],
+  [/okhttp\//i, 'Ứng dụng Android'],
+  [/^Dart\//, 'Ứng dụng di động'],
+]
+
+const SYSTEMS: [RegExp, string][] = [
+  [/Windows/, 'Windows'],
+  [/Android/, 'Android'],
+  [/iPhone|iPad|iPod/, 'iOS'],
+  [/CrOS/, 'ChromeOS'],
+  [/Mac OS X|Macintosh/, 'macOS'],
+  [/Linux/, 'Linux'],
+]
+
+export const UNKNOWN_DEVICE = 'Thiết bị không xác định'
+
+export function describeUserAgent(ua: string | null | undefined): string {
+  if (!ua) return UNKNOWN_DEVICE
+  const browser = BROWSERS.find(([pattern]) => pattern.test(ua))?.[1]
+  const system = SYSTEMS.find(([pattern]) => pattern.test(ua))?.[1]
+  const parts = [browser, system].filter((part): part is string => !!part)
+  return parts.length ? parts.join(' · ') : UNKNOWN_DEVICE
 }
 
 export function toAuthSessionView(s: MockAuthSession, currentSid: string | undefined): AuthSession {

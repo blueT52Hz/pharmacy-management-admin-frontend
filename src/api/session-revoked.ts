@@ -34,8 +34,8 @@ export const SESSION_REVOKE_MESSAGES: Record<SessionRevokeReason, string> = {
   ADMIN: 'Phiên đăng nhập đã bị quản trị viên thu hồi',
 }
 
-/** Dữ liệu cũ (không có `details`) và BE không kèm câu báo. */
-const DEFAULT_MESSAGE = 'Phiên đăng nhập đã bị thu hồi, vui lòng đăng nhập lại'
+/** Không rõ lý do (dữ liệu cũ, không có `details`) — đúng câu BE `ErrorCode.SESSION_REVOKED`. */
+export const SESSION_REVOKED_DEFAULT_MESSAGE = 'Phiên đăng nhập đã bị thu hồi'
 
 /** Do chính người dùng chủ động trên trình duyệt này (đăng xuất, đăng nhập lại) — không báo gì. */
 const SILENT_REASONS: ReadonlySet<string> = new Set<SessionRevokeReason>(['LOGOUT', 'RELOGIN'])
@@ -55,9 +55,12 @@ export function sessionRevokedInfo(error: unknown): SessionRevokedNotice | null 
   // Ưu tiên câu của BE (đã theo lý do); thiếu thì tra theo lý do.
   const message =
     (typeof data.message === 'string' && data.message.trim()) ||
-    (reason ? SESSION_REVOKE_MESSAGES[reason] : DEFAULT_MESSAGE)
+    (reason ? SESSION_REVOKE_MESSAGES[reason] : SESSION_REVOKED_DEFAULT_MESSAGE)
   return { reason, message }
 }
+
+/** 1303 có kèm `details.reason` — phiên THẬT SỰ bị thu hồi với lý do rõ (đường thiết bị bị đá chính). */
+export const hasSessionRevokeReason = (error: unknown) => sessionRevokedInfo(error)?.reason != null
 
 export const isSilentRevokeReason = (reason: string | null) => reason !== null && SILENT_REASONS.has(reason)
 

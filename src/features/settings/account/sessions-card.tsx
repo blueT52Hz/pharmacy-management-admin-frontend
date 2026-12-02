@@ -17,12 +17,16 @@ const isSessionNotFound = (error: unknown) =>
   getApiError(error)?.code === 'SESSION_NOT_FOUND' ||
   (error instanceof AxiosError && error.response?.status === 404)
 
+/** BE throttle `/auth/sessions`: 429 chỉ là bấm quá nhanh — phiên vẫn sống, không coi là đã đăng xuất. */
+const isThrottled = (error: unknown) => error instanceof AxiosError && error.response?.status === 429
+const THROTTLED_MESSAGE = 'Thao tác quá nhanh, thử lại sau'
+
 /**
  * Thiết bị đang đăng nhập (đa phiên, tối đa 5): đăng nhập thiết bị thứ 6 thì cả 5 phiên cũ bị đăng xuất.
  * Đăng xuất từng thiết bị có hộp xác nhận; đăng xuất chính thiết bị này thì kết thúc phiên như nút Đăng xuất.
  */
 export function SessionsCard() {
-  const { data: sessions, isPending, isError, refetch } = useAuthSessions()
+  const { data: sessions, isPending, isError, error, refetch } = useAuthSessions()
   const { mutate, isPending: isRevoking } = useRevokeAuthSession()
   const endSession = useEndSession()
   const [target, setTarget] = useState<AuthSession | null>(null)
@@ -44,7 +48,9 @@ export function SessionsCard() {
         },
         onError: (error) => {
           setTarget(null)
-          if (isSessionNotFound(error)) {
+          if (isThrottled(error)) {
+            toast.error(THROTTLED_MESSAGE)
+          } else if (isSessionNotFound(error)) {
             // Thiết bị đã tự đăng xuất / hết hạn trong lúc xem: danh sách tự tải lại (onSettled của hook).
             toast.info('Thiết bị đã đăng xuất')
             if (current) void endSession()
@@ -68,7 +74,7 @@ export function SessionsCard() {
   if (isError) {
     return (
       <div className='col-span-full flex items-center gap-3 text-sm text-muted-foreground'>
-        Không tải được danh sách thiết bị.
+        {isThrottled(error) ? `${THROTTLED_MESSAGE}.` : 'Không tải được danh sách thiết bị.'}
         <Button type='button' variant='outline' size='sm' onClick={() => void refetch()}>
           Thử lại
         </Button>
@@ -91,7 +97,7 @@ export function SessionsCard() {
             <div className='min-w-0 flex-1 space-y-0.5'>
               <div className='flex flex-wrap items-center gap-2'>
                 <span className='truncate text-sm font-medium' title={s.userAgent ?? undefined}>
-                  {s.device || 'Thiết bị không rõ'}
+                  {s.device || 'Thiết bị không xác định'}
                 </span>
                 {s.current && <Badge variant='secondary'>Thiết bị này</Badge>}
               </div>

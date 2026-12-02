@@ -2,7 +2,11 @@ import { http, HttpResponse } from 'msw'
 import { z } from 'zod'
 import { loginRequestSchema, type ApiError, type Session, type User } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
-import { SESSION_REVOKE_MESSAGES, type SessionRevokeReason } from '@/api/session-revoked'
+import {
+  SESSION_REVOKED_DEFAULT_MESSAGE,
+  SESSION_REVOKE_MESSAGES,
+  type SessionRevokeReason,
+} from '@/api/session-revoked'
 import { decodeToken, isExpired, signToken } from '@/mocks/domain/jwt'
 import {
   findSession,
@@ -45,7 +49,10 @@ const cookieSid = () => decodeToken(readRefresh() ?? '')?.sid
 const sessionRevoked = (reason: SessionRevokeReason | undefined) =>
   reason
     ? err(401, 'SESSION_REVOKED', SESSION_REVOKE_MESSAGES[reason], { reason })
-    : err(401, 'SESSION_REVOKED', 'Phiên đăng nhập đã bị thu hồi')
+    : err(401, 'SESSION_REVOKED', SESSION_REVOKED_DEFAULT_MESSAGE)
+
+const invalidToken = () => err(401, 'INVALID_TOKEN', 'Token không hợp lệ hoặc không được cung cấp')
+const tokenExpired = () => err(401, 'TOKEN_EXPIRED', 'Token đã hết hạn')
 
 /** Payload JWT của BE có thêm `role` (mã vai trò). Không xác minh chữ ký — mock chỉ cần biết ai đang gọi. */
 function roleOfBeToken(raw: string): string | null {
@@ -82,6 +89,8 @@ export function requireAuth(
   if (!role && payload.sid) {
     const s = findSession(payload.sid)
     if (!s || s.revokedAt) return sessionRevoked(s?.revokeReason)
+    // Như BE: phiên hết hạn tự nhiên (không bị thu hồi) → TOKEN_EXPIRED 1301, không phải SESSION_REVOKED.
+    if (Date.parse(s.expiresAt) <= Date.now()) return tokenExpired()
   }
   // Store được seed lại khi reload; token cũ có thể trỏ tới user không còn tồn tại.
   // Vai trò tự tạo (không có user seed cùng mã) → đóng vai SALES_STAFF, vai trò BRANCH ít quyền nhất.
@@ -135,20 +144,23 @@ export const authHandlers = [
 
   // Như BE: đọc refresh token từ cookie, không xoay vòng, chỉ trả access token mới.
   // Không có / sai cookie → INVALID_TOKEN; hết hạn → TOKEN_EXPIRED; phiên bị thu hồi → SESSION_REVOKED kèm lý do.
+  // Bị từ chối vì bất kỳ lý do nào thì BE xoá cookie — lần refresh sau là INVALID_TOKEN (lý do chỉ báo một lần).
   http.post('/api/auth/refresh', () => {
-    const payload = decodeToken(readRefresh() ?? '')
-    if (!payload) return err(401, 'INVALID_TOKEN', 'Token không hợp lệ hoặc không được cung cấp')
-    if (isExpired(payload)) {
+    const reject = (res: Response) => {
       writeRefresh(null)
-      return err(401, 'TOKEN_EXPIRED', 'Token đã hết hạn')
+      return res
     }
+    const payload = decodeToken(readRefresh() ?? '')
+    if (!payload) return reject(invalidToken())
+    if (isExpired(payload)) return reject(tokenExpired())
     const session = findSession(payload.sid)
-    if (!session) return err(401, 'INVALID_TOKEN', 'Token không hợp lệ hoặc không được cung cấp')
-    if (session.revokedAt) return sessionRevoked(session.revokeReason)
+    if (!session) return reject(invalidToken())
+    if (session.revokedAt) return reject(sessionRevoked(session.revokeReason))
+    if (Date.parse(session.expiresAt) <= Date.now()) return reject(tokenExpired())
     const user = store.users.find((u) => u.id === payload.sub && isUserActive(u))
     if (!user) {
       revokeSessions((s) => s.sid === session.sid, 'USER_INACTIVE')
-      return sessionRevoked('USER_INACTIVE')
+      return reject(sessionRevoked('USER_INACTIVE'))
     }
     touchSession(session.sid)
     return HttpResponse.json({ accessToken: signAccess(user, session.sid) })

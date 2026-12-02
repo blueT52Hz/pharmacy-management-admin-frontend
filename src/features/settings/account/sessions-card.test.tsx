@@ -21,7 +21,7 @@ const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString(
 const SESSIONS: AuthSession[] = [
   {
     sid: 'sid-this',
-    device: 'Chrome trên Linux',
+    device: 'Chrome · Linux',
     userAgent: 'Mozilla/5.0 Chrome',
     ip: '127.0.0.1',
     createdAt: minutesAgo(10),
@@ -31,7 +31,7 @@ const SESSIONS: AuthSession[] = [
   },
   {
     sid: 'sid-phone',
-    device: 'Safari trên iOS',
+    device: 'Safari · iOS',
     userAgent: null,
     ip: '113.161.42.7',
     createdAt: minutesAgo(60 * 26),
@@ -77,9 +77,9 @@ describe('SessionsCard — thiết bị đang đăng nhập', () => {
     await expect.element(s.getByText('2/5 thiết bị')).toBeVisible()
     const rows = s.getByTestId('auth-session-row')
     expect(rows.elements()).toHaveLength(2)
-    await expect.element(rows.nth(0).getByText('Chrome trên Linux')).toBeVisible()
+    await expect.element(rows.nth(0).getByText('Chrome · Linux')).toBeVisible()
     await expect.element(rows.nth(0).getByText('Thiết bị này')).toBeVisible()
-    await expect.element(rows.nth(1).getByText('Safari trên iOS')).toBeVisible()
+    await expect.element(rows.nth(1).getByText('Safari · iOS')).toBeVisible()
     expect(rows.nth(1).getByText('Thiết bị này').elements()).toHaveLength(0)
     await expect.element(rows.nth(1).getByText(/IP 113\.161\.42\.7/)).toBeVisible()
   })
@@ -90,7 +90,7 @@ describe('SessionsCard — thiết bị đang đăng nhập', () => {
     const rows = s.getByTestId('auth-session-row')
     await userEvent.click(rows.nth(1).getByRole('button', { name: 'Đăng xuất' }))
     const dialog = s.getByRole('alertdialog')
-    await expect.element(dialog.getByText(/Safari trên iOS/)).toBeVisible()
+    await expect.element(dialog.getByText(/Safari · iOS/)).toBeVisible()
     await userEvent.click(dialog.getByRole('button', { name: 'Đăng xuất' }))
 
     await vi.waitFor(() => expect(api.deleted).toEqual(['sid-phone']))
@@ -120,6 +120,25 @@ describe('SessionsCard — thiết bị đang đăng nhập', () => {
     await userEvent.click(s.getByTestId('auth-session-row').nth(1).getByRole('button', { name: 'Đăng xuất' }))
     await userEvent.click(s.getByRole('alertdialog').getByRole('button', { name: 'Đăng xuất' }))
     await vi.waitFor(() => expect(h.toast.info).toHaveBeenCalledWith('Thiết bị đã đăng xuất'))
+  })
+
+  it.each([1, 0])('429 (BE throttle) → báo thao tác quá nhanh, không coi là đã đăng xuất (hàng %i)', async (row) => {
+    setup(() => HttpResponse.json({ message: 'Too Many Requests', errorCode: 1008 }, { status: 429 }))
+    const s = await renderCard()
+    await userEvent.click(s.getByTestId('auth-session-row').nth(row).getByRole('button', { name: 'Đăng xuất' }))
+    await userEvent.click(s.getByRole('alertdialog').getByRole('button', { name: 'Đăng xuất' }))
+
+    await vi.waitFor(() => expect(h.toast.error).toHaveBeenCalledWith('Thao tác quá nhanh, thử lại sau'))
+    expect(h.toast.info).not.toHaveBeenCalled()
+    expect(h.toast.success).not.toHaveBeenCalled()
+    expect(h.endSession).not.toHaveBeenCalled()
+  })
+
+  it('tải danh sách bị 429 → báo thao tác quá nhanh kèm nút thử lại', async () => {
+    worker.use(http.get('/api/auth/sessions', () => HttpResponse.json({ message: 'Too Many Requests' }, { status: 429 })))
+    const s = await renderCard()
+    await expect.element(s.getByText('Thao tác quá nhanh, thử lại sau.')).toBeVisible()
+    await expect.element(s.getByRole('button', { name: 'Thử lại' })).toBeVisible()
   })
 
   it('đăng xuất chính thiết bị này → kết thúc phiên như Đăng xuất', async () => {
