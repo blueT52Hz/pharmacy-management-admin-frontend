@@ -105,6 +105,10 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1805: 'INTERACTION_APPROVAL_INVALID',
   1806: 'INTERACTION_APPROVER_INVALID',
   1807: 'INTERACTION_NOTE_CONFLICT',
+
+  // Khách hàng (pool dùng chung): 1900 kèm details { id, code, name } của khách đã giữ SĐT
+  1900: 'CUSTOMER_PHONE_EXISTS',
+  1901: 'CUSTOMER_IN_USE',
 }
 
 /** Mã chưa có trong bảng vẫn giữ được thông tin: `BE_<số>`. */

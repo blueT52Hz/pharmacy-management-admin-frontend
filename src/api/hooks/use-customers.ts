@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import {
-  customerDebtLedgerPageSchema,
   customerListPageSchema,
   customerOrderPageSchema,
   customerSchema,
@@ -10,24 +9,37 @@ import {
   type CustomerListItem,
 } from '@/api/contract'
 import { api } from '@/api/client'
+import { isRealDomain } from '@/api/real-domains'
+import {
+  beCreateCustomer, beCustomerCreators, beCustomerOrders, beDeleteCustomer, beFetchAllCustomerOrders,
+  beFetchAllCustomers, beLinkCustomer, beListCustomers, beSearchCustomers, beSetCustomerStatus,
+  beUpdateCustomer,
+} from '@/api/customers-be-api'
+import { rememberPickedCustomer, usePickedCustomers } from './customer-picked-cache'
 
-/** Tiền tố chung cho mọi query KH (mảng thô, danh sách, lịch sử, sổ nợ, địa chỉ) — invalidate một lần. */
+/** Tiền tố chung cho mọi query KH (mảng thô, danh sách, lịch sử, địa chỉ) - invalidate một lần. */
 const KEY = ['customers']
 
-/** Tham số `GET /customers/list` — đúng tên query string trên URL trang (customers-search.ts). */
+/** Tham số danh sách KH - đúng tên query string trên URL trang (customers-search.ts). */
 export type CustomerListParams = Record<string, string | number | undefined>
 
 /**
- * Mảng thô cho ô chọn KH (POS, hoá đơn). `branchId` chỉ ô chọn KH ở POS truyền khi bật
- * "Quản lý KH theo chi nhánh"; các nơi tra tên KH theo id gọi không lọc.
+ * Mảng thô cho ô chọn KH và tra tên/SĐT theo id. Chế độ BE: có `q` -> `GET /customer/search` (khách của chi nhánh
+ * làm việc); không có `q` -> khách phiên này đã chọn/tạo (xem customer-picked-cache.ts). Mock: `GET /customers`.
  */
-export function useCustomers(q?: string, opts?: { branchId?: string }) {
-  const branchId = opts?.branchId
-  return useQuery<Customer[]>({
-    queryKey: [...KEY, q ?? '', branchId ?? ''],
+export function useCustomers(q?: string) {
+  const real = isRealDomain('customer')
+  const term = q?.trim() ?? ''
+  const picked = usePickedCustomers()
+  const query = useQuery<Customer[]>({
+    queryKey: [...KEY, term],
+    enabled: !real || term !== '',
     queryFn: async () =>
-      z.array(customerSchema).parse((await api.get('/customers', { params: { q, branchId } })).data),
+      real
+        ? beSearchCustomers(term)
+        : z.array(customerSchema).parse((await api.get('/customers', { params: { q } })).data),
   })
+  return real && term === '' ? { ...query, data: picked.data } : query
 }
 
 /** Danh sách trang KH: số liệu bán hàng, lọc, sắp xếp, phân trang ở server. */
@@ -35,21 +47,27 @@ export function useCustomerList(params: CustomerListParams) {
   return useQuery({
     queryKey: [...KEY, 'list', params],
     placeholderData: (prev) => prev,
-    queryFn: async () => customerListPageSchema.parse((await api.get('/customers/list', { params })).data),
+    queryFn: async () =>
+      isRealDomain('customer')
+        ? beListCustomers(params)
+        : customerListPageSchema.parse((await api.get('/customers/list', { params })).data),
   })
 }
 
-/** Người đã tạo KH — ô lọc "Người tạo". */
+/** Người đã tạo KH - ô lọc "Người tạo". */
 export function useCustomerCreators() {
   return useQuery({
     queryKey: [...KEY, 'creators'],
     queryFn: async () =>
-      z.array(z.object({ id: z.string(), name: z.string() })).parse((await api.get('/customers/creators')).data),
+      isRealDomain('customer')
+        ? beCustomerCreators()
+        : z.array(z.object({ id: z.string(), name: z.string() })).parse((await api.get('/customers/creators')).data),
   })
 }
 
-/** Toàn bộ KH khớp lọc — cho Xuất file. */
+/** Toàn bộ KH khớp lọc - cho Xuất file. */
 export async function fetchCustomerListAll(params: CustomerListParams): Promise<CustomerListItem[]> {
+  if (isRealDomain('customer')) return beFetchAllCustomers(params)
   const { data } = await api.get('/customers/list', { params: { ...params, page: 1, pageSize: 100_000 } })
   return customerListPageSchema.parse(data).items
 }
@@ -60,26 +78,17 @@ export function useCustomerOrders(id: string, page: number) {
     queryKey: [...KEY, 'orders', id, page],
     placeholderData: (prev) => prev,
     queryFn: async () =>
-      customerOrderPageSchema.parse((await api.get(`/customers/${id}/orders`, { params: { page, pageSize: 10 } })).data),
+      isRealDomain('customer')
+        ? beCustomerOrders(id, page)
+        : customerOrderPageSchema.parse((await api.get(`/customers/${id}/orders`, { params: { page, pageSize: 10 } })).data),
   })
 }
 
-/** Toàn bộ lịch sử bán của KH — cho Xuất file ở tab Lịch sử. */
+/** Toàn bộ lịch sử bán của KH - cho Xuất file ở tab Lịch sử. */
 export async function fetchCustomerOrdersAll(id: string) {
+  if (isRealDomain('customer')) return beFetchAllCustomerOrders(id)
   const { data } = await api.get(`/customers/${id}/orders`, { params: { page: 1, pageSize: 100_000 } })
   return customerOrderPageSchema.parse(data).items
-}
-
-/** Tab "Nợ cần thu từ khách" (khối 1 luôn rỗng). */
-export function useCustomerDebtLedger(id: string, page: number) {
-  return useQuery({
-    queryKey: [...KEY, 'debt-ledger', id, page],
-    placeholderData: (prev) => prev,
-    queryFn: async () =>
-      customerDebtLedgerPageSchema.parse(
-        (await api.get(`/customers/${id}/debt-ledger`, { params: { page, pageSize: 10 } })).data
-      ),
-  })
 }
 
 function useInvalidate() {
@@ -91,10 +100,18 @@ function useInvalidate() {
 const handledByCaller = () => {}
 
 export function useCreateCustomer() {
+  const qc = useQueryClient()
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (input: CreateCustomerInput) => customerSchema.parse((await api.post('/customers', input)).data),
-    onSuccess: invalidate,
+    mutationFn: async (input: CreateCustomerInput) =>
+      isRealDomain('customer')
+        ? beCreateCustomer(input)
+        : customerSchema.parse((await api.post('/customers', input)).data),
+    onSuccess: (saved) => {
+      // Khách vừa tạo dùng được ngay ở POS (tra theo id) dù chưa qua ô tìm.
+      if (isRealDomain('customer')) rememberPickedCustomer(qc, saved)
+      return invalidate()
+    },
     onError: handledByCaller,
   })
 }
@@ -103,8 +120,27 @@ export function useUpdateCustomer() {
   const invalidate = useInvalidate()
   return useMutation({
     mutationFn: async ({ id, input }: { id: string; input: CreateCustomerInput }) =>
-      customerSchema.parse((await api.put(`/customers/${id}`, input)).data),
+      isRealDomain('customer')
+        ? beUpdateCustomer(id, input)
+        : customerSchema.parse((await api.put(`/customers/${id}`, input)).data),
     onSuccess: invalidate,
+    onError: handledByCaller,
+  })
+}
+
+/** Thêm khách đã có trong pool vào chi nhánh đang làm việc (sau 409 CUSTOMER_PHONE_EXISTS). */
+export function useLinkCustomerBranch() {
+  const qc = useQueryClient()
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: async (id: string) =>
+      isRealDomain('customer')
+        ? beLinkCustomer(id)
+        : customerSchema.parse((await api.post(`/customers/${id}/link-branch`)).data),
+    onSuccess: (saved) => {
+      if (isRealDomain('customer')) rememberPickedCustomer(qc, saved)
+      return invalidate()
+    },
     onError: handledByCaller,
   })
 }
@@ -113,7 +149,10 @@ export function useUpdateCustomer() {
 function useSetActive(action: 'activate' | 'deactivate') {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (id: string) => customerSchema.parse((await api.post(`/customers/${id}/${action}`)).data),
+    mutationFn: async (id: string) =>
+      isRealDomain('customer')
+        ? beSetCustomerStatus(id, action === 'activate')
+        : customerSchema.parse((await api.post(`/customers/${id}/${action}`)).data),
     onSuccess: invalidate,
     onError: handledByCaller,
   })
@@ -121,12 +160,13 @@ function useSetActive(action: 'activate' | 'deactivate') {
 export const useDeactivateCustomer = () => useSetActive('deactivate')
 export const useActivateCustomer = () => useSetActive('activate')
 
-/** Xoá hẳn — server trả 409 CUSTOMER_IN_USE nếu đã có hoá đơn. */
+/** Xoá hẳn - server trả 409 CUSTOMER_IN_USE nếu đã có hoá đơn. */
 export function useDeleteCustomer() {
   const invalidate = useInvalidate()
   return useMutation({
     mutationFn: async (id: string) => {
-      await api.delete(`/customers/${id}`)
+      if (isRealDomain('customer')) await beDeleteCustomer(id)
+      else await api.delete(`/customers/${id}`)
     },
     onSuccess: invalidate,
     onError: handledByCaller,
