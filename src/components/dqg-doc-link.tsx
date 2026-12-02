@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import { ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   disposalStatusSchema,
@@ -82,13 +83,15 @@ export function DqgDocLink({ tx, onNavigate }: Props) {
   }
 
   return (
+    // Icon liên kết sau mã: báo hiệu mã bấm được để mở chứng từ (chữ thường không có icon = không có quyền/không có liên kết).
     <button
       type='button'
       title='Mở chi tiết chứng từ'
-      className='text-primary font-medium underline-offset-4 hover:underline'
+      className='text-primary inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline'
       onClick={open}
     >
       {tx.docCode}
+      <ExternalLink className='size-3.5 shrink-0' aria-hidden />
     </button>
   )
 }
