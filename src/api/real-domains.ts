@@ -45,6 +45,12 @@ const realDomains = new Set(
     .filter(Boolean)
 )
 
+// `customer` thật ⇒ `sales-order` thật (và `system-setting` thật cho trang Cài đặt AI): POS gửi id khách BE, handler mock
+// `sales-orders` không tìm thấy khách trong store mock nên trả 400 CUSTOMER_NOT_FOUND cho mọi đơn có khách.
+if (realDomains.has('customer') && !realDomains.has('sales-order')) {
+  console.warn('[real-domains] `customer` thật cần `sales-order` thật (và `system-setting` thật cho trang Cài đặt AI): đơn mock từ chối khách BE với CUSTOMER_NOT_FOUND')
+}
+
 if (realDomains.has('stock') && !realDomains.has('goods-receipt')) {
   console.warn('[real-domains] `stock` thật nhưng thiếu `goods-receipt`: store mock (POS, editor kho) là tồn minh hoạ, không khớp BE')
 }

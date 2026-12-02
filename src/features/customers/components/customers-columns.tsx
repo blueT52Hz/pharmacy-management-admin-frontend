@@ -13,14 +13,9 @@ const dash = <span className='text-muted-foreground'>—</span>
 export const CUSTOMERS_DEFAULT_HIDDEN = {
   groupName: false, type: false, gender: false, birthday: false, email: false, address: false,
   province: false, createdByName: false, createdAt: false, lastTransactionAt: false, note: false, isActive: false,
-  branchName: false,
 }
 
-/**
- * showDebt: có quyền customer-debt:read — không có thì bỏ hẳn cột nợ.
- * showBranch: bật "Quản lý KH theo chi nhánh" — có thêm cột Chi nhánh (ẩn mặc định).
- */
-type Opts = { sort: string; onSort: (key: CustomerSort) => void; showDebt: boolean; showBranch: boolean }
+type Opts = { sort: string; onSort: (key: CustomerSort) => void }
 type Row = CustomerListItem
 
 /** Cột chữ thường: hiện '—' khi rỗng. */
@@ -34,7 +29,7 @@ const text = (id: string, label: string, value: (r: Row) => string): ColumnDef<R
 
 /** Cột tiền căn phải, có thể sắp xếp. */
 const moneyColumn = (
-  key: 'currentDebt' | 'totalSales' | 'totalSalesNet',
+  key: 'totalSales' | 'totalSalesNet',
   label: string,
   { sort, onSort }: Opts
 ): ColumnDef<Row> => ({
@@ -46,9 +41,9 @@ const moneyColumn = (
   cell: ({ row }) => <span className='tabular-nums'>{money(row.original[key])}</span>,
 })
 
-/** Cột như KiotViet: Mã KH · Tên KH · Điện thoại · Nợ hiện tại · Tổng bán · Tổng bán trừ trả hàng (+ cột bật thêm). */
+/** Cột như KiotViet: Mã KH · Tên KH · Điện thoại · Tổng bán · Tổng bán trừ trả hàng (+ cột bật thêm). */
 export function buildCustomersColumns(opts: Opts): ColumnDef<Row>[] {
-  const { sort, onSort, showDebt, showBranch } = opts
+  const { sort, onSort } = opts
   return [
     {
       // Chọn nhiều để thao tác hàng loạt (KiotViet). Bấm ô không mở/đóng chi tiết dòng.
@@ -93,14 +88,12 @@ export function buildCustomersColumns(opts: Opts): ColumnDef<Row>[] {
     text('email', 'Email', (r) => r.email),
     text('address', 'Địa chỉ', fullAddress),
     text('province', 'Khu vực', (r) => r.province),
-    ...(showBranch ? [text('branchName', 'Chi nhánh', (r) => r.branchName)] : []),
     text('createdByName', 'Người tạo', (r) => r.createdByName),
     text('createdAt', 'Ngày tạo', (r) => dateOnly(r.createdAt)),
     text('lastTransactionAt', 'Ngày giao dịch cuối', (r) =>
       r.lastTransactionAt ? formatDocDateTime(r.lastTransactionAt) : ''
     ),
-    text('note', 'Ghi chú', (r) => r.note),
-    ...(showDebt ? [moneyColumn('currentDebt', 'Nợ hiện tại', opts)] : []),
+    text('note', 'Ghi chú', (r) => r.note ?? ''),
     moneyColumn('totalSales', 'Tổng bán', opts),
     moneyColumn('totalSalesNet', 'Tổng bán trừ trả hàng', opts),
     {

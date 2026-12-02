@@ -1,8 +1,11 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { ClipboardList, Loader2 } from 'lucide-react'
 import type { SalesOrderDetail } from '@/api/contract'
 import { useBeSalesOrdersPage } from '@/api/hooks/use-sales-orders'
 import { useCustomers } from '@/api/hooks/use-customers'
+import { rememberPickedCustomer } from '@/api/hooks/customer-picked-cache'
+import { beLookupCustomer } from '@/api/customers-be-api'
 import { normalizeVnPhone } from '@/api/adapters/be-order-payload'
 import { toast } from 'sonner'
 import { useCartStore } from '@/stores/cart-store'
@@ -73,6 +76,7 @@ export function PosPendingOrders() {
   const canHandleOthers = useCan('order:handle-others')
   const invoiceTabs = useInvoiceTabs()
   const { data: customers } = useCustomers()
+  const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const [paying, setPaying] = useState<SalesOrderDetail | null>(null)
   const [cancelling, setCancelling] = useState<SalesOrderDetail | null>(null)
@@ -92,7 +96,7 @@ export function PosPendingOrders() {
   const listTitle = canHandleOthers ? 'Đơn chờ thu của chi nhánh' : 'Đơn chờ thu của tôi'
 
   /** Nạp đơn chờ vào giỏ để sửa tiếp: đã mở ở tab nào thì chuyển sang tab đó; giỏ đang có hàng → mở tab mới. */
-  const openInCart = (o: SalesOrderDetail) => {
+  const openInCart = async (o: SalesOrderDetail) => {
     const st = useCartStore.getState()
     const opened = st.tabs.find((t) => (t.id === st.activeTabId ? st.bePending : t.data.bePending)?.id === o.id)
     setOpen(false)
@@ -100,9 +104,29 @@ export function PosPendingOrders() {
       invoiceTabs.switchTab(opened.id)
       return
     }
-    if (st.lines.length > 0 || st.bePending) invoiceTabs.newTab()
+    // Tra khách của đơn TRƯỚC khi mở tab / nạp giỏ: không mở giỏ thiếu khách (sửa ghi chú/bảng giá sẽ huỷ đơn cũ
+    // và lập đơn khách lẻ). Đơn khách lẻ (không SĐT) mở bình thường.
     const phone = normalizeVnPhone(o.customerPhone)
-    const customerId = phone ? customers?.find((c) => normalizeVnPhone(c.phone) === phone)?.id : undefined
+    let customerId = phone ? customers?.find((c) => normalizeVnPhone(c.phone) === phone)?.id : undefined
+    if (!customerId && phone && isRealDomain('customer')) {
+      try {
+        const looked = await beLookupCustomer(phone)
+        const found = looked.customer
+        if (found) {
+          rememberPickedCustomer(qc, found, !looked.linkedToBranch)
+          customerId = found.id
+        }
+      } catch {
+        /* xử lý chung bên dưới */
+      }
+      if (!customerId) {
+        toast.error('Không tải được khách của đơn, thử lại')
+        return
+      }
+    }
+    // Sau lúc chờ mạng người dùng có thể đã đổi tab: đọc lại trạng thái giỏ rồi mới mở tab mới.
+    const cur = useCartStore.getState()
+    if (cur.lines.length > 0 || cur.bePending) invoiceTabs.newTab()
     const { cart, priceBookId } = pendingOrderToCart(o, customerId)
     useCartStore.setState(cart)
     if (useCartStore.getState().priceBookId !== priceBookId) useCartStore.getState().setPriceBookId(priceBookId)
@@ -186,7 +210,7 @@ export function PosPendingOrders() {
                       </Button>
                     )}
                     {canEdit && (
-                      <Button size='sm' variant='outline' onClick={() => openInCart(o)}>
+                      <Button size='sm' variant='outline' onClick={() => void openInCart(o)}>
                         Mở vào giỏ
                       </Button>
                     )}

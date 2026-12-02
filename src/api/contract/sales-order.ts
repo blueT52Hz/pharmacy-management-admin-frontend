@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { idSchema } from './common'
 import { dqgLockShape } from './dqg'
+import { HEALTH_FOR_WHOM_MAX, MAX_ORDER_HEALTH_RECORDS, orderHealthDraftSchema } from './health-record'
 import {
   interactionOverrideInputSchema,
   interactionOverrideSchema,
@@ -104,6 +105,8 @@ export const salesOrderLineSchema = z.object({
   listPrice: z.number().nonnegative().optional(),
   /** Ghi chú dòng (menu ⋮ → Ghi chú). */
   note: z.string().optional(),
+  /** Nhãn "Mua cho" của dòng (chỉ BE có). */
+  forWhom: z.string().optional(),
 })
 export type SalesOrderLine= z.infer<typeof salesOrderLineSchema>
 
@@ -173,6 +176,8 @@ export const salesOrderLineInputSchema = z.object({
   /** Giá bán người bán sửa/giảm trên dòng; thiếu = giá theo bảng giá. */
   salePrice: z.number().nonnegative('Giá bán không được âm').optional(),
   note: z.string().optional(),
+  /** Nhãn "Mua cho" (≤ 50 ký tự, gõ tự do); trống = không gắn nhãn. Chỉ chế độ BE gửi. */
+  forWhom: z.string().max(HEALTH_FOR_WHOM_MAX).optional(),
 })
 export type SalesOrderLineInput = z.infer<typeof salesOrderLineInputSchema>
 
@@ -195,6 +200,9 @@ export const createSalesOrderSchema = z.object({
   priceBookId: idSchema.optional(),
   /** Không có byUserId/at — server tự điền từ người đăng nhập. */
   interactionOverride: interactionOverrideInputSchema.optional(),
+  /** Chỉ chế độ BE: bệnh sử khai ngay trong đơn (tối đa 10) + đồng ý lưu thông tin sức khoẻ. */
+  healthRecords: z.array(orderHealthDraftSchema).max(MAX_ORDER_HEALTH_RECORDS).optional(),
+  healthConsent: z.boolean().optional(),
   lines: z.array(salesOrderLineInputSchema).min(1,'Hoá đơn phải có ít nhất một dòng'),
 })
 export type CreateSalesOrderInput = z.infer<typeof createSalesOrderSchema>

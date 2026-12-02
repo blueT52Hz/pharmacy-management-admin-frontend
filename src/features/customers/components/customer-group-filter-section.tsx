@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pencil } from 'lucide-react'
 import type { CustomerGroup } from '@/api/contract'
 import { useCustomerGroups } from '@/api/hooks/use-customer-groups'
+import { useCustomersSearch } from './use-customers-search'
 import { useCan } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -12,7 +13,8 @@ const ALL = '__all'
 
 /** "Nhóm khách hàng" như KiotViet: dropdown "Tất cả các nhóm" + Tạo mới; bút sửa nhóm đang chọn. */
 export function CustomerGroupFilterSection({ value, onChange }: { value?: string; onChange: (v?: string) => void }) {
-  const { data: groups = [], isSuccess } = useCustomerGroups()
+  // Nhóm của chi nhánh đang xem (URL), không phải chi nhánh làm việc.
+  const { data: groups = [], isSuccess } = useCustomerGroups(useCustomersSearch().search.branchId)
   const canEdit = useCan('customer:update')
   const [dialog, setDialog] = useState<{ group?: CustomerGroup } | null>(null)
   const selected = groups.find((g) => g.id === value)

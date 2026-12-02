@@ -6,7 +6,6 @@ import {
   type SalesOrder,
 } from '@/api/contract'
 import { DATE_PRESETS, datePresetRange, type DatePreset } from '@/lib/date-presets'
-import { customerDebtMap } from '@/mocks/domain/customer-debt'
 import { dayMonthInRange } from '@/mocks/lib/day-month-range'
 import { localDay } from '@/mocks/lib/local-day'
 import { matchesText } from '@/mocks/lib/paginate'
@@ -18,10 +17,6 @@ type Range = { from: string; to: string }
 export interface CustomerListFilter {
   /** Chi nhánh user xem được — chỉ hoá đơn ở đó mới tính Tổng bán. */
   branchOk: (branchId: string) => boolean
-  /** Lọc KH theo chi nhánh tạo — chỉ khi bật "Quản lý KH theo chi nhánh"; tắt thì luôn true. */
-  customerBranchOk: (branchId: string) => boolean
-  /** Có quyền customer-debt:read — không có thì bỏ qua lọc nợ. */
-  debtVisible: boolean
   q: string
   groupId: string
   createdBy: string
@@ -36,9 +31,7 @@ export interface CustomerListFilter {
   sales: Range
   salesMin: number | null
   salesMax: number | null
-  debtMin: number | null
-  debtMax: number | null
-  /** 'code' | 'name' | 'totalSales' | 'currentDebt' | 'createdAt', tiền tố '-' = giảm dần. */
+  /** 'code' | 'name' | 'totalSales' | 'createdAt', tiền tố '-' = giảm dần. */
   sort: string
 }
 
@@ -62,19 +55,11 @@ const oneOf = <T extends string>(v: string | null, allowed: readonly T[]): T | '
 
 export function readCustomerFilter(
   get: (k: string) => string | null,
-  branchOk: (b: string) => boolean,
-  debtVisible: boolean
+  branchOk: (b: string) => boolean
 ): CustomerListFilter {
   const status = get('status')
-  // `branchIds`: rỗng / 'all' = mọi chi nhánh user truy cập được; còn lại = id phân cách dấu phẩy.
-  const raw = get('branchIds') ?? ''
-  const picked = raw && raw !== 'all' ? raw.split(',').filter(Boolean) : null
-  const customerBranchOk = (b: string) =>
-    !store.settings.customerByBranch || (branchOk(b) && (!picked || picked.includes(b)))
   return {
     branchOk,
-    customerBranchOk,
-    debtVisible,
     q: get('q')?.trim() ?? '',
     groupId: get('groupId') ?? '',
     createdBy: get('createdBy') ?? '',
@@ -88,8 +73,6 @@ export function readCustomerFilter(
     sales: readRange(get, 'sales'),
     salesMin: num(get('salesMin')),
     salesMax: num(get('salesMax')),
-    debtMin: debtVisible ? num(get('debtMin')) : null,
-    debtMax: debtVisible ? num(get('debtMax')) : null,
     sort: get('sort') ?? '-createdAt',
   }
 }
@@ -108,7 +91,6 @@ export function listCustomers(f: CustomerListFilter): {
 } {
   const sales = new Map<string, number>()
   const lastTx = new Map<string, string>()
-  const debts = customerDebtMap()
   for (const o of countedOrders(f)) {
     const id = o.customerId as string
     if (inRange(localDay(o.soldAt), f.sales)) sales.set(id, (sales.get(id) ?? 0) + o.total)
@@ -121,9 +103,7 @@ export function listCustomers(f: CustomerListFilter): {
   const desc = f.sort.startsWith('-')
   const key = customerSortSchema.catch('createdAt').parse(desc ? f.sort.slice(1) : f.sort)
 
-  const branchName = (id: string) => store.branches.find((b) => b.id === id)?.name ?? id
   const items = store.customers
-    .filter((c) => f.customerBranchOk(c.branchId))
     .filter((c) => f.status === 'all' || (f.status === 'active') === c.isActive)
     .filter((c) => !f.groupId || c.groupId === f.groupId)
     .filter((c) => !f.createdBy || c.createdBy === f.createdBy)
@@ -140,12 +120,9 @@ export function listCustomers(f: CustomerListFilter): {
         ...c,
         groupName: groupName(c.groupId),
         createdByName: userName(c.createdBy),
-        branchName: branchName(c.branchId),
         totalSales,
         // Chưa có trả hàng bán — sau này trừ trả hàng tại đây.
         totalSalesNet: totalSales,
-        // Không có quyền xem nợ → 0 (đúng như contract mô tả).
-        currentDebt: f.debtVisible ? (debts.get(c.id) ?? 0) : 0,
         lastTransactionAt: lastTx.get(c.id) ?? null,
       }
     })
@@ -153,19 +130,16 @@ export function listCustomers(f: CustomerListFilter): {
     .filter(
       (c) =>
         (f.salesMin === null || c.totalSales >= f.salesMin) &&
-        (f.salesMax === null || c.totalSales <= f.salesMax) &&
-        (f.debtMin === null || c.currentDebt >= f.debtMin) &&
-        (f.debtMax === null || c.currentDebt <= f.debtMax)
+        (f.salesMax === null || c.totalSales <= f.salesMax)
     )
     .sort((a, b) => {
-      const cmp =
-        key === 'totalSales' || key === 'currentDebt' ? a[key] - b[key] : a[key].localeCompare(b[key], 'vi')
+      const cmp = key === 'totalSales' ? a[key] - b[key] : a[key].localeCompare(b[key], 'vi')
       return (desc ? -cmp : cmp) || a.code.localeCompare(b.code)
     })
-  const sum = (k: 'currentDebt' | 'totalSales' | 'totalSalesNet') => items.reduce((t, c) => t + c[k], 0)
+  const sum = (k: 'totalSales' | 'totalSalesNet') => items.reduce((t, c) => t + c[k], 0)
   return {
     items,
-    summary: { currentDebt: sum('currentDebt'), totalSales: sum('totalSales'), totalSalesNet: sum('totalSalesNet') },
+    summary: { totalSales: sum('totalSales'), totalSalesNet: sum('totalSalesNet') },
   }
 }
 

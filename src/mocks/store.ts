@@ -139,7 +139,6 @@ export interface MockStore {
 const defaultStoreSettings = (): StoreSettings => ({
   trackLotsEnabled: true,
   purchaseExpenseEnabled: false,
-  customerByBranch: false,
   customerRequiredFields: { ...NO_REQUIRED_CUSTOMER_FIELDS },
 })
 

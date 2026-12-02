@@ -13,7 +13,7 @@ export function pendingOrderToCart(
   order: SalesOrderDetail,
   customerId: string | undefined
 ): { cart: Partial<CartData> & { lines: CartLine[] }; priceBookId: string | undefined } {
-  const lines: CartLine[] = order.lines.map((l) => ({ drugId: l.drugId, unitId: l.unitId, qty: l.qty }))
+  const lines: CartLine[] = order.lines.map((l) => ({ drugId: l.drugId, unitId: l.unitId, qty: l.qty, forWhom: l.forWhom }))
   const prescription =
     order.prescriberName || order.prescriptionCode
       ? { code: order.prescriptionCode, doctorName: order.prescriberName ?? '' }

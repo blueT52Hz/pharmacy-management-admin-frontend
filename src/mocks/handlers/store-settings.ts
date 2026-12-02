@@ -13,19 +13,16 @@ import { requireAuth } from './auth'
 const PERM_OF: Record<keyof UpdateStoreSettingsInput, PermissionCode> = {
   trackLotsEnabled: 'product:update',
   purchaseExpenseEnabled: 'product:update',
-  customerByBranch: 'customer:update',
   customerRequiredFields: 'customer:update',
 }
 
 /** Nội dung nhật ký khi thiết lập KH đổi; null = không đổi gì. */
 function customerSettingsSummary(prev: StoreSettings, next: StoreSettings): string | null {
   const parts: string[] = []
-  if (prev.customerByBranch !== next.customerByBranch)
-    parts.push(`${next.customerByBranch ? 'Bật' : 'Tắt'} quản lý khách hàng theo chi nhánh`)
   const req = next.customerRequiredFields
   if (CUSTOMER_REQUIRED_FIELDS.some((f) => prev.customerRequiredFields[f] !== req[f])) {
     const on = CUSTOMER_REQUIRED_FIELDS.filter((f) => req[f]).map((f) => CUSTOMER_REQUIRED_FIELD_LABELS[f])
-    parts.push(`Thông tin bắt buộc: Tên khách hàng${on.length ? `, ${on.join(', ')}` : ''}`)
+    parts.push(`Thông tin bắt buộc: Tên khách hàng, Số điện thoại${on.length ? `, ${on.join(', ')}` : ''}`)
   }
   return parts.length ? parts.join('; ') : null
 }

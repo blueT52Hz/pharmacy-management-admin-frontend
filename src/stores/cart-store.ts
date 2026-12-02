@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type {
-  InteractionOverrideInput, PaymentMethod, SalePayment, SalePrescription, SalesChannel,
+  InteractionOverrideInput, OrderHealthDraft, PaymentMethod, SalePayment, SalePrescription, SalesChannel,
 } from '@/api/contract'
 
 export interface CartLine {
@@ -11,6 +11,8 @@ export interface CartLine {
   salePrice?: number
   /** Ghi chú dòng (menu ⋮ → Ghi chú). */
   note?: string
+  /** Nhãn "Mua cho" của dòng (gõ tự do, ≤ 50 ký tự); undefined = không gắn nhãn. Chỉ chế độ BE gửi. */
+  forWhom?: string
 }
 
 /**
@@ -48,6 +50,10 @@ export interface CartData {
   /** Chỉ chế độ BE: mã giao dịch khi chuyển khoản / thẻ (gửi lúc thu tiền). */
   transactionCode?: string
   bePending?: BePendingOrder
+  /** Chỉ chế độ BE: bệnh sử khai ngay trong đơn (tối đa 10), gửi cùng đơn rồi xoá khỏi giỏ. */
+  healthDrafts?: OrderHealthDraft[]
+  /** Chỉ chế độ BE: đã tích "Khách đồng ý lưu thông tin sức khỏe" cho các bản khai trong đơn. */
+  healthConsent?: boolean
 }
 
 /** Một tab hoá đơn. `data` của tab đang mở có thể cũ — bản đúng nằm ở gốc store. */
@@ -98,6 +104,8 @@ const emptyData = (): CartData => ({
   channel: 'direct',
   transactionCode: undefined,
   bePending: undefined,
+  healthDrafts: undefined,
+  healthConsent: undefined,
 })
 
 const DATA_KEYS = Object.keys(emptyData()) as (keyof CartData)[]
@@ -135,7 +143,8 @@ export const useCartStore = create<CartState>()((set, get) => ({
   removeLine: (index) =>
     set((s) => ({ lines: s.lines.filter((_, i) => i !== index) })),
   patch: (p) => set(p),
-  setCustomerId: (customerId) => set({ customerId }),
+  // Đổi khách thì bỏ đồng ý đã tích: không gửi nhầm đồng ý của người này cho khách khác.
+  setCustomerId: (customerId) => set({ customerId, healthConsent: undefined }),
   setDiscount: (discount) => set({ discount, discountPct: undefined }),
   setPaymentMethod: (paymentMethod) => set({ paymentMethod, payments: undefined }),
   setNote: (note) => set({ note }),

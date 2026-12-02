@@ -31,7 +31,7 @@ export const beOrderSummarySchema = z.object({
   completedAt: z.string().nullish(),
   cancelledAt: z.string().nullish(),
   branch: z.object({ id: z.string(), code: z.string().nullish(), name: z.string() }),
-  customer: z.object({ id: z.string(), fullName: z.string(), phoneNumber: z.string().nullish() }).nullish(),
+  customer: z.object({ id: z.string(), name: z.string(), phone: z.string().nullish() }).nullish(),
   staff: z.object({ id: z.string(), fullName: z.string() }),
   /** Bảng giá áp lúc bán (null = giá chung); tên chụp lại. */
   priceBookId: z.string().nullish(),
@@ -60,6 +60,8 @@ const beItemSchema = z.object({
   baseQuantity: money,
   unitPrice: money,
   totalPrice: money,
+  /** Nhãn "Mua cho" của dòng (null = không gắn). */
+  forWhom: z.string().nullish(),
   batches: z.array(beBatchSchema).default([]),
 })
 export type BeOrderItem = z.infer<typeof beItemSchema>
@@ -132,8 +134,8 @@ export function toFeSalesOrderDetail(
     paymentMethod,
     note: raw.note ?? undefined,
     createdBy: raw.staff.id,
-    customerName: raw.customer?.fullName,
-    customerPhone: raw.customer?.phoneNumber ?? undefined,
+    customerName: raw.customer?.name,
+    customerPhone: raw.customer?.phone ?? undefined,
     staffName: raw.staff.fullName,
     priceBookId: raw.priceBookId ?? undefined,
     priceBookName: raw.priceBookName ?? undefined,
@@ -166,6 +168,7 @@ export function toFeSalesOrderDetail(
       lineAmount: it.totalPrice,
       drugName: it.productName,
       unitName: it.unitName,
+      forWhom: it.forWhom ?? undefined,
       allocations: it.batches.map((b) => ({
         id: b.id,
         lineId: it.id,

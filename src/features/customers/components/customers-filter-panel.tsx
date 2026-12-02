@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useCan } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { DocDateFilterSection } from '@/components/stock-doc/doc-date-filter-section'
 import { DocFilterAside } from '@/components/stock-doc/doc-filter-aside'
@@ -20,13 +19,12 @@ const SubLabel = ({ children }: { children: string }) => <p className='text-mute
 
 /**
  * Thứ tự KiotViet: Nhóm KH, Ngày tạo, Người tạo, Loại KH, Giới tính, Sinh nhật, Ngày giao dịch cuối,
- * Tổng bán (Giá trị + Thời gian), Nợ hiện tại, Khu vực giao hàng, Trạng thái.
+ * Tổng bán (Giá trị + Thời gian), Khu vực giao hàng, Trạng thái (bản BE chỉ giữ Chi nhánh, Nhóm, Ngày tạo, Người tạo, Trạng thái).
  */
 function FilterContent() {
-  const { search, patch, patchDate, reset, activeCount, byBranch } = useCustomersSearch()
-  const canSeeDebt = useCan('customer-debt:read')
+  const { search, patch, patchDate, reset, activeCount, mockOnly } = useCustomersSearch()
   const [resetTick, setResetTick] = useState(0)
-  const { salesMin, salesMax, debtMin, debtMax } = search
+  const { salesMin, salesMax } = search
   const salesDate = dateValueOf(search, 'sales')
   const salesActive =
     salesMin !== undefined || salesMax !== undefined || Boolean(salesDate.period || salesDate.from || salesDate.to)
@@ -40,45 +38,42 @@ function FilterContent() {
           </Button>
         )}
       </div>
-      {byBranch && <CustomerBranchFilterSection value={search.branchIds} onChange={(branchIds) => patch({ branchIds })} />}
+      <CustomerBranchFilterSection value={search.branchId} onChange={(branchId) => patch({ branchId })} />
       <CustomerGroupFilterSection value={search.groupId} onChange={(groupId) => patch({ groupId })} />
       <DocDateFilterSection key={`created-${resetTick}`} title='Ngày tạo' allTime
         value={dateValueOf(search, 'created')} onChange={(v) => patchDate('created', v)} />
       <CreatorFilterSection value={search.createdBy} onChange={(createdBy) => patch({ createdBy })} />
-      <FilterSection title='Loại khách hàng' active={Boolean(search.type)}>
-        <PillChoice label='Loại khách hàng' options={TYPES} value={search.type ?? ''}
-          onChange={(v) => patch({ type: (v || undefined) as CustomersSearch['type'] })} />
-      </FilterSection>
-      <FilterSection title='Giới tính' active={Boolean(search.gender)}>
-        <PillChoice label='Giới tính' options={GENDERS} value={search.gender ?? ''}
-          onChange={(v) => patch({ gender: (v || undefined) as CustomersSearch['gender'] })} />
-      </FilterSection>
-      <DocDateFilterSection key={`birthday-${resetTick}`} title='Sinh nhật' allTime
-        value={dateValueOf(search, 'birthday')} onChange={(v) => patchDate('birthday', v)} />
-      <DocDateFilterSection key={`lastTx-${resetTick}`} title='Ngày giao dịch cuối' allTime
-        value={dateValueOf(search, 'lastTx')} onChange={(v) => patchDate('lastTx', v)} />
-      <FilterSection title='Tổng bán' active={salesActive}>
-        <div className='space-y-3'>
-          <div className='space-y-2'>
-            <SubLabel>Giá trị</SubLabel>
-            <RangeInputs tick={resetTick} ariaPrefix='Tổng bán' min={salesMin} max={salesMax}
-              onMin={(v) => patch({ salesMin: v })} onMax={(v) => patch({ salesMax: v })} />
-          </div>
-          <div className='space-y-2'>
-            <SubLabel>Thời gian</SubLabel>
-            <DocDateFilterSection key={`sales-${resetTick}`} bare allTime value={salesDate} onChange={(v) => patchDate('sales', v)} />
-          </div>
-        </div>
-      </FilterSection>
-      {canSeeDebt && (
-        <FilterSection title='Nợ hiện tại' active={debtMin !== undefined || debtMax !== undefined}>
-          <div className='space-y-2'>
-            <RangeInputs tick={resetTick} ariaPrefix='Nợ hiện tại' min={debtMin} max={debtMax}
-              onMin={(v) => patch({ debtMin: v })} onMax={(v) => patch({ debtMax: v })} />
+      {/* Bản BE chưa lọc theo các tiêu chí dưới đây - chỉ hiện ở chế độ mock. */}
+      {mockOnly && (
+        <>
+        <FilterSection title='Loại khách hàng' active={Boolean(search.type)}>
+          <PillChoice label='Loại khách hàng' options={TYPES} value={search.type ?? ''}
+            onChange={(v) => patch({ type: (v || undefined) as CustomersSearch['type'] })} />
+        </FilterSection>
+        <FilterSection title='Giới tính' active={Boolean(search.gender)}>
+          <PillChoice label='Giới tính' options={GENDERS} value={search.gender ?? ''}
+            onChange={(v) => patch({ gender: (v || undefined) as CustomersSearch['gender'] })} />
+        </FilterSection>
+        <DocDateFilterSection key={`birthday-${resetTick}`} title='Sinh nhật' allTime
+          value={dateValueOf(search, 'birthday')} onChange={(v) => patchDate('birthday', v)} />
+        <DocDateFilterSection key={`lastTx-${resetTick}`} title='Ngày giao dịch cuối' allTime
+          value={dateValueOf(search, 'lastTx')} onChange={(v) => patchDate('lastTx', v)} />
+        <FilterSection title='Tổng bán' active={salesActive}>
+          <div className='space-y-3'>
+            <div className='space-y-2'>
+              <SubLabel>Giá trị</SubLabel>
+              <RangeInputs tick={resetTick} ariaPrefix='Tổng bán' min={salesMin} max={salesMax}
+                onMin={(v) => patch({ salesMin: v })} onMax={(v) => patch({ salesMax: v })} />
+            </div>
+            <div className='space-y-2'>
+              <SubLabel>Thời gian</SubLabel>
+              <DocDateFilterSection key={`sales-${resetTick}`} bare allTime value={salesDate} onChange={(v) => patchDate('sales', v)} />
+            </div>
           </div>
         </FilterSection>
+        <ProvinceFilterSection value={search.province} onChange={(province) => patch({ province })} />
+        </>
       )}
-      <ProvinceFilterSection value={search.province} onChange={(province) => patch({ province })} />
       <FilterSection title='Trạng thái' active={Boolean(search.status)}>
         <PillChoice label='Trạng thái' options={STATUS} value={search.status ?? ''}
           onChange={(v) => patch({ status: (v || undefined) as CustomersSearch['status'] })} />

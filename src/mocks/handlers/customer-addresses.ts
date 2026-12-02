@@ -1,8 +1,7 @@
 import { http, HttpResponse } from 'msw'
-import { createCustomerAddressSchema, type CustomerAddress, type Session } from '@/api/contract'
+import { createCustomerAddressSchema, type CustomerAddress } from '@/api/contract'
 import { can } from '@/lib/authz'
 import { recordAudit } from '@/mocks/domain/audit'
-import { findVisibleCustomer } from '@/mocks/domain/customer-branch-scope'
 import { apiError } from '@/mocks/lib/crud-handlers'
 import { store } from '@/mocks/store'
 import { requireAuth } from './auth'
@@ -17,10 +16,11 @@ const label = (a: CustomerAddress) => {
 const NOT_FOUND_CUSTOMER = () => apiError(404, 'NOT_FOUND', 'Không tìm thấy khách hàng')
 const NOT_FOUND_ADDRESS = () => apiError(404, 'NOT_FOUND', 'Không tìm thấy địa chỉ')
 
-/** Địa chỉ theo :id — KH của nó ngoài phạm vi chi nhánh của user thì coi như không có. */
-const visibleAddress = (session: Session, id: unknown) => {
+const findCustomer = (id: unknown) => store.customers.find((c) => c.id === id)
+/** Địa chỉ theo :id (khách là hồ sơ dùng chung nên không còn phạm vi chi nhánh). */
+const visibleAddress = (id: unknown) => {
   const a = store.customerAddresses.find((x) => x.id === id)
-  return a && findVisibleCustomer(session, a.customerId) ? a : undefined
+  return a && findCustomer(a.customerId) ? a : undefined
 }
 
 /** Xác thực + quyền customer:update — mọi route ghi địa chỉ. */
@@ -36,7 +36,7 @@ export const customerAddressHandlers = [
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
     if (!can(auth.session, 'customer:read')) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền xem khách hàng')
-    if (!findVisibleCustomer(auth.session, params.id)) return NOT_FOUND_CUSTOMER()
+    if (!findCustomer(params.id)) return NOT_FOUND_CUSTOMER()
     return HttpResponse.json(
       store.customerAddresses
         .filter((a) => a.customerId === params.id)
@@ -47,7 +47,7 @@ export const customerAddressHandlers = [
   http.post('/api/customers/:id/addresses', async ({ request, params }) => {
     const auth = writer(request)
     if (auth instanceof Response) return auth
-    if (!findVisibleCustomer(auth.session, params.id)) return NOT_FOUND_CUSTOMER()
+    if (!findCustomer(params.id)) return NOT_FOUND_CUSTOMER()
     const parsed = createCustomerAddressSchema.safeParse(await request.json())
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
     const address: CustomerAddress = {
@@ -64,7 +64,7 @@ export const customerAddressHandlers = [
   http.put('/api/customer-addresses/:id', async ({ request, params }) => {
     const auth = writer(request)
     if (auth instanceof Response) return auth
-    const prev = visibleAddress(auth.session, params.id)
+    const prev = visibleAddress(params.id)
     if (!prev) return NOT_FOUND_ADDRESS()
     const parsed = createCustomerAddressSchema.safeParse(await request.json())
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', parsed.error.issues)
@@ -77,7 +77,7 @@ export const customerAddressHandlers = [
   http.delete('/api/customer-addresses/:id', ({ request, params }) => {
     const auth = writer(request)
     if (auth instanceof Response) return auth
-    const prev = visibleAddress(auth.session, params.id)
+    const prev = visibleAddress(params.id)
     if (!prev) return NOT_FOUND_ADDRESS()
     store.customerAddresses = store.customerAddresses.filter((a) => a.id !== prev.id)
     recordAudit({ actor: auth.user, action: 'delete', entityType: 'customer_address', entityId: prev.id, entityLabel: label(prev), summary: 'Xoá địa chỉ nhận hàng' })
