@@ -7,6 +7,7 @@ import type { PosSale } from '../lib/use-pos-sale'
 import { CartLineRow } from './cart-line-row'
 import { CartLinesHeader } from './pos-line-parts'
 import { InteractionPanel } from './interaction-panel'
+import { PosHealthSection } from './pos-health-section'
 
 type Props = {
   sale: PosSale
@@ -85,6 +86,7 @@ export function CartPanel({ sale, layout, onOpenOverride }: Props) {
           onManualConfirmedChange={gate.setManualConfirmed}
           realMode={gate.realMode}
         />
+        <PosHealthSection disabled={!canSell} />
       </div>
 
       <div className='bg-card flex h-[78px] shrink-0 items-center gap-4 rounded-xl px-[15px] shadow-sm'>

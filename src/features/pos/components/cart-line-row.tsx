@@ -13,7 +13,9 @@ import { posMoney } from '../lib/pos-format'
 import { AllocationHint } from './allocation-hint'
 import { PosDrugDetailDialog } from './pos-drug-detail-dialog'
 import { CART_COL, PosLineActions, PosQtyStepper } from './pos-line-parts'
+import { PosForWhomInput } from './pos-for-whom-input'
 import { PosLinePricePopover } from './pos-line-price-popover'
+import { forWhomSupported } from '../lib/use-pos-health-context'
 
 
 type Props = {
@@ -121,6 +123,9 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
       )}
 
       <div className='space-y-1 ps-[4.75rem]'>
+        {forWhomSupported() && (
+          <PosForWhomInput value={line.forWhom} disabled={disabled} onChange={(forWhom) => updateLine(index, { forWhom })} />
+        )}
         {(noteOpen || line.note) && (
           <input autoFocus={noteOpen} placeholder='Ghi chú...' value={line.note ?? ''} disabled={disabled}
             onChange={(e) => updateLine(index, { note: e.target.value || undefined })}

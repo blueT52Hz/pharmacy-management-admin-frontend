@@ -231,7 +231,15 @@ export function useBeCheckout({
         // Adapter đổi doctorName → prescriberName, thiếu mã đơn thì báo lỗi tiếng Việt.
         prescription: f.prescription,
         lines: cart.lines,
+        // Bệnh sử khai trong đơn đi cùng đơn (một transaction ở BE); không khai thì không gửi gì.
+        healthRecords: cart.healthDrafts,
+        healthConsent: cart.healthConsent,
       })
+      // Bản khai đã lưu cùng đơn: xoá khỏi giỏ để các lần lập/thay đơn sau không khai lặp, làm mới bệnh sử khách.
+      if (cart.healthDrafts?.length) {
+        useCartStore.getState().patch({ healthDrafts: undefined, healthConsent: undefined })
+        queryClient.invalidateQueries({ queryKey: ['health-records'] })
+      }
       const next: Pending = { id: created.id, code: created.code, snap: snapOf(f, branch) }
       setPending(next)
       return stopIfPriceChanged(created.total, f) ? null : next
