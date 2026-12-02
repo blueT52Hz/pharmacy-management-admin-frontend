@@ -51,7 +51,8 @@ export function ReceiptPrint({ order, open, onOpenChange }: Props) {
     order,
     branchName: branch?.name,
     branchAddress: branch?.address,
-    customerName: customers?.find((c) => c.id === order.customerId)?.name,
+    // Bản BE: tên khách chụp trên đơn (đơn BE không mang customerId của danh sách khách).
+    customerName: customers?.find((c) => c.id === order.customerId)?.name ?? order.customerName,
     // Người bán chọn ở khung thanh toán (thiếu = người lập); tra tên trong danh sách user xem được.
     sellerName: users?.find((u) => u.id === (order.sellerId ?? order.createdBy))?.fullName
       ?? (user?.id === order.createdBy ? user.fullName : undefined),

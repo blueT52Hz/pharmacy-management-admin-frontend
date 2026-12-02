@@ -3,16 +3,15 @@ import { ChevronLeft, ChevronRight, Filter, Maximize2, Minimize2, Image as Image
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useDrugs } from '@/api/hooks/use-drugs'
 import { cn } from '@/lib/utils'
-import { useCartStore } from '@/stores/cart-store'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { POS_THEME } from '../lib/pos-theme'
 import type { useCheckout } from '../lib/use-checkout'
 import type { PosSale } from '../lib/use-pos-sale'
-import { CustomerCombobox } from './customer-combobox'
 import { PosPaymentPanel } from './pos-payment-panel'
 import { PosProductGrid } from './pos-product-grid'
+import { PosSearchWithAi } from './pos-search-with-ai'
 
 const PAGE_SIZE = 18
 const WIDE_KEY = 'pos-payment-wide'
@@ -43,15 +42,16 @@ type Props = {
   payOpen: boolean
   onPayOpenChange: (open: boolean) => void
   onPay: () => void
+  onOpenNlu: () => void
+  onOpenAssistant: () => void
 }
 
 /**
- * Cột phải Bán thường (KiotViet): tìm khách + 3 nút (dạng danh sách/lưới, lọc nhóm,
+ * Cột phải Bán thường: ô tìm hàng (F3) + 2 nút AI, 3 nút (dạng danh sách/lưới, lọc nhóm,
  * ẩn/hiện ảnh), lưới hàng, phân trang + THANH TOÁN. THANH TOÁN mở ngăn kéo bên phải.
+ * Ô tìm khách (F4) nằm đầu cột giỏ hàng bên trái (`CartPanel`).
  */
-export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, onPay }: Props) {
-  const customerId = useCartStore((s) => s.customerId)
-  const setCustomerId = useCartStore((s) => s.setCustomerId)
+export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, onPay, onOpenNlu, onOpenAssistant }: Props) {
   const [page, setPage] = useState(1)
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [view, setView] = useState<'grid' | 'list'>('grid')
@@ -69,10 +69,8 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
 
   return (
     <div className='flex h-full min-h-0 flex-col gap-4'>
-      <div className='flex items-center gap-2'>
-        <div className='min-w-0 flex-1' data-pos-customer data-tour='pos-customer'>
-          <CustomerCombobox value={customerId} onChange={setCustomerId} disabled={!sale.canSell} />
-        </div>
+      <PosSearchWithAi variant='panel' disabled={!sale.canSell} onOpenNlu={onOpenNlu} onOpenAssistant={onOpenAssistant} />
+      <div className='flex items-center justify-end gap-2'>
         <Button variant='ghost' size='icon' className={iconBtn} title={view === 'grid' ? 'Dạng danh sách' : 'Dạng lưới'}
           onClick={() => setView((v) => (v === 'grid' ? 'list' : 'grid'))}>
           {view === 'grid' ? <List className='size-5' /> : <LayoutGrid className='size-5' />}

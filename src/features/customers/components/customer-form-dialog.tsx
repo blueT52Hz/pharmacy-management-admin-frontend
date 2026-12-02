@@ -9,6 +9,8 @@ import { useBranches } from '@/api/hooks/use-branches'
 import { useCustomerGroups } from '@/api/hooks/use-customer-groups'
 import { useCreateCustomer, useUpdateCustomer } from '@/api/hooks/use-customers'
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
+import { isRealDomain } from '@/api/real-domains'
+import { useCan } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
 import { useBranchStore } from '@/stores/branch-store'
 import { Button } from '@/components/ui/button'
@@ -18,13 +20,15 @@ import {
   BirthdayField, BranchField, FormSectionTitle, GenderField, GroupField, ProvinceField, TextField, TypeField,
 } from './customer-form-fields'
 import { EMPTY_CUSTOMER_INPUT, toInput } from './customer-form-values'
+import { existingCustomerOf, useCustomerDuplicateLink } from './use-customer-duplicate-link'
 
 /** Lỗi 409/400 của server → gắn vào đúng ô. */
 const FIELD_OF_ERROR: Record<string, keyof CreateCustomerInput> = {
   DUPLICATE_CODE: 'code',
-  DUPLICATE_PHONE: 'phone',
+  CUSTOMER_PHONE_EXISTS: 'phone',
   DUPLICATE_TAX_CODE: 'taxCode',
   GROUP_NOT_FOUND: 'groupId',
+  INVALID_REFERENCE: 'groupId',
   BRANCH_NOT_ALLOWED: 'branchId',
 }
 
@@ -40,31 +44,44 @@ function fieldErrorsOf(details: unknown): { field: keyof CreateCustomerInput; me
 }
 
 /** Form Tạo/Sửa KH kiểu KiotViet. Chỉ Tên bắt buộc; Mã trống = tự sinh (tạo) / giữ mã cũ (sửa). */
-export function CustomerFormDialog({ open, onOpenChange, customer, onCreated }: {
+export function CustomerFormDialog({ open, onOpenChange, customer, onCreated, viewBranch }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   customer?: Customer
   /** Gọi sau khi TẠO mới thành công. */
   onCreated?: (customer: Customer) => void
+  /** Khi SỬA: `branchId` trên URL danh sách (chi nhánh đang xem; 'all' = toàn chuỗi). */
+  viewBranch?: string
 }) {
   const create = useCreateCustomer()
   const update = useUpdateCustomer()
-  const { data: groups = [], isSuccess: groupsLoaded } = useCustomerGroups()
+  const duplicateLink = useCustomerDuplicateLink((linked) => {
+    onCreated?.(linked)
+    onOpenChange(false)
+  })
+  // Chi nhánh ĐANG XEM chỉ có khi sửa từ danh sách: nhóm lấy theo chi nhánh đó, xem toàn chuỗi thì khoá nhóm + ghi chú.
+  const { data: groups = [], isSuccess: groupsLoaded } = useCustomerGroups(customer ? viewBranch : undefined)
+  const canManage = useCan('customer:manage')
+  const chainView = isRealDomain('customer') && !!customer && viewBranch === 'all'
   const { data: branches = [] } = useBranches()
   const workingBranchId = useBranchStore((s) => s.selectedBranchId)
   const { settings } = useStoreSettings()
   const required = settings.customerRequiredFields
+  // Ô Chi nhánh chỉ khi TẠO mà chưa có chi nhánh làm việc (tài khoản toàn chuỗi): BE cần biết chi nhánh liên kết.
+  const showBranch = !customer && !workingBranchId
   // Trường bắt buộc theo Thiết lập → Khách hàng — cùng hàm server dùng để kiểm.
   const resolver = useMemo(
     () =>
       zodResolver(
-        createCustomerSchema.superRefine((v, ctx) =>
-          missingRequiredCustomerFields(v, required).forEach((m) =>
+        createCustomerSchema.superRefine((v, ctx) => {
+          // Xem toàn chuỗi: ô Nhóm bị ẩn nên không đòi "Nhóm bắt buộc".
+          missingRequiredCustomerFields(v, required).filter((m) => !(chainView && m.path[0] === 'groupId')).forEach((m) =>
             ctx.addIssue({ code: 'custom', path: m.path, message: m.message })
           )
-        )
+          if (showBranch && !v.branchId) ctx.addIssue({ code: 'custom', path: ['branchId'], message: 'Chọn chi nhánh' })
+        })
       ),
-    [required]
+    [required, showBranch, chainView]
   )
   const form = useForm<CreateCustomerInput>({ resolver, defaultValues: EMPTY_CUSTOMER_INPUT })
 
@@ -76,30 +93,33 @@ export function CustomerFormDialog({ open, onOpenChange, customer, onCreated }: 
   // Nhóm đang chọn vừa bị xoá (ở bộ lọc / tab khác) → về "Chưa có nhóm" và báo ngay dưới ô.
   const groupId = form.watch('groupId')
   useEffect(() => {
-    if (!open || !groupsLoaded || !groupId || groups.some((g) => g.id === groupId)) return
+    // Nhóm của khách (đã đọc theo chi nhánh đang xem) không bị coi là "đã xoá".
+    if (!open || !groupsLoaded || !groupId || groupId === customer?.groupId || groups.some((g) => g.id === groupId)) return
     form.setValue('groupId', null)
     form.setError('groupId', { message: 'Nhóm vừa chọn đã bị xoá, đã chuyển về "Chưa có nhóm"' })
-  }, [open, groupsLoaded, groupId, groups, form])
+  }, [open, groupsLoaded, groupId, groups, form, customer?.groupId])
 
   const isCompany = form.watch('type') === 'company'
-  // Ô Chi nhánh: khi bật "theo chi nhánh"; hoặc khi chưa có chi nhánh (chưa chọn chi nhánh làm việc) để lỗi không bị ẩn.
-  const showBranch = settings.customerByBranch || !form.watch('branchId')
 
   const onSubmit = async (input: CreateCustomerInput) => {
     // Cá nhân không có "Tên đơn vị" — không lưu giá trị còn sót khi đổi qua lại.
     const body = isCompany ? input : { ...input, companyName: '' }
     try {
       if (customer) {
-        await update.mutateAsync({ id: customer.id, input: body })
+        await update.mutateAsync({ id: customer.id, input: body, viewBranch })
         toast.success('Đã cập nhật khách hàng')
       } else {
         const saved = await create.mutateAsync(body)
-        toast.success(`Đã tạo khách hàng ${saved.code}`)
+        if (saved.profileFailed) toast.warning(`Đã tạo khách hàng ${saved.code} nhưng chưa lưu nhóm/ghi chú, hãy mở sửa khách để nhập lại`)
+        else toast.success(`Đã tạo khách hàng ${saved.code}`)
         onCreated?.(saved)
       }
       onOpenChange(false)
     } catch (error) {
       const e = getApiError(error)
+      // Tạo mà SĐT đã có trong pool chung → hỏi thêm khách đó vào chi nhánh này thay vì báo lỗi.
+      const existing = !customer && e?.code === 'CUSTOMER_PHONE_EXISTS' ? existingCustomerOf(e.details) : null
+      if (existing) return duplicateLink.ask(existing, body)
       const field = e ? FIELD_OF_ERROR[e.code] : undefined
       const fieldErrors = e?.code === 'VALIDATION_ERROR' ? fieldErrorsOf(e.details) : []
       // Ô Chi nhánh đang ẩn → lỗi gắn vào ô sẽ không ai thấy, báo bằng toast.
@@ -126,7 +146,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, onCreated }: 
               {showBranch && <BranchField form={form} branches={branches} />}
             </div>
             <div className='grid gap-4 sm:grid-cols-3'>
-              <TextField form={form} name='phone' label='Điện thoại' required={required.phone} />
+              <TextField form={form} name='phone' label='Điện thoại' placeholder='Bắt buộc' required disabled={!!customer && !canManage} />
               <BirthdayField form={form} required={required.birthday} />
               <GenderField form={form} required={required.gender} />
             </div>
@@ -138,10 +158,16 @@ export function CustomerFormDialog({ open, onOpenChange, customer, onCreated }: 
               <TextField form={form} name='ward' label='Phường/Xã' placeholder='Nhập Phường/Xã' />
             </div>
             <FormSectionTitle>Nhóm khách hàng, ghi chú</FormSectionTitle>
-            <div className='grid gap-4 sm:grid-cols-2'>
-              <GroupField form={form} groups={groups} required={required.groupId} />
-              <TextField form={form} name='note' label='Ghi chú' placeholder='Nhập ghi chú' multiline />
-            </div>
+            {chainView ? (
+              <p className='text-muted-foreground text-sm'>
+                Nhóm và ghi chú thuộc từng chi nhánh. Chọn một chi nhánh ở bộ lọc danh sách để sửa.
+              </p>
+            ) : (
+              <div className='grid gap-4 sm:grid-cols-2'>
+                <GroupField form={form} groups={groups} required={required.groupId} />
+                <TextField form={form} name='note' label='Ghi chú' placeholder='Nhập ghi chú' multiline />
+              </div>
+            )}
             <FormSectionTitle>Thông tin xuất hóa đơn</FormSectionTitle>
             <TypeField form={form} />
             <div className='grid gap-4 sm:grid-cols-3'>
@@ -156,6 +182,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, onCreated }: 
           <Button type='submit' form='customer-form' disabled={create.isPending || update.isPending}>Lưu</Button>
         </DialogFooter>
       </DialogContent>
+      {duplicateLink.dialog}
     </Dialog>
   )
 }

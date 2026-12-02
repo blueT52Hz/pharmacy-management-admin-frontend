@@ -65,6 +65,7 @@ import { Route as AuthenticatedSettingsOcrRouteImport } from './routes/_authenti
 import { Route as AuthenticatedSettingsDqgRouteImport } from './routes/_authenticated/settings/dqg'
 import { Route as AuthenticatedSettingsCustomersRouteImport } from './routes/_authenticated/settings/customers'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
+import { Route as AuthenticatedSettingsAiRouteImport } from './routes/_authenticated/settings/ai'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
 import { Route as AuthenticatedPurchaseReturnsNewRouteImport } from './routes/_authenticated/purchase-returns/new'
 import { Route as AuthenticatedPurchaseReturnsIdRouteImport } from './routes/_authenticated/purchase-returns/$id'
@@ -399,6 +400,11 @@ const AuthenticatedSettingsAppearanceRoute =
     path: '/appearance',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
+const AuthenticatedSettingsAiRoute = AuthenticatedSettingsAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => AuthenticatedSettingsRouteRoute,
+} as any)
 const AuthenticatedSettingsAccountRoute =
   AuthenticatedSettingsAccountRouteImport.update({
     id: '/account',
@@ -494,6 +500,7 @@ export interface FileRoutesByFullPath {
   '/purchase-returns/$id': typeof AuthenticatedPurchaseReturnsIdRoute
   '/purchase-returns/new': typeof AuthenticatedPurchaseReturnsNewRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
+  '/settings/ai': typeof AuthenticatedSettingsAiRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/settings/dqg': typeof AuthenticatedSettingsDqgRoute
@@ -562,6 +569,7 @@ export interface FileRoutesByTo {
   '/purchase-returns/$id': typeof AuthenticatedPurchaseReturnsIdRoute
   '/purchase-returns/new': typeof AuthenticatedPurchaseReturnsNewRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
+  '/settings/ai': typeof AuthenticatedSettingsAiRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/settings/dqg': typeof AuthenticatedSettingsDqgRoute
@@ -633,6 +641,7 @@ export interface FileRoutesById {
   '/_authenticated/purchase-returns/$id': typeof AuthenticatedPurchaseReturnsIdRoute
   '/_authenticated/purchase-returns/new': typeof AuthenticatedPurchaseReturnsNewRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
+  '/_authenticated/settings/ai': typeof AuthenticatedSettingsAiRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/_authenticated/settings/dqg': typeof AuthenticatedSettingsDqgRoute
@@ -704,6 +713,7 @@ export interface FileRouteTypes {
     | '/purchase-returns/$id'
     | '/purchase-returns/new'
     | '/settings/account'
+    | '/settings/ai'
     | '/settings/appearance'
     | '/settings/customers'
     | '/settings/dqg'
@@ -772,6 +782,7 @@ export interface FileRouteTypes {
     | '/purchase-returns/$id'
     | '/purchase-returns/new'
     | '/settings/account'
+    | '/settings/ai'
     | '/settings/appearance'
     | '/settings/customers'
     | '/settings/dqg'
@@ -842,6 +853,7 @@ export interface FileRouteTypes {
     | '/_authenticated/purchase-returns/$id'
     | '/_authenticated/purchase-returns/new'
     | '/_authenticated/settings/account'
+    | '/_authenticated/settings/ai'
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/customers'
     | '/_authenticated/settings/dqg'
@@ -1295,6 +1307,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsAppearanceRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/settings/ai': {
+      id: '/_authenticated/settings/ai'
+      path: '/ai'
+      fullPath: '/settings/ai'
+      preLoaderRoute: typeof AuthenticatedSettingsAiRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
     '/_authenticated/settings/account': {
       id: '/_authenticated/settings/account'
       path: '/account'
@@ -1384,6 +1403,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute
+  AuthenticatedSettingsAiRoute: typeof AuthenticatedSettingsAiRoute
   AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
   AuthenticatedSettingsCustomersRoute: typeof AuthenticatedSettingsCustomersRoute
   AuthenticatedSettingsDqgRoute: typeof AuthenticatedSettingsDqgRoute
@@ -1397,6 +1417,7 @@ interface AuthenticatedSettingsRouteRouteChildren {
 const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteChildren =
   {
     AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
+    AuthenticatedSettingsAiRoute: AuthenticatedSettingsAiRoute,
     AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
     AuthenticatedSettingsCustomersRoute: AuthenticatedSettingsCustomersRoute,
     AuthenticatedSettingsDqgRoute: AuthenticatedSettingsDqgRoute,

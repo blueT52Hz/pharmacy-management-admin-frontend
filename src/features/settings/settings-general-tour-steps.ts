@@ -77,17 +77,10 @@ export const pageTours: PageTour[] = [
         'Trang này dùng để thiết lập cách quản lý thông tin khách hàng.'
       ),
       {
-        target: 'settings-customers-by-branch',
-        title: 'Quản lý khách hàng theo chi nhánh',
-        content:
-          'Bật để mỗi khách hàng thuộc chi nhánh đã tạo ra họ, bán hàng chỉ tìm được khách của chi nhánh đang làm việc. Khi bấm "Lưu" mà mục này đã đổi, hệ thống hỏi xác nhận.',
-        placement: 'bottom',
-      },
-      {
         target: 'settings-customers-required-fields',
         title: 'Thông tin bắt buộc',
         content:
-          'Chọn trường nào bắt buộc khi nhập khách hàng, riêng Tên khách hàng luôn bắt buộc. Bấm "Chỉnh sửa", chọn xong rồi bấm "Lưu"; khách cũ còn thiếu thông tin vẫn bán hàng bình thường. Tài khoản không có quyền sửa khách hàng chỉ xem được.',
+          'Chọn trường nào bắt buộc khi nhập khách hàng, riêng Tên khách hàng và Số điện thoại luôn bắt buộc. Bấm "Chỉnh sửa", chọn xong rồi bấm "Lưu"; khách cũ còn thiếu thông tin vẫn bán hàng bình thường. Tài khoản không có quyền sửa khách hàng chỉ xem được.',
         placement: 'top',
       },
     ],

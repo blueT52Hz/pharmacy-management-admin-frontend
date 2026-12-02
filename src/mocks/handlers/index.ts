@@ -1,5 +1,6 @@
 import { interactionCatalogHandlers, orphanNoteHandlers, supportLinkHandlers } from './interaction-catalog'
 import { http, HttpResponse, type RequestHandler } from 'msw'
+import { hasAccessToken } from '@/api/client'
 import { isRealDomain, type MockDomain } from '@/api/real-domains'
 import { aiHandlers } from './ai'
 import { auditLogHandlers } from './audit-logs'
@@ -22,6 +23,7 @@ import { lotHandlers } from './lots'
 import { manufacturerHandlers } from './manufacturers'
 import { nationalDrugHandlers } from './national-drugs'
 import { dqgSettingsHandlers } from './dqg-settings'
+import { aiSettingsHandlers } from './ai-settings'
 import { leafletUploadLimitsHandler, ocrSettingsHandlers } from './ocr-settings'
 import { priceBookHandlers } from './price-books'
 import { purchaseExpenseTypeHandlers } from './purchase-expense-types'
@@ -60,7 +62,7 @@ const handlersByDomain: [MockDomain, RequestHandler[]][] = [
   ['national-drug', nationalDrugHandlers],
   ['price-book', priceBookHandlers],
   ['store-settings', storeSettingsHandlers],
-  ['system-setting', [...ocrSettingsHandlers, ...dqgSettingsHandlers]],
+  ['system-setting', [...ocrSettingsHandlers, ...aiSettingsHandlers, ...dqgSettingsHandlers]],
   ['interaction-catalog', [...interactionCatalogHandlers, ...orphanNoteHandlers, ...supportLinkHandlers]],
   ['purchase-expense-type', purchaseExpenseTypeHandlers],
   ['supplier', [...supplierHandlers, ...supplierGroupHandlers]],
@@ -106,8 +108,10 @@ const mockedHandlers: RequestHandler[] = [
 const bridgeGate = http.all('/api/*', async ({ request }) => {
   if (!isRealDomain('product')) return
   const bridge = await import('@/mocks/bridge/catalog-bridge')
-  const status = bridge.catalogBridgeStatus()
-  if (status !== 'loading' && status !== 'failed') return
+  // `idle` + đã có access token = đang giữa đăng nhập/F5, `fetchSession` chưa kịp gọi cầu nối: cũng phải chờ,
+  // nếu không request mock đọc store seed rỗng/giả và màn (vd lưới hàng POS) kẹt dữ liệu cũ tới khi F5.
+  const waitsForStart = bridge.catalogBridgeStatus() === 'idle' && hasAccessToken() && bridge.catalogBridgeEnabled()
+  if (!waitsForStart && bridge.catalogBridgeStatus() !== 'loading' && bridge.catalogBridgeStatus() !== 'failed') return
   let mocked = false
   for (const h of mockedHandlers) {
     if (await h.test({ request })) {
@@ -116,6 +120,9 @@ const bridgeGate = http.all('/api/*', async ({ request }) => {
     }
   }
   if (!mocked) return
+  if (waitsForStart) await bridge.waitCatalogBridgeStart()
+  const status = bridge.catalogBridgeStatus()
+  if (status !== 'loading' && status !== 'failed') return
   try {
     await bridge.waitCatalogBridge()
   } catch {

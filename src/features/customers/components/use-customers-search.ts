@@ -1,21 +1,16 @@
 import { getRouteApi } from '@tanstack/react-router'
 import type { CustomerListParams } from '@/api/hooks/use-customers'
-import { useStoreSettings } from '@/api/hooks/use-store-settings'
-import { useCan } from '@/hooks/use-can'
-import { useBranchStore } from '@/stores/branch-store'
+import { isRealDomain } from '@/api/real-domains'
 import type { DocDateFilterValue } from '@/components/stock-doc/doc-date-filter-section'
 import type { CustomerDateKey, CustomersSearch } from '../customers-search'
 
 const route = getRouteApi('/_authenticated/customers/')
 
 /**
- * Tham số gọi /customers/list (trừ phân trang) — dùng chung cho bảng và Xuất file. Server tự đổi mốc nhanh ra khoảng ngày.
- * Bật "theo chi nhánh": không chọn chi nhánh trên URL = chi nhánh đang làm việc; tắt thì không gửi branchIds.
+ * Tham số gọi danh sách KH (trừ phân trang) - dùng chung cho bảng và Xuất file. Mock tự đổi mốc nhanh ra khoảng ngày;
+ * bản BE đổi ở customers-be-api.ts. `branchId` trống = chi nhánh đang làm việc, 'all' = toàn chuỗi.
  */
-export function customersParams(
-  search: CustomersSearch,
-  branch: { byBranch: boolean; workingBranchId: string | null }
-): CustomerListParams {
+export function customersParams(search: CustomersSearch): CustomerListParams {
   // page/pageSize do bảng tự thêm; undefined bị axios bỏ khỏi query.
   return {
     ...search,
@@ -23,7 +18,6 @@ export function customersParams(
     pageSize: undefined,
     q: search.q?.trim() || undefined,
     status: search.status ?? 'active',
-    branchIds: branch.byBranch ? (search.branchIds ?? branch.workingBranchId ?? undefined) : undefined,
   }
 }
 
@@ -41,9 +35,8 @@ const dateActive = (search: CustomersSearch, key: CustomerDateKey) =>
 export function useCustomersSearch() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
-  const canSeeDebt = useCan('customer-debt:read')
-  const byBranch = useStoreSettings().settings.customerByBranch
-  const workingBranchId = useBranchStore((s) => s.selectedBranchId)
+  // Bản BE không lọc theo loại/giới tính/sinh nhật/giao dịch cuối/tổng bán/khu vực nên không đếm các bộ lọc đó.
+  const mockOnly = !isRealDomain('customer')
   const patch = (next: Partial<CustomersSearch>) =>
     navigate({ search: (prev: CustomersSearch) => ({ ...prev, ...next, page: undefined }), replace: true })
   /** Ghi một khoảng ngày từ DocDateFilterSection về đúng 3 tham số của nó. */
@@ -56,21 +49,19 @@ export function useCustomersSearch() {
       replace: true,
     })
   const activeCount = [
-    // Chi nhánh khác mặc định (chi nhánh đang làm việc) — chỉ tính khi bật "theo chi nhánh".
-    byBranch && search.branchIds,
+    // Chi nhánh khác mặc định (chi nhánh đang làm việc).
+    search.branchId,
     search.groupId,
     search.createdBy,
-    search.type,
-    search.gender,
-    search.province,
     search.status,
     dateActive(search, 'created'),
-    dateActive(search, 'birthday'),
-    dateActive(search, 'lastTx'),
+    mockOnly && search.type,
+    mockOnly && search.gender,
+    mockOnly && search.province,
+    mockOnly && dateActive(search, 'birthday'),
+    mockOnly && dateActive(search, 'lastTx'),
     // Tổng bán: Giá trị và Thời gian tính chung một thẻ lọc.
-    search.salesMin !== undefined || search.salesMax !== undefined || dateActive(search, 'sales'),
-    // Lọc nợ trên URL chỉ tính khi có quyền xem nợ (server bỏ qua với người không có quyền).
-    canSeeDebt && (search.debtMin !== undefined || search.debtMax !== undefined),
+    mockOnly && (search.salesMin !== undefined || search.salesMax !== undefined || dateActive(search, 'sales')),
   ].filter(Boolean).length
-  return { search, patch, patchDate, reset, activeCount, byBranch, workingBranchId }
+  return { search, patch, patchDate, reset, activeCount, mockOnly }
 }

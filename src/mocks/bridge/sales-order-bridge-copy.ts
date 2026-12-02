@@ -49,7 +49,7 @@ export function copyBeOrderToStore(raw: BeOrderDetail, opts?: { customerId?: str
     id: raw.id,
     code: raw.code,
     branchId,
-    customerId: opts?.customerId ?? matchMockCustomerId(raw.customer?.phoneNumber),
+    customerId: opts?.customerId ?? matchMockCustomerId(raw.customer?.phone),
     soldAt: raw.completedAt ?? raw.createdAt,
     status: 'completed',
     subtotal: Number(raw.subtotalAmount ?? raw.totalAmount),

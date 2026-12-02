@@ -1,4 +1,5 @@
 import type { BePaymentMethod, CreateSalesOrderInput } from '@/api/contract'
+import { toBeOrderHealthRecords } from './be-order-health-payload'
 
 /**
  * Payload đơn bán gửi BE. Chỉ trường DTO (`forbidNonWhitelisted` → 400). KHÔNG gửi giảm giá: BE bỏ
@@ -23,13 +24,18 @@ export interface BeOrderPayloadContext {
 export interface BeOrderCreateBody {
   branchId: string
   priceBookId?: string
-  items: { productUnitId: string; quantity: number }[]
+  /** `forWhom`: nhãn "Mua cho" của dòng (bỏ khi trống). */
+  items: { productUnitId: string; quantity: number; forWhom?: string }[]
   customerPhone?: string
   customerName?: string
   note?: string
   prescription?: { code: string; prescriberName: string }
   /** Phiếu duyệt của dược sĩ (`POST /sales/interaction-approvals`) khi giỏ có cảnh báo tương tác nghiêm trọng. */
   interactionApprovalToken?: string
+  /** Bệnh sử khai ngay trong đơn (tối đa 10); cần quyền `health-record:create`. */
+  healthRecords?: { forWhom: string; content: string }[]
+  /** Khách (hoặc người mua) đồng ý lưu thông tin sức khoẻ; chỉ gửi `true`. */
+  healthConsent?: boolean
 }
 
 /** Body `PUT /order/:id/items` — DTO chỉ nhận dòng, đơn thuốc, ghi đè tương tác. */
@@ -43,16 +49,23 @@ export type BeOrderLinesInput = Pick<CreateSalesOrderInput, 'lines' | 'prescript
  */
 export function toBeOrderReplace(input: BeOrderLinesInput, ctx: BeOrderPayloadContext): BeOrderReplaceBody {
   if (input.lines.length > MAX_LINES) throw new Error(`BE chỉ nhận tối đa ${MAX_LINES} dòng hàng/đơn`)
-  // Trùng đơn vị → BE 1002: gộp số lượng ở FE.
-  const qtyByUnit = new Map<string, number>()
+  // Trùng đơn vị → BE 1002: gộp số lượng ở FE. Cùng đơn vị mà khác "Mua cho" thì không gộp được (BE một dòng/đơn vị).
+  const byUnit = new Map<string, { quantity: number; forWhom?: string }>()
   for (const l of input.lines) {
     if (!Number.isInteger(l.qty)) throw new Error('BE chỉ nhận số lượng nguyên')
     const productUnitId = ctx.resolveProductUnitId(l.drugId, l.unitId)
     if (!productUnitId) throw new Error('Không tìm thấy đơn vị tính của thuốc trên BE — tải lại danh mục rồi thử lại')
-    qtyByUnit.set(productUnitId, (qtyByUnit.get(productUnitId) ?? 0) + l.qty)
+    const forWhom = l.forWhom?.trim() || undefined
+    const prev = byUnit.get(productUnitId)
+    if (prev && prev.forWhom !== forWhom) {
+      throw new Error('Cùng một thuốc và đơn vị tính chỉ có một dòng trên đơn: đặt cùng "Mua cho" hoặc đổi đơn vị tính của một dòng')
+    }
+    byUnit.set(productUnitId, { quantity: (prev?.quantity ?? 0) + l.qty, forWhom })
   }
   const body: BeOrderReplaceBody = {
-    items: [...qtyByUnit].map(([productUnitId, quantity]) => ({ productUnitId, quantity })),
+    items: [...byUnit].map(([productUnitId, v]) => ({
+      productUnitId, quantity: v.quantity, ...(v.forWhom ? { forWhom: v.forWhom } : {}),
+    })),
   }
   if (input.prescription) {
     const code = input.prescription.code?.trim()
@@ -77,6 +90,12 @@ export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloa
   }
   if (input.priceBookId) body.priceBookId = input.priceBookId
   if (input.note?.trim()) body.note = input.note.trim()
+  // Bệnh sử khai trong đơn: chỉ gửi khi có bản; đồng ý chỉ gửi `true` (BE tự quyết có cần hay không).
+  const records = toBeOrderHealthRecords(input.healthRecords)
+  if (records.length > 0) {
+    body.healthRecords = records
+    if (input.healthConsent === true) body.healthConsent = true
+  }
   return body
 }
 

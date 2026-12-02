@@ -4,7 +4,6 @@ import { FileDown, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import type { CustomerListItem } from '@/api/contract'
 import { fetchCustomerListAll, type CustomerListParams } from '@/api/hooks/use-customers'
-import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { useCan } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import { DataTableViewOptions } from '@/components/data-table/view-options'
@@ -16,8 +15,6 @@ import { CustomersSearchBox } from './customers-search-box'
 /** Ô tìm · + Khách hàng · Xuất file · Ẩn hiện cột — như KiotViet. */
 export function CustomersToolbar({ table, params }: { table: Table<CustomerListItem>; params: CustomerListParams }) {
   const canCreate = useCan('customer:create')
-  const canSeeDebt = useCan('customer-debt:read')
-  const byBranch = useStoreSettings().settings.customerByBranch
   const [creating, setCreating] = useState(false)
   const [exporting, setExporting] = useState(false)
 
@@ -26,7 +23,7 @@ export function CustomersToolbar({ table, params }: { table: Table<CustomerListI
   const exportFile = async () => {
     setExporting(true)
     try {
-      downloadCustomersCsv(await fetchCustomerListAll(params), canSeeDebt, byBranch)
+      downloadCustomersCsv(await fetchCustomerListAll(params))
     } catch {
       toast.error('Không xuất được file, thử lại sau')
     } finally {

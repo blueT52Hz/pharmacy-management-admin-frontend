@@ -1,5 +1,5 @@
 import { Outlet } from '@tanstack/react-router'
-import { Contact, Headset, Package, Palette, ScanText, ShoppingCart, Link2, Wrench, UserCog } from 'lucide-react'
+import { Contact, Headset, Package, Palette, ScanText, ShoppingCart, Sparkles, Link2, Wrench, UserCog } from 'lucide-react'
 import { Separator } from '@/components/ui/separator'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -39,6 +39,13 @@ const sidebarNavItems = [
     title: 'OCR',
     href: '/settings/ocr',
     icon: <ScanText size={18} />,
+    permission: 'system-setting:read' as const,
+  },
+  {
+    page: 'ai' as const,
+    title: 'AI',
+    href: '/settings/ai',
+    icon: <Sparkles size={18} />,
     permission: 'system-setting:read' as const,
   },
   {

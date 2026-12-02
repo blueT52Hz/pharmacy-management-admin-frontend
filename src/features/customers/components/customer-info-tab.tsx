@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react'
 import { CUSTOMER_GENDER_LABELS, CUSTOMER_TYPE_LABELS, type CustomerListItem } from '@/api/contract'
-import { useStoreSettings } from '@/api/hooks/use-store-settings'
-import { useCan } from '@/hooks/use-can'
 import { money } from '@/lib/format-money'
 import { Badge } from '@/components/ui/badge'
 import { birthdayText, dateOnly, fullAddress } from '../lib/customer-display'
@@ -18,7 +16,7 @@ function Field({ label, children }: { label: string; children?: ReactNode }) {
   )
 }
 
-/** Thẻ số liệu (Nợ hiện tại, Tổng bán…). */
+/** Thẻ số liệu (Tổng bán…). */
 const Stat = ({ label, value }: { label: string; value: number }) => (
   <div className='bg-background rounded-md border px-3 py-2'>
     <p className='text-muted-foreground text-xs'>{label}</p>
@@ -28,8 +26,6 @@ const Stat = ({ label, value }: { label: string; value: number }) => (
 
 /** Tab "Thông tin" theo bố cục KiotViet; thao tác (Xoá/Chỉnh sửa/Ngừng) ở footer CustomerRowDetail. */
 export function CustomerInfoTab({ customer: c }: { customer: CustomerListItem }) {
-  const canSeeDebt = useCan('customer-debt:read')
-  const byBranch = useStoreSettings().settings.customerByBranch
   const hasInvoice = Boolean(c.companyName || c.taxCode || c.idNumber)
   return (
     <div className='space-y-4'>
@@ -43,9 +39,7 @@ export function CustomerInfoTab({ customer: c }: { customer: CustomerListItem })
           {!c.isActive && <Badge variant='secondary' className='text-muted-foreground'>Ngừng hoạt động</Badge>}
         </div>
       </div>
-      {/* Chi nhánh tạo chỉ có ý nghĩa khi bật "Quản lý KH theo chi nhánh" (tắt = KH dùng chung toàn chuỗi). */}
       <p className='text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm'>
-        {byBranch && <span>Chi nhánh tạo: <span className='text-foreground'>{c.branchName}</span></span>}
         <span>Người tạo: <span className='text-foreground'>{c.createdByName || '—'}</span></span>
         <span>Ngày tạo: <span className='text-foreground'>{dateOnly(c.createdAt)}</span></span>
         <span>Nhóm khách: {c.groupName ? <span className='text-foreground'>{c.groupName}</span> : 'Chưa có'}</span>
@@ -69,8 +63,7 @@ export function CustomerInfoTab({ customer: c }: { customer: CustomerListItem })
         </div>
       )}
       <p className='text-sm whitespace-pre-wrap'>{c.note || <span className='text-muted-foreground'>Chưa có ghi chú</span>}</p>
-      <div className='grid max-w-xl gap-3 sm:grid-cols-3'>
-        {canSeeDebt && <Stat label='Nợ hiện tại' value={c.currentDebt} />}
+      <div className='grid max-w-xl gap-3 sm:grid-cols-2'>
         <Stat label='Tổng bán' value={c.totalSales} />
         <Stat label='Tổng bán trừ trả hàng' value={c.totalSalesNet} />
       </div>

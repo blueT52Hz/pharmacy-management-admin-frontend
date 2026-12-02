@@ -17,7 +17,7 @@ export const pageTours: PageTour[] = [
         target: 'customers-filters',
         title: 'Cột Bộ lọc',
         content:
-          'Thu hẹp danh sách theo nhóm khách, ngày tạo, người tạo, loại khách hàng, giới tính, sinh nhật, ngày giao dịch cuối, tổng bán, khu vực giao hàng và trạng thái. Có thêm lọc Nợ hiện tại nếu tài khoản được xem công nợ. Bấm "Bỏ lọc" để xoá điều kiện, hoặc nút tròn ở mép phải để thu gọn cột này.',
+          'Thu hẹp danh sách theo nhóm khách, ngày tạo, người tạo, loại khách hàng, giới tính, sinh nhật, ngày giao dịch cuối, tổng bán, khu vực giao hàng và trạng thái. Bấm "Bỏ lọc" để xoá điều kiện, hoặc nút tròn ở mép phải để thu gọn cột này.',
         placement: 'right',
       },
       {

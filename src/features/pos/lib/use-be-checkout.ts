@@ -16,7 +16,11 @@ import { useBranchStore } from '@/stores/branch-store'
 import { useCartStore, type BePendingOrder } from '@/stores/cart-store'
 import { usePatientContextStore } from '@/stores/patient-context-store'
 import { computeCartSubtotal } from './cart-subtotal'
+import { toBeOrderHealthRecords } from '@/api/adapters/be-order-health-payload'
+import { useHealthRecords } from '@/api/hooks/use-health-records'
+import { needsHealthConsent } from '@/features/customers/components/health-record-utils'
 import { useCartCompliance } from './use-cart-compliance'
+import { usePosHealthContext } from './use-pos-health-context'
 import { useSelectedPriceBook } from './use-selected-price-book'
 
 /**
@@ -73,8 +77,34 @@ export function useBeCheckout({
   const setPending = (p: Pending | null) => useCartStore.getState().patch({ bePending: p ?? undefined })
   const [failure, setFailure] = useState<BeCheckoutFailure | null>(null)
   const [busy, setBusy] = useState(false)
+  // Bệnh sử đã có của khách (cùng query với khối khai bệnh sử) - để biết có cần hỏi đồng ý hay không.
+  const { customerId: healthCustomerId, lookupPhone } = usePosHealthContext()
+  const { data: healthRecords } = useHealthRecords(healthCustomerId, lookupPhone)
+
+  // Bản khai trong đơn chỉ đi cùng lúc LẬP đơn (PUT items không nhận bệnh sử): còn bản chưa gửi thì không dùng lại /
+  // thay dòng đơn cũ, mà huỷ đơn cũ và lập đơn mới kèm bản khai. Bản đã gửi đã bị xoá khỏi giỏ nên không khai lặp.
+  const hasUnsentDrafts = () => (cart.healthDrafts ?? []).some((d) => d.forWhom.trim() || d.content.trim())
+
+  /**
+   * Kiểm bản khai CỤC BỘ trước khi huỷ/thay đơn cũ (đơn cũ đang giữ hàng, không được huỷ rồi mới phát hiện lỗi).
+   * Dùng đúng builder của payload (`toBeOrderHealthRecords`) và đúng luật đồng ý của khối khai bệnh sử. Trả true khi hợp lệ.
+   */
+  const validateUnsentDrafts = (): boolean => {
+    try {
+      const records = toBeOrderHealthRecords(cart.healthDrafts)
+      if (records.length > 0 && needsHealthConsent(healthRecords) && !cart.healthConsent) {
+        setFailure({ message: 'Cần tích đồng ý lưu thông tin sức khoẻ trước khi thanh toán' })
+        return false
+      }
+      return true
+    } catch (error) {
+      setFailure({ message: error instanceof Error ? error.message : 'Bản khai bệnh sử không hợp lệ' })
+      return false
+    }
+  }
 
   const matches = (p: Pending, f: BeCheckoutFields) =>
+    !hasUnsentDrafts() &&
     p.snap.branchId === branchId &&
     p.snap.lines === cart.lines &&
     p.snap.customerId === cart.customerId &&
@@ -136,6 +166,7 @@ export function useBeCheckout({
 
   /** BE chỉ thay được dòng, đơn thuốc, giảm giá, ghi đè; chi nhánh/khách/ghi chú/bảng giá đổi thì phải lập đơn mới. */
   const replaceable = (p: Pending) =>
+    !hasUnsentDrafts() &&
     p.snap.branchId === branchId &&
     p.snap.customerId === cart.customerId &&
     p.snap.note === cart.note &&
@@ -212,6 +243,11 @@ export function useBeCheckout({
 
   /** Tạo đơn PENDING mới. Trả null khi lỗi hoặc giá BE lệch tạm tính (đơn vẫn được nhớ). */
   const createPending = async (f: BeCheckoutFields, branch: string): Promise<Pending | null> => {
+    // Giỏ có khách mà không đọc được thông tin khách (cache phiên mất) → không lập đơn khách lẻ ngầm.
+    if (cart.customerId && !customer) {
+      setFailure({ message: 'Chọn lại khách hàng' })
+      return null
+    }
     try {
       const created = await createOrder.mutateAsync({
         branchId: branch,
@@ -226,7 +262,15 @@ export function useBeCheckout({
         // Adapter đổi doctorName → prescriberName, thiếu mã đơn thì báo lỗi tiếng Việt.
         prescription: f.prescription,
         lines: cart.lines,
+        // Bệnh sử khai trong đơn đi cùng đơn (một transaction ở BE); không khai thì không gửi gì.
+        healthRecords: cart.healthDrafts,
+        healthConsent: cart.healthConsent,
       })
+      // Bản khai đã lưu cùng đơn: xoá khỏi giỏ để các lần lập/thay đơn sau không khai lặp, làm mới bệnh sử khách.
+      if (cart.healthDrafts?.length) {
+        useCartStore.getState().patch({ healthDrafts: undefined, healthConsent: undefined })
+        queryClient.invalidateQueries({ queryKey: ['health-records'] })
+      }
       const next: Pending = { id: created.id, code: created.code, snap: snapOf(f, branch) }
       setPending(next)
       return stopIfPriceChanged(created.total, f) ? null : next
@@ -242,6 +286,8 @@ export function useBeCheckout({
     setFailure(null)
     setBusy(true)
     try {
+      // Còn bản khai chưa gửi: kiểm trước khi đụng tới đơn PENDING cũ (huỷ đơn sẽ nhả giữ hàng).
+      if (hasUnsentDrafts() && !validateUnsentDrafts()) return false
       let current: Pending | null = null
       if (pending && matches(pending, f)) current = pending
       else if (pending && replaceable(pending)) {

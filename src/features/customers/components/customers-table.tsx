@@ -3,7 +3,6 @@ import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable, type RowSelectionState } from '@tanstack/react-table'
 import type { CustomerListItem, CustomerSort } from '@/api/contract'
 import { useCustomerList } from '@/api/hooks/use-customers'
-import { useCan } from '@/hooks/use-can'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { money } from '@/lib/format-money'
 import { cn } from '@/lib/utils'
@@ -22,7 +21,7 @@ const EMPTY: CustomerListItem[] = []
 
 /** Bảng KH: lọc/sắp/phân trang ở server; dòng tổng đầu bảng; bấm dòng mở chi tiết ngay dưới (KiotViet). */
 export function CustomersTable() {
-  const { search, patch, byBranch, workingBranchId } = useCustomersSearch()
+  const { search, patch } = useCustomersSearch()
   const navigate = route.useNavigate()
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility('customers-columns', CUSTOMERS_DEFAULT_HIDDEN)
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -34,7 +33,7 @@ export function CustomersTable() {
     pagination: { defaultPage: 1, defaultPageSize: 15 },
     globalFilter: { enabled: false },
   })
-  const params = customersParams(search, { byBranch, workingBranchId })
+  const params = customersParams(search)
   const { data, isLoading, isError, refetch } = useCustomerList({ ...params, page: pagination.pageIndex + 1, pageSize: pagination.pageSize })
   const pageCount = Math.ceil((data?.total ?? 0) / pagination.pageSize)
   useEffect(() => {
@@ -53,21 +52,17 @@ export function CustomersTable() {
   }, [onlyId])
 
   const sort = search.sort ?? '-createdAt'
-  const showDebt = useCan('customer-debt:read')
   const columns = useMemo(
     () =>
       buildCustomersColumns({
         sort,
-        showDebt,
-        showBranch: byBranch,
         // Bấm cột đang sắp → đảo chiều; cột khác → tăng dần trước (A→Z).
         onSort: (key: CustomerSort) => patch({ sort: sort === key ? `-${key}` : key }),
       }),
-    [sort, showDebt, byBranch] // eslint-disable-line react-hooks/exhaustive-deps
+    [sort] // eslint-disable-line react-hooks/exhaustive-deps
   )
   // Dòng tổng: số nào hiện ở cột nào.
   const summaryOf: Record<string, number | undefined> = {
-    currentDebt: data?.summary.currentDebt,
     totalSales: data?.summary.totalSales,
     totalSalesNet: data?.summary.totalSalesNet,
   }

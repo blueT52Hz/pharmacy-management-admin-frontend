@@ -12,12 +12,17 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
 /** Tab "Lịch sử bán hàng": hoá đơn của KH (trừ nháp) ở mọi chi nhánh user xem được; bấm mã mở hoá đơn. */
-export function CustomerOrdersTab({ customerId, customerCode }: { customerId: string; customerCode: string }) {
+export function CustomerOrdersTab({ customerId, customerCode, viewBranch }: {
+  customerId: string
+  customerCode: string
+  /** `branchId` trên URL danh sách: chi nhánh đang xem ('all' = toàn chuỗi). */
+  viewBranch?: string
+}) {
   const [page, setPage] = useState(1)
-  const { data, isLoading, isError, refetch } = useCustomerOrders(customerId, page)
+  const { data, isLoading, isError, refetch } = useCustomerOrders(customerId, page, viewBranch)
   const exportFile = async () => {
     try {
-      const rows = await fetchCustomerOrdersAll(customerId)
+      const rows = await fetchCustomerOrdersAll(customerId, viewBranch)
       downloadCsv(
         `LichSuBanHang_${customerCode}`,
         ['Mã hoá đơn', 'Thời gian', 'Chi nhánh', 'Người bán', 'Tổng cộng', 'Trạng thái'],

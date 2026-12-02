@@ -22,6 +22,7 @@ import {
 import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 import { DqgStatusBlock } from '@/components/dqg-status-block'
 import { ExpiryBadge } from '@/components/expiry-badge'
+import { SalesOrderAttachCustomerAction } from './sales-order-attach-customer-action'
 import { SalesOrderBeInfoRows } from './sales-order-be-info-rows'
 import { SalesOrderOverrideNotice } from './sales-order-override-notice'
 import {
@@ -109,6 +110,9 @@ export function SalesOrderDetailDialog({
                       {(line.unitName ?? unitName(line.unitId)).toLowerCase()} ×{' '}
                       {formatMoney(line.unitPrice)}
                     </div>
+                    {line.forWhom && (
+                      <div className='text-xs'>Mua cho: {line.forWhom}</div>
+                    )}
                   </div>
                   <div className='font-semibold'>{formatMoney(line.lineAmount)}</div>
                 </div>
@@ -183,6 +187,7 @@ export function SalesOrderDetailDialog({
         {!be && <DqgStatusBlock docType='stock_out' docId={order.id} />}
 
         <DialogFooter>
+          <SalesOrderAttachCustomerAction order={order} onAttached={() => onOpenChange(false)} />
           <Button variant='outline' onClick={() => onOpenChange(false)}>
             Đóng
           </Button>

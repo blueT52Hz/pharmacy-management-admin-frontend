@@ -8,7 +8,6 @@ const KEY = ['store-settings']
 const DEFAULTS: StoreSettings = {
   trackLotsEnabled: true,
   purchaseExpenseEnabled: false,
-  customerByBranch: false,
   customerRequiredFields: NO_REQUIRED_CUSTOMER_FIELDS,
 }
 
@@ -29,7 +28,7 @@ export function useUpdateStoreSettings() {
       storeSettingsSchema.parse((await api.put('/store-settings', input)).data),
     onSuccess: (saved) => {
       qc.setQueryData(KEY, saved)
-      // Thiết lập KH đổi phạm vi danh sách KH / ô chọn ở POS.
+      // Thiết lập KH (trường bắt buộc) ảnh hưởng form KH.
       void qc.invalidateQueries({ queryKey: ['customers'] })
     },
   })
