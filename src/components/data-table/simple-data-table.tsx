@@ -10,6 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { TableLoadError } from '@/components/table-load-error'
+import { FIXED_TABLE_FRAME_CLASS, STICKY_TABLE_HEADER_CLASS } from './fixed-table-layout-classes'
 import { DataTablePagination } from './pagination'
 
 type Props<TData> = {
@@ -25,6 +26,8 @@ type Props<TData> = {
   onRetry?: () => void
   /** Tên dữ liệu trong câu báo lỗi, vd "danh sách chi nhánh". */
   errorWhat?: string
+  /** Bật khi trang dùng `<Main fixed>`: bảng chiếm phần còn lại, chỉ thân bảng cuộn. */
+  scrollBody?: boolean
 }
 
 /** Khung bảng + phân trang client dùng chung cho các danh mục nhỏ (nhà cung cấp, khách hàng, nhóm thuốc). */
@@ -38,19 +41,21 @@ export function SimpleDataTable<TData>({
   error,
   onRetry,
   errorWhat = 'dữ liệu',
+  scrollBody = false,
 }: Props<TData>) {
   const rows = table.getRowModel().rows
   return (
     <div
       className={cn(
         'max-sm:has-[div[role="toolbar"]]:mb-16',
-        'flex flex-1 flex-col gap-4'
+        'flex flex-1 flex-col gap-4',
+        scrollBody && 'min-h-0'
       )}
     >
       {toolbar}
-      <div className='overflow-hidden rounded-md border'>
-        <Table className='min-w-xl'>
-          <TableHeader>
+      <div className={scrollBody ? FIXED_TABLE_FRAME_CLASS : 'overflow-hidden rounded-md border'}>
+        <Table className='min-w-xl' containerClassName={scrollBody ? 'h-full overflow-auto' : undefined}>
+          <TableHeader className={scrollBody ? STICKY_TABLE_HEADER_CLASS : undefined}>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (

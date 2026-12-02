@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Info, Loader2, Trash2 } from 'lucide-react'
+import { Info, Loader2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { KIND_LABELS, useDeleteOrphanNote, useOrphanNotes, type OrphanNote } from '@/api/hooks/use-interaction-catalog'
 import { getApiError } from '@/lib/get-api-error'
+import { DataTablePagination, FIXED_TABLE_FRAME_CLASS, STICKY_TABLE_HEADER_CLASS } from '@/components/data-table'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ClampText } from './clamp-text'
+import { useServerPaginationTable } from './use-server-pagination-table'
 
-const PAGE_SIZE = 20
+const DEFAULT_PAGE_SIZE = 20
 
 const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -20,12 +22,22 @@ const formatDateTime = (iso: string) =>
  */
 export function OrphanNotesTable() {
   const [page, setPage] = useState(1)
-  const { data, isLoading, isPlaceholderData, error } = useOrphanNotes(page, PAGE_SIZE)
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
+  const { data, isLoading, isPlaceholderData, error } = useOrphanNotes(page, pageSize)
   const del = useDeleteOrphanNote()
   const [pendingId, setPendingId] = useState<string | null>(null)
   const rows = data?.hits ?? []
-  const totalPages = data?.totalPages ?? 0
   const shownPage = data?.page ?? page
+  const paginationTable = useServerPaginationTable({
+    page,
+    pageSize,
+    pageCount: data?.totalPages ?? 0,
+    locked: isPlaceholderData,
+    onChange: (nextPage, nextSize) => {
+      setPage(nextPage)
+      setPageSize(nextSize)
+    },
+  })
 
   const remove = async (note: OrphanNote) => {
     setPendingId(note.id)
@@ -42,7 +54,7 @@ export function OrphanNotesTable() {
   }
 
   return (
-    <div className='space-y-3'>
+    <div className='flex min-h-0 flex-1 flex-col gap-3'>
       <div className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
         <Info className='mt-0.5 size-4 shrink-0' />
         <p>
@@ -57,9 +69,9 @@ export function OrphanNotesTable() {
           <AlertDescription>{getApiError(error)?.message ?? 'Đã có lỗi xảy ra, vui lòng thử lại.'}</AlertDescription>
         </Alert>
       ) : (
-        <div className='overflow-x-auto rounded-md border'>
-          <Table>
-            <TableHeader>
+        <div className={FIXED_TABLE_FRAME_CLASS}>
+          <Table containerClassName='h-full overflow-auto'>
+            <TableHeader className={STICKY_TABLE_HEADER_CLASS}>
               <TableRow>
                 <TableHead>Loại</TableHead>
                 <TableHead>Dòng gốc (khoá)</TableHead>
@@ -104,17 +116,7 @@ export function OrphanNotesTable() {
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className='flex items-center justify-end gap-2'>
-          <span className='text-muted-foreground text-sm'>Trang {shownPage}/{totalPages}</span>
-          <Button variant='outline' size='icon' className='size-8' aria-label='Trang trước' disabled={isPlaceholderData || shownPage <= 1} onClick={() => setPage(shownPage - 1)}>
-            <ChevronLeft className='size-4' />
-          </Button>
-          <Button variant='outline' size='icon' className='size-8' aria-label='Trang sau' disabled={isPlaceholderData || shownPage >= totalPages} onClick={() => setPage(shownPage + 1)}>
-            <ChevronRight className='size-4' />
-          </Button>
-        </div>
-      )}
+      <DataTablePagination table={paginationTable} className='mt-auto' />
     </div>
   )
 }
