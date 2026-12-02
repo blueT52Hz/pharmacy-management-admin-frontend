@@ -15,8 +15,8 @@ interface Props {
 }
 
 /**
- * Mỗi cặp hoạt chất là một hàng để cặp, tương tác, xử trí và ghi chú thẳng nhau; hai cột đầu (thuốc, mức cao nhất) gộp
- * hàng theo thuốc.
+ * Mỗi cặp hoạt chất là một hàng để cặp, mức độ, tương tác, xử trí và ghi chú thẳng nhau; ô thuốc gộp hàng theo thuốc.
+ * Các cặp đã sắp nặng trước nên hàng đầu của mỗi thuốc là mức cao nhất.
  */
 export function DrugPairsTable({ hits, isLoading, emptyText }: Props) {
   return (
@@ -25,8 +25,8 @@ export function DrugPairsTable({ hits, isLoading, emptyText }: Props) {
         <TableHeader className={STICKY_TABLE_HEADER_CLASS}>
           <TableRow>
             <TableHead className='min-w-56'>Thuốc tương tác</TableHead>
-            <TableHead>Mức độ</TableHead>
             <TableHead className='min-w-56'>Cặp hoạt chất</TableHead>
+            <TableHead>Mức độ</TableHead>
             <TableHead className='min-w-64'>Tương tác</TableHead>
             <TableHead className='min-w-64'>Xử trí</TableHead>
             <TableHead className='min-w-56'>Ghi chú</TableHead>
@@ -46,25 +46,23 @@ export function DrugPairsTable({ hits, isLoading, emptyText }: Props) {
           ) : (
             hits.map((hit) =>
               hit.interactions.map((pair, index) => (
-                <TableRow key={`${hit.registrationNumber}|${pair.noteKey}`} className='align-top'>
+                // `TableCell` mặc định canh giữa theo chiều dọc: canh trên để các cột thẳng với dòng đầu của chữ dài.
+                <TableRow key={`${hit.registrationNumber}|${pair.noteKey}`} className='[&>td]:align-top'>
                   {index === 0 && (
-                    <>
-                      <TableCell rowSpan={hit.interactions.length} className='min-w-56 whitespace-normal'>
-                        <p className='font-medium'>{hit.drugName}</p>
-                        <p className='text-muted-foreground font-mono text-xs'>{hit.registrationNumber}</p>
-                        {hit.products.map((p) => (
-                          <p key={p.code} className='text-xs'>
-                            <span className='font-mono'>{p.code}</span> - {p.name}
-                          </p>
-                        ))}
-                      </TableCell>
-                      <TableCell rowSpan={hit.interactions.length}>
-                        <LevelBadge level={hit.level} />
-                      </TableCell>
-                    </>
+                    <TableCell rowSpan={hit.interactions.length} className='min-w-56 whitespace-normal'>
+                      <p className='font-medium'>{hit.drugName}</p>
+                      <p className='text-muted-foreground font-mono text-xs'>{hit.registrationNumber}</p>
+                      {hit.products.map((p) => (
+                        <p key={p.code} className='text-xs'>
+                          <span className='font-mono'>{p.code}</span> - {p.name}
+                        </p>
+                      ))}
+                    </TableCell>
                   )}
                   <TableCell className='min-w-56 whitespace-normal'>
-                    <p className='mb-1'>{pair.ingredientA} ↔ {pair.ingredientB}</p>
+                    {pair.ingredientA} ↔ {pair.ingredientB}
+                  </TableCell>
+                  <TableCell>
                     <LevelBadge level={pair.level} />
                   </TableCell>
                   <TableCell className='min-w-64'><ClampText text={pair.interaction} /></TableCell>

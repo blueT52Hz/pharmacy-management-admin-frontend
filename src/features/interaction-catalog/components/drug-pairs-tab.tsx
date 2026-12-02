@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertTriangle, Loader2, Search as SearchIcon } from 'lucide-react'
+import { Loader2, Search as SearchIcon } from 'lucide-react'
 import { useDrugPairInteractions } from '@/api/hooks/use-drug-pair-interactions'
 import { LEVEL_LABELS, PAIR_LEVELS } from '@/api/hooks/use-interaction-catalog'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DrugPairsPicker, type PickedDrug } from './drug-pairs-picker'
+import { DrugPairsSelectedIngredients } from './drug-pairs-selected-ingredients'
 import { DrugPairsTable } from './drug-pairs-table'
 import { useServerPaginationTable } from './use-server-pagination-table'
 
@@ -50,16 +51,17 @@ export function DrugPairsTab() {
   if (goodsOnly && selected && !selected.inGoods) setDrug(null)
 
   const ingredients = selected?.ingredients.filter((i) => i.order !== 0) ?? []
-  const unmatched = ingredients.filter((i) => !i.ddinterId).length
-  const noMatchedIngredient = !!selected && unmatched === ingredients.length
+  const noMatchedIngredient = !!selected && ingredients.every((i) => !i.ddinterId)
 
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-3'>
-      <div className='flex flex-wrap items-center gap-3'>
+      {/* Hàng chính: chọn thuốc cần tra và hoạt chất của nó. Tuỳ chọn hàng hoá áp dụng cho cả ô chọn lẫn kết quả. */}
+      <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
         <div className='w-full max-w-md'>
           <DrugPairsPicker value={drug} goodsOnly={goodsOnly} onChange={setDrug} />
         </div>
-        <div className='flex items-center gap-2'>
+        {selected && <DrugPairsSelectedIngredients ingredients={ingredients} />}
+        <div className='ms-auto flex items-center gap-2'>
           <Checkbox id='drug-pairs-goods-only' checked={goodsOnly} onCheckedChange={(v) => setGoodsOnly(v === true)} />
           <Label htmlFor='drug-pairs-goods-only' className='font-normal'>Chỉ thuốc có trong hàng hoá</Label>
         </div>
@@ -69,22 +71,8 @@ export function DrugPairsTab() {
         <p className='text-muted-foreground py-10 text-center text-sm'>Chọn một thuốc để xem các thuốc tương tác.</p>
       ) : (
         <>
-          {selected && (
-            <div className='space-y-1 text-sm'>
-              <p>
-                Đã chọn: <span className='font-medium'>{selected.drugName}</span> ({selected.registrationNumber}) - hoạt chất:{' '}
-                {ingredients.map((i) => i.ddinterDrug ?? i.name).filter(Boolean).join(', ') || 'không ghi'}
-              </p>
-              {unmatched > 0 && !noMatchedIngredient && (
-                <p className='flex items-center gap-1 text-amber-600 dark:text-amber-400'>
-                  <AlertTriangle className='size-4 shrink-0' />
-                  {unmatched} hoạt chất chưa khớp, kết quả có thể thiếu
-                </p>
-              )}
-            </div>
-          )}
-
-          <div className='flex flex-wrap items-center gap-2'>
+          {/* Hàng phụ: thu hẹp kết quả. */}
+          <div className='flex flex-wrap items-center gap-2 border-t pt-3'>
             <div className='relative w-full max-w-sm'>
               <SearchIcon className='text-muted-foreground absolute start-2.5 top-2 size-4' />
               <Input
@@ -107,7 +95,11 @@ export function DrugPairsTab() {
               </SelectContent>
             </Select>
             {isFetching && !isLoading && <Loader2 className='text-muted-foreground size-4 animate-spin' />}
-            {data && <span className='text-muted-foreground ms-auto text-sm'>{data.total.toLocaleString('vi-VN')} dòng</span>}
+            {data && (
+              <span className='text-muted-foreground ms-auto text-sm tabular-nums'>
+                <span className='text-foreground font-medium'>{data.total.toLocaleString('vi-VN')}</span> thuốc tương tác
+              </span>
+            )}
           </div>
 
           {error ? (
