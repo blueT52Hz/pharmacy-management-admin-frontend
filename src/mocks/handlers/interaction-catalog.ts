@@ -8,7 +8,7 @@ import { requireAuth } from './auth'
  * Mock danh mục tương tác thuốc (domain `interaction-catalog`): vài dòng minh hoạ + ghi chú trong bộ nhớ, đủ để thử
  * tìm/lọc/phân trang và xung đột phiên bản (1807). BE thật có 235 nghìn cặp; mock không mô phỏng cỡ đó.
  */
-type Kind = 'DRUG' | 'PAIR' | 'DISEASE' | 'FOOD'
+type Kind = 'DRUG' | 'PAIR' | 'DISEASE' | 'FOOD' | 'MAPPING'
 interface Note { content: string; version: number; updatedById: string; updatedByName: string; updatedAt: string; stale: boolean }
 
 const drugs = [
@@ -27,19 +27,56 @@ const foods = [
   { id: 1, drugId: 'DDInter2', drugName: 'Warfarin', severity: 'Moderate', foodName: 'rau bina', description: 'Vitamin K làm giảm tác dụng.', management: 'Giữ lượng ăn ổn định.', mechanism: null, references: null },
 ]
 
+const mappings = [
+  {
+    registrationNumber: 'VD-1-10',
+    drugName: 'Warfarin 5mg',
+    ingredients: [
+      { order: 1, name: 'Warfarin', ddinterId: 'DDInter2', ddinterDrug: 'Warfarin', needsReview: false },
+      { order: 2, name: 'Vitamin K', ddinterId: null, ddinterDrug: null, needsReview: true },
+    ],
+  },
+  {
+    registrationNumber: 'VN-2-20',
+    drugName: 'Thuốc lạ',
+    ingredients: [
+      { order: 1, name: 'Cao dược liệu', ddinterId: null, ddinterDrug: null, needsReview: false },
+    ],
+  },
+  {
+    registrationNumber: 'VD-3-30',
+    drugName: 'Aspirin 81mg',
+    ingredients: [
+      { order: 1, name: 'Acid acetylsalicylic', ddinterId: 'DDInter3', ddinterDrug: 'Aspirin', needsReview: false },
+    ],
+  },
+]
+
 const noteKeyOf = {
   drugs: (r: (typeof drugs)[number]) => r.ddinterId,
   pairs: (r: (typeof pairs)[number]) => [r.ddinterIdA, r.ddinterIdB].sort().join('|'),
   diseases: (r: (typeof diseases)[number]) => `${r.drugId}|${r.diseaseName}|1`,
   foods: (r: (typeof foods)[number]) => `${r.drugId}|${r.foodName}|1`,
+  mappings: (r: (typeof mappings)[number]) => r.registrationNumber,
 }
 const searchText = {
   drugs: (r: (typeof drugs)[number]) => `${r.name} ${r.ddinterId}`,
   pairs: (r: (typeof pairs)[number]) => `${r.drugA} ${r.drugB}`,
   diseases: (r: (typeof diseases)[number]) => `${r.drugName} ${r.diseaseName}`,
   foods: (r: (typeof foods)[number]) => `${r.drugName} ${r.foodName}`,
+  mappings: (r: (typeof mappings)[number]) =>
+    `${r.registrationNumber} ${r.drugName} ${r.ingredients.map((i) => i.name ?? '').join(' ')}`,
 }
 const levelOf = (r: object) => ('level' in r ? (r.level as string) : 'severity' in r ? (r.severity as string) : undefined)
+/** Lọc tab ánh xạ theo trạng thái (cùng quy ước với BE, tính trên tất cả hoạt chất của thuốc). */
+const mappingStatusOk = (r: (typeof mappings)[number], status: string) =>
+  status === 'MATCHED'
+    ? r.ingredients.every((i) => i.ddinterId !== null)
+    : status === 'UNMATCHED'
+      ? r.ingredients.some((i) => i.ddinterId === null)
+      : status === 'REVIEW'
+        ? r.ingredients.some((i) => i.needsReview)
+        : true
 
 const notes = new Map<string, Note>()
 let noteSeq = 0
@@ -62,7 +99,7 @@ function list<R extends object>(tab: keyof typeof noteKeyOf, kind: Kind, rows: R
     const filtered = rows.filter(
       (r) =>
         (!search || matchesText((searchText[tab] as (x: R) => string)(r), search)) &&
-        (!level || levelOf(r) === level)
+        (!level || (tab === 'mappings' ? mappingStatusOk(r as (typeof mappings)[number], level) : levelOf(r) === level))
     )
     const hits = filtered.slice((page - 1) * limit, page * limit).map((r) => {
       const noteKey = (noteKeyOf[tab] as (x: R) => string)(r)
@@ -77,6 +114,7 @@ export const interactionCatalogHandlers = [
   list('pairs', 'PAIR', pairs),
   list('diseases', 'DISEASE', diseases),
   list('foods', 'FOOD', foods),
+  list('mappings', 'MAPPING', mappings),
   http.put('/api/interaction-catalog/notes', async ({ request }) => {
     const auth = requireAuth(request)
     if (auth instanceof Response) return auth
@@ -121,6 +159,7 @@ const aliveKeys = () =>
     ...pairs.map((r) => mapKey('PAIR', noteKeyOf.pairs(r))),
     ...diseases.map((r) => mapKey('DISEASE', noteKeyOf.diseases(r))),
     ...foods.map((r) => mapKey('FOOD', noteKeyOf.foods(r))),
+    ...mappings.map((r) => mapKey('MAPPING', noteKeyOf.mappings(r))),
   ])
 const orphans = () => {
   const alive = aliveKeys()
