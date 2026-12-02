@@ -1,4 +1,5 @@
 import { interactionCatalogHandlers, orphanNoteHandlers, supportLinkHandlers } from './interaction-catalog'
+import { interactionDrugPairHandlers } from './interaction-drug-pairs'
 import { http, HttpResponse, type RequestHandler } from 'msw'
 import { hasAccessToken } from '@/api/client'
 import { isRealDomain, type MockDomain } from '@/api/real-domains'
@@ -63,7 +64,7 @@ const handlersByDomain: [MockDomain, RequestHandler[]][] = [
   ['price-book', priceBookHandlers],
   ['store-settings', storeSettingsHandlers],
   ['system-setting', [...ocrSettingsHandlers, ...aiSettingsHandlers, ...dqgSettingsHandlers]],
-  ['interaction-catalog', [...interactionCatalogHandlers, ...orphanNoteHandlers, ...supportLinkHandlers]],
+  ['interaction-catalog', [...interactionCatalogHandlers, ...interactionDrugPairHandlers, ...orphanNoteHandlers, ...supportLinkHandlers]],
   ['purchase-expense-type', purchaseExpenseTypeHandlers],
   ['supplier', [...supplierHandlers, ...supplierGroupHandlers]],
   [

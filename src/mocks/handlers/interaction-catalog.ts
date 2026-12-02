@@ -52,6 +52,13 @@ const mappings = [
   },
 ]
 
+/** Số đăng ký minh hoạ đang có trong hàng hoá. */
+export const mockGoods = new Map([
+  ['VD-1-10', [{ code: 'SP000001', name: 'Warfarin 5mg (hộp 3 vỉ)' }]],
+  ['VD-3-30', [{ code: 'SP000002', name: 'Aspirin 81mg (hộp 10 vỉ)' }]],
+])
+export { mappings as mockMappings, pairs as mockPairs }
+
 const noteKeyOf = {
   drugs: (r: (typeof drugs)[number]) => r.ddinterId,
   pairs: (r: (typeof pairs)[number]) => [r.ddinterIdA, r.ddinterIdB].sort().join('|'),
@@ -79,6 +86,7 @@ const mappingStatusOk = (r: (typeof mappings)[number], status: string) =>
         : true
 
 const notes = new Map<string, Note>()
+export { notes as mockNotes }
 let noteSeq = 0
 const noteIds = new Map<string, string>()
 const idOf = (key: string) => {
@@ -96,8 +104,10 @@ function list<R extends object>(tab: keyof typeof noteKeyOf, kind: Kind, rows: R
     const level = url.searchParams.get('level')
     const page = Math.max(1, Number(url.searchParams.get('page') ?? 1))
     const limit = Math.max(1, Number(url.searchParams.get('limit') ?? 10))
+    const goodsOnly = url.searchParams.get('goodsOnly') === 'true'
     const filtered = rows.filter(
       (r) =>
+        (!goodsOnly || tab !== 'mappings' || mockGoods.has((r as (typeof mappings)[number]).registrationNumber)) &&
         (!search || matchesText((searchText[tab] as (x: R) => string)(r), search)) &&
         (!level || (tab === 'mappings' ? mappingStatusOk(r as (typeof mappings)[number], level) : levelOf(r) === level))
     )

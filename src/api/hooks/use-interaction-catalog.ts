@@ -125,6 +125,8 @@ export interface CatalogQuery {
   limit: number
   search?: string
   level?: string
+  /** Chỉ thuốc có trong hàng hoá (tab ánh xạ và tra thuốc - thuốc). */
+  goodsOnly?: boolean
 }
 
 const KEY = ['interaction-catalog'] as const
@@ -142,7 +144,13 @@ export function useInteractionCatalog<T extends CatalogTab>(tab: T, q: CatalogQu
         (
           await api.get(`/interaction-catalog/${tab}`, {
             signal,
-            params: { page: q.page, limit: q.limit, search: q.search || undefined, level: q.level || undefined },
+            params: {
+              page: q.page,
+              limit: q.limit,
+              search: q.search || undefined,
+              level: q.level || undefined,
+              goodsOnly: q.goodsOnly || undefined,
+            },
           })
         ).data
       ) as BePage<RowOf[T]>,
