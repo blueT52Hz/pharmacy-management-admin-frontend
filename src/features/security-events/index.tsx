@@ -26,6 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { MultiSelectFilter } from '@/features/drugs/components/products-filter-multi-select'
+import { formatSecurityMetadata } from './security-metadata'
 
 const ALL = '__all__'
 
@@ -38,15 +39,6 @@ const OUTCOME_CLASS: Record<string, string> = {
   SUCCESS: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
   FAILED: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
   DENIED: 'border-destructive/30 bg-destructive/10 text-destructive',
-}
-
-/** Metadata BE (vd số lần sai, tên đăng nhập đã thử) → chuỗi ngắn "khoá: giá trị". */
-function metadataText(m: unknown): string {
-  if (!m || typeof m !== 'object' || Array.isArray(m)) return ''
-  return Object.entries(m as Record<string, unknown>)
-    .filter(([, v]) => v != null && v !== '')
-    .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
-    .join(' · ')
 }
 
 /**
@@ -213,6 +205,7 @@ export function SecurityEvents() {
                     ) : (
                       rows.map((e) => {
                         const sev = (e.severity === 1 || e.severity === 2 ? e.severity : 0) as 0 | 1 | 2
+                        const detail = formatSecurityMetadata(e.type, e.metadata)
                         return (
                           <TableRow key={e.id}>
                             <TableCell className='whitespace-nowrap tabular-nums'>{formatDateTime(e.createdAt)}</TableCell>
@@ -234,8 +227,11 @@ export function SecurityEvents() {
                               {e.actorRoleCode && <div className='text-muted-foreground text-xs'>{e.actorRoleCode}</div>}
                             </TableCell>
                             <TableCell className='font-mono text-xs'>{e.ipAddress ?? '—'}</TableCell>
-                            <TableCell className='text-muted-foreground max-w-xs text-xs break-words whitespace-normal'>
-                              {metadataText(e.metadata) || '—'}
+                            <TableCell
+                              className='text-muted-foreground max-w-xs text-xs break-words whitespace-normal'
+                              title={detail.title}
+                            >
+                              {detail.text || '—'}
                             </TableCell>
                           </TableRow>
                         )
