@@ -175,6 +175,21 @@ export function testChainLogin(username: string, password: string, now = Date.no
  * Nhập / đổi tài khoản chuỗi: đăng nhập thử rồi mới lưu. Chưa có → tạo mới (bỏ qua `mode`); cùng tên
  * → đổi mật khẩu; khác tên: `mode='password'` bị từ chối 1629, `switch` → đổi tài khoản (giữ liên kết chi nhánh).
  */
+/** Xoá tài khoản chuỗi đã lưu (không đụng CSDL Dược). Còn chi nhánh chuỗi đang kết nối → chặn (như BE, 1630). */
+export function deleteChainAccount(): { ok: true } | ConnectionFailure {
+  if (!store.dqgChainAccount) return chainAccountMissing()
+  const using = store.dqgConnections.filter((c) => c.connectionType === 'chain')
+  if (using.length > 0) {
+    const names = using.map((c) => store.branches.find((b) => b.id === c.branchId)?.name ?? c.branchId).join(', ')
+    return {
+      ok: false, status: 400, code: 'DQG_CHAIN_ACCOUNT_IN_USE',
+      error: `Còn ${using.length} chi nhánh đang kết nối CSDL Dược bằng tài khoản này (${names}). Ngắt kết nối các chi nhánh trước khi xoá.`,
+    }
+  }
+  store.dqgChainAccount = undefined
+  return { ok: true }
+}
+
 export function updateChainAccount(
   username: string,
   password: string,

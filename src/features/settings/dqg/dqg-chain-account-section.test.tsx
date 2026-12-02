@@ -8,8 +8,11 @@ const h = vi.hoisted(() => ({
   list: undefined as unknown,
   testMutate: vi.fn(),
   saveMutate: vi.fn(),
+  deleteAsync: vi.fn(),
   allBranches: true,
 }))
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 vi.mock('@/hooks/use-can', () => ({ useCan: () => true, useCanAccessAllBranches: () => h.allBranches }))
 
@@ -17,6 +20,7 @@ vi.mock('@/api/hooks/use-dqg-connections', () => ({
   useDqgConnections: () => ({ data: h.list, error: null }),
   useTestDqgChainLogin: () => ({ mutate: h.testMutate, isPending: false }),
   useUpdateDqgChainAccount: () => ({ mutate: h.saveMutate, isPending: false }),
+  useDeleteDqgChainAccount: () => ({ mutateAsync: h.deleteAsync, isPending: false }),
 }))
 vi.mock('@tanstack/react-router', async (orig) => ({
   ...(await orig<object>()),
@@ -85,6 +89,61 @@ describe('DqgChainAccountSection', () => {
     const s = await render(<DqgChainAccountSection />)
     await expect.element(s.getByText(/Liên hệ Quản trị toàn hệ thống/)).toBeInTheDocument()
     expect(s.getByRole('button', { name: 'Nhập tài khoản' }).query()).toBeNull()
+  })
+
+  describe('xoá tài khoản', () => {
+    const openDelete = async (over: Partial<DqgConnectionList>) => {
+      h.list = list(over)
+      const s = await render(<DqgChainAccountSection />)
+      await userEvent.click(s.getByRole('button', { name: 'Xoá tài khoản' }))
+      return s
+    }
+
+    it('không canManage hoặc chưa có tài khoản: không có nút Xoá tài khoản', async () => {
+      h.list = list({ chainAccount: account })
+      const a = await render(<DqgChainAccountSection />)
+      expect(a.getByRole('button', { name: 'Xoá tài khoản' }).query()).toBeNull()
+      h.list = list({ canManage: true })
+      const b = await render(<DqgChainAccountSection />)
+      expect(b.getByRole('button', { name: 'Xoá tài khoản' }).query()).toBeNull()
+    })
+
+    it('còn chi nhánh đang dùng: chặn, giải thích và có nút tới màn Kết nối chi nhánh, không gọi xoá', async () => {
+      const s = await openDelete({ chainAccount: account, canManage: true }) // branchCount 3
+      await expect.element(s.getByText('Chưa xoá được tài khoản')).toBeInTheDocument()
+      await expect.element(s.getByText(/Còn 3 chi nhánh đang kết nối/)).toBeInTheDocument()
+      await expect.element(s.getByRole('link', { name: 'Đến màn Kết nối chi nhánh' })).toHaveAttribute('href', '/dqg-connections')
+      expect(s.getByRole('button', { name: 'Xoá tài khoản' }).query()).toBeNull()
+      expect(h.deleteAsync).not.toHaveBeenCalled()
+    })
+
+    it('không còn chi nhánh: xác nhận rồi xoá, nói rõ chỉ xoá bản lưu trong hệ thống', async () => {
+      h.deleteAsync.mockResolvedValue(undefined)
+      const s = await openDelete({ chainAccount: { ...account, branchCount: 0 }, canManage: true })
+      await expect.element(s.getByText('Xoá tài khoản CSDL Dược của chuỗi?')).toBeInTheDocument()
+      await expect.element(s.getByText(/không bị ảnh hưởng/)).toBeInTheDocument()
+      await userEvent.click(s.getByRole('button', { name: 'Xoá tài khoản' }))
+      expect(h.deleteAsync).toHaveBeenCalledTimes(1)
+      await vi.waitFor(() => expect(s.getByText('Xoá tài khoản CSDL Dược của chuỗi?').query()).toBeNull())
+    })
+
+    it('BE chặn lúc bấm xoá (1630): chuyển sang thông báo chặn kèm nút tới màn kết nối', async () => {
+      h.deleteAsync.mockRejectedValue(
+        apiErr('DQG_CHAIN_ACCOUNT_IN_USE', 'Còn 1 chi nhánh đang kết nối CSDL Dược bằng tài khoản này (Nhà thuốc A).'),
+      )
+      const s = await openDelete({ chainAccount: { ...account, branchCount: 0 }, canManage: true })
+      await userEvent.click(s.getByRole('button', { name: 'Xoá tài khoản' }))
+      await expect.element(s.getByText(/Nhà thuốc A/)).toBeInTheDocument()
+      await expect.element(s.getByRole('link', { name: 'Đến màn Kết nối chi nhánh' })).toBeInTheDocument()
+    })
+
+    it('lỗi khác: hiện lỗi ngay trong hộp thoại, vẫn cho thử lại', async () => {
+      h.deleteAsync.mockRejectedValue(apiErr('X', 'Máy chủ bận'))
+      const s = await openDelete({ chainAccount: { ...account, branchCount: 0 }, canManage: true })
+      await userEvent.click(s.getByRole('button', { name: 'Xoá tài khoản' }))
+      await expect.element(s.getByText('Máy chủ bận')).toBeInTheDocument()
+      await expect.element(s.getByRole('button', { name: 'Xoá tài khoản' })).toBeInTheDocument()
+    })
   })
 
   describe('dialog', () => {
