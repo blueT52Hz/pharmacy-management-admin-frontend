@@ -133,6 +133,10 @@ export type UpdateDqgChainAccountInput = z.infer<typeof updateDqgChainAccountSch
 
 /** Mã lỗi BE (1627): còn phiếu đang gửi / chờ kết quả, chặn đổi sang tài khoản khác. */
 export const DQG_ERROR_CHAIN_ACCOUNT_IN_FLIGHT = 'DQG_CHAIN_ACCOUNT_IN_FLIGHT'
+/** Mã lỗi BE (1630): còn chi nhánh đang kết nối bằng tài khoản chuỗi, chưa xoá được tài khoản. */
+export const DQG_ERROR_CHAIN_ACCOUNT_IN_USE = 'DQG_CHAIN_ACCOUNT_IN_USE'
+/** Mã lỗi BE (1631): còn đợt đồng bộ thuốc đang chạy / tạm dừng, chưa xoá được tài khoản. */
+export const DQG_ERROR_CHAIN_ACCOUNT_SYNC_OPEN = 'DQG_CHAIN_ACCOUNT_SYNC_OPEN'
 /** Mã lỗi BE (1629): `mode='password'` nhưng tên đăng nhập khác tài khoản đang lưu. */
 export const DQG_ERROR_CHAIN_USERNAME_MISMATCH = 'DQG_CHAIN_USERNAME_MISMATCH'
 /** Mã lỗi BE (1621): tên đăng nhập trùng một tài khoản CSDL Dược khác đã có. */

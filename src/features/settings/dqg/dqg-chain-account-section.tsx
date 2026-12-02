@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatDateTime } from '@/features/dqg-queue/components/dqg-queue-columns'
+import { DqgChainAccountDeleteDialog } from './dqg-chain-account-delete-dialog'
 import { DqgChainAccountDialog } from './dqg-chain-account-dialog'
 
 /** Khối "Tài khoản CSDL Dược của chuỗi" ở Cài đặt → Liên thông CSDL Dược. Chỉ SUPER_ADMIN (canManage) được nhập / đổi. */
@@ -15,6 +16,7 @@ export function DqgChainAccountSection() {
   // BE chỉ trả tài khoản chuỗi cho phạm vi toàn chuỗi; vai trò chi nhánh không thấy khối này (tránh báo sai "Chưa có tài khoản").
   const allBranches = useCanAccessAllBranches()
   const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   if (!allBranches) return null
   if (error) {
@@ -37,9 +39,16 @@ export function DqgChainAccountSection() {
           <CardDescription>Một tài khoản dùng chung cho mọi chi nhánh kết nối kiểu chuỗi.</CardDescription>
         </div>
         {data.canManage && (
-          <Button size='sm' variant='outline' onClick={() => setEditing(true)}>
-            {account ? 'Thay đổi' : 'Nhập tài khoản'}
-          </Button>
+          <div className='flex shrink-0 gap-2'>
+            {account && (
+              <Button size='sm' variant='outline' className='text-destructive' onClick={() => setDeleting(true)}>
+                Xoá tài khoản
+              </Button>
+            )}
+            <Button size='sm' variant='outline' onClick={() => setEditing(true)}>
+              {account ? 'Thay đổi' : 'Nhập tài khoản'}
+            </Button>
+          </div>
         )}
       </CardHeader>
       <CardContent className='space-y-2 text-sm'>
@@ -72,6 +81,9 @@ export function DqgChainAccountSection() {
         )}
       </CardContent>
       {data.canManage && <DqgChainAccountDialog open={editing} onOpenChange={setEditing} account={account} />}
+      {data.canManage && account && deleting && (
+        <DqgChainAccountDeleteDialog account={account} onClose={() => setDeleting(false)} />
+      )}
     </Card>
   )
 }

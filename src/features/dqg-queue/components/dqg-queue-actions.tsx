@@ -24,8 +24,7 @@ type Props = {
 
 /** Thanh công cụ gửi: Gửi đã chọn, Gửi tất cả chưa gửi, Kiểm tra tất cả đang chờ, Làm mới. */
 export function DqgQueueActions({ branchId, selectedIds, onSent }: Props) {
-  const canWrite = useCan('dqg:write')
-  const canRead = useCan('dqg:read')
+  const canSend = useCan('dqg:send')
   const navigate = useNavigate()
   const goToConnections = () => navigate({ to: '/dqg-connections' })
 
@@ -78,7 +77,7 @@ export function DqgQueueActions({ branchId, selectedIds, onSent }: Props) {
 
   return (
     <div className='flex flex-wrap items-center gap-2'>
-      {canWrite && (
+      {canSend && (
         <>
           <Button
             size='sm'
@@ -97,7 +96,7 @@ export function DqgQueueActions({ branchId, selectedIds, onSent }: Props) {
           </Button>
         </>
       )}
-      {canRead && (
+      {canSend && (
         <Button size='sm' variant='outline' disabled={checkBatch.isPending} onClick={doCheckAll}>
           <CheckCheck className='size-4' />{' '}
           {checkBatch.isPending ? 'Đang kiểm tra...' : 'Kiểm tra tất cả phiếu đang chờ'}

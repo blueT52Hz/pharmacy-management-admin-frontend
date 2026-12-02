@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Loader2, Search as SearchIcon } from 'lucide-react'
 import {
-  ITEM_LEVELS, LEVEL_LABELS, PAIR_LEVELS, useInteractionCatalog,
-  type CatalogKind, type CatalogNote, type CatalogTab, type DiseaseRow, type DrugRow, type FoodRow, type PairRow,
+  ITEM_LEVELS, LEVEL_LABELS, MAPPING_STATUS_LABELS, MAPPING_STATUSES, PAIR_LEVELS, useInteractionCatalog,
+  type CatalogKind, type CatalogNote, type CatalogTab, type DiseaseRow, type DrugRow, type FoodRow, type MappingIngredient, type MappingRow, type PairRow,
 } from '@/api/hooks/use-interaction-catalog'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { getApiError } from '@/lib/get-api-error'
@@ -36,6 +36,8 @@ type Row = { noteKey: string; note: CatalogNote | null }
 
 interface Column<R> {
   head: string
+  /** Tiêu đề tuỳ biến (mặc định: `head`). */
+  headNode?: ReactNode
   className?: string
   cell: (r: R) => ReactNode
 }
@@ -44,12 +46,74 @@ interface TabConfig<R extends Row> {
   kind: CatalogKind
   searchPlaceholder: string
   levels?: readonly string[]
+  /** Nhãn hiển thị của từng giá trị lọc (mặc định: nhãn mức độ). */
+  levelLabels?: Record<string, string>
+  /** Nhãn của ô lọc và của mục "tất cả" (mặc định: Mức độ / Mọi mức độ). */
+  filterLabel?: string
+  allLabel?: string
+  /** Chú giải màu hiện dưới ô tìm kiếm (nếu có). */
+  legend?: ReactNode
   /** Tên dòng cho tiêu đề hộp thoại ghi chú. */
   label: (r: R) => string
   columns: Column<R>[]
 }
 
-const CONFIG: { drugs: TabConfig<DrugRow>; pairs: TabConfig<PairRow>; foods: TabConfig<FoodRow>; diseases: TabConfig<DiseaseRow> } = {
+/**
+ * Các hoạt chất của một thuốc xếp thành 3 cột thẳng hàng: hoạt chất trong thuốc | hoạt chất DDInter được ghép | trạng thái
+ * (Đã khớp / Cần xem lại / Chưa khớp). Cột cuối có độ rộng cố định để mọi hàng, mọi thuốc cùng thẳng cột; tiêu đề dùng
+ * chung lưới này (`INGREDIENT_GRID`). Thanh màu bên trái nhắc lại trạng thái.
+ */
+const INGREDIENT_GRID = 'grid grid-cols-[minmax(9rem,1fr)_minmax(9rem,1fr)_6rem] items-baseline gap-x-4 text-start'
+const INGREDIENT_BAR = {
+  matched: 'border-emerald-500',
+  review: 'border-amber-500',
+  none: 'border-muted-foreground/40',
+} as const
+
+const IngredientsHead = () => (
+  <div className={cn(INGREDIENT_GRID, 'ps-3.5')}>
+    <span>Hoạt chất trong thuốc</span>
+    <span>Hoạt chất DDInter</span>
+    <span>Trạng thái</span>
+  </div>
+)
+
+/** Cần xem lại (kể cả khi đã có hoạt chất ghép) > Đã khớp > Chưa khớp. */
+const ingredientState = (i: MappingIngredient) => (i.needsReview ? 'review' : i.ddinterDrug ? 'matched' : 'none')
+const STATE_LABEL = { matched: 'Đã khớp', review: 'Cần xem lại', none: 'Chưa khớp' } as const
+const STATE_TEXT = {
+  matched: 'text-emerald-700 dark:text-emerald-400',
+  review: 'font-medium text-amber-700 dark:text-amber-400',
+  none: 'text-muted-foreground',
+} as const
+
+const IngredientLine = ({ i }: { i: MappingIngredient }) => {
+  const state = ingredientState(i)
+  return (
+    <li className={cn(INGREDIENT_GRID, 'border-s-4 ps-2.5 whitespace-normal', INGREDIENT_BAR[state])}>
+      <span className='font-medium'>{i.name ?? <span className='text-muted-foreground font-normal'>Không có hoạt chất</span>}</span>
+      <span>
+        {i.ddinterDrug ? (
+          <>
+            {i.ddinterDrug}
+            {i.ddinterId && <span className='text-muted-foreground ms-1 font-mono text-xs'>{i.ddinterId}</span>}
+          </>
+        ) : (
+          <span className='text-muted-foreground'>—</span>
+        )}
+      </span>
+      <span className={cn('text-xs', STATE_TEXT[state])}>{i.name === null ? '' : STATE_LABEL[state]}</span>
+    </li>
+  )
+}
+
+const CONFIG: {
+  drugs: TabConfig<DrugRow>
+  pairs: TabConfig<PairRow>
+  foods: TabConfig<FoodRow>
+  diseases: TabConfig<DiseaseRow>
+  mappings: TabConfig<MappingRow>
+} = {
   drugs: {
     kind: 'DRUG',
     searchPlaceholder: 'Tìm theo tên hoạt chất hoặc mã DDInter…',
@@ -98,6 +162,39 @@ const CONFIG: { drugs: TabConfig<DrugRow>; pairs: TabConfig<PairRow>; foods: Tab
       { head: 'Mô tả', className: 'min-w-72', cell: (r) => <ClampText text={r.description} /> },
     ],
   },
+  mappings: {
+    kind: 'MAPPING',
+    searchPlaceholder: 'Tìm theo số đăng ký, tên thuốc hoặc hoạt chất…',
+    levels: MAPPING_STATUSES,
+    levelLabels: MAPPING_STATUS_LABELS,
+    filterLabel: 'Trạng thái',
+    allLabel: 'Mọi trạng thái',
+    legend: (
+      <>
+        Thanh màu cạnh mỗi hoạt chất:
+        <span className='border-s-4 border-emerald-500 ms-2 ps-1.5'>đã khớp</span>
+        <span className='border-s-4 border-amber-500 ms-3 ps-1.5'>cần xem lại</span>
+        <span className='border-muted-foreground/40 border-s-4 ms-3 ps-1.5'>chưa khớp</span>
+      </>
+    ),
+    label: (r) => `${r.drugName} (${r.registrationNumber})`,
+    columns: [
+      { head: 'Số đăng ký', cell: (r) => <span className='font-mono text-xs whitespace-nowrap'>{r.registrationNumber}</span> },
+      { head: 'Tên thuốc', className: 'min-w-48', cell: (r) => <span className='font-medium'>{r.drugName}</span> },
+      {
+        head: 'Hoạt chất',
+        headNode: <IngredientsHead />,
+        className: 'min-w-[34rem]',
+        cell: (r) => (
+          <ul className='space-y-2'>
+            {r.ingredients.map((i) => (
+              <IngredientLine key={i.order} i={i} />
+            ))}
+          </ul>
+        ),
+      },
+    ],
+  },
 }
 
 /**
@@ -137,13 +234,13 @@ export function CatalogTable({ tab, canEdit }: { tab: CatalogTab; canEdit: boole
         </div>
         {cfg.levels && (
           <Select value={level ?? ALL} onValueChange={(v) => setLevel(v === ALL ? undefined : v)}>
-            <SelectTrigger size='sm' className='h-8 w-44' aria-label='Mức độ'>
+            <SelectTrigger size='sm' className='h-8 w-48' aria-label={cfg.filterLabel ?? 'Mức độ'}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>Mọi mức độ</SelectItem>
+              <SelectItem value={ALL}>{cfg.allLabel ?? 'Mọi mức độ'}</SelectItem>
               {cfg.levels.map((l) => (
-                <SelectItem key={l} value={l}>{LEVEL_LABELS[l] ?? l}</SelectItem>
+                <SelectItem key={l} value={l}>{(cfg.levelLabels ?? LEVEL_LABELS)[l] ?? l}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -151,6 +248,8 @@ export function CatalogTable({ tab, canEdit }: { tab: CatalogTab; canEdit: boole
         {isFetching && !isLoading && <Loader2 className='text-muted-foreground size-4 animate-spin' />}
         {data && <span className='text-muted-foreground ms-auto text-sm'>{data.total.toLocaleString('vi-VN')} dòng</span>}
       </div>
+
+      {cfg.legend && <p className='text-muted-foreground text-xs'>{cfg.legend}</p>}
 
       {error ? (
         <Alert variant='destructive'>
@@ -163,7 +262,7 @@ export function CatalogTable({ tab, canEdit }: { tab: CatalogTab; canEdit: boole
             <TableHeader>
               <TableRow>
                 {cfg.columns.map((c) => (
-                  <TableHead key={c.head} className={c.className}>{c.head}</TableHead>
+                  <TableHead key={c.head} className={c.className}>{c.headNode ?? c.head}</TableHead>
                 ))}
                 <TableHead className='min-w-56'>Ghi chú</TableHead>
               </TableRow>

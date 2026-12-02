@@ -12,6 +12,7 @@ import { recordAudit } from '@/mocks/domain/audit'
 import {
   chainAccountDto,
   connectBranch,
+  deleteChainAccount,
   disconnectBranch,
   testChainLogin,
   toConnectionDto,
@@ -91,6 +92,19 @@ export const dqgConnectionHandlers = [
       summary: 'Nhập / thay đổi tài khoản cơ sở chính',
     })
     return HttpResponse.json(chainAccountDto(true))
+  }),
+
+  http.delete(`${BASE}/chain-account`, ({ request }) => {
+    const auth = guardWrite(request)
+    if (auth instanceof Response) return auth
+    const r = deleteChainAccount()
+    if (!r.ok) return apiError(r.status, r.code, r.error)
+    recordAudit({
+      actor: auth.user, action: 'delete', entityType: 'dqg_connection',
+      entityId: 'chain-account', entityLabel: 'Tài khoản cơ sở chính CSDL Dược',
+      summary: 'Xoá tài khoản cơ sở chính',
+    })
+    return new HttpResponse(null, { status: 200 })
   }),
 
   http.post(`${BASE}/chain-account/test`, async ({ request }) => {

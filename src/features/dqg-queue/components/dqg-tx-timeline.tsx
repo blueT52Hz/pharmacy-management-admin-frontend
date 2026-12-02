@@ -22,9 +22,18 @@ const END_LABEL: Partial<Record<DqgTxStatus, string>> = {
 }
 
 export function DqgTxTimeline({ tx }: { tx: DqgTransaction }) {
+  // Phiếu ngoài phạm vi liên thông không đi qua các bước gửi nên chỉ nêu đúng một dòng, không dựng tiến trình.
+  if (tx.status === 'skipped') {
+    return (
+      <p className='text-muted-foreground flex items-center gap-2 text-sm'>
+        <Circle className='size-4' />
+        Ngoài phạm vi liên thông, không gửi lên CSDL Dược
+      </p>
+    )
+  }
   const reached = REACHED[tx.status]
   const steps = [
-    { label: 'Đang chờ gửi', at: undefined },
+    { label: 'Chưa gửi', at: undefined },
     { label: 'Đã tiếp nhận', at: tx.sentAt },
     { label: 'Đang xử lý', at: undefined },
     { label: END_LABEL[tx.status] ?? 'Kết thúc', at: undefined },

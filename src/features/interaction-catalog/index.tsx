@@ -15,12 +15,12 @@ import { CatalogTable } from './components/catalog-table'
 import { OrphanNotesTable } from './components/orphan-notes-table'
 
 /**
- * Danh mục tương tác thuốc (quản trị): xem hoạt chất và 3 loại tương tác của dữ liệu DDInter, thêm ghi chú cho từng
- * dòng. Mọi vai đều xem được; chỉ vai có `interaction-note:update` (quản trị viên, quản lý chi nhánh) sửa ghi chú.
+ * Danh mục tương tác thuốc (quản trị): xem hoạt chất, 3 loại tương tác của dữ liệu DDInter và ánh xạ thuốc → hoạt chất,
+ * thêm ghi chú cho từng dòng. Mọi vai đều xem được; chỉ vai có `interaction-note:update` (quản trị viên, quản lý chi nhánh) sửa ghi chú.
  */
 export function InteractionCatalog() {
   const canEdit = useCan('interaction-note:update')
-  const [tab, setTab] = useState<CatalogTab | 'orphans'>('drugs')
+  const [tab, setTab] = useState<CatalogTab | 'orphans'>(CATALOG_TABS[0].value)
 
   return (
     <>
