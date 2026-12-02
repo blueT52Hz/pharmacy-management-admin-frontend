@@ -60,6 +60,8 @@ const beItemSchema = z.object({
   baseQuantity: money,
   unitPrice: money,
   totalPrice: money,
+  /** Nhãn "Mua cho" của dòng (null = không gắn). */
+  forWhom: z.string().nullish(),
   batches: z.array(beBatchSchema).default([]),
 })
 export type BeOrderItem = z.infer<typeof beItemSchema>
@@ -166,6 +168,7 @@ export function toFeSalesOrderDetail(
       lineAmount: it.totalPrice,
       drugName: it.productName,
       unitName: it.unitName,
+      forWhom: it.forWhom ?? undefined,
       allocations: it.batches.map((b) => ({
         id: b.id,
         lineId: it.id,

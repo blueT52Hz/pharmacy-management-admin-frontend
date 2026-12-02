@@ -35,6 +35,7 @@ const STOCK_WRITE: PermissionCode[] = [
 ]
 const UI_ONLY: PermissionCode[] = [
   'customer:read', 'customer:create', 'customer:update', 'customer:delete', 'customer:manage', 'customer-debt:read',
+  'health-record:read', 'health-record:create', 'health-record:invalidate',
   'supplier-debt:read', 'supplier-debt:write', 'price-book:update', 'report:read', 'dqg:read', 'dqg:write',
   'interaction-note:update',
 ]
@@ -97,6 +98,7 @@ export const seedRoles = (): StoredRole[] => [
       'goods-receipt:read', 'stock:read', 'branch-product:read', 'transfer:read', 'stock-adjustment:read',
       ...SALES,
       'customer:read', 'customer:create', 'customer:update', 'customer-debt:read',
+      'health-record:read', 'health-record:create',
     ],
     isSystem: true,
     createdAt: CREATED_AT,

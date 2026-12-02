@@ -109,6 +109,10 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   // Khách hàng (pool dùng chung): 1900 kèm details { id, code, name } của khách đã giữ SĐT
   1900: 'CUSTOMER_PHONE_EXISTS',
   1901: 'CUSTOMER_IN_USE',
+  // Bệnh sử và gắn SĐT cho đơn khách lẻ
+  1902: 'HEALTH_CONSENT_REQUIRED',
+  1903: 'HEALTH_RECORD_ALREADY_INVALIDATED',
+  1904: 'ORDER_CUSTOMER_ALREADY_ATTACHED',
 }
 
 /** Mã chưa có trong bảng vẫn giữ được thông tin: `BE_<số>`. */
