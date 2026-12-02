@@ -1,4 +1,5 @@
 import { ConfigDrawer } from '@/components/config-drawer'
+import { FIXED_PAGE_MAIN_CLASS } from '@/components/data-table'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -19,7 +20,7 @@ export function Manufacturers() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main fixed className={FIXED_PAGE_MAIN_CLASS}>
         <div className='flex flex-wrap items-end justify-between gap-2'>
           <div data-tour='manufacturers-header'>
             <h2 className='text-2xl font-bold tracking-tight'>Nhà sản xuất</h2>

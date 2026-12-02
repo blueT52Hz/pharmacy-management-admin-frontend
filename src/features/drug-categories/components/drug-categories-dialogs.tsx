@@ -1,5 +1,5 @@
 import { DrugCategoriesDeleteDialog } from './drug-categories-delete-dialog'
-import { DrugCategoriesMutateDrawer } from './drug-categories-mutate-drawer'
+import { DrugCategoriesMutateDialog } from './drug-categories-mutate-dialog'
 import { useDrugCategoriesContext } from './drug-categories-provider'
 
 export function DrugCategoriesDialogs() {
@@ -17,19 +17,19 @@ export function DrugCategoriesDialogs() {
 
   return (
     <>
-      <DrugCategoriesMutateDrawer
+      <DrugCategoriesMutateDialog
         key='category-create'
         open={open === 'create'}
         presetParentId={presetParentId}
         onOpenChange={() => {
           setOpen('create')
-          setPresetParentId(null) // đóng drawer tạo → bỏ nhóm cha điền sẵn
+          setPresetParentId(null) // đóng hộp thoại tạo → bỏ nhóm cha điền sẵn
         }}
       />
 
       {currentRow && (
         <>
-          <DrugCategoriesMutateDrawer
+          <DrugCategoriesMutateDialog
             key={`category-update-${currentRow.id}`}
             open={open === 'update'}
             onOpenChange={() => {

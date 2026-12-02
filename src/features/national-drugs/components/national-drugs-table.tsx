@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
-import { DataTablePagination } from '@/components/data-table'
+import { DataTablePagination, FIXED_TABLE_FRAME_CLASS, STICKY_TABLE_HEADER_CLASS } from '@/components/data-table'
 import { DataTableViewOptions } from '@/components/data-table/view-options'
 import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
 import { NATIONAL_DRUGS_DEFAULT_HIDDEN_COLUMNS, nationalDrugsColumns as columns } from './national-drugs-columns'
@@ -98,7 +98,7 @@ export function NationalDrugsTable() {
   const visibleCount = table.getVisibleLeafColumns().length
 
   return (
-    <div className='flex min-w-0 flex-1 flex-col gap-4'>
+    <div className='flex min-h-0 min-w-0 flex-1 flex-col gap-4'>
       <div role='toolbar' className='flex flex-wrap items-center gap-2'>
         <div data-tour='national-drugs-search' className='flex h-8 flex-1 items-center rounded-md border sm:max-w-md'>
           <Select
@@ -146,10 +146,10 @@ export function NationalDrugsTable() {
           <DataTableViewOptions table={table} />
         </div>
       </div>
-      <div data-tour='national-drugs-table' className='overflow-x-auto rounded-md border'>
-        <Table className='min-w-xl'>
+      <div data-tour='national-drugs-table' className={FIXED_TABLE_FRAME_CLASS}>
+        <Table className='min-w-xl' containerClassName='h-full overflow-auto'>
           {/* Nền mờ + chữ phụ cho tiêu đề → tách rõ khỏi dữ liệu mà không cần kẻ đậm. */}
-          <TableHeader className='bg-muted/50'>
+          <TableHeader className={STICKY_TABLE_HEADER_CLASS}>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className='hover:bg-transparent'>
                 {headerGroup.headers.map((header) => (

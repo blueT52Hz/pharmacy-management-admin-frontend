@@ -1,4 +1,5 @@
 import { ConfigDrawer } from '@/components/config-drawer'
+import { FIXED_PAGE_MAIN_CLASS } from '@/components/data-table'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -17,7 +18,7 @@ export function NationalDrugs() {
         <ConfigDrawer />
         <ProfileDropdown />
       </Header>
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main fixed className={FIXED_PAGE_MAIN_CLASS}>
         <div data-tour='national-drugs-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Danh sách thuốc</h2>
           <p className='text-muted-foreground'>
