@@ -3,7 +3,6 @@ import type { StockTransferDetail } from '@/api/contract'
 import useDialogState from '@/hooks/use-dialog-state'
 
 export type TransfersDialogType =
-  | 'create'
   | 'update'
   | 'view'
   | 'submit'

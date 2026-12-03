@@ -56,6 +56,8 @@ import { Route as AuthenticatedBranchesIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedBranchProductsIndexRouteImport } from './routes/_authenticated/branch-products/index'
 import { Route as AuthenticatedBatchesIndexRouteImport } from './routes/_authenticated/batches/index'
 import { Route as AuthenticatedAuditLogsIndexRouteImport } from './routes/_authenticated/audit-logs/index'
+import { Route as AuthenticatedStockTransfersNewRouteImport } from './routes/_authenticated/stock-transfers/new'
+import { Route as AuthenticatedStockTransfersIdRouteImport } from './routes/_authenticated/stock-transfers/$id'
 import { Route as AuthenticatedStockCountsNewRouteImport } from './routes/_authenticated/stock-counts/new'
 import { Route as AuthenticatedStockCountsIdRouteImport } from './routes/_authenticated/stock-counts/$id'
 import { Route as AuthenticatedSettingsSupportRouteImport } from './routes/_authenticated/settings/support'
@@ -347,6 +349,18 @@ const AuthenticatedAuditLogsIndexRoute =
     path: '/audit-logs/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedStockTransfersNewRoute =
+  AuthenticatedStockTransfersNewRouteImport.update({
+    id: '/stock-transfers/new',
+    path: '/stock-transfers/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStockTransfersIdRoute =
+  AuthenticatedStockTransfersIdRouteImport.update({
+    id: '/stock-transfers/$id',
+    path: '/stock-transfers/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedStockCountsNewRoute =
   AuthenticatedStockCountsNewRouteImport.update({
     id: '/stock-counts/new',
@@ -518,6 +532,8 @@ export interface FileRoutesByFullPath {
   '/settings/support': typeof AuthenticatedSettingsSupportRoute
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
+  '/stock-transfers/$id': typeof AuthenticatedStockTransfersIdRoute
+  '/stock-transfers/new': typeof AuthenticatedStockTransfersNewRoute
   '/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
   '/batches/': typeof AuthenticatedBatchesIndexRoute
   '/branch-products/': typeof AuthenticatedBranchProductsIndexRoute
@@ -588,6 +604,8 @@ export interface FileRoutesByTo {
   '/settings/support': typeof AuthenticatedSettingsSupportRoute
   '/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
+  '/stock-transfers/$id': typeof AuthenticatedStockTransfersIdRoute
+  '/stock-transfers/new': typeof AuthenticatedStockTransfersNewRoute
   '/audit-logs': typeof AuthenticatedAuditLogsIndexRoute
   '/batches': typeof AuthenticatedBatchesIndexRoute
   '/branch-products': typeof AuthenticatedBranchProductsIndexRoute
@@ -661,6 +679,8 @@ export interface FileRoutesById {
   '/_authenticated/settings/support': typeof AuthenticatedSettingsSupportRoute
   '/_authenticated/stock-counts/$id': typeof AuthenticatedStockCountsIdRoute
   '/_authenticated/stock-counts/new': typeof AuthenticatedStockCountsNewRoute
+  '/_authenticated/stock-transfers/$id': typeof AuthenticatedStockTransfersIdRoute
+  '/_authenticated/stock-transfers/new': typeof AuthenticatedStockTransfersNewRoute
   '/_authenticated/audit-logs/': typeof AuthenticatedAuditLogsIndexRoute
   '/_authenticated/batches/': typeof AuthenticatedBatchesIndexRoute
   '/_authenticated/branch-products/': typeof AuthenticatedBranchProductsIndexRoute
@@ -734,6 +754,8 @@ export interface FileRouteTypes {
     | '/settings/support'
     | '/stock-counts/$id'
     | '/stock-counts/new'
+    | '/stock-transfers/$id'
+    | '/stock-transfers/new'
     | '/audit-logs/'
     | '/batches/'
     | '/branch-products/'
@@ -804,6 +826,8 @@ export interface FileRouteTypes {
     | '/settings/support'
     | '/stock-counts/$id'
     | '/stock-counts/new'
+    | '/stock-transfers/$id'
+    | '/stock-transfers/new'
     | '/audit-logs'
     | '/batches'
     | '/branch-products'
@@ -876,6 +900,8 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/support'
     | '/_authenticated/stock-counts/$id'
     | '/_authenticated/stock-counts/new'
+    | '/_authenticated/stock-transfers/$id'
+    | '/_authenticated/stock-transfers/new'
     | '/_authenticated/audit-logs/'
     | '/_authenticated/batches/'
     | '/_authenticated/branch-products/'
@@ -1257,6 +1283,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAuditLogsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/stock-transfers/new': {
+      id: '/_authenticated/stock-transfers/new'
+      path: '/stock-transfers/new'
+      fullPath: '/stock-transfers/new'
+      preLoaderRoute: typeof AuthenticatedStockTransfersNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/stock-transfers/$id': {
+      id: '/_authenticated/stock-transfers/$id'
+      path: '/stock-transfers/$id'
+      fullPath: '/stock-transfers/$id'
+      preLoaderRoute: typeof AuthenticatedStockTransfersIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/stock-counts/new': {
       id: '/_authenticated/stock-counts/new'
       path: '/stock-counts/new'
@@ -1471,6 +1511,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPurchaseReturnsNewRoute: typeof AuthenticatedPurchaseReturnsNewRoute
   AuthenticatedStockCountsIdRoute: typeof AuthenticatedStockCountsIdRoute
   AuthenticatedStockCountsNewRoute: typeof AuthenticatedStockCountsNewRoute
+  AuthenticatedStockTransfersIdRoute: typeof AuthenticatedStockTransfersIdRoute
+  AuthenticatedStockTransfersNewRoute: typeof AuthenticatedStockTransfersNewRoute
   AuthenticatedAuditLogsIndexRoute: typeof AuthenticatedAuditLogsIndexRoute
   AuthenticatedBatchesIndexRoute: typeof AuthenticatedBatchesIndexRoute
   AuthenticatedBranchProductsIndexRoute: typeof AuthenticatedBranchProductsIndexRoute
@@ -1526,6 +1568,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPurchaseReturnsNewRoute: AuthenticatedPurchaseReturnsNewRoute,
   AuthenticatedStockCountsIdRoute: AuthenticatedStockCountsIdRoute,
   AuthenticatedStockCountsNewRoute: AuthenticatedStockCountsNewRoute,
+  AuthenticatedStockTransfersIdRoute: AuthenticatedStockTransfersIdRoute,
+  AuthenticatedStockTransfersNewRoute: AuthenticatedStockTransfersNewRoute,
   AuthenticatedAuditLogsIndexRoute: AuthenticatedAuditLogsIndexRoute,
   AuthenticatedBatchesIndexRoute: AuthenticatedBatchesIndexRoute,
   AuthenticatedBranchProductsIndexRoute: AuthenticatedBranchProductsIndexRoute,
