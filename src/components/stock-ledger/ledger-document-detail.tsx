@@ -40,6 +40,55 @@ const reasonOf = (l: LedgerDetailLine) =>
     ? (LEDGER_DQG_REASON_LABELS[l.dqgLine.reason] ?? l.dqgLine.reason)
     : null)
 
+/** Trạng thái hiệu lực của dòng: lượt gửi chứa dòng (`slotStatus`), thiếu thì trạng thái gộp của phiếu. */
+const slotOf = (l: LedgerDetailLine, docStatus?: string) =>
+  l.dqgLine?.slotStatus ?? docStatus
+
+/**
+ * Nhãn dòng "có trong phiếu gửi" theo trạng thái lượt gửi chứa dòng: chỉ SENT mới là "Đã gửi lên"; lỗi/đang gửi/ngắt
+ * kết nối thì nói rõ dòng nằm trong phiếu gửi nhưng chưa xác nhận; chờ gửi là "Sẽ gửi".
+ */
+function sentLabelOf(l: LedgerDetailLine, docStatus?: string): string {
+  switch (slotOf(l, docStatus)) {
+    case 'SENT':
+      return 'Đã gửi lên'
+    case 'ERROR':
+      return 'Có trong phiếu gửi (phiếu đang lỗi)'
+    case 'SENDING':
+      return 'Có trong phiếu đang gửi'
+    case 'PENDING':
+      return l.dqgLine?.basis === 'SENT' ? 'Đã gửi lên' : 'Sẽ gửi'
+    case 'DISCONNECTED':
+      return 'Có trong phiếu gửi (chưa xác nhận — đã ngắt kết nối)'
+    default:
+      return l.dqgLine?.basis === 'SENT' ? 'Đã gửi lên' : 'Dự kiến gửi'
+  }
+}
+
+/** Ghi chú đầu bảng giải thích cột "Gửi CSDL" theo nguồn dữ liệu (basis) và trạng thái các lượt gửi. */
+function dqgBasisNote(
+  bases: Set<string | null | undefined>,
+  slots: Set<string | undefined>
+) {
+  if (bases.size !== 1) return null
+  if (bases.has('SKIPPED'))
+    return 'Phiếu không có dòng nào thuộc phạm vi liên thông nên không gửi lên CSDL Dược'
+  if (slots.size > 1) return 'Trạng thái gửi theo từng lượt gửi của phiếu'
+  const status = [...slots][0]
+  if (bases.has('SENT')) {
+    if (status === 'ERROR')
+      return 'Cột Gửi CSDL: theo phiếu gửi lúc gửi, phiếu đang lỗi nên chưa lên CSDL Dược'
+    if (status === 'SENDING')
+      return 'Cột Gửi CSDL: theo phiếu đang gửi, chưa xác nhận lên CSDL Dược'
+    if (status === 'DISCONNECTED')
+      return 'Cột Gửi CSDL: theo phiếu gửi lúc gửi, chưa xác nhận lên CSDL Dược vì chi nhánh đã ngắt kết nối'
+    return 'Cột Gửi CSDL: theo phiếu đã gửi lên CSDL Dược (dữ liệu lúc gửi)'
+  }
+  if (bases.has('CURRENT'))
+    return 'Cột Gửi CSDL: dự kiến theo dữ liệu hiện tại (phiếu chưa gửi)'
+  return null
+}
+
 function errorText(error: unknown): string {
   const code = getApiError(error)?.code
   if (code === 'NOT_FOUND') return 'Phiếu này không còn trong sổ kho'
@@ -98,15 +147,24 @@ export function LedgerDocumentDetailPanel({
     const stockTake = doc.type === 'STOCK_TAKE'
     const showDqg = doc.dqg !== null
     const bases = new Set(all.map((l) => l.dqgLine?.basis).filter(Boolean))
-    const basisNote =
-      !showDqg || bases.size !== 1
-        ? null
-        : bases.has('SENT')
-          ? 'Cột Gửi CSDL: theo phiếu đã gửi lên CSDL Dược (dữ liệu lúc gửi)'
-          : bases.has('CURRENT')
-            ? 'Cột Gửi CSDL: dự kiến theo dữ liệu hiện tại (phiếu chưa gửi)'
-            : null
+    const slots = new Set(
+      all.filter((l) => l.dqgLine?.sent).map((l) => slotOf(l, doc.dqg?.status))
+    )
+    const basisNote = showDqg ? dqgBasisNote(bases, slots) : null
+    // /detail mới hơn danh sách → ưu tiên `document` của nó.
+    const document = data?.document.document ?? doc.document
+    // Huỷ phiếu = bút toán đảo: chỉ nói "bù trừ về 0" khi tổng SL các dòng thật sự bằng 0.
+    const cancelledNote = document.cancelled
+      ? `Phiếu đã huỷ${document.cancelledAt ? ` ngày ${formatDateTime(document.cancelledAt)}` : ''}${
+          !stockTake &&
+          all.length > 0 &&
+          all.reduce((s, l) => s + l.quantity, 0) === 0
+            ? ': tổng SL đã bù trừ về 0'
+            : ''
+        }`
+      : null
     const notes = [
+      cancelledNote,
       basisNote,
       scoped
         ? 'Đang lọc: số liệu ở dòng phiếu chỉ tính phần trong phạm vi lọc, bảng dưới là toàn bộ phiếu'
@@ -166,6 +224,7 @@ export function LedgerDocumentDetailPanel({
                   stockTake={stockTake}
                   showCost={canSeeCost}
                   showDqg={showDqg}
+                  docStatus={doc.dqg?.status}
                 />
               ))}
             </TableBody>
@@ -195,7 +254,9 @@ function DetailLine({
   stockTake,
   showCost,
   showDqg,
+  docStatus,
 }: {
+  docStatus?: string
   l: LedgerDetailLine
   stockTake: boolean
   showCost: boolean
@@ -212,6 +273,11 @@ function DetailLine({
       <TableCell>
         <div className='flex items-center gap-1.5'>
           <span className='font-medium'>{l.product.name}</span>
+          {l.isReversal && (
+            <span className='rounded border border-destructive/60 px-1 text-[11px] text-destructive'>
+              Bút toán huỷ
+            </span>
+          )}
           {l.product.type !== 'DRUG' && (
             <span className='rounded border px-1 text-[11px] text-muted-foreground'>
               Hàng hoá
@@ -271,7 +337,8 @@ function DetailLine({
             <span className='text-muted-foreground'>—</span>
           ) : l.dqgLine.sent ? (
             <span className='inline-flex items-center gap-1 text-green-700 dark:text-green-400'>
-              <Check className='size-4' aria-hidden /> Gửi lên
+              <Check className='size-4' aria-hidden />{' '}
+              {sentLabelOf(l, docStatus)}
             </span>
           ) : (
             <span className='inline-flex items-start gap-1 text-muted-foreground'>

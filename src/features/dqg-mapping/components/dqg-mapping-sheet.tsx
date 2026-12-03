@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { DqgNationalDrugPicker } from './dqg-national-drug-picker'
 import { DqgNotFoundNotice } from './dqg-not-found-notice'
 import { DqgSuggestionList } from './dqg-suggestion-list'
+import { changedUnitPayload, initialUnitMap } from './dqg-mapping-units'
 import { DqgUnitMappingTable } from './dqg-unit-mapping-table'
 import { SCROLL_BODY, SCROLL_SHEET_CONTENT } from '@/components/ui/scroll-layout'
 
@@ -34,11 +35,7 @@ export function DqgMappingSheet({ row, canEdit, onOpenChange }: Props) {
   const [nationalDrugId, setNationalDrugId] = useState(row.nationalDrugId ?? '')
   // Nhãn hiển thị mã đã chọn: chọn từ gợi ý/tìm tay thì có tên, còn mã cũ chỉ có id.
   const [pickedLabel, setPickedLabel] = useState('')
-  const [unitMap, setUnitMap] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      row.units.flatMap((u) => (u.nationalUnitId ? [[u.unitId, u.nationalUnitId]] : []))
-    )
-  )
+  const [unitMap, setUnitMap] = useState<Record<string, string>>(() => initialUnitMap(row.units))
 
   const pick = (id: string, label: string) => {
     setNationalDrugId(id)
@@ -50,10 +47,8 @@ export function DqgMappingSheet({ row, canEdit, onOpenChange }: Props) {
       {
         drugId: row.drugId,
         nationalDrugId,
-        units: Object.entries(unitMap).map(([unitId, nationalUnitId]) => ({
-          unitId,
-          nationalUnitId,
-        })),
+        // Chỉ gửi đơn vị đã chọn/đổi mã; đơn vị còn lại BE giữ nguyên.
+        units: changedUnitPayload(row.units, unitMap),
       },
       {
         onSuccess: (saved) => {

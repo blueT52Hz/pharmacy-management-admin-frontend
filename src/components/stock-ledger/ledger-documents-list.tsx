@@ -21,6 +21,7 @@ import { useStockLedgerDocuments } from '@/api/hooks/use-stock-batches'
 import { formatDateTime, formatMoney } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { useCanSeeCost } from '@/hooks/use-can'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -278,6 +279,9 @@ const DocumentRows = memo(function DocumentRows({
           <span className='inline-block' onClick={(e) => e.stopPropagation()}>
             <DqgDocLink tx={tx} />
           </span>
+          {d.document.cancelled && (
+            <CancelledBadge at={d.document.cancelledAt} />
+          )}
         </TableCell>
         {showBranch && (
           <TableCell>
@@ -330,3 +334,20 @@ const DocumentRows = memo(function DocumentRows({
     </Fragment>
   )
 })
+
+/** Badge "Đã huỷ" cạnh chứng từ; ngày huỷ ở dòng phụ (BE chưa trả ngày thì chỉ hiện badge). */
+function CancelledBadge({ at }: { at: string | null }) {
+  return (
+    <div className='mt-0.5 flex flex-col items-start gap-0.5'>
+      <Badge
+        variant='outline'
+        className='border-destructive/60 text-destructive'
+      >
+        Đã huỷ
+      </Badge>
+      {at && (
+        <span className='text-muted-foreground'>huỷ {formatDateTime(at)}</span>
+      )}
+    </div>
+  )
+}

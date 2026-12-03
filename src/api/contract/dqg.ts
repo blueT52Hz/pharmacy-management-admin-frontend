@@ -194,6 +194,8 @@ export const dqgMappingRowSchema = z.object({
       unitName: z.string(),
       factor: z.number().int(),
       nationalUnitId: z.string().nullish(),
+      /** true = mã đang hiện lấy từ danh mục Đơn vị tính chung (thuốc chưa ghép riêng). BE cũ thiếu → false. */
+      inherited: z.boolean().nullish().transform((v) => v ?? false),
     })
   ),
   isFullyMapped: z.boolean(),

@@ -18,6 +18,13 @@ const documentRefSchema = z.object({
   screen: orNull(z.string()),
   /** YYYY-MM-DD giờ VN — ngày lọc danh sách ở màn đích. */
   date: orNull(z.string()),
+  /** Phiếu đã huỷ (BE mới; thiếu = chưa huỷ). */
+  cancelled: z
+    .boolean()
+    .nullish()
+    .transform((v) => v ?? false),
+  /** Thời điểm huỷ (ISO); null khi chưa huỷ hoặc BE chưa trả. */
+  cancelledAt: orNull(z.string()),
 })
 
 export const beLedgerDocumentRowSchema = z.object({
@@ -68,14 +75,21 @@ const detailLineSchema = z.object({
   /** Chỉ phiếu kiểm kho. */
   systemQuantity: orNull(num),
   actualQuantity: orNull(num),
+  /** Bút toán đảo do huỷ phiếu (BE mới; thiếu = false). */
+  isReversal: z
+    .boolean()
+    .nullish()
+    .transform((v) => v ?? false),
   /** null = chi nhánh chưa kết nối CSDL Dược. */
   dqgLine: orNull(
     z.object({
       sent: z.boolean(),
       reason: orNull(z.string()),
       reasonText: orNull(z.string()),
-      /** SENT = theo phiếu đã gửi lên CSDL; CURRENT = dự kiến theo dữ liệu hiện tại (chưa gửi). */
+      /** SENT = theo phiếu đã gửi lên CSDL; CURRENT = dự kiến theo dữ liệu hiện tại (chưa gửi); SKIPPED = phiếu không có dòng hợp lệ, chưa từng gửi. */
       basis: orNull(z.string()),
+      /** Trạng thái của chính lượt gửi chứa dòng này (BE mới; thiếu = null → dùng trạng thái gộp của phiếu). */
+      slotStatus: orNull(z.string()),
     })
   ),
 })

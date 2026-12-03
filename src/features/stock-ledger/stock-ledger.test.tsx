@@ -751,3 +751,189 @@ describe('Chế độ theo bộ lọc hàng', () => {
     })
   })
 })
+
+describe('Phiếu đã huỷ', () => {
+  const cancelledDoc = (over: Record<string, unknown> = {}) =>
+    doc({
+      document: {
+        ...doc().document,
+        cancelled: true,
+        cancelledAt: '2026-12-03T05:00:00.000Z',
+      },
+      totalQuantity: 0,
+      ...over,
+    })
+
+  it('dòng phiếu đã huỷ có badge "Đã huỷ"; phiếu thường thì không', async () => {
+    mockApi({
+      docs: [
+        [
+          cancelledDoc(),
+          doc({
+            key: 'k2',
+            document: {
+              ...doc().document,
+              refId: 'r2',
+              code: 'PN000006',
+              label: 'Phiếu nhập PN000006',
+            },
+          }),
+        ],
+      ],
+    })
+    const s = await show(<LedgerDocumentsList filter={{}} />)
+    await expect
+      .element(s.getByRole('row', { name: /PN000005/ }))
+      .toHaveTextContent('Đã huỷ')
+    await expect
+      .element(s.getByRole('row', { name: /PN000006/ }))
+      .not.toHaveTextContent('Đã huỷ')
+  })
+
+  it('chi tiết: ghi chú bù trừ về 0 và nhãn "Bút toán huỷ" ở dòng đảo', async () => {
+    mockApi({
+      docs: [[cancelledDoc()]],
+      detail: {
+        document: cancelledDoc(),
+        lines: [
+          line({ id: 'in', quantity: 10 }),
+          line({ id: 'out', quantity: -10, isReversal: true }),
+        ],
+      },
+    })
+    const s = await show(<LedgerDocumentsList filter={{}} />)
+    await s
+      .getByRole('row', { name: /PN000005/ })
+      .first()
+      .click()
+    await expect
+      .element(s.getByText(/Phiếu đã huỷ ngày .*: tổng SL đã bù trừ về 0/))
+      .toBeInTheDocument()
+    expect(s.getByText('Bút toán huỷ').elements()).toHaveLength(1)
+  })
+})
+
+describe('Nhãn cột Gửi CSDL ở chi tiết phiếu', () => {
+  async function openWith(dqgStatus: string, dqgLine: Record<string, unknown>) {
+    const d = doc({ dqg: { status: dqgStatus, sent: 0, total: 1 } })
+    mockApi({
+      docs: [[d]],
+      detail: { document: d, lines: [line({ dqgLine })] },
+    })
+    const s = await show(<LedgerDocumentsList filter={{}} />)
+    await s
+      .getByRole('row', { name: /PN000005/ })
+      .first()
+      .click()
+    return s
+  }
+  const base = { reason: null, reasonText: null }
+
+  it('SENT → "Đã gửi lên"', async () => {
+    const s = await openWith('SENT', { ...base, sent: true, basis: 'SENT' })
+    await expect
+      .element(s.getByText('Đã gửi lên', { exact: true }))
+      .toBeInTheDocument()
+  })
+
+  it('ERROR + dòng có trong phiếu → "Có trong phiếu gửi (phiếu đang lỗi)"', async () => {
+    const s = await openWith('ERROR', { ...base, sent: true, basis: 'SENT' })
+    await expect
+      .element(s.getByText('Có trong phiếu gửi (phiếu đang lỗi)'))
+      .toBeInTheDocument()
+    expect(s.getByText('Đã gửi lên', { exact: true }).elements()).toHaveLength(
+      0
+    )
+  })
+
+  it('SENDING → "Có trong phiếu đang gửi"', async () => {
+    const s = await openWith('SENDING', { ...base, sent: true, basis: 'SENT' })
+    await expect
+      .element(s.getByText('Có trong phiếu đang gửi'))
+      .toBeInTheDocument()
+  })
+
+  it('PENDING + CURRENT → "Sẽ gửi"', async () => {
+    const s = await openWith('PENDING', {
+      ...base,
+      sent: true,
+      basis: 'CURRENT',
+    })
+    await expect.element(s.getByText('Sẽ gửi')).toBeInTheDocument()
+  })
+
+  it('SKIPPED → ghi chú ngoài phạm vi liên thông, dòng hiện lý do', async () => {
+    const s = await openWith('OUT_OF_SCOPE', {
+      sent: false,
+      reason: 'NOT_DRUG',
+      reasonText: 'Hàng hoá, không phải thuốc',
+      basis: 'SKIPPED',
+    })
+    await expect
+      .element(
+        s.getByText(
+          /Phiếu không có dòng nào thuộc phạm vi liên thông nên không gửi lên CSDL Dược/
+        )
+      )
+      .toBeInTheDocument()
+    await expect
+      .element(s.getByText('Hàng hoá, không phải thuốc'))
+      .toBeInTheDocument()
+  })
+
+  it('phiếu 2 lượt gửi (1 SENT, 1 ERROR) → hai nhãn khác nhau + ghi chú trung tính', async () => {
+    const d = doc({ dqg: { status: 'ERROR', sent: 1, total: 2 } })
+    mockApi({
+      docs: [[d]],
+      detail: {
+        document: d,
+        lines: [
+          line({
+            id: 'a',
+            dqgLine: { ...base, sent: true, basis: 'SENT', slotStatus: 'SENT' },
+          }),
+          line({
+            id: 'b',
+            dqgLine: {
+              ...base,
+              sent: true,
+              basis: 'SENT',
+              slotStatus: 'ERROR',
+            },
+          }),
+        ],
+      },
+    })
+    const s = await show(<LedgerDocumentsList filter={{}} />)
+    await s
+      .getByRole('row', { name: /PN000005/ })
+      .first()
+      .click()
+    await expect
+      .element(s.getByText('Đã gửi lên', { exact: true }))
+      .toBeInTheDocument()
+    await expect
+      .element(s.getByText('Có trong phiếu gửi (phiếu đang lỗi)'))
+      .toBeInTheDocument()
+    await expect
+      .element(s.getByText('Trạng thái gửi theo từng lượt gửi của phiếu'))
+      .toBeInTheDocument()
+  })
+
+  it('DISCONNECTED → nhãn chưa xác nhận, không dùng câu "đã gửi lên CSDL Dược"', async () => {
+    const s = await openWith('DISCONNECTED', {
+      ...base,
+      sent: true,
+      basis: 'SENT',
+      slotStatus: 'DISCONNECTED',
+    })
+    await expect
+      .element(
+        s.getByText('Có trong phiếu gửi (chưa xác nhận — đã ngắt kết nối)')
+      )
+      .toBeInTheDocument()
+    expect(
+      s.getByText(/theo phiếu đã gửi lên CSDL Dược/).elements()
+    ).toHaveLength(0)
+  })
+})

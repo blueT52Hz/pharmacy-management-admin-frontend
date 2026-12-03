@@ -62,4 +62,44 @@ describe('mock sổ kho gom theo phiếu', () => {
     )
     expect(statuses.size).toBeGreaterThanOrEqual(4)
   })
+
+  it('phiếu nhập đã huỷ: có cờ cancelled/cancelledAt, bút toán đảo isReversal và tổng SL về 0', () => {
+    const lot = store.lots[0]
+    const branchId = store.branches[0].id
+    const base = {
+      branchId,
+      drugId: lot.drugId,
+      lotId: lot.id,
+      type: 'receipt' as const,
+      refId: 'gr-cancel-1',
+      createdBy: store.users[0].id,
+    }
+    store.stockMovements.push(
+      {
+        ...base,
+        id: 'mv-gr-in',
+        qtyDelta: 10,
+        refType: 'goods-receipt',
+        occurredAt: '2026-12-02T08:00:00.000Z',
+      },
+      {
+        ...base,
+        id: 'mv-gr-out',
+        qtyDelta: -10,
+        refType: 'goods-receipt-cancel',
+        occurredAt: '2026-12-03T08:00:00.000Z',
+      }
+    )
+    const g = groupEntries(buildLedgerEntries()).find(
+      (x) => x.entries[0].groupRefId === 'gr-cancel-1'
+    )!
+    const row = toDocumentRow(g, true)
+    expect(row.document.cancelled).toBe(true)
+    expect(row.document.cancelledAt).toBe('2026-12-03T08:00:00.000Z')
+    expect(row.totalQuantity).toBe(0)
+    const flags = g.entries.map(
+      (e) => toDetailLine(e, false, true, null).isReversal
+    )
+    expect(flags.sort()).toEqual([false, true])
+  })
 })

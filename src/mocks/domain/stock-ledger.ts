@@ -316,12 +316,21 @@ function dqgStateOf(
   return { status, sent: status === 'SENT' ? 1 : 0, total: 1 }
 }
 
+/** Bút toán đảo do huỷ phiếu (cầu nối ghi `refType` có "cancel", vd. `goods-receipt-cancel`). */
+const isReversalEntry = (e: LedgerEntry) => e.m.refType.includes('cancel')
+
 export function toDocumentRow(g: LedgerGroup, canSeeCost: boolean) {
   const first = g.entries[0]
   const branch = store.branches.find((b) => b.id === first.m.branchId)
   const user = store.users.find((u) => u.id === first.m.createdBy)
   const code = first.code
   const prefix = LABEL_PREFIX[first.screen ?? ''] ?? 'Chứng từ'
+  const cancels = store.stockMovements.filter(
+    (m) =>
+      m.branchId === first.m.branchId &&
+      m.refId === first.m.refId &&
+      m.refType.includes('cancel')
+  )
   const items = new Set(g.entries.map((e) => e.m.drugId))
   // Như BE: null khi thiếu giá vốn ở bất kỳ dòng nào, nhóm kiểm kho toàn dòng ảo, hoặc không có quyền xem giá vốn.
   const value =
@@ -346,6 +355,13 @@ export function toDocumentRow(g: LedgerGroup, canSeeCost: boolean) {
           : prefix,
       screen: code ? first.screen : null,
       date: code ? first.m.occurredAt.slice(0, 10) : null,
+      // Đã huỷ = chứng từ có bút toán đảo (xét toàn bộ bút toán của chứng từ, không chỉ nhóm đang lọc).
+      cancelled: cancels.length > 0,
+      cancelledAt:
+        cancels
+          .map((m) => m.occurredAt)
+          .sort()
+          .pop() ?? null,
     },
     branch: {
       id: first.m.branchId,
@@ -409,6 +425,7 @@ export function toDetailLine(
       ? (e.systemQuantity ?? e.balanceAfter - e.m.qtyDelta)
       : null,
     actualQuantity: stockTake ? (e.actualQuantity ?? e.balanceAfter) : null,
+    isReversal: isReversalEntry(e),
     dqgLine,
   }
 }
