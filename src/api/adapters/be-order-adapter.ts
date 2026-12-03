@@ -98,6 +98,9 @@ export const beOrderDetailSchema = beOrderSummarySchema.extend({
   cancelledByUser: z.object({ id: z.string(), fullName: z.string() }).nullish(),
   prescriptionCode: z.string().nullish(),
   prescriberName: z.string().nullish(),
+  prescribedAt: z.string().nullish(),
+  prescriptionFacility: z.string().nullish(),
+  prescriptionDiagnosis: z.string().nullish(),
   items: z.array(beItemSchema),
   payments: z.array(bePaymentSchema).default([]),
 })
@@ -145,6 +148,9 @@ export function toFeSalesOrderDetail(
     cancelledByName: raw.cancelledByUser?.fullName,
     prescriptionCode: raw.prescriptionCode ?? undefined,
     prescriberName: raw.prescriberName ?? undefined,
+    prescribedAt: raw.prescribedAt ? dateOnly(raw.prescribedAt) : undefined,
+    prescriptionFacility: raw.prescriptionFacility ?? undefined,
+    prescriptionDiagnosis: raw.prescriptionDiagnosis ?? undefined,
     transactionCode: pay?.transactionCode ?? undefined,
     paymentHistory: raw.payments.map((p) => ({
       id: p.id,

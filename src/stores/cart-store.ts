@@ -25,7 +25,9 @@ export interface BePendingOrder {
   id: string
   code: string
   snap: {
-    branchId: string; lines: CartLine[]; customerId?: string; note?: string; rxCode?: string; rxDoctor?: string
+    branchId: string; lines: CartLine[]; customerId?: string; note?: string
+    /** `prescriptionKey` của đơn thuốc lúc lập/sửa đơn; bỏ trống = không có đơn thuốc. */
+    rx?: string
     discount: number; override?: InteractionOverrideInput; priceBookId?: string
   }
   /** Đang chờ khách chuyển khoản: số tiền (tổng BE) và tài khoản đã in lên mã QR. Có thì màn bán hỏi đơn định kỳ. */

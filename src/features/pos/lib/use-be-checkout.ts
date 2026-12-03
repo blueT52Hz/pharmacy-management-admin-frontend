@@ -18,6 +18,7 @@ import { useCartStore, type BePendingOrder } from '@/stores/cart-store'
 import { usePatientContextStore } from '@/stores/patient-context-store'
 import { computeCartSubtotal } from './cart-subtotal'
 import { dropRejectedApprovals, sameOverride } from './interaction-approvals'
+import { prescriptionKey } from './prescription-key'
 import { toBeOrderHealthRecords } from '@/api/adapters/be-order-health-payload'
 import { useHealthRecords } from '@/api/hooks/use-health-records'
 import { needsHealthConsent } from '@/features/customers/components/health-record-utils'
@@ -28,7 +29,7 @@ import { useSelectedPriceBook } from './use-selected-price-book'
 import { useTransferWatch } from './use-transfer-watch'
 
 /**
- * Trường nhập riêng của checkout BE. `prescription` = ô "Bán thuốc theo đơn" (BE nhận mã đơn + bác sĩ).
+ * Trường nhập riêng của checkout BE. `prescription` = mục "Đơn thuốc" ở khung thanh toán (mọi trường tuỳ chọn).
  * `discount`: số tiền giảm thực tế (đã quy đổi nếu giảm theo %).
  */
 export type BeCheckoutFields = {
@@ -57,8 +58,7 @@ function cartStillMatches(p: Pending): boolean {
     p.snap.lines === cart.lines &&
     p.snap.customerId === cart.customerId &&
     p.snap.note === cart.note &&
-    p.snap.rxCode === cart.prescription?.code &&
-    p.snap.rxDoctor === cart.prescription?.doctorName &&
+    p.snap.rx === prescriptionKey(cart.prescription) &&
     p.snap.priceBookId === cart.priceBookId
   )
 }
@@ -138,8 +138,7 @@ export function useBeCheckout({
     p.snap.lines === cart.lines &&
     p.snap.customerId === cart.customerId &&
     p.snap.note === cart.note &&
-    p.snap.rxCode === f.prescription?.code &&
-    p.snap.rxDoctor === f.prescription?.doctorName &&
+    p.snap.rx === prescriptionKey(f.prescription) &&
     p.snap.discount === f.discount &&
     sameOverride(p.snap.override, interactionOverride) &&
     p.snap.priceBookId === cart.priceBookId
@@ -212,8 +211,7 @@ export function useBeCheckout({
     lines: cart.lines,
     customerId: cart.customerId,
     note: cart.note,
-    rxCode: f.prescription?.code,
-    rxDoctor: f.prescription?.doctorName,
+    rx: prescriptionKey(f.prescription),
     discount: f.discount,
     override: interactionOverride,
     priceBookId: cart.priceBookId,
@@ -309,7 +307,7 @@ export function useBeCheckout({
           lines: cart.lines,
           interactionOverride,
           // Đơn từng có đơn thuốc mà giỏ nay bỏ trống: gửi object rỗng để BE xoá (không gửi = giữ nguyên).
-          prescription: f.prescription ?? (p.snap.rxDoctor !== undefined ? { doctorName: '' } : undefined),
+          prescription: f.prescription ?? (p.snap.rx !== undefined ? { doctorName: '' } : undefined),
         },
       })
       const next: Pending = { id: p.id, code: p.code, snap: snapOf(f, branch) }

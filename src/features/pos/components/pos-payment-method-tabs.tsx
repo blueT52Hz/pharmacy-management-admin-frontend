@@ -16,7 +16,7 @@ export function PosPaymentMethodTabs({ methods, value, onChange, disabled }: {
       {methods.map((m) => (
         <label key={m}
           className={cn(
-            'flex min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md px-2 py-1.5 text-center',
+            'flex flex-auto cursor-pointer items-center justify-center rounded-md px-2 py-1.5 text-center whitespace-nowrap',
             'has-focus-visible:ring-ring has-focus-visible:ring-2',
             value === m ? 'bg-background text-primary font-medium shadow-sm' : 'text-muted-foreground',
             disabled && 'cursor-not-allowed opacity-50'

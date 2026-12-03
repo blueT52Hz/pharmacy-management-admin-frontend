@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Filter, Maximize2, Minimize2, Image as ImageOn, ImageOff, LayoutGrid, List } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Filter, Image as ImageOn, ImageOff, LayoutGrid, List } from 'lucide-react'
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useDrugs } from '@/api/hooks/use-drugs'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { posMoney } from '../lib/pos-format'
 import { POS_THEME } from '../lib/pos-theme'
 import type { useCheckout } from '../lib/use-checkout'
@@ -13,29 +13,9 @@ import type { PosSale } from '../lib/use-pos-sale'
 import { PosPaymentPanel } from './pos-payment-panel'
 import { PosProductGrid } from './pos-product-grid'
 import { PosSearchWithAi } from './pos-search-with-ai'
+import { PriceBookSelect } from './price-book-select'
 
 const PAGE_SIZE = 18
-const WIDE_KEY = 'pos-payment-wide'
-
-/** Nhớ lựa chọn mở rộng khung thanh toán; localStorage lỗi/bị chặn thì coi như thu nhỏ. */
-// eslint-disable-next-line react-refresh/only-export-components
-export function useWidePayment() {
-  const [wide, setWide] = useState(() => {
-    try {
-      return localStorage.getItem(WIDE_KEY) === '1'
-    } catch {
-      return false
-    }
-  })
-  const toggle = () => {
-    const next = !wide
-    setWide(next)
-    try {
-      localStorage.setItem(WIDE_KEY, next ? '1' : '0')
-    } catch { /* bỏ qua: không lưu được vẫn dùng được */ }
-  }
-  return [wide, toggle] as const
-}
 
 type Props = {
   sale: PosSale
@@ -49,7 +29,7 @@ type Props = {
 
 /**
  * Cột phải Bán thường: ô tìm hàng (F3) + 2 nút AI, 3 nút (dạng danh sách/lưới, lọc nhóm,
- * ẩn/hiện ảnh), lưới hàng, phân trang + THANH TOÁN. THANH TOÁN mở ngăn kéo bên phải.
+ * ẩn/hiện ảnh), lưới hàng, phân trang + THANH TOÁN. THANH TOÁN mở hộp thanh toán giữa màn.
  * Ô tìm khách (F4) nằm đầu cột giỏ hàng bên trái (`CartPanel`).
  */
 export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, onPay, onOpenNlu, onOpenAssistant }: Props) {
@@ -57,7 +37,6 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [showImages, setShowImages] = useState(true)
-  const [wide, toggleWide] = useWidePayment()
   const { data: categories = [] } = useDrugCategories()
   const { data, isLoading } = useDrugs({
     statuses: ['active'],
@@ -76,6 +55,10 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
         <span className='text-muted-foreground me-auto text-sm md:hidden'>
           {sale.lines.length > 0 ? <>Hoá đơn: <b className='text-foreground tabular-nums'>{sale.lines.length}</b> hàng</> : 'Chạm hàng để thêm'}
         </span>
+        {/* Bảng giá quyết định giá trong giỏ: chọn ngay ở đây trước khi thêm hàng (điện thoại chọn trong hộp thanh toán). */}
+        <div className='me-auto max-md:hidden'>
+          <PriceBookSelect disabled={!sale.canSell} />
+        </div>
         <Button variant='ghost' size='icon' className={iconBtn} title={view === 'grid' ? 'Dạng danh sách' : 'Dạng lưới'}
           onClick={() => setView((v) => (v === 'grid' ? 'list' : 'grid'))}>
           {view === 'grid' ? <List className='size-5' /> : <LayoutGrid className='size-5' />}
@@ -127,21 +110,21 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
         </Button>
       </div>
 
-      <Sheet open={payOpen} onOpenChange={(o) => !checkout.busy && onPayOpenChange(o)}>
-        <SheetContent
-          className={cn('w-full gap-0 p-6 pt-4 sm:max-w-lg', wide && 'md:w-1/2 md:min-w-lg md:max-w-none')}
+      <Dialog open={payOpen} onOpenChange={(o) => !checkout.busy && onPayOpenChange(o)}>
+        <DialogContent
+          // Cao vừa nội dung (tối thiểu 36rem để không giật khi mở đơn thuốc); điện thoại phủ kín màn.
+          className='flex flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl md:min-h-[min(36rem,calc(100dvh-2rem))] max-md:h-dvh max-md:max-h-dvh max-md:max-w-full max-md:rounded-none'
           style={POS_THEME}
+          // Không tự focus ô tìm khách: danh sách gợi ý sẽ bật ra mỗi lần mở.
+          onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <SheetTitle className='sr-only'>Thanh toán</SheetTitle>
-          <SheetDescription className='sr-only'>Thông tin thanh toán hoá đơn đang mở</SheetDescription>
-          {/* Chỉ từ md: điện thoại giữ full width. Nằm cạnh nút đóng (X) của Sheet. */}
-          <Button variant='ghost' size='icon' className='absolute end-10 top-2.5 hidden size-7 md:inline-flex'
-            title={wide ? 'Thu nhỏ' : 'Mở rộng'} aria-label={wide ? 'Thu nhỏ' : 'Mở rộng'} onClick={toggleWide}>
-            {wide ? <Minimize2 className='size-4' /> : <Maximize2 className='size-4' />}
-          </Button>
-          <PosPaymentPanel sale={sale} checkout={checkout} onPay={onPay} variant='drawer' className='pe-8 md:[&>div:first-child]:pe-8' />
-        </SheetContent>
-      </Sheet>
+          <header className='border-b px-6 py-3 pe-12 max-md:px-4'>
+            <DialogTitle className='text-lg font-semibold'>Thanh toán</DialogTitle>
+            <DialogDescription className='text-xs'>Hoá đơn đang mở · {sale.lines.length} mặt hàng</DialogDescription>
+          </header>
+          <PosPaymentPanel sale={sale} checkout={checkout} onPay={onPay} variant='dialog' className='flex-1' />
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
