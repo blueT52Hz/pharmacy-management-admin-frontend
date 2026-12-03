@@ -16,6 +16,7 @@ import { useBranchStore } from '@/stores/branch-store'
 import { useCartStore, type BePendingOrder } from '@/stores/cart-store'
 import { usePatientContextStore } from '@/stores/patient-context-store'
 import { computeCartSubtotal } from './cart-subtotal'
+import { dropRejectedApprovals, sameOverride } from './interaction-approvals'
 import { toBeOrderHealthRecords } from '@/api/adapters/be-order-health-payload'
 import { useHealthRecords } from '@/api/hooks/use-health-records'
 import { needsHealthConsent } from '@/features/customers/components/health-record-utils'
@@ -112,7 +113,7 @@ export function useBeCheckout({
     p.snap.rxCode === f.prescription?.code &&
     p.snap.rxDoctor === f.prescription?.doctorName &&
     p.snap.discount === f.discount &&
-    p.snap.override === interactionOverride &&
+    sameOverride(p.snap.override, interactionOverride) &&
     p.snap.priceBookId === cart.priceBookId
 
   /** Thu tiền đơn PENDING. Trả true khi xong (đã xoá giỏ, báo POS). */
@@ -191,6 +192,10 @@ export function useBeCheckout({
       cart.setPriceBookId(undefined)
       queryClient.invalidateQueries({ queryKey: ['price-books', 'applicable'] })
       toast.warning('Bảng giá không còn áp dụng — đã chuyển về Bảng giá chung, kiểm tra lại giỏ rồi hoàn tất')
+    }
+    // 1805: phiếu duyệt hết hạn/không còn hợp lệ → bỏ phiếu hỏng của hoá đơn, các cặp đó về "chưa duyệt".
+    if (code === 'INTERACTION_APPROVAL_INVALID') {
+      cart.patch({ interactionApprovals: dropRejectedApprovals(useCartStore.getState().interactionApprovals ?? []) })
     }
     // 1700: xem trước đang hiển thị là số cũ → chạy lại để tô đỏ dòng thiếu và khoá nút Thanh toán.
     if (code === 'INSUFFICIENT_STOCK') onInsufficientStock?.()

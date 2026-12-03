@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type {
   InteractionOverrideInput, OrderHealthDraft, PaymentMethod, SalePayment, SalePrescription, SalesChannel,
 } from '@/api/contract'
+import type { CartApproval } from '@/features/pos/lib/interaction-approvals'
 
 export interface CartLine {
   drugId: string
@@ -58,6 +59,8 @@ export interface CartData {
   forWhomChips?: string[]
   /** Chip đang được chọn để gán: chạm vào dòng thuốc sẽ gán / bỏ gán người này. undefined = không chọn chip nào. */
   forWhomBrush?: string
+  /** Chỉ chế độ BE: phiếu duyệt cảnh báo tương tác đã được cấp cho hoá đơn này. */
+  interactionApprovals?: CartApproval[]
 }
 
 /** Một tab hoá đơn. `data` của tab đang mở có thể cũ — bản đúng nằm ở gốc store. */
@@ -112,6 +115,7 @@ const emptyData = (): CartData => ({
   healthConsent: undefined,
   forWhomChips: undefined,
   forWhomBrush: undefined,
+  interactionApprovals: undefined,
 })
 
 const DATA_KEYS = Object.keys(emptyData()) as (keyof CartData)[]

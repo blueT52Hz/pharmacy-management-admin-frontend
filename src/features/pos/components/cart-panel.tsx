@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Pencil, Plus, ScanBarcode } from 'lucide-react'
+import type { InteractionWarning } from '@/api/contract'
+import { useDrugSafetyNotes } from '@/api/hooks/use-drug-safety-notes'
 import { Button } from '@/components/ui/button'
+import { summarizeDrugLine } from '../lib/line-interaction-summary'
 import { posMoney } from '../lib/pos-format'
 import { cn } from '@/lib/utils'
 import { useCartStore } from '@/stores/cart-store'
@@ -8,6 +11,8 @@ import type { PosSale } from '../lib/use-pos-sale'
 import { CartLineRow } from './cart-line-row'
 import { CustomerCombobox } from './customer-combobox'
 import { CartLinesHeader } from './pos-line-parts'
+import { InteractionDetailSheet, type DetailTarget } from './interaction-detail-sheet'
+import { InteractionLineBadges } from './interaction-line-badges'
 import { InteractionPanel } from './interaction-panel'
 import { PosForWhomChips } from './pos-for-whom-chips'
 import { PosHealthDrafts } from './pos-health-drafts'
@@ -16,7 +21,8 @@ import { PosHealthPanel } from './pos-health-panel'
 type Props = {
   sale: PosSale
   layout: 'normal' | 'quick'
-  onOpenOverride: () => void
+  /** Mở hộp duyệt tương tác (các cặp, hoặc xác nhận kiểm tra thủ công). */
+  onRequestApproval: (target: InteractionWarning[] | 'manual') => void
   /** Điện thoại: chuyển sang tab chọn hàng (dùng ở trạng thái giỏ trống). */
   onPickGoods?: () => void
 }
@@ -36,13 +42,16 @@ function groupLines(lines: { drugId: string }[]) {
 }
 
 /** Cột trái màn bán: các dòng hoá đơn đang mở + ghi chú (+ tổng tiền hàng ở Bán thường). */
-export function CartPanel({ sale, layout, onOpenOverride, onPickGoods }: Props) {
+export function CartPanel({ sale, layout, onRequestApproval, onPickGoods }: Props) {
   const note = useCartStore((s) => s.note)
   const setNote = useCartStore((s) => s.setNote)
   const customerId = useCartStore((s) => s.customerId)
   const setCustomerId = useCartStore((s) => s.setCustomerId)
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const { lines, gate, allocation, canSell } = sale
+  const [detail, setDetail] = useState<DetailTarget | null>(null)
+  const notes = useDrugSafetyNotes(lines.map((l) => l.drugId))
+  const detailNotes = detail ? notes.data?.get(detail.drugId) : undefined
 
   return (
     <div className='flex h-full min-h-0 flex-col gap-3'>
@@ -110,22 +119,28 @@ export function CartPanel({ sale, layout, onOpenOverride, onPickGoods }: Props) 
                   onActivate={() => setActiveIndex(i)}
                 />
               ))}
+              <InteractionLineBadges
+                summary={summarizeDrugLine(g.drugId, gate.check, notes.data?.get(g.drugId), gate.isApproved)}
+                onOpen={(tab) => setDetail({ drugId: g.drugId, tab })}
+              />
             </div>
             ))}
             </div>
           </>
         )}
-        <InteractionPanel
-          check={gate.check}
-          canSell={canSell}
-          override={gate.override}
-          onOpenOverride={onOpenOverride}
-          manualConfirmed={gate.manualConfirmed}
-          onManualConfirmedChange={gate.setManualConfirmed}
-          realMode={gate.realMode}
-        />
         <PosHealthPanel />
       </div>
+
+      <InteractionPanel gate={gate} canSell={canSell} onRequestApproval={onRequestApproval} />
+      <InteractionDetailSheet
+        target={detail}
+        onClose={() => setDetail(null)}
+        sale={sale}
+        notes={detailNotes}
+        notesLoading={notes.isFetching && !detailNotes}
+        notesFailed={notes.isError && !detailNotes}
+        onApprove={(w) => onRequestApproval([w])}
+      />
 
       {/* Khai bệnh sử ghim sát ô ghi chú: giỏ dài cũng không đẩy khối này ra khỏi màn. */}
       <PosHealthDrafts disabled={!canSell} />

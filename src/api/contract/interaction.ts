@@ -43,6 +43,10 @@ export const interactionWarningSchema = z.object({
   /** Nguồn tham khảo, ví dụ 'Dược thư Quốc gia Việt Nam 2022'. */
   reference: z.string().min(1),
   source: warningSourceSchema,
+  /** BE thật: thuốc có cặp "cùng người" (hoặc chưa gán "Mua cho"). undefined (mock) = mọi thuốc trong `drugIds`. */
+  activeDrugIds: z.array(idSchema).optional(),
+  /** BE thật: khoá duyệt của cảnh báo (cặp hoạt chất + đúng tập thuốc tạo ra nó). */
+  approvalKey: z.string().optional(),
 })
 export type InteractionWarning = z.infer<typeof interactionWarningSchema>
 
@@ -62,6 +66,8 @@ export type PatientContext = z.infer<typeof patientContextSchema>
 export const checkInteractionsRequestSchema = z.object({
   drugIds: z.array(idSchema).min(1, 'Cần ít nhất một thuốc'),
   patient: patientContextSchema.optional(),
+  /** Cặp (thuốc, mã nhóm người mua cho) không trùng; `group` trống = dòng chưa gán. Không gửi tên người. */
+  lines: z.array(z.object({ drugId: idSchema, group: z.string().optional() })).optional(),
 })
 export type CheckInteractionsRequest = z.infer<typeof checkInteractionsRequestSchema>
 
@@ -97,8 +103,8 @@ export type InteractionOverride = z.infer<typeof interactionOverrideSchema>
 export const interactionOverrideInputSchema = interactionOverrideSchema
   .omit({ byUserId: true, at: true, byUserName: true })
   .extend({
-    /** BE thật: phiếu duyệt có chữ ký do `POST /sales/interaction-approvals` cấp — gửi kèm khi lập/sửa đơn. */
-    approvalToken: z.string().optional(),
+    /** BE thật: các phiếu duyệt có chữ ký do `POST /sales/interaction-approvals` cấp — gửi kèm khi lập/sửa đơn. */
+    approvalTokens: z.array(z.string()).optional(),
     approverName: z.string().optional(),
   })
 export type InteractionOverrideInput = z.infer<typeof interactionOverrideInputSchema>
