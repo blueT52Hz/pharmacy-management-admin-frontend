@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { EllipsisVertical } from 'lucide-react'
-import { PAYMENT_METHOD_LABELS, paymentMethodSchema, type PaymentMethod, BE_PAYMENT_METHODS } from '@/api/contract'
+import { PAYMENT_METHOD_LABELS, paymentMethodSchema, BE_PAYMENT_METHODS } from '@/api/contract'
 import { cn } from '@/lib/utils'
 import { useCartStore } from '@/stores/cart-store'
 import { usePatientContextStore } from '@/stores/patient-context-store'
 import { Button } from '@/components/ui/button'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { cashSuggestions, posMoney } from '../lib/pos-format'
 import type { PosCheckout } from '../lib/use-checkout'
 import type { PosSale } from '../lib/use-pos-sale'
@@ -16,9 +15,10 @@ import { PosMoneyInput } from './pos-money-input'
 import { PosMultiPaymentDialog } from './pos-multi-payment-dialog'
 import { PosOrderDiscountPopover } from './pos-order-discount-popover'
 import { PosPaymentHeader } from './pos-payment-header'
+import { PosPaymentMethodTabs } from './pos-payment-method-tabs'
 import { PosPrescriptionFields } from './pos-prescription-fields'
+import { PosTransferAccountSelect } from './pos-transfer-account-select'
 import { PriceBookSelect } from './price-book-select'
-
 
 type Props = {
   sale: PosSale
@@ -38,6 +38,8 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
   const setCustomerPaid = useCartStore((s) => s.setCustomerPaid)
   const customerPaid = useCartStore((s) => s.customerPaid)
   const transactionCode = useCartStore((s) => s.transactionCode)
+  const activeTabId = useCartStore((s) => s.activeTabId)
+  const isTransfer = sale.beMode && !sale.payments && paymentMethod === 'transfer'
   const patchCart = useCartStore((s) => s.patch)
   const patient = usePatientContextStore((s) => s.patient)
   const setPatient = usePatientContextStore((s) => s.setPatient)
@@ -60,8 +62,10 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
         <p className='text-lg font-bold'>{sale.compliance.customer?.name ?? 'Khách lẻ'}</p>
       )}
 
-      {/* Hàng 1: ô tích + nút bệnh nhân; khung đơn thuốc xuống dòng riêng, rộng hết khung. */}
+      {/* Hàng 1: đơn thuốc + nút bệnh nhân; khung đơn thuốc xuống dòng riêng, rộng hết khung. */}
       <PosPrescriptionFields
+        key={activeTabId}
+        optional={sale.beMode}
         disabled={disabled}
         action={<PatientContextPopover patient={patient} onChange={setPatient} onReset={resetPatient} />}
       />
@@ -82,18 +86,20 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
         <Row label={<b>Khách cần trả</b>}>
           <span className='text-primary text-lg font-bold tabular-nums'>{posMoney(sale.total)}</span>
         </Row>
-        <Row label={<b>Khách thanh toán</b>}>
-          {sale.payments ? (
-            <button type='button' className='w-36 border-b py-1 text-end text-lg tabular-nums' onClick={() => setMultiOpen(true)}>
-              {posMoney(sale.paid)}
-            </button>
-          ) : (
-            // Ô trống = khách trả đủ (paid = customerPaid ?? total) → tổng tiền hiện mờ; gõ "0" = nợ hết.
-            <PosMoneyInput id='pos-customer-paid' aria-label='Khách thanh toán' className='w-36 text-lg'
-              allowEmpty placeholder={posMoney(sale.total)}
-              value={customerPaid} disabled={disabled} onValueChange={setCustomerPaid} />
-          )}
-        </Row>
+        {!isTransfer && (
+          <Row label={<b>Khách thanh toán</b>}>
+            {sale.payments ? (
+              <button type='button' className='w-36 border-b py-1 text-end text-lg tabular-nums' onClick={() => setMultiOpen(true)}>
+                {posMoney(sale.paid)}
+              </button>
+            ) : (
+              // Ô trống = khách trả đủ (paid = customerPaid ?? total) → tổng tiền hiện mờ; gõ "0" = nợ hết.
+              <PosMoneyInput id='pos-customer-paid' aria-label='Khách thanh toán' className='w-36 text-lg'
+                allowEmpty placeholder={posMoney(sale.total)}
+                value={customerPaid} disabled={disabled} onValueChange={setCustomerPaid} />
+            )}
+          </Row>
+        )}
 
         {sale.payments ? (
           <div className='bg-muted/60 space-y-1 rounded-md p-3'>
@@ -103,14 +109,8 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
           </div>
         ) : (
           <div className='flex items-center gap-2'>
-            <RadioGroup value={paymentMethod} disabled={disabled} className='flex flex-1 flex-wrap gap-x-6 gap-y-2'
-              onValueChange={(v) => setPaymentMethod(v as PaymentMethod)}>
-              {(sale.beMode ? BE_PAYMENT_METHODS : paymentMethodSchema.options).map((m) => (
-                <label key={m} className='flex cursor-pointer items-center gap-2'>
-                  <RadioGroupItem value={m} className='size-5' /> {PAYMENT_METHOD_LABELS[m]}
-                </label>
-              ))}
-            </RadioGroup>
+            <PosPaymentMethodTabs methods={sale.beMode ? BE_PAYMENT_METHODS : paymentMethodSchema.options}
+              value={paymentMethod} disabled={disabled} onChange={setPaymentMethod} />
             {/* BE thu một lần một hình thức → không chia nhiều phương thức. */}
             {!sale.beMode && (
               <Button type='button' variant='ghost' size='icon' className='bg-muted size-8' disabled={disabled}
@@ -121,7 +121,9 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
           </div>
         )}
 
-        {sale.beMode && !sale.payments && paymentMethod !== 'cash' && (
+        {isTransfer && <PosTransferAccountSelect disabled={disabled} />}
+
+        {sale.beMode && !sale.payments && paymentMethod === 'card' && (
           <Row label='Mã giao dịch'>
             <input
               maxLength={100}

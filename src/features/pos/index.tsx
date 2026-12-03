@@ -17,6 +17,7 @@ import { PosPendingOrders } from './components/pos-pending-orders'
 import { PosPaymentPanel } from './components/pos-payment-panel'
 import { POS_PRODUCT_SEARCH_ID } from './components/pos-product-search-box'
 import { PosSearchWithAi } from './components/pos-search-with-ai'
+import { PosTransferQrDialog } from './components/pos-transfer-qr-dialog'
 import { ReceiptPrint } from './components/receipt-print'
 import { useCheckout } from './lib/use-checkout'
 import { useControlledDrugAlert } from './lib/use-controlled-drug-alert'
@@ -56,6 +57,10 @@ export function Pos() {
     onCompleted: (order) => {
       sale.gate.resetLocal()
       setPayOpen(false)
+      setPrinted(order)
+      setPrintOpen(true)
+    },
+    onPaidKeptCart: (order) => {
       setPrinted(order)
       setPrintOpen(true)
     },
@@ -196,6 +201,7 @@ export function Pos() {
       <PosModeBar mode={mode} onChange={setMode} />
 
       <CheckoutDialog open={confirmOpen} onOpenChange={setConfirmOpen} sale={sale} checkout={checkout} />
+      <PosTransferQrDialog checkout={checkout} />
       {sale.canSell && sale.gate.realMode && (
         <PharmacistApprovalDialog
           key={sale.gate.saleNo}

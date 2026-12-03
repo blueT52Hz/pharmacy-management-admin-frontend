@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type {
-  InteractionOverrideInput, OrderHealthDraft, PaymentMethod, SalePayment, SalePrescription, SalesChannel,
+  ActivePaymentAccount, InteractionOverrideInput, OrderHealthDraft, PaymentMethod, SalePayment, SalePrescription,
+  SalesChannel,
 } from '@/api/contract'
 import type { CartApproval } from '@/features/pos/lib/interaction-approvals'
 
@@ -27,6 +28,8 @@ export interface BePendingOrder {
     branchId: string; lines: CartLine[]; customerId?: string; note?: string; rxCode?: string; rxDoctor?: string
     discount: number; override?: InteractionOverrideInput; priceBookId?: string
   }
+  /** Đang chờ khách chuyển khoản: số tiền (tổng BE) và tài khoản đã in lên mã QR. Có thì màn bán hỏi đơn định kỳ. */
+  transfer?: { total: number; account: ActivePaymentAccount }
 }
 
 /** Dữ liệu của MỘT hoá đơn đang soạn (một tab "Hóa đơn N" giống KiotViet). */
@@ -48,8 +51,10 @@ export interface CartData {
   /** Người bán; undefined = người đang đăng nhập. */
   sellerId?: string
   channel: SalesChannel
-  /** Chỉ chế độ BE: mã giao dịch khi chuyển khoản / thẻ (gửi lúc thu tiền). */
+  /** Chỉ chế độ BE: mã giao dịch khi thu bằng thẻ (gửi lúc thu tiền). */
   transactionCode?: string
+  /** Chỉ chế độ BE: tài khoản nhận chuyển khoản chọn tay; undefined = tài khoản mặc định. */
+  paymentAccountId?: string
   bePending?: BePendingOrder
   /** Chỉ chế độ BE: bệnh sử khai ngay trong đơn (tối đa 10), gửi cùng đơn rồi xoá khỏi giỏ. */
   healthDrafts?: OrderHealthDraft[]
@@ -108,6 +113,7 @@ const emptyData = (): CartData => ({
   sellerId: undefined,
   channel: 'direct',
   transactionCode: undefined,
+  paymentAccountId: undefined,
   bePending: undefined,
   healthDrafts: undefined,
   healthConsent: undefined,

@@ -1,5 +1,5 @@
 import { Outlet } from '@tanstack/react-router'
-import { Contact, Headset, Package, Palette, ScanText, ShoppingCart, Sparkles, Link2, Wrench, UserCog } from 'lucide-react'
+import { Contact, Headset, Landmark, Package, Palette, ScanText, ShoppingCart, Sparkles, Link2, Wrench, UserCog } from 'lucide-react'
 import { Separator } from '@/components/ui/separator'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -33,6 +33,13 @@ const sidebarNavItems = [
     title: 'Khách hàng',
     href: '/settings/customers',
     icon: <Contact size={18} />,
+  },
+  {
+    page: 'payment' as const,
+    title: 'Thanh toán',
+    href: '/settings/payment',
+    icon: <Landmark size={18} />,
+    permission: 'system-setting:read' as const,
   },
   {
     page: 'ocr' as const,
