@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Info } from 'lucide-react'
-import { BE_MOVEMENT_TYPES, BE_MOVEMENT_TYPE_TO_FE, STOCK_MOVEMENT_LABELS, STOCK_REF_TYPE_LABELS } from '@/api/contract'
+import { STOCK_LEDGER_TYPES, STOCK_LEDGER_TYPE_LABELS, STOCK_REF_TYPE_LABELS } from '@/api/contract'
 import { useBranches } from '@/api/hooks/use-branches'
-import { isRealDomain } from '@/api/real-domains'
 import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
 import { useBranchStore, useChainViewActive } from '@/stores/branch-store'
 import { todayIso } from '@/lib/format-display'
@@ -13,24 +12,24 @@ import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
-import { StockMovementsList } from '@/components/stock-ledger/stock-movements-list'
 import { ThemeSwitch } from '@/components/theme-switch'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { LedgerProductPicker, type LedgerProduct } from './ledger-product-picker'
+import { StockLedgerTable } from './stock-ledger-table'
 
 const ALL = '__all__'
 
 /**
- * Màn "Sổ kho": mọi biến động kho của chi nhánh (ADMIN xem được toàn chuỗi), mới nhất trước, "Xem thêm" theo cursor.
- * Lọc hàng, loại biến động, loại chứng từ, khoảng ngày (giờ VN). Chọn một hàng + một chi nhánh và không lọc loại/
- * chứng từ/đến ngày → thêm cột "Tồn thuốc sau". Chỉ chế độ BE (`stock` thật): `GET /stock/movements`.
+ * Màn "Sổ kho": biến động kho của chi nhánh (ADMIN xem được toàn chuỗi), mới nhất trước, "Xem thêm" theo cursor.
+ * Hai chế độ tự đổi theo bộ lọc hàng:
+ * - Không lọc hàng → mỗi PHIẾU một dòng (`GET /stock/movements/documents`), bấm dòng xem chi tiết + cột Liên thông.
+ * - Lọc MỘT hàng → thẻ kho từng bút toán (`GET /stock/movements`), có Tồn lô sau / Tồn thuốc sau.
+ * Lọc loại biến động, loại chứng từ, khoảng ngày (giờ VN) dùng chung cho cả hai.
  */
 export function StockLedger() {
   const canView = useCan('stock:read')
   const canAll = useCanAccessAllBranches()
-  const real = isRealDomain('stock')
   const { data: branches = [] } = useBranches()
   const selectedBranchId = useBranchStore((s) => s.selectedBranchId)
   // Toàn chuỗi → mặc định "Tất cả chi nhánh" (không ngầm theo chi nhánh làm việc).
@@ -70,23 +69,18 @@ export function StockLedger() {
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <div data-tour='stock-ledger-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Sổ kho</h2>
-          <p className='text-muted-foreground'>Mọi lần nhập, bán, chuyển, điều chỉnh, xuất huỷ… làm thay đổi tồn kho.</p>
+          <p className='text-muted-foreground'>Mọi lần nhập, bán, chuyển, kiểm kho, xuất dùng nội bộ, xuất huỷ… làm thay đổi tồn kho.</p>
         </div>
 
         {!canView ? (
           <ForbiddenNotice what='sổ kho' />
-        ) : !real ? (
-          <Alert>
-            <AlertTitle>Màn này cần dữ liệu kho thật</AlertTitle>
-            <AlertDescription>Bật domain `stock` (VITE_REAL_DOMAINS) để xem sổ kho từ hệ thống.</AlertDescription>
-          </Alert>
         ) : (
           <>
             <div data-tour='stock-ledger-note' className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
               <Info className='mt-0.5 size-4 shrink-0' />
               <p>
-                Mới nhất ở trên. "Tồn lô sau" là tồn của riêng lô ở dòng đó. Chọn một hàng (và một chi nhánh) để xem
-                thêm "Tồn thuốc sau" — tồn tổng mọi lô của hàng sau từng giao dịch.
+                Mới nhất ở trên. Bấm vào một phiếu để xem từng hàng, lô và việc có gửi lên CSDL Dược hay không. Chọn một hàng ở
+                bộ lọc để xem thẻ kho từng giao dịch, có "Tồn lô sau" và "Tồn thuốc sau".
               </p>
             </div>
 
@@ -111,9 +105,9 @@ export function StockLedger() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL}>Mọi loại biến động</SelectItem>
-                  {BE_MOVEMENT_TYPES.map((t) => (
+                  {STOCK_LEDGER_TYPES.map((t) => (
                     <SelectItem key={t} value={t}>
-                      {STOCK_MOVEMENT_LABELS[BE_MOVEMENT_TYPE_TO_FE[t]]}
+                      {STOCK_LEDGER_TYPE_LABELS[t]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -145,19 +139,15 @@ export function StockLedger() {
             {rangeError && <p className='text-destructive text-sm'>{rangeError}</p>}
 
             {!rangeError && (
-              <div data-tour='stock-ledger-table' className='overflow-x-auto rounded-md border p-2'>
-                <StockMovementsList
-                  branchId={branchId}
-                  productId={product?.id}
-                  type={type}
-                  refType={refType}
-                  fromDate={fromDate || undefined}
-                  toDate={toDate || undefined}
-                  hideProduct={!!product}
-                  productBalance
-                  emptyText={filtered ? 'Không có giao dịch nào khớp bộ lọc' : 'Chưa có giao dịch kho'}
-                />
-              </div>
+              <StockLedgerTable
+                branchId={branchId}
+                product={product}
+                type={type}
+                refType={refType}
+                fromDate={fromDate || undefined}
+                toDate={toDate || undefined}
+                filtered={filtered}
+              />
             )}
           </>
         )}

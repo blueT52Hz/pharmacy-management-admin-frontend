@@ -108,6 +108,7 @@ export function mappingRowOf(drug: Drug): DqgMappingRow {
       unitName: store.units.find((u) => u.id === c.unitId)?.name ?? c.unitId,
       factor: c.factor,
       nationalUnitId: c.nationalUnitId,
+      inherited: false,
     }))
   return {
     drugId: drug.id,

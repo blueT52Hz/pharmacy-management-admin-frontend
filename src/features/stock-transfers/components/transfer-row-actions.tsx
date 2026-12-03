@@ -1,4 +1,5 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
+import { useNavigate } from '@tanstack/react-router'
 import { isDqgLocked, type StockTransferDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
 import { can, canAccessAllBranches, canAccessBranch } from '@/lib/authz'
@@ -35,6 +36,7 @@ type Action = { type: TransfersDialogType; label: string; destructive?: boolean 
 export function TransferRowActions({ transfer, direction }: Props) {
   const session = useSession()
   const { setOpen, setCurrentRow } = useTransfersContext()
+  const navigate = useNavigate()
   if (!session) return null
 
   const actions: Action[] = []
@@ -80,6 +82,8 @@ export function TransferRowActions({ transfer, direction }: Props) {
       canApproveLike(session, transfer)
 
   const run = (type: TransfersDialogType) => {
+    // Sửa phiếu mở trang lập phiếu (cùng editor với tạo mới), không phải dialog.
+    if (type === 'update') return void navigate({ to: '/stock-transfers/$id', params: { id: transfer.id } })
     setCurrentRow(transfer)
     setOpen(type)
   }

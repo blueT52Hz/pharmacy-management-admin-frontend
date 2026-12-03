@@ -18,6 +18,7 @@ import {
   type DrugForm,
 } from './drug-form-inputs'
 import { DrugFormCatalogDrugPicker } from './drug-form-catalog-drug-picker'
+import { DrugFormNoPackagingWarning } from './drug-form-no-packaging-warning'
 import { DrugFormManufacturerField } from './drug-form-manufacturer-field'
 import { DrugFormRouteField } from './drug-form-route-field'
 import { DrugFormSectionCard } from './drug-form-section-card'
@@ -55,9 +56,12 @@ function CatalogLinkStatus({ form }: { form: DrugForm }) {
     )
   }
   return (
-    <div className='flex items-center gap-2 text-xs'>
-      <Badge className='bg-emerald-600'>Đã liên kết danh mục</Badge>
-      <span className='font-mono'>{code}</span>
+    <div className='space-y-1'>
+      <div className='flex items-center gap-2 text-xs'>
+        <Badge className='bg-emerald-600'>Đã liên kết danh mục</Badge>
+        <span className='font-mono'>{code}</span>
+      </div>
+      <DrugFormNoPackagingWarning drugId={form.watch('catalogDrugId')} />
     </div>
   )
 }

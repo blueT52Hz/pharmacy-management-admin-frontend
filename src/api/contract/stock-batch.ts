@@ -57,6 +57,11 @@ export const stockLedgerRowSchema = z.object({
   id: idSchema,
   occurredAt: z.string(),
   type: stockMovementTypeSchema,
+  /**
+   * Loại HIỂN THỊ của BE (STOCK_TAKE / INTERNAL_USE thay cho ADJUST…). BE cũ chưa có → suy từ `type`
+   * (điều chỉnh coi là Kiểm kho).
+   */
+  ledgerType: z.string(),
   refType: z.string(),
   refLabel: z.string(),
   refId: z.string(),
