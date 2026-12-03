@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { useDrugCatalog } from '@/hooks/use-drug-catalog'
 import { useCartStore } from '@/stores/cart-store'
-import { cn } from '@/lib/utils'
 
 const MAX_CART_DRUGS = 2
 const MAX_SUGGESTIONS = 6
@@ -25,29 +24,22 @@ interface Props {
   serverSuggestions: string[]
   onPick: (question: string) => void
   disabled: boolean
-  /** Thu gọn một hàng cuộn ngang khi đã có hội thoại — chỉ còn câu theo giỏ hàng. */
-  compact?: boolean
 }
 
-export function AssistantSuggestions({ serverSuggestions, onPick, disabled, compact }: Props) {
+export function AssistantSuggestions({ serverSuggestions, onPick, disabled }: Props) {
   const cartQuestions = useCartQuestions()
-  const items = compact
-    ? cartQuestions
-    : [...new Set([...cartQuestions, ...serverSuggestions])].slice(0, MAX_SUGGESTIONS)
+  const items = [...new Set([...cartQuestions, ...serverSuggestions])].slice(0, MAX_SUGGESTIONS)
   if (!items.length) return null
 
   return (
-    <div className={cn(compact ? 'flex gap-1.5 overflow-x-auto pb-1' : 'flex flex-col gap-1.5')}>
+    <div className='flex flex-col gap-1.5'>
       {items.map((q) => (
         <button
           key={q}
           type='button'
           disabled={disabled}
           onClick={() => onPick(q)}
-          className={cn(
-            'hover:bg-accent rounded-lg border px-3 py-1.5 text-start text-xs transition-colors disabled:opacity-50',
-            compact && 'shrink-0 rounded-full whitespace-nowrap'
-          )}
+          className='hover:bg-accent rounded-lg border px-3 py-1.5 text-start text-xs transition-colors disabled:opacity-50'
         >
           {q}
         </button>
