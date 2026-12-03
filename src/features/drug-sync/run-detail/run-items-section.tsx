@@ -155,7 +155,7 @@ export function RunItemsSection({
   }
 
   return (
-    <section className='space-y-3'>
+    <section className='min-w-0 space-y-3'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <h3 className='text-base font-semibold'>
           {isUnits
@@ -353,7 +353,7 @@ export function RunItemsSection({
                             <TableCell className='font-mono text-xs'>
                               {row.code}
                             </TableCell>
-                            <TableCell className='font-medium'>
+                            <TableCell className='font-medium break-words whitespace-normal'>
                               {row.unit?.name ?? row.code}
                             </TableCell>
                             <TableCell>
@@ -418,7 +418,7 @@ export function RunItemsSection({
                             <TableCell className='font-mono text-xs whitespace-nowrap'>
                               {row.code}
                             </TableCell>
-                            <TableCell className='max-w-64 font-medium'>
+                            <TableCell className='max-w-64 min-w-40 font-medium break-words whitespace-normal'>
                               {row.drug?.name ?? '—'}
                             </TableCell>
                             <TableCell className='whitespace-nowrap'>

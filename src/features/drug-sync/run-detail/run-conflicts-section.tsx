@@ -56,7 +56,7 @@ function ValueCell({ title, value, onFull }: { title: string; value?: string | n
   if (value === null || value === undefined || value === '') return <span className='text-muted-foreground'>(trống)</span>
   const long = value.length > LONG
   return (
-    <div className='max-w-56 text-sm'>
+    <div className='max-w-56 min-w-32 text-sm whitespace-normal'>
       <span className='line-clamp-2 break-words' title={long ? undefined : value}>
         {value}
       </span>
@@ -132,7 +132,7 @@ export function RunConflictsSection({ run, latestDrugRunId, onOpenRun, onRefetch
   const busy = resolve.isPending
 
   return (
-    <section className='space-y-3'>
+    <section className='min-w-0 space-y-3'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <h3 className='text-base font-semibold'>Xung đột dữ liệu thuốc</h3>
         {isFetching && !isLoading && <Loader2 className='text-muted-foreground size-4 animate-spin' />}
@@ -298,7 +298,7 @@ export function RunConflictsSection({ run, latestDrugRunId, onOpenRun, onRefetch
                             </TableCell>
                           )}
                           <TableCell>
-                            <div className='max-w-48 font-medium'>{r.drug.name}</div>
+                            <div className='max-w-48 min-w-32 font-medium break-words whitespace-normal'>{r.drug.name}</div>
                             {r.drug.code && <div className='text-muted-foreground font-mono text-xs'>{r.drug.code}</div>}
                           </TableCell>
                           <TableCell className='whitespace-nowrap'>{r.drug.registrationNumber ?? '—'}</TableCell>

@@ -359,7 +359,7 @@ function SupplierByBranch({ report, query }: { report: SupplierReport; query?: R
                             <ChevronRight className={cn('text-muted-foreground size-4 transition-transform', open && 'rotate-90')} />
                           </button>
                         )}
-                        <span className='truncate' title={b.branchName}>{b.branchName}</span>
+                        <span className='min-w-0 truncate' title={b.branchName}>{b.branchName}</span>
                       </div>
                     </TableCell>
                     <TableCell className='text-end tabular-nums'>{qty(b.receiptCount)}</TableCell>

@@ -43,7 +43,7 @@ export function RunDetailDialog({ runId: runIdProp, latestDrugRunId, onClose, on
             <AlertDescription>{getApiError(error)?.message ?? 'Đợt đồng bộ không tồn tại.'}</AlertDescription>
           </Alert>
         ) : (
-          <div className='space-y-5'>
+          <div className='min-w-0 space-y-5'>
             <div className='flex flex-wrap items-start justify-between gap-3 pe-6'>
               <DialogHeader className='text-start'>
                 <DialogTitle className='flex flex-wrap items-center gap-2'>

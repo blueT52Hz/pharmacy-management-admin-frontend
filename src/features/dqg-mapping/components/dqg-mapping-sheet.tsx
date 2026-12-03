@@ -3,6 +3,8 @@ import { toast } from 'sonner'
 import type { DqgMappingRow } from '@/api/contract'
 import { useDqgSuggestions, useSaveDqgMapping } from '@/api/hooks/use-dqg'
 import { reportDqgError } from '@/lib/dqg-action-error'
+import { TriangleAlert } from 'lucide-react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -77,6 +79,20 @@ export function DqgMappingSheet({ row, canEdit, onOpenChange }: Props) {
         </SheetHeader>
 
         <div className={`${SCROLL_BODY} space-y-5 px-4`}>
+          {row.mappingProblem === 'NO_PACKAGING' && (
+            <Alert
+              role='status'
+              data-testid='no-packaging-notice'
+              className='border-amber-500/60 bg-amber-500/10'
+            >
+              <TriangleAlert />
+              <AlertDescription>
+                CSDL Dược chưa có quy cách đóng gói cho thuốc này nên dòng thuốc
+                này chưa gửi được, dù ghép mã nào. Bạn vẫn có thể lưu mã đơn vị để
+                dùng khi CSDL bổ sung; không cần làm gì thêm.
+              </AlertDescription>
+            </Alert>
+          )}
           <section className='space-y-2'>
             <h3 className='text-sm font-semibold'>Gợi ý tự động</h3>
             <p className='text-muted-foreground text-xs'>

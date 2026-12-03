@@ -10,6 +10,9 @@ const header =
     <DataTableColumnHeader column={column} title={title} />
   )
 
+/** Thuốc CSDL chưa có quy cách đóng gói: ghép mã không giúp gửi được → chỉ xem. */
+const noPackaging = (r: DqgMappingRow) => r.mappingProblem === 'NO_PACKAGING'
+
 /** `onOpen` mở sheet ghép mã; `canEdit` = false thì nút chỉ để xem. */
 export function dqgMappingColumns(
   onOpen: (row: DqgMappingRow) => void,
@@ -26,8 +29,8 @@ export function dqgMappingColumns(
       accessorKey: 'drugName',
       header: header('Tên thuốc'),
       cell: ({ row }) => (
-        <div className='flex flex-col'>
-          <span className='font-medium'>{row.original.drugName}</span>
+        <div className='flex min-w-40 flex-col whitespace-normal'>
+          <span className='font-medium break-words'>{row.original.drugName}</span>
           <span className='text-muted-foreground text-xs'>
             {row.original.genericName} {row.original.strength}
           </span>
@@ -62,12 +65,12 @@ export function dqgMappingColumns(
         const units = row.original.units
         const done = units.filter((u) => u.nationalUnitId).length
         return (
-          <div className='flex flex-col'>
+          <div className='flex min-w-40 flex-col whitespace-normal'>
             <span className={done < units.length ? 'text-amber-700 dark:text-amber-400' : ''}>
               {done}/{units.length}
             </span>
             {!row.original.isFullyMapped && row.original.mappingProblem && (
-              <span className='text-muted-foreground max-w-64 text-xs'>
+              <span className='text-muted-foreground max-w-64 min-w-48 text-xs break-words whitespace-normal'>
                 {DQG_MAPPING_PROBLEM_LABELS[row.original.mappingProblem]}
               </span>
             )}
@@ -81,10 +84,18 @@ export function dqgMappingColumns(
       cell: ({ row }) => (
         <Button
           size='sm'
-          variant={row.original.isFullyMapped ? 'outline' : 'default'}
+          variant={
+            row.original.isFullyMapped || noPackaging(row.original)
+              ? 'outline'
+              : 'default'
+          }
           onClick={() => onOpen(row.original)}
         >
-          {!canEdit ? 'Xem' : row.original.isFullyMapped ? 'Sửa' : 'Ghép mã'}
+          {!canEdit || noPackaging(row.original)
+            ? 'Xem'
+            : row.original.isFullyMapped
+              ? 'Sửa'
+              : 'Ghép mã'}
         </Button>
       ),
     },
