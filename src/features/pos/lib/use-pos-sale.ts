@@ -8,6 +8,7 @@ import { computeCartSubtotal, lineBlockedByBook } from './cart-subtotal'
 import { useCartAllocation } from './use-cart-allocation'
 import { useCartCompliance } from './use-cart-compliance'
 import { useInteractionGate } from './use-interaction-gate'
+import { useSelectedPaymentAccount } from './use-selected-payment-account'
 import { useSelectedPriceBook } from './use-selected-price-book'
 
 /**
@@ -32,13 +33,16 @@ export function usePosSale() {
   const compliance = useCartCompliance()
   const allocation = useCartAllocation(branchId, canSell)
   const gate = useInteractionGate(lines)
+  const transfer = useSelectedPaymentAccount()
+  const isTransfer = beMode && !payments && paymentMethod === 'transfer'
 
   const subtotal = computeCartSubtotal(lines, drugById, book)
   // Giảm theo %: tính lại mỗi khi tổng tiền hàng đổi (giống KiotViet).
   // BE: bán tại quầy không còn giảm giá tự do (lỗi bảo mật #6) → luôn 0, kể cả giá trị còn sót trong giỏ.
   const discount = beMode ? 0 : discountPct !== undefined ? Math.round((subtotal * discountPct) / 100) : discountVnd
   const total = Math.max(0, subtotal - discount)
-  const paid = payments ? payments.reduce((t, p) => t + p.amount, 0) : (customerPaid ?? total)
+  // Chuyển khoản (BE): mã QR ghi đúng tổng đơn, không nhập "Khách thanh toán".
+  const paid = payments ? payments.reduce((t, p) => t + p.amount, 0) : isTransfer ? total : (customerPaid ?? total)
   const totalQty = lines.reduce((sum, l) => sum + l.qty, 0)
 
   // Mỗi lý do chặn là một câu để người bán biết VÌ SAO chưa thanh toán được.
@@ -64,15 +68,19 @@ export function usePosSale() {
     }
   }
   if (lines.length > 0 && gate.blocker) blockers.push(gate.blocker)
-  if (lines.length > 0 && prescription && !prescription.doctorName.trim()) {
+  // Chế độ BE: thông tin đơn thuốc hoàn toàn tuỳ chọn (PHA-51).
+  if (!beMode && lines.length > 0 && prescription && !prescription.doctorName.trim()) {
     blockers.push('Bán thuốc theo đơn: nhập tên bác sĩ kê đơn')
   }
   if (lines.length > 0 && beMode) {
-    // BE bắt buộc mã đơn + bác sĩ cho thuốc kê đơn (thu tiền thiếu → 1800).
-    if (compliance.rxDrugs.length > 0 && !prescription) {
-      blockers.push('Có thuốc kê đơn: tích "Bán thuốc theo đơn" và nhập mã đơn, bác sĩ kê đơn')
-    } else if (prescription && !prescription.code?.trim()) {
-      blockers.push('Bán thuốc theo đơn: nhập mã đơn thuốc')
+    if (isTransfer && total > 0 && !transfer.selected) {
+      blockers.push(
+        transfer.isLoading
+          ? 'Đang tải tài khoản nhận tiền...'
+          : transfer.isError
+            ? 'Không tải được tài khoản nhận tiền - thử lại'
+            : 'Chưa có tài khoản nhận tiền - cấu hình ở Cài đặt > Thanh toán'
+      )
     }
     // BE tự tính giá theo bảng giá, chỉ thu đủ một lần bằng một hình thức.
     if (lines.some((l) => l.salePrice !== undefined)) {

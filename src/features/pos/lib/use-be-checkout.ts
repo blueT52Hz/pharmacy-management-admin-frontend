@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { InteractionOverrideInput, PaymentMethod, SalePrescription, SalesOrderDetail } from '@/api/contract'
 import {
+  checkTransferOrder,
   useCancelDraftSalesOrder,
   useCompleteSalesOrder,
   useCreateSalesOrder,
@@ -22,7 +23,9 @@ import { useHealthRecords } from '@/api/hooks/use-health-records'
 import { needsHealthConsent } from '@/features/customers/components/health-record-utils'
 import { useCartCompliance } from './use-cart-compliance'
 import { usePosHealthContext } from './use-pos-health-context'
+import { useSelectedPaymentAccount } from './use-selected-payment-account'
 import { useSelectedPriceBook } from './use-selected-price-book'
+import { useTransferWatch } from './use-transfer-watch'
 
 /**
  * Trường nhập riêng của checkout BE. `prescription` = ô "Bán thuốc theo đơn" (BE nhận mã đơn + bác sĩ).
@@ -40,6 +43,25 @@ export type BeCheckoutFailure = { message: string; code?: string }
 type Pending = BePendingOrder
 
 const REPLACE_REASON = 'Thu ngân sửa giỏ — lập đơn mới'
+const MANUAL_TRANSFER_NOTE = 'Xác nhận tay đã nhận chuyển khoản'
+
+/**
+ * Giỏ của hoá đơn đang mở còn đúng là giỏ lúc lập đơn không. Đọc thẳng store vì gọi từ callback bất đồng bộ.
+ * Không so phiếu duyệt tương tác: phiếu hết hạn không làm hàng trong giỏ khác đi.
+ */
+function cartStillMatches(p: Pending): boolean {
+  const cart = useCartStore.getState()
+  return (
+    !(cart.healthDrafts ?? []).some((d) => d.forWhom.trim() || d.content.trim()) &&
+    p.snap.branchId === useBranchStore.getState().selectedBranchId &&
+    p.snap.lines === cart.lines &&
+    p.snap.customerId === cart.customerId &&
+    p.snap.note === cart.note &&
+    p.snap.rxCode === cart.prescription?.code &&
+    p.snap.rxDoctor === cart.prescription?.doctorName &&
+    p.snap.priceBookId === cart.priceBookId
+  )
+}
 
 /**
  * Checkout BE: tạo đơn PENDING (giữ hàng) → thu tiền (design Phần B bước 1–6).
@@ -48,16 +70,20 @@ const REPLACE_REASON = 'Thu ngân sửa giỏ — lập đơn mới'
  * - 1700 (thiếu hàng) khi lập/thay dòng → `onInsufficientStock` để giỏ xem trước lô lại, tô đỏ dòng thiếu.
  * - R8: tổng BE ≠ tạm tính → dừng, người bán bấm lại mới thu.
  * - Thu lỗi → giữ PENDING, cho thử lại hoặc huỷ; 1701 → đơn đã hết hạn/bị huỷ, bỏ pending.
+ * - Chuyển khoản (PHA-51): lập đơn PENDING rồi hiện mã QR; đơn được thu bởi webhook ngân hàng hoặc nút xác nhận tay.
  */
 export function useBeCheckout({
   interactionOverride,
   onSuccess,
+  onPaidKeptCart,
   onExpired,
   onInsufficientStock,
 }: {
   /** Ghi đè cảnh báo tương tác major — BE lưu vào đơn (`interactionOverride`). */
   interactionOverride?: InteractionOverrideInput
   onSuccess: (order: SalesOrderDetail) => void
+  /** Chuyển khoản về cho đơn lập theo giỏ cũ: giỏ được giữ, caller chỉ mở in hoá đơn. */
+  onPaidKeptCart?: (order: SalesOrderDetail) => void
   /** 1701 + đơn đã hết hạn/bị huỷ: caller đóng hộp (pending đã bỏ). */
   onExpired?: (code: string) => void
   /** 1700 khi lập/thay dòng đơn: tồn BE đã đổi so với xem trước — caller chạy lại xem trước lô. */
@@ -78,6 +104,8 @@ export function useBeCheckout({
   const setPending = (p: Pending | null) => useCartStore.getState().patch({ bePending: p ?? undefined })
   const [failure, setFailure] = useState<BeCheckoutFailure | null>(null)
   const [busy, setBusy] = useState(false)
+  const [qrOpen, setQrOpen] = useState(false)
+  const transfer = useSelectedPaymentAccount()
   // Bệnh sử đã có của khách (cùng query với khối khai bệnh sử) - để biết có cần hỏi đồng ý hay không.
   const { customerId: healthCustomerId, lookupPhone } = usePosHealthContext()
   const { data: healthRecords } = useHealthRecords(healthCustomerId, lookupPhone)
@@ -116,31 +144,57 @@ export function useBeCheckout({
     sameOverride(p.snap.override, interactionOverride) &&
     p.snap.priceBookId === cart.priceBookId
 
+  /** Đơn đã kết thúc bán: webhook và nút xác nhận tay có thể cùng báo về, chỉ xử lý một lần. */
+  const finished = useRef(new Set<string>())
+
+  /** `keepChangedCart`: giỏ đã khác lúc lập đơn thì giữ giỏ, chỉ bỏ đơn chờ (không làm mất hàng đang soạn). */
+  const finishSale = (p: Pending, done: SalesOrderDetail, message: string, keepChangedCart: boolean) => {
+    if (finished.current.has(p.id)) return
+    finished.current.add(p.id)
+    const keep = keepChangedCart && !cartStillMatches(p)
+    toast.success(message)
+    setPending(null)
+    setFailure(null)
+    setQrOpen(false)
+    if (keep) {
+      toast.warning(`Đơn ${done.code} đã thu theo giỏ cũ - giỏ hiện tại được giữ lại`)
+      onPaidKeptCart?.(done)
+      return
+    }
+    useCartStore.getState().clear()
+    // Bối cảnh bệnh nhân (dữ liệu sức khoẻ) bị xoá CÙNG LÚC với giỏ.
+    usePatientContextStore.getState().reset()
+    onSuccess(done)
+  }
+
+  /** Đơn PENDING đã bị huỷ / hết hạn (job 30'): bỏ pending, đóng hộp. */
+  const dropExpired = (p: Pending) => {
+    setPending(null)
+    setFailure(null)
+    setQrOpen(false)
+    toast.error(`Đơn ${p.code} đã hết hạn/bị huỷ - bấm thanh toán để lập đơn mới`)
+    onExpired?.(p.code)
+  }
+
   /** Thu tiền đơn PENDING. Trả true khi xong (đã xoá giỏ, báo POS). */
-  const pay = async (p: Pending, f: BeCheckoutFields, method: PaymentMethod): Promise<boolean> => {
+  const pay = async (p: Pending, f: BeCheckoutFields, method: PaymentMethod, note?: string): Promise<boolean> => {
     try {
       const done = await completeOrder.mutateAsync({
         id: p.id,
         paymentMethod: method,
         transactionCode: method !== 'cash' ? f.transactionCode.trim() || undefined : undefined,
+        note,
         customerId: cart.customerId,
       })
-      toast.success(wasAlreadyPaid(done) ? `Đơn ${done.code} đã được thu` : `Đã bán xong hoá đơn ${done.code}`)
-      setPending(null)
-      setFailure(null)
-      cart.clear()
-      // Bối cảnh bệnh nhân (dữ liệu sức khoẻ) bị xoá CÙNG LÚC với giỏ.
-      usePatientContextStore.getState().reset()
-      onSuccess(done)
+      const message = wasAlreadyPaid(done) ? `Đơn ${done.code} đã được thu` : `Đã bán xong hoá đơn ${done.code}`
+      finishSale(p, done, message, method === 'transfer')
       return true
     } catch (error) {
+      if (finished.current.has(p.id)) return true
       const api = getApiError(error)
       if (api?.code === 'INVALID_DOCUMENT_STATE') {
-        // 1701: hook đã đọc lại (COMPLETED → thành công ở trên) + hoàn tồn mock nếu bị huỷ (job 30') → bỏ pending, đóng hộp.
-        setPending(null)
-        setFailure(null)
-        toast.error(`Đơn ${p.code} đã hết hạn/bị huỷ — bấm thanh toán để lập đơn mới`)
-        onExpired?.(p.code)
+        // 1701: hook đã đọc lại (COMPLETED → thành công ở trên) + hoàn tồn mock nếu bị huỷ.
+        dropExpired(p)
         return false
       }
       const message =
@@ -205,7 +259,26 @@ export function useBeCheckout({
     })
   }
 
-  /** Huỷ đơn PENDING cũ trước khi lập mới (1701 = đã hết hạn thì bỏ qua). Trả false khi huỷ lỗi. */
+  /**
+   * Sửa / huỷ đơn PENDING bị 1701: đơn có thể vừa được thu (webhook chuyển khoản, màn Hoá đơn bán). Đã thu thì kết thúc
+   * đơn đó và giữ giỏ đang sửa, không được lập đơn mới ngay (khách sẽ trả hai lần). `'closed'` = đã huỷ / hết hạn.
+   */
+  const resolveClosed = async (p: Pending): Promise<'paid' | 'closed' | 'unknown'> => {
+    try {
+      const state = await checkTransferOrder(p.id, p.snap.customerId)
+      if (state.status === 'COMPLETED') {
+        finishSale(p, state.order, `Đơn ${p.code} đã được thu`, true)
+        return 'paid'
+      }
+      if (state.status === 'CLOSED') return 'closed'
+    } catch (error) {
+      console.warn('[pos] không đọc lại được đơn sau lỗi 1701', error)
+    }
+    setFailure({ message: `Chưa đọc được trạng thái đơn ${p.code}, thử lại` })
+    return 'unknown'
+  }
+
+  /** Huỷ đơn PENDING cũ trước khi lập mới (1701 = đã hết hạn thì bỏ qua). Trả false khi huỷ lỗi hoặc đơn đã được thu. */
   const dropPending = async (p: Pending) => {
     try {
       await cancelOrder.mutateAsync({ id: p.id, reason: REPLACE_REASON })
@@ -214,6 +287,7 @@ export function useBeCheckout({
         setFailure({ message: getApiError(error)?.message ?? 'Không huỷ được đơn cũ giữ hàng' })
         return false
       }
+      if ((await resolveClosed(p)) !== 'closed') return false
     }
     setPending(null)
     return true
@@ -231,13 +305,19 @@ export function useBeCheckout({
     try {
       const updated = await replaceItems.mutateAsync({
         id: p.id,
-        input: { lines: cart.lines, interactionOverride, prescription: f.prescription },
+        input: {
+          lines: cart.lines,
+          interactionOverride,
+          // Đơn từng có đơn thuốc mà giỏ nay bỏ trống: gửi object rỗng để BE xoá (không gửi = giữ nguyên).
+          prescription: f.prescription ?? (p.snap.rxDoctor !== undefined ? { doctorName: '' } : undefined),
+        },
       })
       const next: Pending = { id: p.id, code: p.code, snap: snapOf(f, branch) }
       setPending(next)
       return stopIfPriceChanged(updated.total, f) ? null : next
     } catch (error) {
       if (getApiError(error)?.code === 'INVALID_DOCUMENT_STATE') {
+        if ((await resolveClosed(p)) !== 'closed') return null
         setPending(null)
         return 'expired'
       }
@@ -264,7 +344,7 @@ export function useBeCheckout({
         interactionOverride,
         note: cart.note,
         priceBookId: cart.priceBookId,
-        // Adapter đổi doctorName → prescriberName, thiếu mã đơn thì báo lỗi tiếng Việt.
+        // Adapter đổi doctorName → prescriberName, bỏ trường trống (mọi trường tuỳ chọn).
         prescription: f.prescription,
         lines: cart.lines,
         // Bệnh sử khai trong đơn đi cùng đơn (một transaction ở BE); không khai thì không gửi gì.
@@ -285,7 +365,35 @@ export function useBeCheckout({
     }
   }
 
-  /** Tạo đơn PENDING (dùng lại / thay dòng đơn cũ) rồi thu tiền. Trả true khi bán xong. */
+  /** Hiện mã QR cho đơn PENDING, theo tổng tiền đọc từ BE. Trả true khi hộp QR đã mở (hoặc đơn đã thu xong). */
+  const openTransfer = async (p: Pending, f: BeCheckoutFields): Promise<boolean> => {
+    const account = transfer.selected
+    if (!account) {
+      setFailure({ message: 'Chưa có tài khoản nhận tiền - cấu hình ở Cài đặt > Thanh toán' })
+      return false
+    }
+    try {
+      const state = await checkTransferOrder(p.id, cart.customerId)
+      if (state.status === 'COMPLETED') {
+        finishSale(p, state.order, `Đơn ${p.code} đã được thu`, true)
+        return true
+      }
+      if (state.status === 'CLOSED') {
+        dropExpired(p)
+        return false
+      }
+      // Đơn 0đ: không có gì để chuyển, thu luôn.
+      if (state.total <= 0) return await pay(p, f, 'transfer')
+      setPending({ ...p, transfer: { total: state.total, account } })
+      setQrOpen(true)
+      return true
+    } catch (error) {
+      setFailure({ message: getApiError(error)?.message ?? 'Không đọc được đơn để tạo mã QR, thử lại' })
+      return false
+    }
+  }
+
+  /** Tạo đơn PENDING (dùng lại / thay dòng đơn cũ) rồi thu tiền (chuyển khoản: mở mã QR). */
   const confirm = async (f: BeCheckoutFields): Promise<boolean> => {
     if (!branchId) return false
     setFailure(null)
@@ -302,6 +410,7 @@ export function useBeCheckout({
       } else if (pending && !(await dropPending(pending))) return false
       current ??= await createPending(f, branchId)
       if (!current) return false
+      if (cart.paymentMethod === 'transfer') return await openTransfer(current, f)
       return await pay(current, f, cart.paymentMethod)
     } finally {
       setBusy(false)
@@ -310,7 +419,7 @@ export function useBeCheckout({
 
   /** Thử thu lại đơn PENDING hiện có (sửa mã GD khi 1601). Không có pending / giỏ đã đổi → như confirm (R7). */
   const retryPay = async (f: BeCheckoutFields): Promise<boolean> => {
-    if (!pending || !matches(pending, f)) return confirm(f)
+    if (!pending || !matches(pending, f) || cart.paymentMethod === 'transfer') return confirm(f)
     setFailure(null)
     setBusy(true)
     try {
@@ -332,14 +441,47 @@ export function useBeCheckout({
         toast.error(getApiError(error)?.message ?? 'Không huỷ được đơn')
         throw error
       }
+      const outcome = await resolveClosed(pending)
+      if (outcome === 'paid') return
+      if (outcome === 'unknown') {
+        toast.error(`Chưa đọc được trạng thái đơn ${pending.code}, thử lại`)
+        throw error
+      }
       toast.info('Đơn đã hết hạn hoặc đã bị huỷ trước đó')
     }
     setPending(null)
     setFailure(null)
   }
 
+  /** Nút "Đã nhận chuyển khoản thành công": thu tay đơn đang chờ. */
+  const confirmTransfer = async (transactionCode: string): Promise<boolean> => {
+    if (!pending || busy) return false
+    setFailure(null)
+    setBusy(true)
+    try {
+      return await pay(pending, { transactionCode, discount: 0 }, 'transfer', MANUAL_TRANSFER_NOTE)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  useTransferWatch(pending, busy, (order, state) => {
+    // Người bán vừa đổi tab: đơn này được hỏi lại khi quay về tab của nó.
+    if (useCartStore.getState().bePending?.id !== order.id) return
+    if (state.status === 'COMPLETED') {
+      finishSale(order, state.order, `Đã nhận chuyển khoản - bán xong hoá đơn ${order.code}`, true)
+    } else dropExpired(order)
+  })
+
   return {
     pending: pending ? { id: pending.id, code: pending.code } : undefined,
+    /** Có khi hộp QR đang mở. */
+    qr: qrOpen && pending?.transfer ? { code: pending.code, ...pending.transfer } : undefined,
+    confirmTransfer,
+    closeQr: () => {
+      setQrOpen(false)
+      setFailure(null)
+    },
     failure: failure ?? undefined,
     busy,
     confirm,

@@ -61,6 +61,7 @@ import { Route as AuthenticatedStockCountsIdRouteImport } from './routes/_authen
 import { Route as AuthenticatedSettingsSupportRouteImport } from './routes/_authenticated/settings/support'
 import { Route as AuthenticatedSettingsPurchaseRouteImport } from './routes/_authenticated/settings/purchase'
 import { Route as AuthenticatedSettingsProductsRouteImport } from './routes/_authenticated/settings/products'
+import { Route as AuthenticatedSettingsPaymentRouteImport } from './routes/_authenticated/settings/payment'
 import { Route as AuthenticatedSettingsOcrRouteImport } from './routes/_authenticated/settings/ocr'
 import { Route as AuthenticatedSettingsDqgRouteImport } from './routes/_authenticated/settings/dqg'
 import { Route as AuthenticatedSettingsCustomersRouteImport } from './routes/_authenticated/settings/customers'
@@ -376,6 +377,12 @@ const AuthenticatedSettingsProductsRoute =
     path: '/products',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
+const AuthenticatedSettingsPaymentRoute =
+  AuthenticatedSettingsPaymentRouteImport.update({
+    id: '/payment',
+    path: '/payment',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
 const AuthenticatedSettingsOcrRoute =
   AuthenticatedSettingsOcrRouteImport.update({
     id: '/ocr',
@@ -505,6 +512,7 @@ export interface FileRoutesByFullPath {
   '/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/settings/dqg': typeof AuthenticatedSettingsDqgRoute
   '/settings/ocr': typeof AuthenticatedSettingsOcrRoute
+  '/settings/payment': typeof AuthenticatedSettingsPaymentRoute
   '/settings/products': typeof AuthenticatedSettingsProductsRoute
   '/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
   '/settings/support': typeof AuthenticatedSettingsSupportRoute
@@ -574,6 +582,7 @@ export interface FileRoutesByTo {
   '/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/settings/dqg': typeof AuthenticatedSettingsDqgRoute
   '/settings/ocr': typeof AuthenticatedSettingsOcrRoute
+  '/settings/payment': typeof AuthenticatedSettingsPaymentRoute
   '/settings/products': typeof AuthenticatedSettingsProductsRoute
   '/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
   '/settings/support': typeof AuthenticatedSettingsSupportRoute
@@ -646,6 +655,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/customers': typeof AuthenticatedSettingsCustomersRoute
   '/_authenticated/settings/dqg': typeof AuthenticatedSettingsDqgRoute
   '/_authenticated/settings/ocr': typeof AuthenticatedSettingsOcrRoute
+  '/_authenticated/settings/payment': typeof AuthenticatedSettingsPaymentRoute
   '/_authenticated/settings/products': typeof AuthenticatedSettingsProductsRoute
   '/_authenticated/settings/purchase': typeof AuthenticatedSettingsPurchaseRoute
   '/_authenticated/settings/support': typeof AuthenticatedSettingsSupportRoute
@@ -718,6 +728,7 @@ export interface FileRouteTypes {
     | '/settings/customers'
     | '/settings/dqg'
     | '/settings/ocr'
+    | '/settings/payment'
     | '/settings/products'
     | '/settings/purchase'
     | '/settings/support'
@@ -787,6 +798,7 @@ export interface FileRouteTypes {
     | '/settings/customers'
     | '/settings/dqg'
     | '/settings/ocr'
+    | '/settings/payment'
     | '/settings/products'
     | '/settings/purchase'
     | '/settings/support'
@@ -858,6 +870,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/customers'
     | '/_authenticated/settings/dqg'
     | '/_authenticated/settings/ocr'
+    | '/_authenticated/settings/payment'
     | '/_authenticated/settings/products'
     | '/_authenticated/settings/purchase'
     | '/_authenticated/settings/support'
@@ -1279,6 +1292,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsProductsRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/settings/payment': {
+      id: '/_authenticated/settings/payment'
+      path: '/payment'
+      fullPath: '/settings/payment'
+      preLoaderRoute: typeof AuthenticatedSettingsPaymentRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
     '/_authenticated/settings/ocr': {
       id: '/_authenticated/settings/ocr'
       path: '/ocr'
@@ -1408,6 +1428,7 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsCustomersRoute: typeof AuthenticatedSettingsCustomersRoute
   AuthenticatedSettingsDqgRoute: typeof AuthenticatedSettingsDqgRoute
   AuthenticatedSettingsOcrRoute: typeof AuthenticatedSettingsOcrRoute
+  AuthenticatedSettingsPaymentRoute: typeof AuthenticatedSettingsPaymentRoute
   AuthenticatedSettingsProductsRoute: typeof AuthenticatedSettingsProductsRoute
   AuthenticatedSettingsPurchaseRoute: typeof AuthenticatedSettingsPurchaseRoute
   AuthenticatedSettingsSupportRoute: typeof AuthenticatedSettingsSupportRoute
@@ -1422,6 +1443,7 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
     AuthenticatedSettingsCustomersRoute: AuthenticatedSettingsCustomersRoute,
     AuthenticatedSettingsDqgRoute: AuthenticatedSettingsDqgRoute,
     AuthenticatedSettingsOcrRoute: AuthenticatedSettingsOcrRoute,
+    AuthenticatedSettingsPaymentRoute: AuthenticatedSettingsPaymentRoute,
     AuthenticatedSettingsProductsRoute: AuthenticatedSettingsProductsRoute,
     AuthenticatedSettingsPurchaseRoute: AuthenticatedSettingsPurchaseRoute,
     AuthenticatedSettingsSupportRoute: AuthenticatedSettingsSupportRoute,

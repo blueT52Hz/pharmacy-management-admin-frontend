@@ -96,7 +96,7 @@ export async function beReplaceOrderItems(id: string, input: BeOrderLinesInput):
 
 export async function bePayOrder(
   id: string,
-  arg: { paymentMethod: 'cash' | 'transfer' | 'card'; transactionCode?: string }
+  arg: { paymentMethod: 'cash' | 'transfer' | 'card'; transactionCode?: string; note?: string }
 ): Promise<BeOrderDetail> {
   return beOrderDetailSchema.parse((await api.post(`/order/${id}/pay`, toBePayBody(arg))).data)
 }

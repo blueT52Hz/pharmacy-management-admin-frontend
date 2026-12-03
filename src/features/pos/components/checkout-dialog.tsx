@@ -26,8 +26,7 @@ type Props = {
 /**
  * Chỉ mở khi giỏ có thuốc kê đơn / kiểm soát: dược sĩ phải xác nhận trước khi trừ
  * kho. Giỏ thường thì THANH TOÁN trả tiền luôn như KiotViet, không qua hộp này.
- * Chế độ BE: không có checkbox xác nhận — mã đơn + bác sĩ đã bắt nhập ở "Bán thuốc theo đơn",
- * BE kiểm lại đơn thuốc và SĐT khách ở server.
+ * Chế độ BE: không có checkbox xác nhận, thông tin đơn thuốc tuỳ chọn; BE kiểm SĐT khách với thuốc kiểm soát.
  */
 export function CheckoutDialog({ open, onOpenChange, sale, checkout }: Props) {
   const paymentMethod = useCartStore((s) => s.paymentMethod)

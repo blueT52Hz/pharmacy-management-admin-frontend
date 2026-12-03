@@ -86,7 +86,7 @@ export function PrescriptionWarning({
     </Alert>
   )
 
-  // Chế độ BE: mọi thuốc kê đơn nhập mã đơn + bác sĩ ở form checkout (thay checkbox xác nhận).
+  // Chế độ BE: không checkbox xác nhận; thông tin đơn thuốc tuỳ chọn, chỉ nhắc người bán kiểm tra.
   if (beMode) {
     return (
       <div className='space-y-3'>
@@ -100,7 +100,7 @@ export function PrescriptionWarning({
                   <li key={d.id}>{d.name}</li>
                 ))}
               </ul>
-              <p>Nhập mã đơn thuốc và bác sĩ kê đơn bên dưới (bắt buộc).</p>
+              <p>Nhớ kiểm tra đơn thuốc của khách. Mã đơn, bác sĩ kê đơn ghi ở mục "Đơn thuốc" (không bắt buộc).</p>
             </AlertDescription>
           </Alert>
         )}

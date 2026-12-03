@@ -139,6 +139,26 @@ async function recoverAfterInvalidState(id: string, customerId?: string): Promis
   return null
 }
 
+/**
+ * Chỉ BE (PHA-51): trạng thái đơn đang chờ khách chuyển khoản. `PENDING` kèm tổng tiền BE; `COMPLETED` kèm chi tiết
+ * (đã ghi bản sao mock); `CLOSED` = đơn đã bị huỷ / hết hạn.
+ */
+export async function checkTransferOrder(id: string, customerId?: string) {
+  const raw = await beOrderDetailRaw(id)
+  if (raw.status === 'PENDING') return { status: 'PENDING' as const, total: toFeSalesOrderDetail(raw).total }
+  if (raw.status === 'COMPLETED') {
+    await replayToMockStore(raw, 'pay', { customerId })
+    return { status: 'COMPLETED' as const, order: await mapAfterWrite(raw) }
+  }
+  if (raw.status === 'CANCELLED') await replayToMockStore(raw, 'cancel')
+  return { status: 'CLOSED' as const }
+}
+
+export type TransferOrderState = Awaited<ReturnType<typeof checkTransferOrder>>
+
+/** Làm mới hoá đơn / tồn / khách sau khi đơn hoàn tất ngoài mutation (webhook thu tiền). */
+export const useRefreshAfterSale = () => useInvalidate()
+
 export function useCreateSalesOrder() {
   const qc = useQueryClient()
   const invalidate = useInvalidate()
@@ -182,20 +202,20 @@ export function useReplaceSalesOrderItems() {
 /** Mock: truyền id. BE: thu tiền `{id, paymentMethod, transactionCode?, customerId?}` (`customerId` = khách mock cho bản sao). */
 export type CompleteSalesOrderArg =
   | string
-  | { id: string; paymentMethod?: PaymentMethod; transactionCode?: string; customerId?: string }
+  | { id: string; paymentMethod?: PaymentMethod; transactionCode?: string; note?: string; customerId?: string }
 
 export function useCompleteSalesOrder() {
   const invalidate = useInvalidate()
   return useMutation({
     mutationFn: async (arg: CompleteSalesOrderArg) => {
-      const { id, paymentMethod = 'cash', transactionCode, customerId } =
+      const { id, paymentMethod = 'cash', transactionCode, note, customerId } =
         typeof arg === 'string' ? { id: arg } : arg
       if (!isBe()) return salesOrderDetailSchema.parse((await api.post(`/sales-orders/${id}/complete`)).data)
       // UI ẩn "Ví" khi chạy BE thật; chặn thêm ở đây cho chắc (BE chỉ nhận tiền mặt / chuyển khoản / thẻ).
       if (!isBePaymentMethod(paymentMethod)) throw new Error('BE chưa hỗ trợ thanh toán bằng Ví')
       let raw: BeOrderDetail
       try {
-        raw = await bePayOrder(id, { paymentMethod, transactionCode })
+        raw = await bePayOrder(id, { paymentMethod, transactionCode, note })
       } catch (error) {
         // 1701: COMPLETED → đơn đã thu (phản hồi trước mất) = thành công; CANCELLED (job 30') → hoàn tồn mock, ném tiếp.
         if (getApiError(error)?.code !== 'INVALID_DOCUMENT_STATE') throw error

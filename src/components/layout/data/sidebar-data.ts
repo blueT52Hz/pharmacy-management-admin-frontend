@@ -133,6 +133,7 @@ export const sidebarData: SidebarData = {
           items: [
             { title: 'Hàng hóa', url: '/settings/products' },
             { title: 'Khách hàng', url: '/settings/customers' },
+            { title: 'Thanh toán', url: '/settings/payment', permission: 'system-setting:read' },
             { title: 'OCR', url: '/settings/ocr', permission: 'system-setting:read' },
             { title: 'AI', url: '/settings/ai', permission: 'system-setting:read' },
             { title: 'Liên thông CSDL Dược', url: '/settings/dqg', permission: 'system-setting:read' },
