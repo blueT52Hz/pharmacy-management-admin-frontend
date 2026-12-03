@@ -56,24 +56,8 @@ export function InteractionPanel({ gate, canSell, onRequestApproval }: Props) {
     )
   }
 
-  const unchecked = check.unchecked.length > 0 && (
-    <p className='text-muted-foreground text-xs'>
-      {check.unchecked.length} thuốc chưa kiểm tra được đầy đủ (xem nhãn trên thuốc).
-    </p>
-  )
-
-  if (check.majors.length === 0) {
-    return (
-      <div className='shrink-0 space-y-1'>
-        <p className='text-muted-foreground text-sm'>
-          {check.warnings.length === 0
-            ? 'Không phát hiện tương tác theo CSDL tương tác.'
-            : `${check.warnings.length} cảnh báo tương tác để lưu ý - bấm nhãn trên thuốc để xem.`}
-        </p>
-        {unchecked}
-      </div>
-    )
-  }
+  // Không có cặp chặn bán: cảnh báo còn lại và thuốc chưa kiểm tra được đã có nhãn trên từng thuốc.
+  if (check.majors.length === 0) return null
 
   const approved = check.majors.length - pending.length
   return (
@@ -97,7 +81,11 @@ export function InteractionPanel({ gate, canSell, onRequestApproval }: Props) {
           </Button>
         )}
       </div>
-      {unchecked}
+      {check.unchecked.length > 0 && (
+        <p className='text-muted-foreground text-xs'>
+          {check.unchecked.length} thuốc chưa kiểm tra được đầy đủ (xem nhãn trên thuốc).
+        </p>
+      )}
     </div>
   )
 }

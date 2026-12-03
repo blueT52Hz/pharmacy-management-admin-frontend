@@ -8,14 +8,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { forWhomSupported } from '../lib/use-pos-health-context'
 
 /** Độ rộng các cột dòng giỏ, dùng chung cho dòng (cart-line-row) và header (CartLinesHeader). */
 export const CART_COL = {
   stt: 'w-5',
   trash: 'w-[18px]',
   code: 'w-[140px]',
+  forWhom: 'w-28 max-lg:w-24',
   // Điện thoại (< md): bỏ độ rộng cố định để dòng giỏ tự co, không tràn ngang.
-  unit: 'w-24 max-md:w-20',
+  unit:'w-24 max-md:w-20',
   qty: 'w-28 max-md:w-auto',
   price: 'w-28 max-md:w-auto',
   amount: 'w-28 max-md:w-auto',
@@ -36,6 +38,8 @@ export function CartLinesHeader({ layout }: { layout: 'normal' | 'quick' }) {
         <span className={cn(h, CART_COL.trash)} />
         <span className={cn(h, CART_COL.code)}>Mã hàng</span>
         <span className='min-w-0 flex-1 truncate'>Tên hàng</span>
+        {/* Bán nhanh trên điện thoại: ô "Mua cho" nằm dưới dòng nên không có cột. */}
+        {forWhomSupported() && <span className={cn(h, CART_COL.forWhom, 'max-md:hidden')}>Mua cho</span>}
         <span className={cn(h, CART_COL.unit)}>ĐVT</span>
         <span className={cn(h, CART_COL.qty, 'text-center')}>Số lượng</span>
         <span className={cn(h, CART_COL.price, 'text-end')}>Đơn giá</span>
@@ -119,16 +123,14 @@ function StepButton({ hidden, label, children, ...rest }: {
   )
 }
 
-/** Nút ＋ (thêm dòng con cùng hàng) và ⋮ (Ghi chú / Xem chi tiết) ở cuối dòng. */
+/** Nút ＋ (thêm dòng con cùng hàng) và ⋮ (Xem chi tiết) ở cuối dòng. */
 export function PosLineActions({
   disabled,
   onAddSubLine,
-  onNote,
   onDetail,
 }: {
   disabled?: boolean
   onAddSubLine: () => void
-  onNote: () => void
   onDetail: () => void
 }) {
   return (
@@ -143,7 +145,6 @@ export function PosLineActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
-          <DropdownMenuItem disabled={disabled} onClick={onNote}>Ghi chú</DropdownMenuItem>
           <DropdownMenuItem onClick={onDetail}>Xem chi tiết</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
