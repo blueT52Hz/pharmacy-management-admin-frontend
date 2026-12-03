@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import type { SalesOrderDetail } from '@/api/contract'
+import type { InteractionWarning, SalesOrderDetail } from '@/api/contract'
 import { usePatientContextStore } from '@/stores/patient-context-store'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AssistantSheet } from '@/features/drug-assistant'
@@ -39,7 +39,13 @@ export function Pos() {
   const [printOpen, setPrintOpen] = useState(false)
   const [payOpen, setPayOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [overrideOpen, setOverrideOpen] = useState(false)
+  // `targets` rỗng = xác nhận kiểm tra thủ công. Giữ nội dung khi đóng để hộp không đổi chữ lúc đang ẩn.
+  const [approval, setApproval] = useState<{ open: boolean; targets: InteractionWarning[]; atCheckout: boolean }>(
+    { open: false, targets: [], atCheckout: false }
+  )
+  const requestApproval = (target: InteractionWarning[] | 'manual', atCheckout = false) =>
+    setApproval({ open: true, targets: target === 'manual' ? [] : target, atCheckout })
+  const setApprovalOpen = (open: boolean) => setApproval((a) => ({ ...a, open }))
   const [nluOpen, setNluOpen] = useState(false)
   const [assistantOpen, setAssistantOpen] = useState(false)
   // F15: màn hẹp (< md) không đủ chỗ cho hai cột → xem từng phần bằng tab. Bán thường mặc định mở lưới hàng.
@@ -64,6 +70,17 @@ export function Pos() {
 
   const pay = () => {
     if (!sale.canSell || checkout.busy) return
+    const { gate } = sale
+    const other = sale.blockers.find((b) => b !== gate.blocker)
+    if (other) {
+      toast.error(other)
+      return
+    }
+    // Chỉ còn vướng tương tác: mở thẳng hộp duyệt tất cả.
+    if (gate.needsApproval) {
+      requestApproval(gate.check.status === 'failed' ? 'manual' : gate.pending, true)
+      return
+    }
     if (sale.blockers.length > 0) {
       toast.error(sale.blockers[0])
       return
@@ -135,7 +152,7 @@ export function Pos() {
 
       <main className='flex min-h-0 flex-1 gap-3 p-3 max-md:p-2'>
         <section data-tour='pos-cart' className={cn('min-w-0 flex-1', mobilePane !== 'cart' && 'max-md:hidden')}>
-          <CartPanel sale={sale} layout={mode} onOpenOverride={() => setOverrideOpen(true)} onPickGoods={() => setMobilePane('panel')} />
+          <CartPanel sale={sale} layout={mode} onRequestApproval={requestApproval} onPickGoods={() => setMobilePane('panel')} />
         </section>
         {/* Bán nhanh: cột phải hẹp chỉ có khung thanh toán; Bán thường: rộng hơn cho lưới hàng. */}
         <aside
@@ -182,18 +199,20 @@ export function Pos() {
       {sale.canSell && sale.gate.realMode && (
         <PharmacistApprovalDialog
           key={sale.gate.saleNo}
-          open={overrideOpen}
-          onOpenChange={setOverrideOpen}
-          drugIds={sale.lines.map((l) => l.drugId)}
-          majors={sale.gate.check.majors}
-          onConfirm={sale.gate.setOverride}
+          open={approval.open}
+          onOpenChange={setApprovalOpen}
+          lines={sale.lines}
+          checkKey={sale.gate.check.key}
+          targets={approval.targets}
+          atCheckout={approval.atCheckout}
+          onApproved={sale.gate.addApproval}
         />
       )}
       {sale.canSell && !sale.gate.realMode && (
         <InteractionOverrideDialog
           key={sale.gate.saleNo}
-          open={overrideOpen}
-          onOpenChange={setOverrideOpen}
+          open={approval.open}
+          onOpenChange={setApprovalOpen}
           majors={sale.gate.check.majors}
           onConfirm={sale.gate.setOverride}
         />

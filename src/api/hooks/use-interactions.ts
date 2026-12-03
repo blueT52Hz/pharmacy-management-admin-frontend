@@ -27,7 +27,8 @@ export function useCheckInteractions() {
   return useMutation<CheckInteractionsResponse, Error, CheckInteractionsRequest>({
     mutationFn: async (input) => {
       if (isRealInteractions()) {
-        return fromBeSafetyCheck((await api.post('/sales/safety-check', { productIds: input.drugIds })).data)
+        const lines = input.lines?.map((l) => ({ productId: l.drugId, ...(l.group ? { forWhom: l.group } : {}) }))
+        return fromBeSafetyCheck((await api.post('/sales/safety-check', { productIds: input.drugIds, lines })).data)
       }
       return checkInteractionsResponseSchema.parse((await api.post('/ai/drug-interactions', input)).data)
     },
@@ -47,9 +48,13 @@ export function useVerifyPassword() {
 
 export type InteractionApprovalInput = {
   productIds: string[]
+  lines?: { productId: string; forWhom?: string }[]
   branchId?: string
-  username: string
-  password: string
+  /** Cặp cần duyệt; bỏ trống = duyệt thủ công / mọi cảnh báo đang chặn. */
+  approvalKeys?: string[]
+  /** Bỏ trống cả hai = người đăng nhập (có quyền) tự duyệt. */
+  username?: string
+  password?: string
   reason: string
 }
 
@@ -57,14 +62,15 @@ const interactionApprovalSchema = z.object({
   approvalToken: z.string(),
   expiresAt: z.string(),
   approver: z.object({ userId: z.string(), fullName: z.string() }),
+  approvalKeys: z.array(z.string()),
   warningIds: z.array(z.string()),
   manual: z.boolean(),
 })
 export type InteractionApproval = z.infer<typeof interactionApprovalSchema>
 
 /**
- * Dược sĩ duyệt tại quầy (BE thật): tài khoản + mật khẩu CỦA DƯỢC SĨ kèm lý do → phiếu duyệt có hạn 10 phút,
- * gửi kèm khi lập/sửa đơn. Sai tài khoản hoặc không có quyền → 1806 INTERACTION_APPROVER_INVALID.
+ * Duyệt tại quầy (BE thật): người đăng nhập có quyền chỉ cần lý do, người khác gửi tài khoản + mật khẩu CỦA DƯỢC SĨ
+ * → phiếu duyệt có hạn 10 phút, gửi kèm khi lập/sửa đơn. Sai tài khoản hoặc không có quyền → 1806.
  */
 export function useApproveInteraction() {
   return useMutation<InteractionApproval, Error, InteractionApprovalInput>({

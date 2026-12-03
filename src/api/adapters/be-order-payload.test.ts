@@ -41,12 +41,12 @@ describe('phiếu duyệt tương tác', () => {
           reason: 'Bác sĩ chuyên khoa đã chỉ định phối hợp',
           warningIds: ['ddi:A:B'],
           warningSummaries: ['A + B'],
-          approvalToken: 'signed-token',
+          approvalTokens: ['signed-token'],
         },
       },
       ctx
     )
-    expect(body).toEqual({ items: [{ productUnitId: 'd1:u1', quantity: 1 }], interactionApprovalToken: 'signed-token' })
+    expect(body).toEqual({ items: [{ productUnitId: 'd1:u1', quantity: 1 }], interactionApprovalTokens: ['signed-token'] })
   })
 
   it('ghi đè kiểu mock (không có phiếu) → không gửi gì', () => {
@@ -57,7 +57,7 @@ describe('phiếu duyệt tương tác', () => {
       },
       ctx
     )
-    expect(body).not.toHaveProperty('interactionApprovalToken')
+    expect(body).not.toHaveProperty('interactionApprovalTokens')
     expect(body).not.toHaveProperty('interactionOverride')
   })
 })

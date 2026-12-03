@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import type { InteractionOverrideInput, InteractionWarning } from '@/api/contract'
+import type { InteractionWarning } from '@/api/contract'
 import { useApproveInteraction } from '@/api/hooks/use-interactions'
+import { useCan } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
 import { useBranchStore } from '@/stores/branch-store'
 import { Button } from '@/components/ui/button'
@@ -12,67 +13,86 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { InteractionWarningCard } from '@/components/interaction-warning-list'
-import { PasswordInput } from '@/components/password-input'
+import { approvalKeyOf, toBuyerGroups, type CartApproval } from '../lib/interaction-approvals'
+import { PharmacistCredentialFields } from './pharmacist-credential-fields'
 
 const MIN_REASON = 20
 
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Hàng hoá trong giỏ (id BE) — phiếu duyệt gắn với đúng giỏ này. */
-  drugIds: string[]
-  /** Cảnh báo nghiêm trọng hiện tại; rỗng = không kiểm tra được, dược sĩ xác nhận kiểm tra thủ công. */
-  majors: InteractionWarning[]
-  onConfirm: (override: InteractionOverrideInput) => void
+  /** Dòng giỏ hiện tại (id hàng hoá BE + "Mua cho"). */
+  lines: { drugId: string; forWhom?: string }[]
+  /** Khoá của lần kiểm tra hiện tại - phiếu duyệt thủ công gắn với đúng giỏ này. */
+  checkKey: string
+  /** Cặp sẽ duyệt; rỗng = không kiểm tra được, dược sĩ xác nhận kiểm tra thủ công. */
+  targets: InteractionWarning[]
+  /** Mở vì bấm thanh toán khi còn cặp chưa duyệt. */
+  atCheckout: boolean
+  onApproved: (approval: CartApproval) => void
 }
 
 /**
- * Dược sĩ duyệt tại quầy (BE thật): dược sĩ tự nhập TÀI KHOẢN + MẬT KHẨU của mình kèm lý do. BE kiểm người duyệt
- * có quyền `order:approve-interaction` và phụ trách chi nhánh, rồi cấp phiếu duyệt (hạn 10 phút) để gửi kèm đơn.
+ * Duyệt tại quầy (BE thật). Người đăng nhập có quyền `order:approve-interaction` chỉ nhập lý do; người khác (hoặc khi
+ * BE từ chối, ví dụ khác chi nhánh) thì dược sĩ nhập tài khoản + mật khẩu của mình. Phiếu duyệt có hạn 10 phút.
  */
-export function PharmacistApprovalDialog({ open, onOpenChange, drugIds, majors, onConfirm }: Props) {
+export function PharmacistApprovalDialog({ open, onOpenChange, lines, checkKey, targets, atCheckout, onApproved }: Props) {
   const approve = useApproveInteraction()
   const branchId = useBranchStore((s) => s.selectedBranchId)
+  const canApprove = useCan('order:approve-interaction')
   // State sống ở dialog (luôn mount) nên lý do đã gõ không mất khi sai mật khẩu.
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [selfRejected, setSelfRejected] = useState(false)
 
-  const manualCheck = majors.length === 0
+  const manualCheck = targets.length === 0
+  const needCredentials = !canApprove || selfRejected
   const trimmedReason = reason.trim()
   const remaining = MIN_REASON - trimmedReason.length
-  const canSubmit = remaining <= 0 && username.trim() !== '' && password !== '' && !approve.isPending
+  const canSubmit =
+    remaining <= 0 && (!needCredentials || (username.trim() !== '' && password !== '')) && !approve.isPending
+  const submitLabel = manualCheck ? 'Xác nhận' : targets.length > 1 ? 'Duyệt tất cả' : 'Duyệt'
 
   const submit = async () => {
     if (!canSubmit) return
     setError(null)
     try {
       const result = await approve.mutateAsync({
-        productIds: [...new Set(drugIds)],
+        productIds: [...new Set(lines.map((l) => l.drugId))],
+        // Cùng cách đổi tên thành mã nhóm như lúc kiểm tra - không gửi tên người.
+        lines: toBuyerGroups(lines).map((l) => ({ productId: l.drugId, ...(l.group ? { forWhom: l.group } : {}) })),
         branchId: branchId ?? undefined,
-        username: username.trim(),
-        password,
+        approvalKeys: manualCheck ? undefined : targets.map(approvalKeyOf),
+        ...(needCredentials ? { username: username.trim(), password } : {}),
         reason: trimmedReason,
       })
-      onConfirm({
-        reason: trimmedReason,
-        warningIds: result.warningIds,
-        warningSummaries: manualCheck ? ['Kiểm tra thủ công'] : majors.map((w) => w.description),
-        manual: result.manual,
-        approvalToken: result.approvalToken,
+      onApproved({
+        token: result.approvalToken,
+        keys: result.approvalKeys,
         approverName: result.approver.fullName,
+        reason: trimmedReason,
+        expiresAt: Date.parse(result.expiresAt),
+        manualKey: result.manual ? checkKey : undefined,
       })
       setPassword('')
+      setReason('')
+      setSelfRejected(false)
       onOpenChange(false)
     } catch (err) {
       // Xoá mật khẩu nhưng GIỮ tài khoản + lý do.
       setPassword('')
-      setError(getApiError(err)?.message ?? 'Không duyệt được, hãy thử lại')
+      const apiError = getApiError(err)
+      if (!needCredentials && apiError?.code === 'INTERACTION_APPROVER_INVALID') {
+        setSelfRejected(true)
+        setError('Tài khoản của bạn không duyệt được cho chi nhánh này, nhờ dược sĩ nhập tài khoản của mình.')
+      } else {
+        setError(apiError?.message ?? 'Không duyệt được, hãy thử lại')
+      }
     }
   }
 
@@ -81,6 +101,7 @@ export function PharmacistApprovalDialog({ open, onOpenChange, drugIds, majors, 
     if (!next) {
       setPassword('')
       setError(null)
+      setSelfRejected(false)
     }
     onOpenChange(next)
   }
@@ -89,17 +110,19 @@ export function PharmacistApprovalDialog({ open, onOpenChange, drugIds, majors, 
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className='max-h-[90vh] max-w-lg overflow-y-auto'>
         <DialogHeader>
-          <DialogTitle>Dược sĩ duyệt cảnh báo tương tác</DialogTitle>
+          <DialogTitle>{atCheckout ? 'Còn cảnh báo tương tác chưa duyệt' : 'Duyệt cảnh báo tương tác'}</DialogTitle>
           <DialogDescription>
             {manualCheck
               ? 'Hệ thống không kiểm tra được tương tác. Dược sĩ tự đối chiếu các thuốc trong giỏ rồi xác nhận.'
-              : 'Dược sĩ đọc lại các cảnh báo nghiêm trọng dưới đây trước khi duyệt.'}
+              : atCheckout
+                ? `Cần duyệt ${targets.length} cặp dưới đây trước khi thanh toán. Đọc lại rồi duyệt một lần.`
+                : 'Đọc lại cảnh báo nghiêm trọng dưới đây trước khi duyệt.'}
           </DialogDescription>
         </DialogHeader>
 
         {!manualCheck && (
           <div className='space-y-2'>
-            {majors.map((w) => (
+            {targets.map((w) => (
               <InteractionWarningCard key={w.id} warning={w} />
             ))}
           </div>
@@ -121,34 +144,14 @@ export function PharmacistApprovalDialog({ open, onOpenChange, drugIds, majors, 
           </p>
         </div>
 
-        <div className='grid gap-3 sm:grid-cols-2'>
-          <div className='space-y-1.5'>
-            <Label htmlFor='approval-username'>Tài khoản dược sĩ</Label>
-            <Input
-              id='approval-username'
-              autoComplete='off'
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-            />
-          </div>
-          <div className='space-y-1.5'>
-            <Label htmlFor='approval-password'>Mật khẩu dược sĩ</Label>
-            <PasswordInput
-              id='approval-password'
-              autoComplete='off'
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void submit()
-              }}
-              aria-invalid={error ? true : undefined}
-            />
-          </div>
-        </div>
+        {needCredentials && (
+          <PharmacistCredentialFields username={username} password={password} invalid={!!error}
+            onUsernameChange={setUsername} onPasswordChange={setPassword} onSubmit={() => void submit()} />
+        )}
         {error && <p className='text-destructive text-sm'>{error}</p>}
 
         <p className='text-sm font-medium text-amber-700 dark:text-amber-400'>
-          Việc duyệt được lưu vào hoá đơn và nhật ký hệ thống kèm tên dược sĩ và lý do.
+          Việc duyệt được lưu vào hoá đơn và nhật ký hệ thống kèm tên người duyệt và lý do.
         </p>
 
         <DialogFooter>
@@ -156,7 +159,7 @@ export function PharmacistApprovalDialog({ open, onOpenChange, drugIds, majors, 
             Huỷ
           </Button>
           <Button variant='destructive' disabled={!canSubmit} onClick={() => void submit()}>
-            {approve.isPending ? 'Đang kiểm tra...' : 'Dược sĩ duyệt'}
+            {approve.isPending ? 'Đang kiểm tra...' : submitLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
