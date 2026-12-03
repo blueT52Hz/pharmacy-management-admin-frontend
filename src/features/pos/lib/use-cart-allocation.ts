@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { AllocationPreview } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
 import { usePreviewAllocation } from '@/api/hooks/use-sales-orders'
@@ -8,8 +8,12 @@ import { useCartStore, type CartLine } from '@/stores/cart-store'
 
 const PREVIEW_DEBOUNCE_MS = 400
 
+/** Chỉ những trường quyết định lô xuất; đổi "Mua cho", ghi chú, giá sửa tay không cần tính lại. */
+const allocationKey = (lines: CartLine[]) =>
+  JSON.stringify(lines.map(({ drugId, unitId, qty }) => ({ drugId, unitId, qty })))
+
 interface PreviewResult {
-  /** Mảng dòng giỏ mà kết quả này tính cho — so bằng tham chiếu để biết còn mới không. */
+  /** Mảng dòng gửi đi mà kết quả này tính cho — so bằng tham chiếu để biết còn mới không. */
   forLines: CartLine[]
   branchId: string
   data: AllocationPreview[]
@@ -26,7 +30,9 @@ interface PreviewResult {
  * ngay để không còn hiện "đủ hàng" trong lúc chờ.
  */
 export function useCartAllocation(branchId: string | null, enabled: boolean) {
-  const lines = useCartStore((s) => s.lines)
+  const lineKey = allocationKey(useCartStore((s) => s.lines))
+  // Chỉ đổi tham chiếu khi trường ảnh hưởng đến lô đổi.
+  const lines = useMemo(() => JSON.parse(lineKey) as CartLine[], [lineKey])
   const priceBookId = useCartStore((s) => s.priceBookId)
   const debouncedLines = useDebouncedValue(lines, PREVIEW_DEBOUNCE_MS)
   const { mutate } = usePreviewAllocation()
