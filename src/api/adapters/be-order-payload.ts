@@ -29,7 +29,7 @@ export interface BeOrderCreateBody {
   customerPhone?: string
   customerName?: string
   note?: string
-  prescription?: { code: string; prescriberName: string }
+  prescription?: { code?: string; prescriberName?: string }
   /** Phiếu duyệt (`POST /sales/interaction-approvals`) khi giỏ có cảnh báo tương tác nghiêm trọng. */
   interactionApprovalTokens?: string[]
   /** Bệnh sử khai ngay trong đơn (tối đa 10); cần quyền `health-record:create`. */
@@ -67,10 +67,11 @@ export function toBeOrderReplace(input: BeOrderLinesInput, ctx: BeOrderPayloadCo
       productUnitId, quantity: v.quantity, ...(v.forWhom ? { forWhom: v.forWhom } : {}),
     })),
   }
+  // Mọi trường đơn thuốc đều tuỳ chọn; có object (kể cả `{}`) thì BE ghi đè cả mã đơn lẫn bác sĩ.
   if (input.prescription) {
     const code = input.prescription.code?.trim()
-    if (!code) throw new Error('Bán thuốc theo đơn: nhập mã đơn thuốc')
-    body.prescription = { code, prescriberName: input.prescription.doctorName.trim() }
+    const prescriberName = input.prescription.doctorName.trim()
+    body.prescription = { ...(code ? { code } : {}), ...(prescriberName ? { prescriberName } : {}) }
   }
   // BE không nhận nội dung ghi đè do client tự khai: chỉ nhận phiếu duyệt có chữ ký (BE ký theo đúng giỏ, người bán).
   if (input.interactionOverride?.approvalTokens?.length) {
@@ -102,10 +103,12 @@ export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloa
 const BE_METHOD = { cash: 'CASH', transfer: 'BANK_TRANSFER', card: 'CARD' } as const
 
 /** Mã giao dịch chỉ gửi cho chuyển khoản / thẻ (BE unique theo (hình thức, mã)). */
-export function toBePayBody(arg: { paymentMethod: BePaymentMethod; transactionCode?: string }) {
+export function toBePayBody(arg: { paymentMethod: BePaymentMethod; transactionCode?: string; note?: string }) {
   const code = arg.transactionCode?.trim()
+  const note = arg.note?.trim()
   return {
     method: BE_METHOD[arg.paymentMethod],
     ...(arg.paymentMethod !== 'cash' && code ? { transactionCode: code } : {}),
-  } as { method: (typeof BE_METHOD)[BePaymentMethod]; transactionCode?: string }
+    ...(note ? { note } : {}),
+  } as { method: (typeof BE_METHOD)[BePaymentMethod]; transactionCode?: string; note?: string }
 }
