@@ -55,10 +55,8 @@ export interface CartData {
   healthDrafts?: OrderHealthDraft[]
   /** Chỉ chế độ BE: đã tích "Khách đồng ý lưu thông tin sức khỏe" cho các bản khai trong đơn. */
   healthConsent?: boolean
-  /** Chỉ chế độ BE: danh sách người "Mua cho" của hoá đơn (tạo một lần, chạm để gán cho từng dòng). */
+  /** Chỉ chế độ BE: danh sách người "Mua cho" của hoá đơn (thêm một lần, chọn cho từng dòng). */
   forWhomChips?: string[]
-  /** Chip đang được chọn để gán: chạm vào dòng thuốc sẽ gán / bỏ gán người này. undefined = không chọn chip nào. */
-  forWhomBrush?: string
   /** Chỉ chế độ BE: phiếu duyệt cảnh báo tương tác đã được cấp cho hoá đơn này. */
   interactionApprovals?: CartApproval[]
 }
@@ -114,7 +112,6 @@ const emptyData = (): CartData => ({
   healthDrafts: undefined,
   healthConsent: undefined,
   forWhomChips: undefined,
-  forWhomBrush: undefined,
   interactionApprovals: undefined,
 })
 

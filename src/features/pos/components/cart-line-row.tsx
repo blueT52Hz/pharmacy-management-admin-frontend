@@ -13,7 +13,8 @@ import { posMoney } from '../lib/pos-format'
 import { AllocationHint } from './allocation-hint'
 import { PosDrugDetailDialog } from './pos-drug-detail-dialog'
 import { CART_COL, PosLineActions, PosQtyStepper } from './pos-line-parts'
-import { PosForWhomPicker } from './pos-for-whom-chips'
+import { PosForWhomSelect } from './pos-for-whom-select'
+import { PosLineNoteInput } from './pos-line-note-input'
 import { PosLinePricePopover } from './pos-line-price-popover'
 import { forWhomSupported } from '../lib/use-pos-health-context'
 
@@ -34,25 +35,21 @@ type Props = {
   layout: 'normal' | 'quick'
   active: boolean
   onActivate: () => void
+  /** Dòng cuối của thẻ hàng: ô ghi chú nằm ở hàng nhãn dưới thẻ (cart-panel). */
+  noteInFooter?: boolean
 }
 
 /** Một dòng hoá đơn kiểu KiotViet: STT · xoá · mã · tên · SL · đơn giá · thành tiền · ＋ · ⋮ */
-export function CartLineRow({ index, stt, line, drug, units, preview, showHint, disabled, book, layout, active, onActivate }: Props) {
+export function CartLineRow({ index, stt, line, drug, units, preview, showHint, disabled, book, layout, active, onActivate, noteInFooter }: Props) {
   const updateLine = useCartStore((s) => s.updateLine)
   const removeLine = useCartStore((s) => s.removeLine)
   const addLine = useCartStore((s) => s.addLine)
-  const [noteOpen, setNoteOpen] = useState(false)
   const [detailOpen, setDetailOpen] = useState(false)
 
-  // Đang chọn một chip "Mua cho": chạm vùng trống của dòng thì gán / bỏ gán người đó (bỏ qua chạm vào nút, ô nhập, ô chọn).
-  const brush = useCartStore((s) => s.forWhomBrush)
-  const handleRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    onActivate()
-    const t = e.target as HTMLElement
-    if (!brush || disabled || !forWhomSupported() || !e.currentTarget.contains(t)) return
-    if (t.closest('button,input,select,textarea,a,[role=combobox],[role=option]')) return
-    updateLine(index, { forWhom: line.forWhom === brush ? undefined : brush })
-  }
+  const forWhom = (className: string) => forWhomSupported() && (
+    <PosForWhomSelect value={line.forWhom} disabled={disabled} className={className}
+      onChange={(v) => updateLine(index, { forWhom: v })} />
+  )
 
   const sub = stt === undefined
   const sellable = (drug?.conversions ?? []).filter((c) => c.allowLooseSale)
@@ -66,12 +63,8 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
       <Trash2 className='size-[18px]' />
     </button>
   )
-  const badges = (
-    <>
-      {drug?.isPrescriptionOnly && <Badge variant='secondary'>Kê đơn</Badge>}
-      {drug?.isControlled && <Badge variant='destructive'>Kiểm soát</Badge>}
-    </>
-  )
+  // Tag "Kê đơn" nằm ở hàng nhãn góc dưới bên phải thẻ hàng (cart-panel).
+  const badges = drug?.isControlled && <Badge variant='destructive'>Kiểm soát</Badge>
   const name = !sub && (
     <div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5'>
       <span className='truncate'>{drug?.name ?? '(thuốc đã xoá)'}</span>
@@ -109,12 +102,12 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
   const actions = (
     <PosLineActions disabled={disabled}
       onAddSubLine={() => addLine({ drugId: line.drugId, unitId: line.unitId, qty: 1 }, { separate: true })}
-      onNote={() => setNoteOpen(true)} onDetail={() => setDetailOpen(true)} />
+      onDetail={() => setDetailOpen(true)} />
   )
 
   return (
-    <div onClick={handleRowClick}
-      className={cn('space-y-1.5 px-4 py-2.5 max-md:px-3', sub && 'border-t border-dashed', brush && 'cursor-pointer')}>
+    <div onClick={onActivate}
+      className={cn('space-y-1.5 px-4 py-2.5 max-md:px-3', sub && 'border-t border-dashed')}>
       {/* Điện thoại, Bán thường: bảng 3 cột (Hàng hoá | SL | Thành tiền), ĐVT · Mua cho · thao tác ở hàng phụ bên dưới. */}
       {layout === 'normal' && (
         <div className='grid grid-cols-[minmax(0,1fr)_7rem_4.5rem] items-start gap-x-1.5 gap-y-1.5 md:hidden'>
@@ -135,9 +128,7 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
           <div className='pt-1.5 text-end text-sm'>{amount}</div>
           <div className='col-span-3 flex flex-wrap items-center gap-x-2 gap-y-1'>
             {unit}
-            {forWhomSupported() && (
-              <PosForWhomPicker value={line.forWhom} disabled={disabled} onChange={(forWhom) => updateLine(index, { forWhom })} />
-            )}
+            {forWhom('w-28')}
             <div className='ms-auto flex items-center'>{actions}{trash}</div>
           </div>
         </div>
@@ -148,27 +139,16 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
         {trash}
         <span className={cn('shrink-0 text-sm', CART_COL.code)}>{!sub && drug?.code}</span>
         {name || <div className='flex-1' />}
+        {forWhom(cn(CART_COL.forWhom, 'max-md:hidden'))}
         {unit}{qty}{price}{amount}{actions}
       </div>
 
       <div className={cn('ps-[4.75rem]', layout === 'normal' && 'max-md:ps-0')}>
       <div className='min-w-0 flex-1 space-y-1'>
-        {/* Bán thường: "Mua cho" và "Lấy từ" cùng một hàng (tự xuống dòng khi hẹp) thay vì mỗi thứ một dòng. */}
-        <div className={cn(layout === 'normal' && 'flex flex-wrap items-center gap-x-6 gap-y-1')}>
-          {forWhomSupported() && (
-            // Điện thoại, Bán thường: "Mua cho" đã nằm trong hàng phụ của bảng ở trên.
-            <div className={cn(layout === 'normal' && 'w-full max-w-sm max-md:hidden')}>
-              <PosForWhomPicker value={line.forWhom} disabled={disabled} onChange={(forWhom) => updateLine(index, { forWhom })} />
-            </div>
-          )}
-          {showHint && <AllocationHint preview={preview} formatQty={formatQty} />}
-        </div>
-        {(noteOpen || line.note) && (
-          <input autoFocus={noteOpen} placeholder='Ghi chú...' value={line.note ?? ''} disabled={disabled}
-            onChange={(e) => updateLine(index, { note: e.target.value || undefined })}
-            onBlur={() => setNoteOpen(false)}
-            className='text-muted-foreground focus:border-primary w-full border-b bg-transparent text-xs italic outline-none' />
-        )}
+        {/* Bán nhanh trên điện thoại không đủ chỗ cho cột "Mua cho": đặt dưới dòng. */}
+        {layout === 'quick' && <div className='md:hidden'>{forWhom('w-28')}</div>}
+        {showHint && <AllocationHint preview={preview} formatQty={formatQty} />}
+        {!noteInFooter && <PosLineNoteInput index={index} disabled={disabled} />}
         {p.blocked && <p className='text-destructive text-xs font-medium'>Không có trong bảng giá "{book?.name}"</p>}
         {!p.blocked && p.outOfBook && <p className='text-muted-foreground text-xs'>Không có trong bảng giá — bán theo giá chung</p>}
       </div>
