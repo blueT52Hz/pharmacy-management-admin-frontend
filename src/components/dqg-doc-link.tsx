@@ -26,7 +26,8 @@ const SCREEN_PERMISSION = {
 } as const satisfies Record<Screen, string>
 
 type Props = {
-  tx: DqgTransaction
+  /** Chỉ cần mã hiển thị, nơi mở chứng từ và chi nhánh — nên màn khác (vd. Sổ kho) cũng dùng được. */
+  tx: Pick<DqgTransaction, 'docCode' | 'docLink' | 'branchId' | 'branchName'>
   /** Gọi trước khi chuyển màn (vd. đóng dialog chi tiết). */
   onNavigate?: () => void
 }
