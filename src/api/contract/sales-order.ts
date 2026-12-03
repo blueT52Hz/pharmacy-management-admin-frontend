@@ -152,6 +152,10 @@ export const salesOrderSchema = z.object({
   cancelledByName: z.string().optional(),
   prescriptionCode: z.string().optional(),
   prescriberName: z.string().optional(),
+  /** 'YYYY-MM-DD'. */
+  prescribedAt: z.string().optional(),
+  prescriptionFacility: z.string().optional(),
+  prescriptionDiagnosis: z.string().optional(),
   transactionCode: z.string().optional(),
   /** BE: các lượt thu/hoàn theo thời gian (xem `paymentEntrySchema`). */
   paymentHistory: z.array(paymentEntrySchema).optional(),
@@ -191,7 +195,7 @@ export const createSalesOrderSchema = z.object({
   discount: z.number().nonnegative('Giảm giá không được âm').default(0),
   /** Tiền khách đưa; thiếu = trả đủ. Đưa dư thì server chỉ ghi bằng tổng tiền (phần dư là tiền thừa). */
   paidAmount: z.number().nonnegative('Tiền khách trả không được âm').optional(),
-  /** BE chỉ nhận mã đơn (bắt buộc) + tên bác sĩ (`doctorName` → `prescriberName`); mock lưu đủ. */
+  /** Chế độ BE: mọi trường tuỳ chọn, `doctorName` gửi lên thành `prescriberName`. */
   prescription: salePrescriptionSchema.optional(),
   sellerId: idSchema.optional(),
   channel: salesChannelSchema.optional(),

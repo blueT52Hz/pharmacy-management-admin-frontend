@@ -22,7 +22,7 @@ import { ReceiptPrint } from './components/receipt-print'
 import { useCheckout } from './lib/use-checkout'
 import { useControlledDrugAlert } from './lib/use-controlled-drug-alert'
 import { cn } from '@/lib/utils'
-import { POS_CUSTOMER_SEARCH_ID } from './components/customer-combobox'
+import { POS_CUSTOMER_SEARCH_ID, POS_PAYMENT_CUSTOMER_SEARCH_ID } from './components/customer-combobox'
 import { POS_FONT, POS_THEME, usePosTheme } from './lib/pos-theme'
 import { usePosHotkeys } from './lib/use-pos-hotkeys'
 import { usePosSale } from './lib/use-pos-sale'
@@ -97,10 +97,11 @@ export function Pos() {
 
   usePosHotkeys({
     onSearch: () => document.getElementById(POS_PRODUCT_SEARCH_ID)?.focus(),
-    onCustomer: () => document.getElementById(POS_CUSTOMER_SEARCH_ID)?.focus(),
+    onCustomer: () =>
+      (document.getElementById(POS_PAYMENT_CUSTOMER_SEARCH_ID) ?? document.getElementById(POS_CUSTOMER_SEARCH_ID))?.focus(),
     onCustomerPaid: () => {
       if (mode === 'normal') setPayOpen(true)
-      // Ngăn kéo cần một nhịp để mount ô nhập.
+      // Hộp thanh toán cần một nhịp để mount ô nhập.
       setTimeout(() => document.getElementById('pos-customer-paid')?.focus(), 50)
     },
     onPay: () => {

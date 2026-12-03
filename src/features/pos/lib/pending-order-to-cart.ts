@@ -1,5 +1,6 @@
 import type { SalesOrderDetail } from '@/api/contract'
 import type { BePendingOrder, CartData, CartLine } from '@/stores/cart-store'
+import { prescriptionKey } from './prescription-key'
 
 /**
  * Đơn chờ thu (PENDING) → dữ liệu một tab giỏ để sửa tiếp rồi thu ("Mở vào giỏ"). Hàm thuần để test.
@@ -14,10 +15,22 @@ export function pendingOrderToCart(
   customerId: string | undefined
 ): { cart: Partial<CartData> & { lines: CartLine[] }; priceBookId: string | undefined } {
   const lines: CartLine[] = order.lines.map((l) => ({ drugId: l.drugId, unitId: l.unitId, qty: l.qty, forWhom: l.forWhom }))
-  const prescription =
-    order.prescriberName || order.prescriptionCode
-      ? { code: order.prescriptionCode, doctorName: order.prescriberName ?? '' }
-      : undefined
+  const hasPrescription = [
+    order.prescriptionCode,
+    order.prescriberName,
+    order.prescribedAt,
+    order.prescriptionFacility,
+    order.prescriptionDiagnosis,
+  ].some(Boolean)
+  const prescription = hasPrescription
+    ? {
+        code: order.prescriptionCode,
+        doctorName: order.prescriberName ?? '',
+        prescribedAt: order.prescribedAt,
+        facility: order.prescriptionFacility,
+        diagnosis: order.prescriptionDiagnosis,
+      }
+    : undefined
   const bePending: BePendingOrder = {
     id: order.id,
     code: order.code,
@@ -26,8 +39,7 @@ export function pendingOrderToCart(
       lines: [],
       customerId,
       note: order.note,
-      rxCode: prescription?.code,
-      rxDoctor: prescription?.doctorName,
+      rx: prescriptionKey(prescription),
       discount: 0,
       priceBookId: order.priceBookId,
     },

@@ -10,11 +10,14 @@ import { CustomerFormDialog } from '@/features/customers/components/customer-for
 
 /** id cố định để phím F4 focus vào ô tìm khách. */
 export const POS_CUSTOMER_SEARCH_ID = 'pos-customer-search'
+/** Ô tìm khách trong hộp thanh toán (Bán thường): id riêng vì ô ở đầu giỏ vẫn còn phía sau. */
+export const POS_PAYMENT_CUSTOMER_SEARCH_ID = 'pos-payment-customer-search'
 
 type Props = {
   value?: string
   onChange: (customerId?: string) => void
   disabled?: boolean
+  inputId?: string
 }
 
 /**
@@ -22,7 +25,7 @@ type Props = {
  * tên xanh kèm × để bỏ (về khách lẻ, mặc định). Gõ đủ SĐT 10 số thì tra thêm toàn chuỗi: khách chưa liên kết chi
  * nhánh vẫn chọn được (đơn POS sẽ liên kết họ với chi nhánh). Xem use-customer-picker.ts.
  */
-export function CustomerCombobox({ value, onChange, disabled }: Props) {
+export function CustomerCombobox({ value, onChange, disabled, inputId = POS_CUSTOMER_SEARCH_ID }: Props) {
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
@@ -61,7 +64,7 @@ export function CustomerCombobox({ value, onChange, disabled }: Props) {
       <div className='bg-muted focus-within:ring-primary flex h-[39px] items-center gap-2 rounded-md px-3 focus-within:ring-1'>
         <Search className='text-muted-foreground size-4 shrink-0' />
         <input
-          id={POS_CUSTOMER_SEARCH_ID}
+          id={inputId}
           autoComplete='off'
           disabled={disabled}
           value={text}

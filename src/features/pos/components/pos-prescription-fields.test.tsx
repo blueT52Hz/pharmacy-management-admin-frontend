@@ -7,18 +7,19 @@ import { PosPrescriptionFields } from './pos-prescription-fields'
 describe('PosPrescriptionFields', () => {
   afterEach(() => useCartStore.getState().setPrescription(undefined))
 
-  it('shows the full field hint on hover', async () => {
+  it('shows a visible label for every field', async () => {
     useCartStore.getState().setPrescription({ doctorName: '' })
-    const { getByPlaceholder } = await render(<PosPrescriptionFields />)
-    await userEvent.hover(getByPlaceholder('Bác sĩ kê đơn *'))
-    await expect.element(page.getByRole('tooltip')).toHaveTextContent('Bác sĩ kê đơn (bắt buộc)')
+    const { getByText } = await render(<PosPrescriptionFields />)
+    for (const label of ['Mã đơn thuốc', 'Ngày kê đơn', 'Bác sĩ kê đơn', 'Cơ sở khám bệnh', 'Chẩn đoán']) {
+      await expect.element(getByText(label, { exact: true })).toBeVisible()
+    }
   })
 
   it('shows the typed value in full on hover', async () => {
     const diagnosis = 'Viêm họng cấp do liên cầu khuẩn, kèm sốt cao và đau đầu kéo dài'
     useCartStore.getState().setPrescription({ doctorName: '', diagnosis })
     const { getByPlaceholder } = await render(<PosPrescriptionFields />)
-    await userEvent.hover(getByPlaceholder('Chẩn đoán'))
+    await userEvent.hover(getByPlaceholder('Chẩn đoán ghi trên đơn'))
     await expect.element(page.getByRole('tooltip')).toHaveTextContent(`Chẩn đoán${diagnosis}`)
   })
 
