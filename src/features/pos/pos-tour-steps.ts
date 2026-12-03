@@ -11,7 +11,7 @@ export const pageTours: PageTour[] = [
         target: 'pos-search',
         title: 'Bán hàng tại quầy',
         content:
-          'Màn này dùng để lập hoá đơn bán cho khách. Bắt đầu ở ô "Tìm hàng hóa (F3)": gõ tên hoặc mã hàng, hoặc quét mã vạch, rồi chọn hàng trong danh sách gợi ý (Enter để thêm dòng đang chọn). Hai nút bên phải mở "Tìm thuốc bằng câu hỏi" và "Trợ lý hỏi đáp thuốc". Ở Bán nhanh ô này nằm trên thanh xanh; ở Bán thường nó nằm đầu cột phải, ngay trên lưới hàng.',
+          'Màn này dùng để lập hoá đơn bán cho khách. Bắt đầu ở ô "Tìm hàng hóa (F3)": gõ tên hoặc mã hàng, hoặc quét mã vạch, rồi chọn hàng trong danh sách gợi ý (Enter để thêm dòng đang chọn). Ở Bán nhanh ô này nằm trên thanh xanh; ở Bán thường nó nằm đầu cột phải, ngay trên lưới hàng. Cần hỏi hoặc tìm thuốc bằng câu tự nhiên thì mở tab "Chatbot" ở cột phải.',
         placement: 'bottom',
       },
       {

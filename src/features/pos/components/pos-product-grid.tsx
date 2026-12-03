@@ -7,10 +7,8 @@ import { useBranchStore } from '@/stores/branch-store'
 import { Skeleton } from '@/components/ui/skeleton'
 import { addDrugToCart, displayPrice, whyNotAddable } from '../lib/pos-add-drug'
 import { posMoney } from '../lib/pos-format'
+import { tileColor } from '../lib/pos-tile-colors'
 import { useSelectedPriceBook } from '../lib/use-selected-price-book'
-
-/** Màu ô ảnh giữ chỗ — xoay vòng như KiotViet. */
-const TILE_COLORS = ['text-sky-400', 'text-pink-400', 'text-emerald-400', 'text-violet-400', 'text-amber-400', 'text-orange-400']
 
 type Props = {
   items: DrugListItem[]
@@ -60,7 +58,7 @@ export function PosProductGrid({ items, isLoading, view, showImages, disabled }:
               (d.images[0] ? (
                 <img src={d.images[0]} alt='' className='size-[58px] shrink-0 rounded-md object-cover' />
               ) : (
-                <span className={cn('bg-muted grid size-[58px] shrink-0 place-items-center rounded-md', TILE_COLORS[i % TILE_COLORS.length])}>
+                <span className={cn('bg-muted grid size-[58px] shrink-0 place-items-center rounded-md', tileColor(i))}>
                   <ImageIcon className='size-[29px]' />
                 </span>
               ))}
