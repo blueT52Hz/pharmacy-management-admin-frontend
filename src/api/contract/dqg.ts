@@ -201,11 +201,12 @@ export const dqgMappingRowSchema = z.object({
   isFullyMapped: z.boolean(),
   /** Lý do chưa ghép đầy đủ (BE mới; null/thiếu = không rõ hoặc đã ghép). */
   mappingProblem: z
-    .enum(['NOT_DQG', 'MISSING_UNIT_CODE', 'UNIT_NOT_IN_PACKAGING'])
+    .enum(['NOT_DQG', 'NO_PACKAGING', 'MISSING_UNIT_CODE', 'UNIT_NOT_IN_PACKAGING'])
     .nullish(),
 })
 export const DQG_MAPPING_PROBLEM_LABELS = {
   NOT_DQG: 'Chưa chọn thuốc trong danh mục CSDL Dược',
+  NO_PACKAGING: 'CSDL Dược chưa có quy cách đóng gói — chưa gửi được, chờ CSDL bổ sung (không cần ghép mã)',
   MISSING_UNIT_CODE: 'Đơn vị cơ bản chưa ghép mã đơn vị quốc gia',
   UNIT_NOT_IN_PACKAGING:
     'Mã đơn vị không thuộc quy cách đóng gói của thuốc — kiểm tra lại hoặc đồng bộ lại danh mục',
