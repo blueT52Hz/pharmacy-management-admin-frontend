@@ -1,5 +1,5 @@
 import { type Column, type ColumnDef } from '@tanstack/react-table'
-import type { DqgMappingRow } from '@/api/contract'
+import { DQG_MAPPING_PROBLEM_LABELS, type DqgMappingRow } from '@/api/contract'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTableColumnHeader } from '@/components/data-table'
@@ -62,9 +62,16 @@ export function dqgMappingColumns(
         const units = row.original.units
         const done = units.filter((u) => u.nationalUnitId).length
         return (
-          <span className={done < units.length ? 'text-amber-700 dark:text-amber-400' : ''}>
-            {done}/{units.length}
-          </span>
+          <div className='flex flex-col'>
+            <span className={done < units.length ? 'text-amber-700 dark:text-amber-400' : ''}>
+              {done}/{units.length}
+            </span>
+            {!row.original.isFullyMapped && row.original.mappingProblem && (
+              <span className='text-muted-foreground max-w-64 text-xs'>
+                {DQG_MAPPING_PROBLEM_LABELS[row.original.mappingProblem]}
+              </span>
+            )}
+          </div>
         )
       },
       enableSorting: false,

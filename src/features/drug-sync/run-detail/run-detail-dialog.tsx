@@ -10,6 +10,7 @@ import { AccountSettingsButton } from '../components/account-settings-button'
 import { formatSyncNum, runKindLabel } from '../components/drug-sync-errors'
 import { DrugSyncProgress, DrugSyncRunControls, DrugSyncStatusBadge } from '../components/drug-sync-progress'
 import { RunItemsSection } from './run-items-section'
+import { RunWarningsSection } from './run-warnings-section'
 
 interface RunDetailDialogProps {
   runId: string | null
@@ -105,25 +106,7 @@ export function RunDetailDialog({ runId: runIdProp, latestDrugRunId, onClose, on
               </div>
             )}
 
-            <section className='space-y-1.5'>
-              <h4 className='text-sm font-semibold'>Cảnh báo ({run.warnings.length})</h4>
-              {run.duplicates > 0 && (
-                <p className='text-muted-foreground text-xs'>
-                  Đã lọc {formatSyncNum(run.duplicates)} id trùng trên nguồn.
-                </p>
-              )}
-              {run.warnings.length === 0 ? (
-                <p className='text-muted-foreground text-sm'>Không có cảnh báo.</p>
-              ) : (
-                <ul className='max-h-56 list-disc space-y-1 overflow-y-auto ps-5 text-sm'>
-                  {run.warnings.map((w, i) => (
-                    <li key={i} className='break-words'>
-                      {w}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            <RunWarningsSection key={`warnings-${run.id}`} run={run} />
           </div>
         )}
       </DialogContent>
