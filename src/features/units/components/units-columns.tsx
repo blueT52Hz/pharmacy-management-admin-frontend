@@ -24,7 +24,7 @@ export const unitsColumns: ColumnDef<Unit>[] = [
     header: 'Ghi chú',
     cell: ({ row }) =>
       row.original.note ? (
-        <span className='line-clamp-2 max-w-96' title={row.original.note}>
+        <span className='line-clamp-2 max-w-96 whitespace-normal' title={row.original.note}>
           {row.original.note}
         </span>
       ) : (

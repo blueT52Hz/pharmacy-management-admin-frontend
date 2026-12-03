@@ -10,10 +10,10 @@ const header =
     <DataTableColumnHeader column={column} title={title} />
   )
 
-/** Thuốc CSDL chưa có quy cách đóng gói: ghép mã không giúp gửi được → chỉ xem. */
+/** Thuốc CSDL chưa có quy cách đóng gói: ghép mã không làm dòng gửi được → nút phụ "Chi tiết" (vẫn lưu được mã trong sheet). */
 const noPackaging = (r: DqgMappingRow) => r.mappingProblem === 'NO_PACKAGING'
 
-/** `onOpen` mở sheet ghép mã; `canEdit` = false thì nút chỉ để xem. */
+/** `onOpen` mở sheet ghép mã; `canEdit` = false thì nút chỉ để xem ("Xem"); NO_PACKAGING + canEdit thì "Chi tiết". */
 export function dqgMappingColumns(
   onOpen: (row: DqgMappingRow) => void,
   canEdit: boolean
@@ -91,9 +91,11 @@ export function dqgMappingColumns(
           }
           onClick={() => onOpen(row.original)}
         >
-          {!canEdit || noPackaging(row.original)
+          {!canEdit
             ? 'Xem'
-            : row.original.isFullyMapped
+            : noPackaging(row.original)
+              ? 'Chi tiết'
+              : row.original.isFullyMapped
               ? 'Sửa'
               : 'Ghép mã'}
         </Button>

@@ -261,7 +261,7 @@ export function RunConflictsSection({ run, latestDrugRunId, onOpenRun, onRefetch
                     <TableHead>Giá trị CSDL Dược</TableHead>
                     <TableHead>Phát hiện</TableHead>
                     <TableHead>Trạng thái</TableHead>
-                    {editable && <TableHead className='text-end'>Duyệt</TableHead>}
+                    {editable && <TableHead className='sticky right-0 z-10 bg-background shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.15)] text-end'>Duyệt</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -286,7 +286,7 @@ export function RunConflictsSection({ run, latestDrugRunId, onOpenRun, onRefetch
                       const pending = r.status === 'PENDING'
                       const label = r.fieldLabel ?? r.field
                       return (
-                        <TableRow key={r.id} data-state={selected.has(r.id) ? 'selected' : undefined}>
+                        <TableRow key={r.id} className='group/row' data-state={selected.has(r.id) ? 'selected' : undefined}>
                           {editable && (
                             <TableCell>
                               <Checkbox
@@ -338,7 +338,7 @@ export function RunConflictsSection({ run, latestDrugRunId, onOpenRun, onRefetch
                             </Badge>
                           </TableCell>
                           {editable && (
-                            <TableCell className='text-end whitespace-nowrap'>
+                            <TableCell className='sticky right-0 z-10 bg-background shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.15)] text-end whitespace-nowrap group-hover/row:bg-muted group-data-[state=selected]/row:bg-muted'>
                               {pending && (
                                 <div className='flex justify-end gap-1'>
                                   <Button

@@ -97,7 +97,7 @@ export function OrphanNotesTable() {
                 rows.map((n) => (
                   <TableRow key={n.id} className='align-top'>
                     <TableCell>{KIND_LABELS[n.kind] ?? n.kind}</TableCell>
-                    <TableCell className='font-mono text-xs break-all'>{n.refKey.split('|').join(' | ')}</TableCell>
+                    <TableCell className='font-mono text-xs break-all whitespace-normal'>{n.refKey.split('|').join(' | ')}</TableCell>
                     <TableCell><ClampText text={n.content} /></TableCell>
                     <TableCell className='text-sm whitespace-nowrap'>
                       {n.updatedByName}

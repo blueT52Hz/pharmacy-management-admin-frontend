@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from 'vitest-browser-react'
 import type { DqgMappingRow } from '@/api/contract'
+import { cn } from '@/lib/utils'
+import { buttonVariants } from '@/components/ui/button'
 import { dqgMappingColumns } from './dqg-mapping-columns'
 import { DqgMappingSheet } from './dqg-mapping-sheet'
 
@@ -40,13 +42,22 @@ const actionCell = (r: DqgMappingRow, canEdit = true) => {
 }
 
 describe('dòng NO_PACKAGING', () => {
-  it('nút cuối là "Xem" dạng outline', async () => {
+  it('canEdit + NO_PACKAGING: nút "Chi tiết" dạng outline', async () => {
     const s = await render(<>{actionCell(row())}</>)
-    const btn = s.getByRole('button', { name: 'Xem' })
+    const btn = s.getByRole('button', { name: 'Chi tiết' })
     await expect.element(btn).toBeInTheDocument()
-    // Nút outline có viền (border), nút default thì nền primary.
-    expect(btn.element().className).toContain('border')
-    expect(btn.element().className).not.toContain('bg-primary ')
+    const outline = cn(buttonVariants({ variant: 'outline', size: 'sm' }))
+    expect(btn.element().className).toBe(outline)
+  })
+
+  it('canEdit=false: nút "Xem"', async () => {
+    const s = await render(<>{actionCell(row(), false)}</>)
+    await expect.element(s.getByRole('button', { name: 'Xem' })).toBeInTheDocument()
+  })
+
+  it('sheet NO_PACKAGING + canEdit vẫn có nút "Lưu ghép mã"', async () => {
+    const s = await render(wrap(<DqgMappingSheet row={row()} canEdit onOpenChange={() => {}} />))
+    await expect.element(s.getByRole('button', { name: 'Lưu ghép mã' })).toBeInTheDocument()
   })
 
   it('dòng thường chưa ghép vẫn là "Ghép mã"', async () => {
