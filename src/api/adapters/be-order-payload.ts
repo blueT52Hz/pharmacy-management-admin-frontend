@@ -3,7 +3,7 @@ import { toBeOrderHealthRecords } from './be-order-health-payload'
 
 /**
  * Payload đơn bán gửi BE. Chỉ trường DTO (`forbidNonWhitelisted` → 400). KHÔNG gửi giảm giá: BE bỏ
- * `discountAmount` ở bán tại quầy (lỗi bảo mật #6, 2026-11-05) → gửi là 400. ghi đè tương tác gửi dạng `interactionApprovalToken` (phiếu duyệt dược sĩ); gửi `priceBookId` (nếu có); KHÔNG gửi `paymentMethod, customerId, lines, drugId, unitId, qty`.
+ * `discountAmount` ở bán tại quầy (lỗi bảo mật #6, 2026-11-05) → gửi là 400. ghi đè tương tác gửi dạng `interactionApprovalTokens` (các phiếu duyệt); gửi `priceBookId` (nếu có); KHÔNG gửi `paymentMethod, customerId, lines, drugId, unitId, qty`.
  * Lỗi nhập liệu ném `Error` tiếng Việt để caller hiện nguyên câu.
  */
 const MAX_LINES = 100
@@ -30,8 +30,8 @@ export interface BeOrderCreateBody {
   customerName?: string
   note?: string
   prescription?: { code: string; prescriberName: string }
-  /** Phiếu duyệt của dược sĩ (`POST /sales/interaction-approvals`) khi giỏ có cảnh báo tương tác nghiêm trọng. */
-  interactionApprovalToken?: string
+  /** Phiếu duyệt (`POST /sales/interaction-approvals`) khi giỏ có cảnh báo tương tác nghiêm trọng. */
+  interactionApprovalTokens?: string[]
   /** Bệnh sử khai ngay trong đơn (tối đa 10); cần quyền `health-record:create`. */
   healthRecords?: { forWhom: string; content: string }[]
   /** Khách (hoặc người mua) đồng ý lưu thông tin sức khoẻ; chỉ gửi `true`. */
@@ -39,7 +39,7 @@ export interface BeOrderCreateBody {
 }
 
 /** Body `PUT /order/:id/items` — DTO chỉ nhận dòng, đơn thuốc, ghi đè tương tác. */
-export type BeOrderReplaceBody = Pick<BeOrderCreateBody, 'items' | 'prescription' | 'interactionApprovalToken'>
+export type BeOrderReplaceBody = Pick<BeOrderCreateBody, 'items' | 'prescription' | 'interactionApprovalTokens'>
 
 export type BeOrderLinesInput = Pick<CreateSalesOrderInput, 'lines' | 'prescription' | 'interactionOverride'>
 
@@ -73,8 +73,8 @@ export function toBeOrderReplace(input: BeOrderLinesInput, ctx: BeOrderPayloadCo
     body.prescription = { code, prescriberName: input.prescription.doctorName.trim() }
   }
   // BE không nhận nội dung ghi đè do client tự khai: chỉ nhận phiếu duyệt có chữ ký (BE ký theo đúng giỏ, người bán).
-  if (input.interactionOverride?.approvalToken) {
-    body.interactionApprovalToken = input.interactionOverride.approvalToken
+  if (input.interactionOverride?.approvalTokens?.length) {
+    body.interactionApprovalTokens = input.interactionOverride.approvalTokens
   }
   return body
 }

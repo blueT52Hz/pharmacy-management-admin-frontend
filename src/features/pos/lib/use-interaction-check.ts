@@ -7,6 +7,7 @@ import type {
 } from '@/api/contract'
 import { useCheckInteractions } from '@/api/hooks/use-interactions'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
+import { requiredWarnings, toBuyerGroups } from './interaction-approvals'
 
 export type InteractionCheck = {
   /**
@@ -15,6 +16,7 @@ export type InteractionCheck = {
    */
   status: 'empty' | 'checking' | 'ready' | 'failed'
   warnings: InteractionWarning[]
+  /** Cảnh báo chặn bán, cần duyệt (nghiêm trọng và có thể cùng một người dùng). */
   majors: InteractionWarning[]
   /** Thuốc chưa kiểm tra được đầy đủ (BE thật). */
   unchecked: UncheckedDrug[]
@@ -45,17 +47,17 @@ function compactPatient(p: PatientContext): PatientContext | undefined {
  * thanh toán cho giỏ mới trong lúc đang đợi.
  */
 export function useInteractionCheck(
-  drugIds: string[],
+  cartLines: { drugId: string; forWhom?: string }[],
   patient: PatientContext
 ): InteractionCheck {
   const check = useCheckInteractions()
   const [outcome, setOutcome] = useState<Outcome | null>(null)
 
   const request = useMemo<CheckInteractionsRequest | null>(() => {
-    const ids = [...new Set(drugIds)].sort()
+    const ids = [...new Set(cartLines.map((l) => l.drugId))].sort()
     if (ids.length === 0) return null
-    return { drugIds: ids, patient: compactPatient(patient) }
-  }, [drugIds, patient])
+    return { drugIds: ids, lines: toBuyerGroups(cartLines), patient: compactPatient(patient) }
+  }, [cartLines, patient])
 
   // Serialize để debounce so sánh theo giá trị, không theo identity của object.
   const key = request ? JSON.stringify(request) : ''
@@ -84,7 +86,7 @@ export function useInteractionCheck(
   return {
     status: 'ready',
     warnings,
-    majors: warnings.filter((w) => w.severity === 'major'),
+    majors: requiredWarnings(warnings),
     unchecked: outcome.unchecked ?? [],
     key,
   }

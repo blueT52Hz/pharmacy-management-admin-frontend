@@ -100,6 +100,7 @@ export const PERMISSIONS = [
   { code: 'order:cancel', label: 'Huỷ đơn chờ thu' },
   { code: 'order:void', label: 'Huỷ hoá đơn đã thu (hoàn tiền)' },
   { code: 'order:handle-others', label: 'Xử lý đơn chờ của người khác' },
+  { code: 'order:approve-interaction', label: 'Duyệt cảnh báo tương tác thuốc' },
   { code: 'interaction-note:update', label: 'Sửa ghi chú danh mục tương tác thuốc' },
   { code: 'customer:read', label: 'Xem khách hàng' },
   { code: 'customer:create', label: 'Tạo khách hàng' },

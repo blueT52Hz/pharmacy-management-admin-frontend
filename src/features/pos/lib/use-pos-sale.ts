@@ -31,7 +31,7 @@ export function usePosSale() {
   const book = useSelectedPriceBook()
   const compliance = useCartCompliance()
   const allocation = useCartAllocation(branchId, canSell)
-  const gate = useInteractionGate(lines.map((l) => l.drugId))
+  const gate = useInteractionGate(lines)
 
   const subtotal = computeCartSubtotal(lines, drugById, book)
   // Giảm theo %: tính lại mỗi khi tổng tiền hàng đổi (giống KiotViet).

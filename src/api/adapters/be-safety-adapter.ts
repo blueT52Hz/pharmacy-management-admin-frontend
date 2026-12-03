@@ -18,6 +18,8 @@ export const beSafetyCheckSchema = z.object({
       description: z.string(),
       management: z.string(),
       summary: z.string(),
+      activeProductIds: z.array(z.string()),
+      approvalKey: z.string(),
     })
   ),
   hasMajor: z.boolean(),
@@ -49,6 +51,8 @@ function toWarning(w: BeSafetyCheck['warnings'][number]): InteractionWarning {
       (isDuplicate ? 'Kiểm tra tổng liều hoạt chất, tránh dùng trùng' : 'Tham khảo ý kiến dược sĩ trước khi bán'),
     reference: 'DDInter 2.0',
     source: 'knowledge_base',
+    activeDrugIds: w.activeProductIds,
+    approvalKey: w.approvalKey,
   }
 }
 
