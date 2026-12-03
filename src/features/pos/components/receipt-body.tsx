@@ -53,11 +53,12 @@ export function ReceiptBody({
             {order.prescription.facility ? ` · ${order.prescription.facility}` : ''}
           </div>
         ) : (
-          // Đơn BE chỉ chụp mã đơn + tên bác sĩ.
-          (order.prescriptionCode || order.prescriberName) && (
+          // Đơn BE: không in chẩn đoán (dữ liệu sức khoẻ).
+          (order.prescriptionCode || order.prescriberName || order.prescriptionFacility) && (
             <div>
               Đơn thuốc{order.prescriptionCode ? ` ${order.prescriptionCode}` : ''}
               {order.prescriberName ? ` · BS ${order.prescriberName}` : ''}
+              {order.prescriptionFacility ? ` · ${order.prescriptionFacility}` : ''}
             </div>
           )
         )}

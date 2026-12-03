@@ -53,7 +53,7 @@ export const pageTours: PageTour[] = [
         target: 'pos-pay-button',
         title: 'Thanh toán',
         content:
-          'Bấm "Thanh toán" (F9) để chốt hoá đơn. Ở Bán nhanh, nhập "Khách thanh toán" (F8) và chọn hình thức thanh toán ngay ở cột phải; ở Bán thường, nút này mở ngăn kéo thanh toán. Thuốc kê đơn hoặc kiểm soát cần dược sĩ xác nhận trước khi thu tiền.',
+          'Bấm "Thanh toán" (F9) để chốt hoá đơn. Ở Bán nhanh, nhập "Khách thanh toán" (F8) và chọn hình thức thanh toán ngay ở cột phải; ở Bán thường, nút này mở hộp thanh toán. Thuốc kê đơn hoặc kiểm soát cần dược sĩ xác nhận trước khi thu tiền.',
         placement: 'top',
       },
       {

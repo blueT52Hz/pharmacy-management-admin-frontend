@@ -41,12 +41,7 @@ export function SalesOrderBePayDialog({ open, onOpenChange, order }: Props) {
     } catch (error) {
       const err = getApiError(error)
       const message = err?.message ?? (error instanceof Error ? error.message : 'Đã có lỗi xảy ra!')
-      // Đơn kê đơn thiếu thông tin đơn thuốc (BE 1800): không bổ sung được ở đây.
-      if (err?.code === 'PRESCRIPTION_REQUIRED') {
-        toast.error(`${message}. Hãy huỷ đơn và lập lại ở POS kèm đơn thuốc.`)
-      } else {
-        toast.error(message)
-      }
+      toast.error(message)
       // 1701 (đơn đã tự huỷ sau 30 phút...): làm mới danh sách để thấy trạng thái thật.
       void qc.invalidateQueries({ queryKey: ['sales-orders'] })
       // Đơn đã hết hạn/bị huỷ: bấm lại vẫn 1701 → đóng hộp.

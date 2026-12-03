@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { EllipsisVertical } from 'lucide-react'
 import { PAYMENT_METHOD_LABELS, paymentMethodSchema, BE_PAYMENT_METHODS } from '@/api/contract'
+import { isRealInteractions } from '@/api/hooks/use-interactions'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 import { useCartStore } from '@/stores/cart-store'
 import { usePatientContextStore } from '@/stores/patient-context-store'
@@ -9,12 +11,13 @@ import { cashSuggestions, posMoney } from '../lib/pos-format'
 import type { PosCheckout } from '../lib/use-checkout'
 import type { PosSale } from '../lib/use-pos-sale'
 import { CheckoutFailureAlert } from './checkout-failure-alert'
-import { CustomerCombobox } from './customer-combobox'
+import { CustomerCombobox, POS_PAYMENT_CUSTOMER_SEARCH_ID } from './customer-combobox'
 import { PatientContextPopover } from './patient-context-popover'
 import { PosMoneyInput } from './pos-money-input'
 import { PosMultiPaymentDialog } from './pos-multi-payment-dialog'
 import { PosOrderDiscountPopover } from './pos-order-discount-popover'
 import { PosPaymentHeader } from './pos-payment-header'
+import { PosPaymentLineList } from './pos-payment-line-list'
 import { PosPaymentMethodTabs } from './pos-payment-method-tabs'
 import { PosPrescriptionFields } from './pos-prescription-fields'
 import { PosTransferAccountSelect } from './pos-transfer-account-select'
@@ -24,12 +27,12 @@ type Props = {
   sale: PosSale
   checkout: PosCheckout
   onPay: () => void
-  /** 'panel' = cột phải Bán nhanh (có ô tìm khách); 'drawer' = ngăn kéo Bán thường (tên khách in đậm). */
-  variant: 'panel' | 'drawer'
+  /** 'panel' = cột phải Bán nhanh; 'dialog' = hộp thanh toán Bán thường (hai cột, điện thoại một cột). */
+  variant: 'panel' | 'dialog'
   className?: string
 }
 
-/** Khung thanh toán KiotViet, dùng chung cho Bán nhanh và ngăn kéo của Bán thường. */
+/** Khung thanh toán KiotViet, dùng chung cho Bán nhanh và hộp thanh toán của Bán thường. */
 export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: Props) {
   const customerId = useCartStore((s) => s.customerId)
   const paymentMethod = useCartStore((s) => s.paymentMethod)
@@ -45,62 +48,62 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
   const setPatient = usePatientContextStore((s) => s.setPatient)
   const resetPatient = usePatientContextStore((s) => s.reset)
   const [multiOpen, setMultiOpen] = useState(false)
+  const isMobile = useIsMobile()
+  const inDialog = variant === 'dialog'
+  const split = inDialog && !isMobile
   const disabled = !sale.canSell
   const hasLines = sale.lines.length > 0
 
-  return (
-    <div className={cn('flex h-full min-h-0 flex-col gap-4', className)}>
-      <PosPaymentHeader disabled={disabled} />
-
-      <Row label='Bảng giá'><PriceBookSelect disabled={disabled} /></Row>
-
-      {variant === 'panel' ? (
-        <div data-pos-customer data-tour='pos-customer'>
-          <CustomerCombobox value={customerId} onChange={setCustomerId} disabled={disabled} />
+  /** Thông tin hoá đơn: khách, người bán, bảng giá, hàng (hộp thanh toán), đơn thuốc. */
+  const info = (
+    <>
+      <section className='space-y-3'>
+        <div data-pos-customer={inDialog ? undefined : true} data-tour={inDialog ? undefined : 'pos-customer'}>
+          <CustomerCombobox value={customerId} onChange={setCustomerId} disabled={disabled}
+            inputId={inDialog ? POS_PAYMENT_CUSTOMER_SEARCH_ID : undefined} />
         </div>
-      ) : (
-        <p className='text-lg font-bold'>{sale.compliance.customer?.name ?? 'Khách lẻ'}</p>
+        <PosPaymentHeader disabled={disabled} />
+        {/* Bán thường: từ md chọn bảng giá ở hàng công cụ ngoài màn bán (giá trong giỏ đổi theo), điện thoại vẫn chọn ở đây. */}
+        <div className={cn(inDialog && 'md:hidden')}>
+          <Row label='Bảng giá'><PriceBookSelect disabled={disabled} /></Row>
+        </div>
+      </section>
+      {inDialog && (
+        <section className='border-t pt-2'>
+          <PosPaymentLineList sale={sale} />
+        </section>
       )}
+      <section className='border-t pt-4'>
+        <PosPrescriptionFields
+          key={activeTabId}
+          optional={sale.beMode}
+          disabled={disabled}
+          // BE thật chỉ kiểm tương tác theo thuốc trong giỏ: ẩn ô bệnh nhân để không ai tưởng tuổi / thai / dị ứng đã được kiểm.
+          action={isRealInteractions() ? undefined : (
+            <PatientContextPopover patient={patient} onChange={setPatient} onReset={resetPatient} />
+          )}
+        />
+      </section>
+    </>
+  )
 
-      {/* Hàng 1: đơn thuốc + nút bệnh nhân; khung đơn thuốc xuống dòng riêng, rộng hết khung. */}
-      <PosPrescriptionFields
-        key={activeTabId}
-        optional={sale.beMode}
-        disabled={disabled}
-        action={<PatientContextPopover patient={patient} onChange={setPatient} onReset={resetPatient} />}
-      />
-
-      <div className='min-h-0 flex-1 space-y-4 overflow-y-auto border-t border-dashed pt-4 text-sm'>
-        <Row label='Tổng SL'>
-          <span className='tabular-nums'>{sale.totalQty}</span>
-        </Row>
-        <Row label='Tổng tiền hàng'>
-          <span className='text-base tabular-nums'>{posMoney(sale.subtotal)}</span>
+  /** Tiền: tổng hàng, hình thức, khách đưa, tiền thừa / công nợ. */
+  const money = (
+    <>
+      <section className='space-y-2.5 border-t pt-4'>
+        <Row label={<span className='text-muted-foreground'>Tổng tiền hàng (SL {sale.totalQty})</span>}>
+          <span className='tabular-nums'>{posMoney(sale.subtotal)}</span>
         </Row>
         {/* BE bỏ giảm giá tự do ở bán tại quầy (lỗi bảo mật #6): gửi discountAmount → 400. */}
         {!sale.beMode && (
-          <Row label='Giảm giá'>
+          <Row label={<span className='text-muted-foreground'>Giảm giá</span>}>
             <PosOrderDiscountPopover discount={sale.discount} discountPct={sale.discountPct} disabled={disabled} />
           </Row>
         )}
-        <Row label={<b>Khách cần trả</b>}>
-          <span className='text-primary text-lg font-bold tabular-nums'>{posMoney(sale.total)}</span>
-        </Row>
-        {!isTransfer && (
-          <Row label={<b>Khách thanh toán</b>}>
-            {sale.payments ? (
-              <button type='button' className='w-36 border-b py-1 text-end text-lg tabular-nums' onClick={() => setMultiOpen(true)}>
-                {posMoney(sale.paid)}
-              </button>
-            ) : (
-              // Ô trống = khách trả đủ (paid = customerPaid ?? total) → tổng tiền hiện mờ; gõ "0" = nợ hết.
-              <PosMoneyInput id='pos-customer-paid' aria-label='Khách thanh toán' className='w-36 text-lg'
-                allowEmpty placeholder={posMoney(sale.total)}
-                value={customerPaid} disabled={disabled} onValueChange={setCustomerPaid} />
-            )}
-          </Row>
-        )}
+      </section>
 
+      <section className='space-y-3 border-t pt-4'>
+        <p className='font-medium'>Hình thức thanh toán</p>
         {sale.payments ? (
           <div className='bg-muted/60 space-y-1 rounded-md p-3'>
             {sale.payments.map((p, i) => (
@@ -130,49 +133,95 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
               disabled={disabled}
               placeholder='Tuỳ chọn'
               aria-label='Mã giao dịch'
-              className='w-44 border-b bg-transparent py-1 text-end outline-none'
+              className='focus:border-primary w-44 border-b bg-transparent py-1 text-end outline-none'
               value={transactionCode ?? ''}
               onChange={(e) => patchCart({ transactionCode: e.target.value || undefined })}
             />
           </Row>
         )}
 
+        {!isTransfer && (
+          <Row label='Khách thanh toán'>
+            {sale.payments ? (
+              <button type='button' className='w-36 border-b py-1 text-end text-lg tabular-nums' onClick={() => setMultiOpen(true)}>
+                {posMoney(sale.paid)}
+              </button>
+            ) : (
+              // Ô trống = khách trả đủ (paid = customerPaid ?? total) → tổng tiền hiện mờ; gõ "0" = nợ hết.
+              <PosMoneyInput id='pos-customer-paid' aria-label='Khách thanh toán' className='w-40 text-lg'
+                allowEmpty placeholder={posMoney(sale.total)}
+                value={customerPaid} disabled={disabled} onValueChange={setCustomerPaid} />
+            )}
+          </Row>
+        )}
+
         {!sale.payments && paymentMethod === 'cash' && sale.total > 0 && (
-          <div className='bg-muted/60 grid grid-cols-4 gap-2 rounded-md p-3'>
+          <div className='grid grid-cols-4 gap-2'>
             {cashSuggestions(sale.total).map((v) => (
               <button key={v} type='button' disabled={disabled} onClick={() => setCustomerPaid(v)}
-                className={cn('bg-background rounded-full border py-1.5 tabular-nums', sale.paid === v && 'border-primary text-primary')}>
+                className={cn(
+                  'bg-background hover:bg-muted rounded-md border py-1.5 tabular-nums transition-colors active:translate-y-px disabled:opacity-50',
+                  sale.paid === v && 'border-primary text-primary bg-primary/5'
+                )}>
                 {posMoney(v)}
               </button>
             ))}
           </div>
         )}
 
-        {hasLines && sale.change > 0 && <Row label='Tiền thừa trả khách'>{posMoney(sale.change)}</Row>}
+        {hasLines && sale.change > 0 && <Row label='Tiền thừa trả khách'><span className='tabular-nums'>{posMoney(sale.change)}</span></Row>}
         {hasLines && sale.debt > 0 && (
-          <Row label={<span className='text-primary'>Tính vào công nợ</span>}>- {posMoney(sale.debt)}</Row>
+          <Row label={<span className='text-primary'>Tính vào công nợ</span>}><span className='tabular-nums'>- {posMoney(sale.debt)}</span></Row>
         )}
-      </div>
+      </section>
+    </>
+  )
 
-      <div className='space-y-2'>
-        <CheckoutFailureAlert checkout={checkout} discount={sale.discount} />
-        {hasLines && sale.blockers.length > 0 && (
-          <ul className='text-destructive space-y-0.5 text-xs'>
-            {sale.blockers.map((b) => <li key={b}>• {b}</li>)}
-          </ul>
-        )}
-        <Button size='lg' data-tour='pos-pay-button' className='h-[61px] w-full rounded-xl text-lg font-medium uppercase'
-          disabled={disabled || checkout.busy} onClick={onPay}>
-          {checkout.busy ? 'Đang xử lý...' : 'Thanh toán'}
-        </Button>
+  const footer = (
+    <footer className='shrink-0 space-y-3 border-t pt-4'>
+      <div className='flex items-baseline justify-between gap-4'>
+        <span className='font-medium'>Khách cần trả</span>
+        <span className='text-primary text-2xl font-semibold tracking-tight tabular-nums'>{posMoney(sale.total)}</span>
       </div>
+      <CheckoutFailureAlert checkout={checkout} discount={sale.discount} />
+      {hasLines && sale.blockers.length > 0 && (
+        <ul className='text-destructive space-y-0.5 text-xs'>
+          {sale.blockers.map((b) => <li key={b}>• {b}</li>)}
+        </ul>
+      )}
+      <Button size='lg' data-tour='pos-pay-button' className='h-14 w-full rounded-xl text-lg font-medium uppercase'
+        disabled={disabled || checkout.busy} onClick={onPay}>
+        {checkout.busy ? 'Đang xử lý...' : 'Thanh toán'}
+      </Button>
+    </footer>
+  )
 
+  // Thân cuộn: mở đơn thuốc không còn ép nhỏ phần tiền; chân (tổng + nút) luôn ghim dưới.
+  const scroll = 'min-h-0 flex-1 space-y-4 overflow-y-auto pb-4 text-sm'
+
+  return (
+    <>
+      {split ? (
+        <div className={cn('grid min-h-0 grid-cols-[minmax(0,1fr)_27rem] grid-rows-[minmax(0,1fr)]', className)}>
+          <div className={cn(scroll, 'px-6 pt-4')}>{info}</div>
+          {/* Cột tiền: nền khác nhẹ ngăn hai cột; bỏ vạch kẻ đầu cột. */}
+          <div className='bg-muted/30 flex min-h-0 flex-col border-s px-6 pt-4 pb-6'>
+            <div className={cn(scroll, '[&>section:first-child]:border-t-0 [&>section:first-child]:pt-0')}>{money}</div>
+            {footer}
+          </div>
+        </div>
+      ) : (
+        <div className={cn('flex h-full min-h-0 flex-col', inDialog && 'px-4 pt-4 pb-4', className)}>
+          <div className={scroll}>{info}{money}</div>
+          {footer}
+        </div>
+      )}
       <PosMultiPaymentDialog open={multiOpen} onOpenChange={setMultiOpen} total={sale.total} paid={sale.paid} />
-    </div>
+    </>
   )
 }
 
-function Row({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className='flex items-center justify-between gap-4'>
       <span>{label}</span>

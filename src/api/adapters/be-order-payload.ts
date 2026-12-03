@@ -29,7 +29,7 @@ export interface BeOrderCreateBody {
   customerPhone?: string
   customerName?: string
   note?: string
-  prescription?: { code?: string; prescriberName?: string }
+  prescription?: { code?: string; prescriberName?: string; prescribedAt?: string; facility?: string; diagnosis?: string }
   /** Phiếu duyệt (`POST /sales/interaction-approvals`) khi giỏ có cảnh báo tương tác nghiêm trọng. */
   interactionApprovalTokens?: string[]
   /** Bệnh sử khai ngay trong đơn (tối đa 10); cần quyền `health-record:create`. */
@@ -67,11 +67,19 @@ export function toBeOrderReplace(input: BeOrderLinesInput, ctx: BeOrderPayloadCo
       productUnitId, quantity: v.quantity, ...(v.forWhom ? { forWhom: v.forWhom } : {}),
     })),
   }
-  // Mọi trường đơn thuốc đều tuỳ chọn; có object (kể cả `{}`) thì BE ghi đè cả mã đơn lẫn bác sĩ.
+  // Mọi trường đơn thuốc đều tuỳ chọn; có object (kể cả `{}`) thì BE ghi đè toàn bộ. Ô trống không gửi.
   if (input.prescription) {
-    const code = input.prescription.code?.trim()
-    const prescriberName = input.prescription.doctorName.trim()
-    body.prescription = { ...(code ? { code } : {}), ...(prescriberName ? { prescriberName } : {}) }
+    const rx = input.prescription
+    const fields = {
+      code: rx.code,
+      prescriberName: rx.doctorName,
+      prescribedAt: rx.prescribedAt,
+      facility: rx.facility,
+      diagnosis: rx.diagnosis,
+    }
+    body.prescription = Object.fromEntries(
+      Object.entries(fields).flatMap(([key, value]) => (value?.trim() ? [[key, value.trim()]] : [])),
+    )
   }
   // BE không nhận nội dung ghi đè do client tự khai: chỉ nhận phiếu duyệt có chữ ký (BE ký theo đúng giỏ, người bán).
   if (input.interactionOverride?.approvalTokens?.length) {

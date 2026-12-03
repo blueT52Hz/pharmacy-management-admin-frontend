@@ -1,5 +1,6 @@
 import { PAYMENT_METHOD_LABELS, type SalesOrderDetail } from '@/api/contract'
 import { formatMoney } from '@/lib/format-display'
+import { isoToDisplay } from '@/components/date-input'
 import { isOnBehalf, SYSTEM_ACTOR_ID } from '../order-ownership'
 import { formatDateTime } from './sales-orders-columns'
 
@@ -19,14 +20,14 @@ export function SalesOrderBeInfoRows({ order }: { order: SalesOrderDetail }) {
   const rows: [string, string][] = []
   if (order.staffName) rows.push(['Người lập', order.staffName])
   if (order.transactionCode) rows.push(['Mã giao dịch', order.transactionCode])
-  if (order.prescriptionCode || order.prescriberName) {
-    rows.push([
-      'Đơn thuốc',
-      [order.prescriptionCode, order.prescriberName && `BS ${order.prescriberName}`]
-        .filter(Boolean)
-        .join(' · '),
-    ])
-  }
+  const prescriptionRows: [string, string | undefined][] = [
+    ['Mã đơn thuốc', order.prescriptionCode],
+    ['Ngày kê đơn', isoToDisplay(order.prescribedAt ?? '')],
+    ['Bác sĩ kê đơn', order.prescriberName],
+    ['Cơ sở khám bệnh', order.prescriptionFacility],
+    ['Chẩn đoán', order.prescriptionDiagnosis],
+  ]
+  for (const [label, value] of prescriptionRows) if (value) rows.push([label, value])
 
   return (
     <div className='space-y-2 text-sm'>
@@ -82,8 +83,8 @@ export function SalesOrderBeInfoRows({ order }: { order: SalesOrderDetail }) {
         <dl className='space-y-1'>
           {rows.map(([k, v]) => (
             <div key={k} className='flex justify-between gap-4'>
-              <dt className='text-muted-foreground'>{k}</dt>
-              <dd className='text-end'>{v}</dd>
+              <dt className='text-muted-foreground shrink-0'>{k}</dt>
+              <dd className='min-w-0 text-end break-words'>{v}</dd>
             </div>
           ))}
         </dl>
