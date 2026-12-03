@@ -10,7 +10,7 @@ export function DrugFormNoPackagingWarning({ drugId }: { drugId: string | undefi
   const { data } = useCatalogDrugDetail(drugId ?? null)
   if (!hasNoPackaging(data)) return null
   return (
-    <p className='flex items-start gap-1.5 text-xs text-amber-600'>
+    <p role='status' className='flex items-start gap-1.5 text-xs text-amber-600'>
       <AlertTriangle className='mt-0.5 size-3.5 shrink-0' />
       {NO_PACKAGING_WARNING}
     </p>

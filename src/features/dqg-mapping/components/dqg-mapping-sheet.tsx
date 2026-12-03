@@ -55,7 +55,9 @@ export function DqgMappingSheet({ row, canEdit, onOpenChange }: Props) {
           toast.success(
             saved.isFullyMapped
               ? `Đã ghép mã đầy đủ cho ${row.drugName}`
-              : `Đã lưu ghép mã cho ${row.drugName}, còn đơn vị chưa ghép`
+              : saved.mappingProblem === 'NO_PACKAGING'
+                ? `Đã lưu ghép mã cho ${row.drugName}; CSDL Dược chưa có quy cách đóng gói nên chưa gửi được`
+                : `Đã lưu ghép mã cho ${row.drugName}, còn đơn vị chưa ghép`
           )
           onOpenChange(false)
         },
