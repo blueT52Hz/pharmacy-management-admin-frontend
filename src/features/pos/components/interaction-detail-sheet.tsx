@@ -21,11 +21,12 @@ type Props = {
   onApprove: (warning: InteractionWarning) => void
 }
 
-/** Ngăn bên phải: cảnh báo thuốc - thuốc, thuốc - bệnh, thuốc - thức ăn của một thuốc trong giỏ. */
+/** Ngăn bên trái (không che giỏ hàng): cảnh báo thuốc - thuốc, thuốc - bệnh, thuốc - thức ăn của một thuốc trong giỏ. */
 export function InteractionDetailSheet({ target, onClose, sale, notes, notesLoading, notesFailed, onApprove }: Props) {
   return (
     <Sheet open={target !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className='w-full gap-0 sm:max-w-lg'>
+      {/* Luôn chừa chỗ cho thanh cuộn: đổi tab, thu gọn thẻ không làm bố cục co giãn. */}
+      <SheetContent side='left' className='w-full gap-0 [scrollbar-gutter:stable] sm:max-w-lg'>
         {target && (
           <DetailBody key={`${target.drugId}-${target.tab}`} target={target} sale={sale} notes={notes}
             notesLoading={notesLoading} notesFailed={notesFailed} onApprove={onApprove} />

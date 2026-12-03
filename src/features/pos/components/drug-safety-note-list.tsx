@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { INTERACTION_SEVERITY_LABELS } from '@/api/contract'
 import type { DrugSafetyNotes } from '@/api/hooks/use-drug-safety-notes'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 const FIRST_SHOWN = 5
 
@@ -31,17 +33,19 @@ export function DrugSafetyNoteList({ items, loading, failed, hasData, emptyText 
   if (message) return <p className='text-muted-foreground text-sm'>{message}</p>
   return (
     <div className='space-y-2'>
-      <p className='text-muted-foreground text-xs'>Chỉ để tham khảo, không chặn bán. Nguồn: DDInter 2.0</p>
       {(all ? items : items.slice(0, FIRST_SHOWN)).map((n, i) => (
-        <div key={i} className='bg-muted/40 space-y-1 rounded-md border p-3 text-sm'>
-          <div className='flex flex-wrap items-center gap-1.5'>
+        <Collapsible key={i} className='bg-muted/40 rounded-md border p-3 text-sm'>
+          <CollapsibleTrigger className='group flex w-full cursor-pointer flex-wrap items-center gap-1.5 text-left'>
+            <ChevronRight className='size-4 shrink-0 transition-transform group-data-[state=open]:rotate-90' aria-hidden />
             <Badge variant='outline'>{INTERACTION_SEVERITY_LABELS[n.severity]}</Badge>
             <span className='font-medium'>{n.name}</span>
             <span className='text-muted-foreground text-xs'>({n.ingredient})</span>
-          </div>
-          {n.description && <p>{n.description}</p>}
-          {n.management && <p><span className='font-medium'>Xử trí: </span>{n.management}</p>}
-        </div>
+          </CollapsibleTrigger>
+          <CollapsibleContent className='space-y-1 pt-1'>
+            {n.description && <p>{n.description}</p>}
+            {n.management && <p><span className='font-medium'>Xử trí: </span>{n.management}</p>}
+          </CollapsibleContent>
+        </Collapsible>
       ))}
       {!all && items.length > FIRST_SHOWN && (
         <Button type='button' variant='link' size='sm' className='px-0' onClick={() => setAll(true)}>

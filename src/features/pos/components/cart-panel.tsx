@@ -14,9 +14,9 @@ import { CartLinesHeader } from './pos-line-parts'
 import { InteractionDetailSheet, type DetailTarget } from './interaction-detail-sheet'
 import { InteractionLineBadges } from './interaction-line-badges'
 import { InteractionPanel } from './interaction-panel'
-import { PosForWhomChips } from './pos-for-whom-chips'
 import { PosHealthDrafts } from './pos-health-drafts'
 import { PosHealthPanel } from './pos-health-panel'
+import { PosLineNoteInput } from './pos-line-note-input'
 
 type Props = {
   sale: PosSale
@@ -61,8 +61,6 @@ export function CartPanel({ sale, layout, onRequestApproval, onPickGoods }: Prop
           <CustomerCombobox value={customerId} onChange={setCustomerId} disabled={!canSell} />
         </div>
       )}
-      {/* Khai người "Mua cho" một lần ở đây, từng dòng thuốc chỉ chạm chip để gán. */}
-      <PosForWhomChips disabled={!canSell} />
       <div className='min-h-0 flex-1 space-y-2 overflow-y-auto p-px pe-1'>
         {lines.length === 0 ? (
           <div className='text-muted-foreground flex h-full flex-col items-center justify-center gap-2 text-sm'>
@@ -117,10 +115,13 @@ export function CartPanel({ sale, layout, onRequestApproval, onPickGoods }: Prop
                   layout={layout}
                   active={activeIndex === i}
                   onActivate={() => setActiveIndex(i)}
+                  noteInFooter={k === g.indexes.length - 1}
                 />
               ))}
               <InteractionLineBadges
+                note={<PosLineNoteInput index={g.indexes[g.indexes.length - 1]} disabled={!canSell} />}
                 summary={summarizeDrugLine(g.drugId, gate.check, notes.data?.get(g.drugId), gate.isApproved)}
+                prescription={sale.drugById.get(g.drugId)?.isPrescriptionOnly}
                 onOpen={(tab) => setDetail({ drugId: g.drugId, tab })}
               />
             </div>
