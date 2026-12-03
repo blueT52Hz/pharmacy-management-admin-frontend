@@ -12,8 +12,7 @@ import type { useCheckout } from '../lib/use-checkout'
 import type { PosSale } from '../lib/use-pos-sale'
 import { PosPaymentPanel } from './pos-payment-panel'
 import { PosProductGrid } from './pos-product-grid'
-import { PosSearchWithAi } from './pos-search-with-ai'
-import { PriceBookSelect } from './price-book-select'
+import { PosProductSearchBox } from './pos-product-search-box'
 
 const PAGE_SIZE = 18
 
@@ -23,16 +22,14 @@ type Props = {
   payOpen: boolean
   onPayOpenChange: (open: boolean) => void
   onPay: () => void
-  onOpenNlu: () => void
-  onOpenAssistant: () => void
 }
 
 /**
- * Cột phải Bán thường: ô tìm hàng (F3) + 2 nút AI, 3 nút (dạng danh sách/lưới, lọc nhóm,
+ * Tab "Hàng hóa" của Bán thường: một hàng gồm ô tìm hàng (F3) và 3 nút (dạng danh sách/lưới, lọc nhóm,
  * ẩn/hiện ảnh), lưới hàng, phân trang + THANH TOÁN. THANH TOÁN mở hộp thanh toán giữa màn.
  * Ô tìm khách (F4) nằm đầu cột giỏ hàng bên trái (`CartPanel`).
  */
-export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, onPay, onOpenNlu, onOpenAssistant }: Props) {
+export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, onPay }: Props) {
   const [page, setPage] = useState(1)
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [view, setView] = useState<'grid' | 'list'>('grid')
@@ -48,17 +45,9 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
   const iconBtn = 'size-9 text-foreground'
 
   return (
-    <div className='flex h-full min-h-0 flex-col gap-4 max-md:gap-2'>
-      <PosSearchWithAi variant='panel' disabled={!sale.canSell} onOpenNlu={onOpenNlu} onOpenAssistant={onOpenAssistant} />
-      <div className='flex items-center justify-end gap-2'>
-        {/* Điện thoại: tab này không thấy giỏ, nên nhắc nhanh số mặt hàng và tổng tiền ở hàng công cụ. */}
-        <span className='text-muted-foreground me-auto text-sm md:hidden'>
-          {sale.lines.length > 0 ? <>Hoá đơn: <b className='text-foreground tabular-nums'>{sale.lines.length}</b> hàng</> : 'Chạm hàng để thêm'}
-        </span>
-        {/* Bảng giá quyết định giá trong giỏ: chọn ngay ở đây trước khi thêm hàng (điện thoại chọn trong hộp thanh toán). */}
-        <div className='me-auto max-md:hidden'>
-          <PriceBookSelect disabled={!sale.canSell} />
-        </div>
+    <div className='flex min-h-0 flex-1 flex-col gap-4 max-md:gap-2'>
+      <div data-tour='pos-search' className='flex items-center gap-1'>
+        <PosProductSearchBox disabled={!sale.canSell} variant='panel' />
         <Button variant='ghost' size='icon' className={iconBtn} title={view === 'grid' ? 'Dạng danh sách' : 'Dạng lưới'}
           onClick={() => setView((v) => (v === 'grid' ? 'list' : 'grid'))}>
           {view === 'grid' ? <List className='size-5' /> : <LayoutGrid className='size-5' />}
@@ -85,6 +74,10 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
           {showImages ? <ImageOn className='size-5' /> : <ImageOff className='size-5' />}
         </Button>
       </div>
+      {/* Điện thoại: tab này không thấy giỏ, nên nhắc nhanh số mặt hàng đang có. */}
+      <p className='text-muted-foreground text-sm md:hidden'>
+        {sale.lines.length > 0 ? <>Hoá đơn: <b className='text-foreground tabular-nums'>{sale.lines.length}</b> hàng</> : 'Chạm hàng để thêm'}
+      </p>
 
       <div data-tour='pos-product-grid' className='min-h-0 flex-1 overflow-y-auto pt-4 max-md:-me-3 max-md:pe-3 max-md:pt-0'>
         <PosProductGrid items={data?.items ?? []} isLoading={isLoading} view={view} showImages={showImages} disabled={!sale.canSell} />

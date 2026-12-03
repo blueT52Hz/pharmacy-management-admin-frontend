@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { nluFiltersSchema, type NluFilters } from '@/api/contract'
 
 /**
  * Hợp đồng v1 với RAG service (qua BE `/assistant/*`), chi tiết: plans/261105-0118-pos-rag-assistant/design.md.
@@ -35,8 +36,17 @@ export interface AssistantTurn {
   content: string
 }
 
+/** Thuốc hoặc khách được nhắc đến bằng `@` trong câu hỏi. */
+export interface AssistantMention {
+  type: 'drug' | 'customer'
+  id: string
+  /** Tên đúng như trong câu hỏi, không kèm `@`. */
+  label: string
+}
+
 export interface AssistantChatInput {
   question: string
+  mentions?: AssistantMention[]
   /** Các lượt trước, cũ → mới. Baseline bỏ qua; bản hoàn chỉnh dùng để viết lại câu hỏi. */
   history: AssistantTurn[]
   topK?: number
@@ -49,6 +59,8 @@ const sourcesData = z.object({ sources: z.array(assistantSourceSchema) })
 const deltaData = z.object({ text: z.string() })
 const doneData = z.object({ answerId: z.string().nullable().default(null) })
 const errorData = z.object({ message: z.string() })
+/** Câu hỏi là yêu cầu tìm thuốc: trợ lý trả BỘ LỌC, FE tự áp vào danh mục để tồn/giá chỉ có một nguồn. */
+const drugSearchData = z.object({ filters: nluFiltersSchema, recommended: z.boolean().optional() })
 
 export type AssistantStreamEvent =
   | ({ type: 'status' } & z.infer<typeof statusData>)
@@ -56,8 +68,19 @@ export type AssistantStreamEvent =
   | ({ type: 'delta' } & z.infer<typeof deltaData>)
   | ({ type: 'done' } & z.infer<typeof doneData>)
   | ({ type: 'error' } & z.infer<typeof errorData>)
+  | { type: 'drug-search'; filters: NluFilters; recommended?: boolean }
 
-const EVENT_SCHEMAS = { status: statusData, sources: sourcesData, delta: deltaData, done: doneData, error: errorData }
+/** Nguồn câu trả lời: stream SSE thật và bản mock cùng một chữ ký. */
+export type AssistantStream = (input: AssistantChatInput, signal: AbortSignal) => AsyncGenerator<AssistantStreamEvent>
+
+const EVENT_SCHEMAS = {
+  status: statusData,
+  sources: sourcesData,
+  delta: deltaData,
+  done: doneData,
+  error: errorData,
+  'drug-search': drugSearchData,
+}
 type AssistantEventName = keyof typeof EVENT_SCHEMAS
 
 // Không dùng `in` (tên như "toString" lọt qua prototype); `Object.hasOwn` cần lib ES2022, tsconfig đang ES2020.
