@@ -40,7 +40,8 @@ export function RegistrationDuplicateDialog({ error, pending, onResolve, onCance
             <DialogHeader>
               <DialogTitle>Số đăng ký đã có trong danh mục thuốc</DialogTitle>
               <DialogDescription>
-                Đã có thuốc tự thêm cùng số đăng ký. Ghi đè sẽ cập nhật thuốc này theo thông tin trên form.
+                Đã có thuốc tự thêm cùng số đăng ký. Ghi đè sẽ cập nhật thuốc này theo thông tin trên form: ô để trống sẽ
+                bị xoá, cờ kê đơn và kiểm soát đặc biệt lấy theo form.
               </DialogDescription>
             </DialogHeader>
             <div className='space-y-1 rounded-md border p-3'>

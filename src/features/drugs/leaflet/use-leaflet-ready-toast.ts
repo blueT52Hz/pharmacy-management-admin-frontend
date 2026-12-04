@@ -27,7 +27,7 @@ export function useLeafletReadyToast(
     if (before) {
       for (const d of drafts) {
         if (before.get(d.id) === 'PROCESSING' && d.status === 'READY' && !watchedByDialog.has(d.id)) {
-          toast.success('Bản nháp từ ảnh đã sẵn sàng', {
+          toast.success('Tờ HDSD đã đọc xong, chờ đối chiếu', {
             action: { label: 'Mở', onClick: () => openRef.current(d.id) },
           })
         }

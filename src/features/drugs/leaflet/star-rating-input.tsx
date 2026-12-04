@@ -7,7 +7,7 @@ const STARS = [1, 2, 3, 4, 5] as const
 /**
  * Chọn 1-5 sao (nhóm radio): bấm chuột, hoặc mũi tên trái/phải (lên/xuống) khi đang ở nhóm sao. `value = 0` là chưa chọn.
  */
-export function StarRatingInput({ value, onChange, error, label = 'Chấm điểm kết quả đọc ảnh', required }: {
+export function StarRatingInput({ value, onChange, error, label = 'Chấm điểm kết quả đọc', required }: {
   value: number
   onChange: (value: number) => void
   error?: string

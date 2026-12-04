@@ -1,6 +1,6 @@
 import { Loader2, TriangleAlert } from 'lucide-react'
 
-/** Trạng thái sau khi gửi ảnh: đang đọc (chờ OCR) hoặc đọc lỗi. */
+/** Trạng thái sau khi gửi file: đang đọc (chờ OCR) hoặc đọc lỗi. */
 export function LeafletReadStatus({ failed, error }: { failed: boolean; error?: string | null }) {
   return (
     <div className='flex flex-col items-center gap-3 rounded-xl border px-6 py-10 text-center' role='status'>
@@ -14,11 +14,11 @@ export function LeafletReadStatus({ failed, error }: { failed: boolean; error?: 
         </span>
       )}
       <div className='space-y-1'>
-        <p className='text-sm font-semibold'>{failed ? 'Không đọc được ảnh' : 'Đang đọc ảnh...'}</p>
+        <p className='text-sm font-semibold'>{failed ? 'Không đọc được file' : 'Đang đọc file...'}</p>
         <p className='text-muted-foreground text-xs'>
           {failed
-            ? (error ?? 'Bấm "Thử lại" để đọc lại các ảnh đã gửi.')
-            : 'Có thể mất một lúc. Bạn có thể đóng và mở lại sau ở nút "Bản nháp từ ảnh".'}
+            ? (error ?? 'Bấm "Thử lại" để đọc lại file đã gửi.')
+            : 'Có thể mất một lúc. Bạn có thể đóng và mở lại sau ở nút "Bản nháp HDSD".'}
         </p>
       </div>
     </div>

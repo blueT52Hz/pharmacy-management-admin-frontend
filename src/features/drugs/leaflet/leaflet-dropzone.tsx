@@ -7,7 +7,10 @@ import { cn } from '@/lib/utils'
  * đổi màu.
  */
 export function LeafletDropzone({ dragging, onPick, limits }: { dragging: boolean; onPick: () => void; limits: LeafletUploadLimits }) {
-  const rules = ['JPEG, PNG, WebP, HEIC', `Tối đa ${limits.maxImageMb} MiB mỗi ảnh`, `Tối đa ${limits.maxImages} ảnh`]
+  const rules = [
+    `Ảnh JPEG, PNG, WebP, HEIC: tối đa ${limits.maxImages} ảnh, ${limits.maxImageMb} MiB mỗi ảnh`,
+    `Hoặc 1 file PDF (tối đa ${limits.maxPdfPages} trang) hay DOCX, ${limits.maxDocumentMb} MiB`,
+  ]
   return (
     <button
       type='button'
@@ -22,9 +25,9 @@ export function LeafletDropzone({ dragging, onPick, limits }: { dragging: boolea
       </span>
       <span className='space-y-1'>
         <span className='block text-sm font-semibold'>
-          {dragging ? 'Thả ảnh vào đây' : 'Kéo thả ảnh vào đây hoặc bấm để chọn'}
+          {dragging ? 'Thả file vào đây' : 'Kéo thả ảnh hoặc tài liệu vào đây, hoặc bấm để chọn'}
         </span>
-        <span className='text-muted-foreground block text-xs'>Chụp rõ chữ, đủ các mặt của tờ hướng dẫn sử dụng</span>
+        <span className='text-muted-foreground block text-xs'>Ảnh cần rõ chữ, đủ các mặt của tờ hướng dẫn sử dụng</span>
       </span>
       <span className='flex flex-wrap justify-center gap-1.5'>
         {rules.map((rule) => (
