@@ -42,7 +42,7 @@ function LeafletImage({ source, index, className, style }: ImageProps & { source
 }
 
 /**
- * Xem ảnh tờ HDSD: `panel` = ảnh đang chọn cỡ lớn + dải ảnh nhỏ (đặt cạnh ô sửa / form để đối chiếu); `thumbnails` =
+ * Xem ảnh tờ HDSD: `panel` = ảnh đang chọn cỡ lớn + dải ảnh nhỏ (đặt cạnh form để đối chiếu); `thumbnails` =
  * chỉ lưới ảnh nhỏ (panel chi tiết). Bấm ảnh để mở dialog, phóng to / thu nhỏ và chuyển ảnh.
  */
 export function LeafletImageViewer({ source, variant = 'panel', className }: {

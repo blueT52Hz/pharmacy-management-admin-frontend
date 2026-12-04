@@ -10,7 +10,7 @@ export function LeafletMetricsPanel({ metrics, segments }: Pick<LeafletTextEvalu
     ['Lỗi từ (WER)', percent(metrics.wer)],
   ]
   return (
-    <section className='space-y-2 rounded-md border p-3' aria-label='Đánh giá so với bản raw'>
+    <section className='flex h-full flex-col gap-3 p-4' aria-label='Đánh giá so với bản raw'>
       <dl className='grid grid-cols-3 gap-2'>
         {items.map(([label, value]) => (
           <div key={label}>
@@ -22,7 +22,7 @@ export function LeafletMetricsPanel({ metrics, segments }: Pick<LeafletTextEvalu
       <p className='text-muted-foreground text-xs'>
         Xanh là phần bạn thêm, đỏ gạch ngang là phần đã xoá so với bản máy đọc.
       </p>
-      <div className='max-h-56 overflow-y-auto text-sm break-words whitespace-pre-wrap'>
+      <div className='bg-muted/40 min-h-0 flex-1 overflow-y-auto rounded-md p-3 text-sm leading-relaxed break-words whitespace-pre-wrap'>
         {segments.map((segment, i) =>
           segment.op === 'insert' ? (
             <ins key={i} className='bg-emerald-500/20 no-underline'>{segment.text}</ins>

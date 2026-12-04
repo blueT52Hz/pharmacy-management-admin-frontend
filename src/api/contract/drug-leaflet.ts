@@ -51,6 +51,9 @@ export type LeafletUploadLimits = z.infer<typeof leafletUploadLimitsSchema>
 
 const userRefSchema = z.object({ id: z.string(), name: z.string() })
 
+export const leafletFileSchema = z.object({ index: z.number().int(), name: z.string(), contentType: z.string() })
+export type LeafletFile = z.infer<typeof leafletFileSchema>
+
 export const drugLeafletDraftSummarySchema = z.object({
   id: z.string(),
   status: drugLeafletStatusSchema,
@@ -58,14 +61,13 @@ export const drugLeafletDraftSummarySchema = z.object({
   fileKind: leafletFileKindSchema,
   /** 0 với tài liệu PDF/DOCX. */
   imageCount: z.number().int(),
+  /** Rỗng với bản nháp cũ chưa chép file gốc. */
+  files: z.array(leafletFileSchema).default([]),
   /** ISO 8601 */
   createdAt: z.string(),
   createdBy: userRefSchema,
 })
 export type DrugLeafletDraftSummary = z.infer<typeof drugLeafletDraftSummarySchema>
-
-export const leafletFileSchema = z.object({ index: z.number().int(), name: z.string(), contentType: z.string() })
-export type LeafletFile = z.infer<typeof leafletFileSchema>
 
 const nullableText = z.string().nullable()
 
@@ -92,7 +94,6 @@ export const leafletDrugFieldsSchema = z.object({
 export type LeafletDrugFields = z.infer<typeof leafletDrugFieldsSchema>
 
 export const drugLeafletDraftDetailSchema = drugLeafletDraftSummarySchema.extend({
-  files: z.array(leafletFileSchema),
   method: leafletMethodSchema.nullable(),
   engine: nullableText,
   /** Bản raw của máy, không đổi. */
