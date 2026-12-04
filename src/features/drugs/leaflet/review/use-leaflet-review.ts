@@ -30,7 +30,7 @@ export function useLeafletReview(draft: DrugLeafletDraftDetail, reload: () => Pr
     toast.error(leafletErrorMessage(error))
   }
 
-  const evaluate = () => {
+  const evaluate = (onDone?: () => void) => {
     const sent = text
     save.mutate(
       { text: sent, revision },
@@ -39,13 +39,15 @@ export function useLeafletReview(draft: DrugLeafletDraftDetail, reload: () => Pr
           setRevision(result.revision)
           setSavedText(sent)
           setEvaluated({ text: sent, result })
+          onDone?.()
         },
         onError,
       },
     )
   }
 
-  const submitApproval = (evaluation: LeafletEvaluation) => {
+  /** `onDone`: duyệt xong, hoặc trùng bản (phải quay về màn đối chiếu để xử lý). Lỗi khác thì giữ để thử lại. */
+  const submitApproval = (evaluation: LeafletEvaluation, onDone?: () => void) => {
     approve.mutate(
       { ...evaluation, text, revision },
       {
@@ -54,8 +56,12 @@ export function useLeafletReview(draft: DrugLeafletDraftDetail, reload: () => Pr
           setText(next.editedText ?? text)
           setSavedText(next.editedText ?? text)
           toast.success('Đã duyệt tờ HDSD')
+          onDone?.()
         },
-        onError,
+        onError: (error) => {
+          onError(error)
+          if (getApiError(error)?.code === 'DRUG_LEAFLET_REVISION_CONFLICT') onDone?.()
+        },
       },
     )
   }
