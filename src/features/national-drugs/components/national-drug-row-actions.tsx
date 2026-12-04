@@ -1,19 +1,28 @@
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { FileText, MoreHorizontal, Pencil, Trash2, Upload } from 'lucide-react'
 import type { NationalDrugRow } from '@/api/contract'
+import { isLeafletImportEnabled } from '@/api/hooks/use-drug-leaflet-drafts'
 import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
 import { Button } from '@/components/ui/button'
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useNationalDrugsContext } from './national-drugs-provider'
+import { useNationalDrugsContext, type NationalDrugsDialogType } from './national-drugs-provider'
 
-/** Menu Sửa / Xoá của dòng thuốc tự thêm. Thuốc CSDL Dược (chỉ đồng bộ ghi) không có menu. */
+/** Menu dòng thuốc: tờ HDSD (mọi nguồn); Sửa / Xoá chỉ thuốc tự thêm. */
 export function NationalDrugRowActions({ row }: { row: NationalDrugRow }) {
-  const { setOpen, setCurrentRow } = useNationalDrugsContext()
+  const { setOpen, setCurrentRow, setUploadTargetId, setUploadOpen } = useNationalDrugsContext()
   const canUpdate = useCan('product:update')
-  if (row.source !== 'MANUAL' || !row.drugId || !canUpdate || !isRealDomain('national-drug')) return null
-  const openDialog = (dialog: 'edit' | 'delete') => {
+  const canCreate = useCan('product:create')
+  const canRead = useCan('product:read')
+  const drugId = row.drugId
+  if (!drugId || !isRealDomain('national-drug')) return null
+  const leaflet = isLeafletImportEnabled()
+  const canUpload = leaflet && canCreate
+  const canView = leaflet && canRead
+  const canEdit = row.source === 'MANUAL' && canUpdate
+  if (!canUpload && !canView && !canEdit) return null
+  const openDialog = (dialog: NationalDrugsDialogType) => {
     setCurrentRow(row)
     setOpen(dialog)
   }
@@ -25,12 +34,32 @@ export function NationalDrugRowActions({ row }: { row: NationalDrugRow }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
-        <DropdownMenuItem onClick={() => openDialog('edit')}>
-          <Pencil className='size-4' /> Sửa
-        </DropdownMenuItem>
-        <DropdownMenuItem variant='destructive' onClick={() => openDialog('delete')}>
-          <Trash2 className='size-4' /> Xoá
-        </DropdownMenuItem>
+        {canView && (
+          <DropdownMenuItem onClick={() => openDialog('leaflet')}>
+            <FileText className='size-4' /> Tờ HDSD
+          </DropdownMenuItem>
+        )}
+        {canUpload && (
+          <DropdownMenuItem
+            onClick={() => {
+              setUploadTargetId(drugId)
+              setUploadOpen(true)
+            }}
+          >
+            <Upload className='size-4' /> Tải tờ HDSD
+          </DropdownMenuItem>
+        )}
+        {canEdit && (
+          <>
+            {(canView || canUpload) && <DropdownMenuSeparator />}
+            <DropdownMenuItem onClick={() => openDialog('edit')}>
+              <Pencil className='size-4' /> Sửa
+            </DropdownMenuItem>
+            <DropdownMenuItem variant='destructive' onClick={() => openDialog('delete')}>
+              <Trash2 className='size-4' /> Xoá
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

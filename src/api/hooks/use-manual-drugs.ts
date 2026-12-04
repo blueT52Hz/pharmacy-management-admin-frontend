@@ -1,7 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { DuplicateResolution, ManualDrugInput } from '@/api/contract'
+import { z } from 'zod'
+import type { DuplicateResolution, LeafletDrugFields, ManualDrugInput } from '@/api/contract'
 import { api } from '@/api/client'
 import { beCatalogDrugDetailSchema } from './use-catalog-drugs-be'
+import { LEAFLET_DRAFTS_KEY } from './use-drug-leaflet-drafts'
 import { handledByCaller } from './use-rbac-invalidate'
 
 /**
@@ -9,10 +11,9 @@ import { handledByCaller } from './use-rbac-invalidate'
  * Lỗi do caller xử lý theo mã (1614/1616/1617/1618/1619) nên tắt toast toàn cục.
  */
 
-/** Body `POST /drug`: thông tin thuốc, kèm bản nháp ảnh tờ HDSD (+ số sao) và `resolution` khi gửi lại sau lỗi 1617. */
+/** Body `POST /drug`: thông tin thuốc, kèm bản nháp tờ HDSD đã duyệt và `resolution` khi gửi lại sau lỗi 1617. */
 export type CreateManualDrugBody = ManualDrugInput & {
   leafletDraftId?: string
-  rating?: number
   resolution?: DuplicateResolution
 }
 
@@ -32,17 +33,53 @@ function useInvalidateDrugCatalog() {
     ])
 }
 
-export function useCreateManualDrug() {
+/** Bản nháp đã SAVED: GET chi tiết giờ trả 1614 -> bỏ khỏi cache; làm mới danh sách nháp và version. */
+function useForgetSavedLeafletDraft() {
   const qc = useQueryClient()
+  return async (draftId: string) => {
+    qc.removeQueries({ queryKey: [LEAFLET_DRAFTS_KEY, draftId], exact: true })
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: [LEAFLET_DRAFTS_KEY], exact: true }),
+      qc.invalidateQueries({ queryKey: ['drug-leaflet-versions'] }),
+    ])
+  }
+}
+
+export function useCreateManualDrug() {
+  const forgetDraft = useForgetSavedLeafletDraft()
   const invalidate = useInvalidateDrugCatalog()
   return useMutation({
     mutationFn: async (body: CreateManualDrugBody) => beCatalogDrugDetailSchema.parse((await api.post('/drug', body)).data),
     onSuccess: async (_drug, body) => {
-      if (body.leafletDraftId) {
-        // Bản nháp đã SAVED: GET chi tiết giờ trả 1614 -> bỏ khỏi cache để lần invalidate dưới không tải lại nó.
-        qc.removeQueries({ queryKey: ['drug-leaflet-drafts', body.leafletDraftId], exact: true })
-        await qc.invalidateQueries({ queryKey: ['drug-leaflet-drafts'], exact: true })
-      }
+      if (body.leafletDraftId) await forgetDraft(body.leafletDraftId)
+      await invalidate()
+    },
+    onError: handledByCaller,
+  })
+}
+
+const attachResultSchema = z.object({ drugId: z.string(), drugUpdated: z.boolean() })
+
+/** Gắn tờ HDSD đã duyệt vào một thuốc có sẵn, không sửa thông tin thuốc. */
+export function useAttachLeaflet() {
+  const forgetDraft = useForgetSavedLeafletDraft()
+  return useMutation({
+    mutationFn: async ({ draftId, ...body }: { draftId: string; drugId: string; fields: LeafletDrugFields }) =>
+      attachResultSchema.parse((await api.post(`/drug-leaflet-draft/${draftId}/attach`, body)).data),
+    onSuccess: (_result, { draftId }) => forgetDraft(draftId),
+    onError: handledByCaller,
+  })
+}
+
+/** Ghi thông tin vào thuốc tự thêm rồi gắn tờ HDSD (thuốc CSDL Dược thì BE chỉ gắn). */
+export function useAttachAndUpdateLeaflet() {
+  const forgetDraft = useForgetSavedLeafletDraft()
+  const invalidate = useInvalidateDrugCatalog()
+  return useMutation({
+    mutationFn: async ({ draftId, ...body }: { draftId: string; drugId: string; drug: ManualDrugInput }) =>
+      attachResultSchema.parse((await api.post(`/drug-leaflet-draft/${draftId}/attach-and-update`, body)).data),
+    onSuccess: async (_result, { draftId }) => {
+      await forgetDraft(draftId)
       await invalidate()
     },
     onError: handledByCaller,

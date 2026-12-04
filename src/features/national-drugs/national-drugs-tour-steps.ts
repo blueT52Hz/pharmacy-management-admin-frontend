@@ -1,7 +1,7 @@
 import type { PageTour } from '@/features/guided-tour'
 
 // Tour trang Danh sách thuốc, xếp theo thứ tự nhìn từ trên xuống. Nhãn giao diện trích đúng như trong code.
-// Ô lọc nguồn, "Bản nháp từ ảnh", "Thêm thuốc", "Đồng bộ CSDL Dược" phụ thuộc quyền / chế độ mock / có bản nháp hay
+// Ô lọc nguồn, "Bản nháp HDSD", "Thêm thuốc", "Đồng bộ CSDL Dược" phụ thuộc quyền / chế độ mock / có bản nháp hay
 // không nên các bước này tự bị bỏ khi phần tử không hiển thị.
 export const pageTours: PageTour[] = [
   {
@@ -27,16 +27,16 @@ export const pageTours: PageTour[] = [
       },
       {
         target: 'national-drugs-drafts',
-        title: 'Bản nháp từ ảnh',
+        title: 'Bản nháp HDSD',
         content:
-          'Danh sách các lần đọc ảnh tờ hướng dẫn sử dụng chưa lưu thành thuốc. Bấm "Mở" ở bản nháp đã đọc xong để kiểm tra form điền sẵn rồi lưu. Nút này chỉ hiện khi đang có bản nháp.',
+          'Danh sách các tờ hướng dẫn sử dụng đã tải lên nhưng chưa lưu vào thuốc. Bấm "Mở" để đối chiếu, duyệt nội dung rồi lưu vào thuốc. Nút này chỉ hiện khi đang có bản nháp.',
         placement: 'bottom',
       },
       {
         target: 'national-drugs-add',
         title: 'Thêm thuốc',
         content:
-          'Bấm để thêm thuốc chưa có trong CSDL Dược. Trong biểu mẫu, nút "Nhập từ ảnh" (nếu có) cho phép tải ảnh tờ hướng dẫn sử dụng để điền sẵn thông tin. Lưu xong có thể bấm "Tạo hàng hóa luôn" trên thông báo.',
+          'Bấm để thêm thuốc chưa có trong CSDL Dược. Trong biểu mẫu, nút "Nhập từ Ảnh/Tài liệu HDSD" (nếu có) cho phép tải tờ hướng dẫn sử dụng để điền sẵn thông tin. Lưu xong có thể bấm "Tạo hàng hóa luôn" trên thông báo.',
         placement: 'bottom',
       },
       {
