@@ -109,7 +109,8 @@ export function CatalogDrugDrawer({ open, onOpenChange, mode, leafletDraftId = n
       }}
     >
       <DialogContent
-        className={`${SCROLL_DIALOG_CONTENT} rounded-xl ${draftId ? 'sm:max-w-[1560px]' : 'sm:max-w-[1200px]'}`}
+        // Điền từ tờ HDSD: gần kín màn hình như màn đối chiếu (hai khung cao hết modal).
+        className={`${SCROLL_DIALOG_CONTENT} rounded-xl ${draftId ? 'h-[96svh] sm:max-w-[98vw]' : 'sm:max-w-[1200px]'}`}
         // Bấm nhầm ra ngoài không được làm mất cả form đang nhập.
         onInteractOutside={(e) => e.preventDefault()}
       >
