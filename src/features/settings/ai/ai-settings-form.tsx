@@ -15,6 +15,7 @@ import { OcrMockWarning } from '../ocr/ocr-mock-warning'
 import { AI_PAGE } from './ai-page-meta'
 import { buildAiSettingsPatch } from './build-ai-settings-patch'
 import { AiSummaryCard } from './ai-summary-card'
+import { AssistantMockAnswersRow } from './assistant-mock-answers-row'
 import {
   aiSettingsFormSchema,
   toAiFormValues,
@@ -76,6 +77,7 @@ export function AiSettingsForm({ settings }: { settings: AiSettings }) {
           </SettingsRows>
         </form>
       </Form>
+      <AssistantMockAnswersRow />
     </SettingsPage>
   )
 }

@@ -8,7 +8,10 @@ import { SCROLL_BODY } from '@/components/ui/scroll-layout'
 import type { AssistantMention } from '../api/assistant-contract'
 import { CAPABILITY_ANSWER, SAMPLE_DOSE_ANSWER } from '../api/assistant-mock-answers'
 import { createMockAssistantStream, RECOMMEND_QUESTION } from '../api/assistant-mock-stream'
+import { streamAssistantChat } from '../api/assistant-stream-client'
+import { useAssistantInfo } from '../api/use-assistant-info'
 import { useAssistantChatStore } from '../lib/assistant-chat-store'
+import { useAssistantMockPreferenceStore } from '../lib/assistant-mock-preference-store'
 import { useChatHistoryStore } from '../lib/chat-history-store'
 import { useAssistantChat } from '../lib/use-assistant-chat'
 import { AssistantComposer } from './assistant-composer'
@@ -18,7 +21,7 @@ import { AssistantSuggestions } from './assistant-suggestions'
 /** Cách đáy bao nhiêu px thì vẫn coi là "đang ở cuối" và tự cuộn theo chữ mới. */
 const STICK_TO_BOTTOM_PX = 80
 
-const SEARCH_SUGGESTIONS = [
+const MOCK_SUGGESTIONS = [
   CAPABILITY_ANSWER.question,
   SAMPLE_DOSE_ANSWER.question,
   RECOMMEND_QUESTION,
@@ -35,7 +38,14 @@ export type RenderDrugResults = (
 /** Màn hội thoại: thanh tiêu đề, tin nhắn (hoặc màn trống canh giữa) và khung nhập. */
 export function AssistantConversationView({ renderDrugResults }: { renderDrugResults: RenderDrugResults }) {
   const { data: categories } = useDrugCategories()
-  const stream = useMemo(() => createMockAssistantStream(categories ?? []), [categories])
+  const mockAnswers = useAssistantMockPreferenceStore((s) => s.mockAnswers)
+  const info = useAssistantInfo(!mockAnswers)
+  const stream = useMemo(
+    () => (mockAnswers ? createMockAssistantStream(categories ?? []) : streamAssistantChat),
+    [mockAnswers, categories]
+  )
+  const suggestions = mockAnswers ? MOCK_SUGGESTIONS : (info.data?.suggestions ?? [])
+  const feedbackEnabled = !mockAnswers && info.data?.features.feedback === true
   const { conversation, messages, busy, ask, stop } = useAssistantChat(stream)
   const open = useAssistantChatStore((s) => s.open)
   const showHistory = useAssistantChatStore((s) => s.showHistory)
@@ -61,9 +71,11 @@ export function AssistantConversationView({ renderDrugResults }: { renderDrugRes
             <h2 className='min-w-0 truncate font-semibold tracking-tight' title={conversation?.title}>
               {conversation?.title ?? 'Cuộc trò chuyện mới'}
             </h2>
-            <Badge variant='secondary' className='shrink-0 text-[10px]'>
-              Bản mẫu
-            </Badge>
+            {mockAnswers && (
+              <Badge variant='secondary' className='shrink-0 text-[10px]'>
+                Bản mẫu
+              </Badge>
+            )}
           </div>
           <p className='text-muted-foreground mt-0.5 text-xs'>
             Chỉ để tham khảo, dược sĩ chịu trách nhiệm tư vấn cuối cùng.
@@ -92,8 +104,13 @@ export function AssistantConversationView({ renderDrugResults }: { renderDrugRes
             <span className='bg-primary/10 text-primary grid size-14 place-items-center rounded-2xl'>
               <Bot className='size-7' />
             </span>
-            <p className='text-muted-foreground max-w-72'>Hỏi về thuốc hoặc mô tả loại thuốc bạn cần tìm.</p>            <div className='w-full max-w-sm'>
-              <AssistantSuggestions serverSuggestions={SEARCH_SUGGESTIONS} onPick={onAsk} disabled={busy} />
+            <p className='text-muted-foreground max-w-72'>
+              {mockAnswers
+                ? 'Hỏi về thuốc hoặc mô tả loại thuốc bạn cần tìm.'
+                : 'Hỏi về công dụng, liều dùng, chống chỉ định của thuốc.'}
+            </p>
+            <div className='w-full max-w-sm'>
+              <AssistantSuggestions serverSuggestions={suggestions} onPick={onAsk} disabled={busy} />
             </div>
           </div>
         ) : (
@@ -109,7 +126,7 @@ export function AssistantConversationView({ renderDrugResults }: { renderDrugRes
                 ? renderDrugResults(m.drugFilters, (next) => patch(m.id, () => ({ drugFilters: next })), m.recommended)
                 : undefined
               return (
-                <AssistantMessageItem key={m.id} message={m} feedbackEnabled={false} onRetry={retry}
+                <AssistantMessageItem key={m.id} message={m} feedbackEnabled={feedbackEnabled} onRetry={retry}
                   drugResults={drugResults} />
               )
             })}          </div>
@@ -117,7 +134,7 @@ export function AssistantConversationView({ renderDrugResults }: { renderDrugRes
       </div>
 
       <div className='pt-2'>
-        <AssistantComposer busy={busy} onAsk={onAsk} onStop={stop} />
+        <AssistantComposer busy={busy} toolsEnabled={mockAnswers} onAsk={onAsk} onStop={stop} />
       </div>
     </div>
   )
