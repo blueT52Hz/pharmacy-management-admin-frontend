@@ -1,18 +1,20 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, ImageOff } from 'lucide-react'
-import { useDrugLeafletImage } from '@/api/hooks/use-drug-leaflet-drafts'
+import { ChevronLeft, ChevronRight, ImageOff, ZoomIn, ZoomOut } from 'lucide-react'
+import { useLeafletFile } from '@/api/hooks/use-drug-leaflet-file'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 
 /**
- * Nguồn ảnh tờ HDSD: bản nháp (ảnh tải qua BE kèm token, theo chỉ số 0..count-1) hoặc danh sách URL dùng thẳng làm
- * `src` (ảnh đã lưu của thuốc nhập tay - adapter đã qua `toImageSrc`).
+ * Nguồn ảnh tờ HDSD: file gốc cần đăng nhập (đường API, tải kèm token) hoặc danh sách URL dùng thẳng làm `src`
+ * (ảnh đã lưu của thuốc nhập tay trước đây - adapter đã qua `toImageSrc`).
  */
-export type LeafletImageSource = { draftId: string; count: number } | { urls: string[] }
+export type LeafletImageSource = { paths: string[] } | { urls: string[] }
 
-const countOf = (source: LeafletImageSource) => ('urls' in source ? source.urls.length : source.count)
+const ZOOM_STEPS = [1, 1.5, 2, 3]
+
+const countOf = (source: LeafletImageSource) => ('urls' in source ? source.urls.length : source.paths.length)
 
 function ImageState({ failed, className }: { failed: boolean; className?: string }) {
   if (!failed) return <Skeleton className={cn('size-full min-h-16', className)} />
@@ -23,21 +25,25 @@ function ImageState({ failed, className }: { failed: boolean; className?: string
   )
 }
 
-function DraftImage({ draftId, index, className }: { draftId: string; index: number; className?: string }) {
-  const { url, isError } = useDrugLeafletImage(draftId, index)
+type ImageProps = { index: number; className?: string; style?: React.CSSProperties }
+
+function AuthedImage({ path, index, className, style }: ImageProps & { path: string }) {
+  const { url, isError } = useLeafletFile(path)
   if (!url) return <ImageState failed={isError} className={className} />
-  return <img src={url} alt={`Ảnh tờ HDSD ${index + 1}`} className={className} />
+  return <img src={url} alt={`Ảnh tờ HDSD ${index + 1}`} className={className} style={style} />
 }
 
-/** Một ảnh theo nguồn. Ảnh bản nháp dùng chung cache theo (bản nháp, chỉ số) nên ảnh nhỏ và ảnh lớn chỉ tải một lần. */
-function LeafletImage({ source, index, className }: { source: LeafletImageSource; index: number; className?: string }) {
-  if ('urls' in source) return <img src={source.urls[index]} alt={`Ảnh tờ HDSD ${index + 1}`} className={className} />
-  return <DraftImage draftId={source.draftId} index={index} className={className} />
+/** Một ảnh theo nguồn. Ảnh cần đăng nhập dùng chung cache theo đường API nên ảnh nhỏ và ảnh lớn chỉ tải một lần. */
+function LeafletImage({ source, index, className, style }: ImageProps & { source: LeafletImageSource }) {
+  if ('urls' in source) {
+    return <img src={source.urls[index]} alt={`Ảnh tờ HDSD ${index + 1}`} className={className} style={style} />
+  }
+  return <AuthedImage path={source.paths[index]} index={index} className={className} style={style} />
 }
 
 /**
- * Xem ảnh tờ HDSD: `panel` = ảnh đang chọn cỡ lớn + dải ảnh nhỏ (đặt cạnh form để đối chiếu); `thumbnails` = chỉ lưới
- * ảnh nhỏ (panel chi tiết). Bấm ảnh để phóng to trong dialog, chuyển ảnh bằng nút trước/sau.
+ * Xem ảnh tờ HDSD: `panel` = ảnh đang chọn cỡ lớn + dải ảnh nhỏ (đặt cạnh ô sửa / form để đối chiếu); `thumbnails` =
+ * chỉ lưới ảnh nhỏ (panel chi tiết). Bấm ảnh để mở dialog, phóng to / thu nhỏ và chuyển ảnh.
  */
 export function LeafletImageViewer({ source, variant = 'panel', className }: {
   source: LeafletImageSource
@@ -47,9 +53,11 @@ export function LeafletImageViewer({ source, variant = 'panel', className }: {
   const count = countOf(source)
   const [selected, setSelected] = useState(0)
   const [zoomed, setZoomed] = useState(false)
+  const [zoom, setZoom] = useState(0)
   if (count === 0) return null
   const current = Math.min(selected, count - 1)
   const go = (step: number) => setSelected((current + step + count) % count)
+  const scale = ZOOM_STEPS[zoom]
 
   return (
     <div className={cn('space-y-2', className)}>
@@ -84,25 +92,44 @@ export function LeafletImageViewer({ source, variant = 'panel', className }: {
         ))}
       </div>
 
-      <Dialog open={zoomed} onOpenChange={setZoomed}>
+      <Dialog
+        open={zoomed}
+        onOpenChange={(open) => {
+          setZoomed(open)
+          if (!open) setZoom(0)
+        }}
+      >
         <DialogContent className='flex max-h-[96svh] flex-col sm:max-w-[min(1100px,96vw)]'>
           <DialogHeader>
             <DialogTitle>Ảnh tờ HDSD {current + 1}/{count}</DialogTitle>
             <DialogDescription className='sr-only'>Ảnh tờ hướng dẫn sử dụng phóng to</DialogDescription>
           </DialogHeader>
           <div className='min-h-0 flex-1 overflow-auto'>
-            <LeafletImage source={source} index={current} className='mx-auto max-h-[80svh] object-contain' />
+            <LeafletImage
+              source={source}
+              index={current}
+              className={cn('mx-auto', scale === 1 ? 'max-h-[75svh] object-contain' : 'max-w-none')}
+              style={scale === 1 ? undefined : { width: `${scale * 100}%` }}
+            />
           </div>
-          {count > 1 && (
-            <div className='flex justify-center gap-2'>
-              <Button type='button' variant='outline' size='sm' onClick={() => go(-1)}>
-                <ChevronLeft className='size-4' /> Ảnh trước
-              </Button>
-              <Button type='button' variant='outline' size='sm' onClick={() => go(1)}>
-                Ảnh sau <ChevronRight className='size-4' />
-              </Button>
-            </div>
-          )}
+          <div className='flex flex-wrap justify-center gap-2'>
+            <Button type='button' variant='outline' size='sm' disabled={zoom === 0} onClick={() => setZoom(zoom - 1)}>
+              <ZoomOut className='size-4' /> Thu nhỏ
+            </Button>
+            <Button type='button' variant='outline' size='sm' disabled={zoom === ZOOM_STEPS.length - 1} onClick={() => setZoom(zoom + 1)}>
+              <ZoomIn className='size-4' /> Phóng to
+            </Button>
+            {count > 1 && (
+              <>
+                <Button type='button' variant='outline' size='sm' onClick={() => go(-1)}>
+                  <ChevronLeft className='size-4' /> Ảnh trước
+                </Button>
+                <Button type='button' variant='outline' size='sm' onClick={() => go(1)}>
+                  Ảnh sau <ChevronRight className='size-4' />
+                </Button>
+              </>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

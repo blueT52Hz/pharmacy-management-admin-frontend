@@ -7,7 +7,7 @@ import { LeafletDraftsButton } from '@/features/drugs/leaflet/leaflet-drafts-but
 import { useNationalDrugsContext } from './national-drugs-provider'
 
 /**
- * "Bản nháp từ ảnh (N)" + "Thêm thuốc". Chỉ có ở chế độ BE thật (mock không có API thêm thuốc) và khi có quyền
+ * "Bản nháp HDSD (N)" + "Thêm thuốc". Chỉ có ở chế độ BE thật (mock không có API thêm thuốc) và khi có quyền
  * `product:create`.
  */
 export function NationalDrugsPrimaryButtons() {

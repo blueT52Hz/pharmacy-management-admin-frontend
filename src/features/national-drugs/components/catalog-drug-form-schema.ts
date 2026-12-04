@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { specialControlTypeSchema, type LeafletDrugFields, type ManualDrugInput } from '@/api/contract'
+import { leafletDrugFieldsSchema, specialControlTypeSchema, type LeafletDrugFields, type ManualDrugInput } from '@/api/contract'
 import type { BeCatalogDrugDetail } from '@/api/hooks/use-catalog-drugs-be'
 
 /** Chuỗi tuỳ chọn, tối đa `max` ký tự (độ dài cột bảng `drugs` của BE; vượt thì BE trả 400). */
@@ -58,8 +58,9 @@ export const emptyCatalogDrugForm = (): CatalogDrugFormValues => fill({}, false)
 /** Mở form Sửa từ chi tiết thuốc (`GET /drug/:id`). */
 export const fromCatalogDrugDetail = (d: BeCatalogDrugDetail): CatalogDrugFormValues => fill(d, d.isPrescription)
 
-/** Điền form từ bản nháp tờ HDSD đã READY: trường OCR không đọc được để trống; kê đơn để người dùng tự chọn. */
-export const fromLeafletDrugFields = (f: LeafletDrugFields): CatalogDrugFormValues => fill(f, false)
+/** Các trường tờ HDSD đang có trên form, dùng khi chỉ gắn tờ HDSD vào thuốc (không qua kiểm trường bắt buộc). */
+export const toLeafletFieldsBody = (v: CatalogDrugFormValues): LeafletDrugFields =>
+  Object.fromEntries(leafletDrugFieldsSchema.keyof().options.map((k) => [k, v[k].trim() || null])) as LeafletDrugFields
 
 /**
  * Form -> body BE. Trường tuỳ chọn để trống gửi `null` (không phải `undefined`): BE bỏ qua `undefined` khi sửa nên

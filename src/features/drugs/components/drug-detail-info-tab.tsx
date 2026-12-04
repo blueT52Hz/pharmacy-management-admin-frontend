@@ -9,7 +9,7 @@ import { useUnits } from '@/api/hooks/use-units'
 import { formatDateTime, formatMoney } from '@/lib/format-display'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
-import { LeafletImageViewer } from '../leaflet/leaflet-image-viewer'
+import { DrugLeafletInfoCard } from '../leaflet/versions/drug-leaflet-info-card'
 import { BeMissingIf } from './be-missing-if'
 import { DrugImageGallery, DrugTitleBlock } from './drug-detail-info-header'
 
@@ -161,12 +161,7 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
           </table>
         </InfoCard>
       </div>
-      {/* Ảnh tờ HDSD của thuốc nhập tay: ảnh nhỏ, bấm phóng to. */}
-      {isDrug && drug.leafletImageUrls && drug.leafletImageUrls.length > 0 && (
-        <InfoCard title='Tờ HDSD' className='max-w-md'>
-          <LeafletImageViewer source={{ urls: drug.leafletImageUrls }} variant='thumbnails' className='pt-1' />
-        </InfoCard>
-      )}
+      {isDrug && <DrugLeafletInfoCard drug={drug} />}
     </div>
   )
 }

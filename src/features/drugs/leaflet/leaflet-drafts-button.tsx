@@ -13,8 +13,8 @@ import { leafletErrorMessage } from './leaflet-error-message'
 import { useLeafletReadyToast } from './use-leaflet-ready-toast'
 
 /**
- * Nút "Bản nháp từ ảnh (N)" + popover danh sách; cũng là nơi theo dõi PROCESSING -> READY để báo toast.
- * `onOpenDraft`: mở drawer thêm thuốc điền từ bản nháp (màn Danh sách thuốc).
+ * Nút "Bản nháp HDSD (N)" + popover danh sách; cũng là nơi theo dõi PROCESSING -> READY để báo toast.
+ * `onOpenDraft`: sang màn đối chiếu của bản nháp.
  */
 export function LeafletDraftsButton({ onOpenDraft: openDraft }: { onOpenDraft: (draftId: string) => void }) {
   const { data: drafts } = useDrugLeafletDrafts()
@@ -43,7 +43,7 @@ export function LeafletDraftsButton({ onOpenDraft: openDraft }: { onOpenDraft: (
     <>
       <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
         <PopoverTrigger asChild>
-          <Button data-tour='national-drugs-drafts' variant='outline' size='sm'><FileText className='size-4' /> Bản nháp từ ảnh ({list.length})</Button>
+          <Button data-tour='national-drugs-drafts' variant='outline' size='sm'><FileText className='size-4' /> Bản nháp HDSD ({list.length})</Button>
         </PopoverTrigger>
         <PopoverContent align='end' className='w-96 max-w-[90vw]'>
           <ul className='divide-y max-h-96 overflow-y-auto'>

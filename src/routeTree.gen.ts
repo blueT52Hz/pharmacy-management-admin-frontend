@@ -81,6 +81,7 @@ import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenti
 import { Route as AuthenticatedDisposalsNewRouteImport } from './routes/_authenticated/disposals/new'
 import { Route as AuthenticatedDisposalsIdRouteImport } from './routes/_authenticated/disposals/$id'
 import { Route as AuthenticatedComingSoonFeatureRouteImport } from './routes/_authenticated/coming-soon/$feature'
+import { Route as AuthenticatedDrugCatalogLeafletDraftIdRouteImport } from './routes/_authenticated/drug-catalog/leaflet.$draftId'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -498,6 +499,12 @@ const AuthenticatedComingSoonFeatureRoute =
     path: '/coming-soon/$feature',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedDrugCatalogLeafletDraftIdRoute =
+  AuthenticatedDrugCatalogLeafletDraftIdRouteImport.update({
+    id: '/drug-catalog/leaflet/$draftId',
+    path: '/drug-catalog/leaflet/$draftId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -571,6 +578,7 @@ export interface FileRoutesByFullPath {
   '/suppliers/': typeof AuthenticatedSuppliersIndexRoute
   '/units/': typeof AuthenticatedUnitsIndexRoute
   '/users/': typeof AuthenticatedUsersIndexRoute
+  '/drug-catalog/leaflet/$draftId': typeof AuthenticatedDrugCatalogLeafletDraftIdRoute
 }
 export interface FileRoutesByTo {
   '/forgot-password': typeof authForgotPasswordRoute
@@ -643,6 +651,7 @@ export interface FileRoutesByTo {
   '/suppliers': typeof AuthenticatedSuppliersIndexRoute
   '/units': typeof AuthenticatedUnitsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
+  '/drug-catalog/leaflet/$draftId': typeof AuthenticatedDrugCatalogLeafletDraftIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -718,6 +727,7 @@ export interface FileRoutesById {
   '/_authenticated/suppliers/': typeof AuthenticatedSuppliersIndexRoute
   '/_authenticated/units/': typeof AuthenticatedUnitsIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
+  '/_authenticated/drug-catalog/leaflet/$draftId': typeof AuthenticatedDrugCatalogLeafletDraftIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -793,6 +803,7 @@ export interface FileRouteTypes {
     | '/suppliers/'
     | '/units/'
     | '/users/'
+    | '/drug-catalog/leaflet/$draftId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/forgot-password'
@@ -865,6 +876,7 @@ export interface FileRouteTypes {
     | '/suppliers'
     | '/units'
     | '/users'
+    | '/drug-catalog/leaflet/$draftId'
   id:
     | '__root__'
     | '/_authenticated'
@@ -939,6 +951,7 @@ export interface FileRouteTypes {
     | '/_authenticated/suppliers/'
     | '/_authenticated/units/'
     | '/_authenticated/users/'
+    | '/_authenticated/drug-catalog/leaflet/$draftId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1458,6 +1471,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedComingSoonFeatureRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/drug-catalog/leaflet/$draftId': {
+      id: '/_authenticated/drug-catalog/leaflet/$draftId'
+      path: '/drug-catalog/leaflet/$draftId'
+      fullPath: '/drug-catalog/leaflet/$draftId'
+      preLoaderRoute: typeof AuthenticatedDrugCatalogLeafletDraftIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -1549,6 +1569,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSuppliersIndexRoute: typeof AuthenticatedSuppliersIndexRoute
   AuthenticatedUnitsIndexRoute: typeof AuthenticatedUnitsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
+  AuthenticatedDrugCatalogLeafletDraftIdRoute: typeof AuthenticatedDrugCatalogLeafletDraftIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -1609,6 +1630,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSuppliersIndexRoute: AuthenticatedSuppliersIndexRoute,
   AuthenticatedUnitsIndexRoute: AuthenticatedUnitsIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
+  AuthenticatedDrugCatalogLeafletDraftIdRoute:
+    AuthenticatedDrugCatalogLeafletDraftIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

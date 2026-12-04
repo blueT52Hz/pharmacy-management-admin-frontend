@@ -19,12 +19,14 @@ import { unwatchLeafletDraft, watchLeafletDraft } from './use-leaflet-ready-toas
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Bản nháp READY trong lúc dialog mở: mở drawer thêm thuốc điền từ bản nháp. */
+  /** Bản nháp READY trong lúc dialog mở: sang màn đối chiếu. */
   onOpenDraft: (draftId: string) => void
+  /** Tải tờ HDSD cho một thuốc đã có. */
+  targetDrugId?: string
 }
 
-/** Chọn ảnh HDSD theo giới hạn trong cài đặt, gửi lên rồi chờ OCR; READY thì tự mở drawer thêm thuốc đã điền sẵn. */
-export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft }: Props) {
+/** Chọn ảnh/tài liệu HDSD theo giới hạn trong cài đặt, gửi lên rồi chờ trích text; READY thì sang màn đối chiếu. */
+export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft, targetDrugId }: Props) {
   const [files, setFiles] = useState<File[]>([])
   const [draftId, setDraftId] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -52,11 +54,12 @@ export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft
     setDragging(false)
   }
 
-  // Bản nháp READY trong lúc dialog mở: đóng dialog và mở drawer (như nút "Mở").
+  // Bản nháp READY trong lúc dialog mở: đóng dialog và sang màn đối chiếu (như nút "Mở").
   useEffect(() => {
     if (open && draftId && status === 'READY') {
-      openDraft(draftId)
       reset()
+      onOpenChange(false)
+      openDraft(draftId)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, draftId, status])
@@ -79,14 +82,14 @@ export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft
 
   const submit = () => {
     setSubmitError(null)
-    create.mutate(files, {
+    create.mutate({ files, targetDrugId }, {
       onSuccess: ({ id }) => {
         watchLeafletDraft(id)
         setDraftId(id)
       },
       onError: (e) => {
         setSubmitError(leafletErrorMessage(e))
-        // Admin có thể vừa hạ giới hạn: lấy lại để danh sách ảnh báo đúng chỗ vượt.
+        // Admin có thể vừa hạ giới hạn: lấy lại để danh sách file báo đúng chỗ vượt.
         void limitsQuery.refetch()
       },
     })
@@ -98,7 +101,7 @@ export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft
   }
 
   const pick = () => inputRef.current?.click()
-  // Chỉ nhận thả file khi còn ở bước chọn ảnh, đã có giới hạn và không đang gửi.
+  // Chỉ nhận thả file khi còn ở bước chọn file, đã có giới hạn và không đang gửi.
   const canDrop = draftId === null && !!limits && !create.isPending
 
   return (
@@ -120,8 +123,10 @@ export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft
         }}
       >
         <DialogHeader className='text-start'>
-          <DialogTitle>Nhập thuốc từ ảnh HDSD</DialogTitle>
-          <DialogDescription>Tải ảnh tờ hướng dẫn sử dụng, đọc xong sẽ tự điền form thuốc.</DialogDescription>
+          <DialogTitle>{targetDrugId ? 'Tải tờ HDSD' : 'Nhập từ Ảnh/Tài liệu HDSD'}</DialogTitle>
+          <DialogDescription>
+            Tải ảnh, PDF hoặc DOCX của tờ hướng dẫn sử dụng. Đọc xong bạn đối chiếu và duyệt nội dung.
+          </DialogDescription>
         </DialogHeader>
 
         {draftId === null ? (
@@ -170,7 +175,7 @@ export function LeafletUploadDialog({ open, onOpenChange, onOpenDraft: openDraft
               <Button variant='outline' disabled={create.isPending} onClick={() => handleClose(false)}>Huỷ</Button>
               <Button disabled={!canSubmit} onClick={submit}>
                 {create.isPending ? <Loader2 className='size-4 animate-spin' /> : <ScanText className='size-4' />}
-                {files.length > 0 ? `Đọc ${files.length} ảnh` : 'Đọc ảnh'}
+                {files.length > 0 ? `Đọc ${files.length} file` : 'Đọc file'}
               </Button>
             </>
           ) : (

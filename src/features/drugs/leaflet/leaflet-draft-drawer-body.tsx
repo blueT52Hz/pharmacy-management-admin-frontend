@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
+import type { DrugLeafletDraftDetail } from '@/api/contract'
+import { leafletDraftFilePath } from '@/api/hooks/use-drug-leaflet-file'
 import { Skeleton } from '@/components/ui/skeleton'
-import { LeafletImageViewer } from './leaflet-image-viewer'
+import { LeafletOriginalViewer } from './review/leaflet-original-viewer'
 
 /** Khung chờ khi bản nháp chưa tải / chưa điền xong form (giữ bố cục các thẻ của form). */
 function LeafletDraftSkeleton() {
@@ -17,22 +19,21 @@ function LeafletDraftSkeleton() {
 }
 
 /**
- * Thân drawer tạo thuốc từ bản nháp: form bên trái (tự cuộn), ảnh tờ HDSD bên phải để đối chiếu khi sửa. Màn hẹp
- * (dưới lg) ảnh nằm dưới form, giới hạn chiều cao. `children` là phần tử `<form>` đang cuộn của drawer.
+ * Thân drawer thuốc điền từ bản nháp: form bên trái (tự cuộn), file gốc tờ HDSD bên phải để đối chiếu. Màn hẹp (dưới
+ * lg) file nằm dưới form, giới hạn chiều cao. `children` là phần tử `<form>` đang cuộn của drawer.
  */
-export function LeafletDraftDrawerBody({ draftId, imageCount, loading, children }: {
-  draftId: string
-  imageCount: number
+export function LeafletDraftDrawerBody({ draft, loading, children }: {
+  draft: DrugLeafletDraftDetail | undefined
   loading: boolean
   children: ReactNode
 }) {
   return (
     <div className='flex min-h-0 flex-1 flex-col lg:flex-row'>
       {loading ? <LeafletDraftSkeleton /> : children}
-      <aside className='max-h-[35svh] shrink-0 overflow-y-auto border-t px-4 py-3 lg:max-h-none lg:w-[360px] lg:border-t-0 lg:border-s'>
-        <p className='mb-2 text-sm font-semibold'>Ảnh tờ HDSD</p>
-        {imageCount > 0
-          ? <LeafletImageViewer source={{ draftId, count: imageCount }} />
+      <aside className='max-h-[35svh] shrink-0 overflow-y-auto border-t px-4 py-3 lg:max-h-none lg:w-[440px] lg:border-t-0 lg:border-s'>
+        <p className='mb-2 text-sm font-semibold'>File gốc tờ HDSD</p>
+        {draft
+          ? <LeafletOriginalViewer fileKind={draft.fileKind} files={draft.files} pathOf={(i) => leafletDraftFilePath(draft.id, i)} />
           : <Skeleton className='h-64' />}
       </aside>
     </div>

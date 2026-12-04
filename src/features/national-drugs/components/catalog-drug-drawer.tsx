@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertTriangle, ImageUp } from 'lucide-react'
+import { ImageUp } from 'lucide-react'
 import { isLeafletImportEnabled } from '@/api/hooks/use-drug-leaflet-drafts'
 import { useCatalogDrugDetail } from '@/api/hooks/use-catalog-drugs-be'
 import { Button } from '@/components/ui/button'
@@ -12,25 +12,25 @@ import { Form } from '@/components/ui/form'
 import { SCROLL_BODY, SCROLL_DIALOG_CONTENT } from '@/components/ui/scroll-layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LeafletDraftDrawerBody } from '@/features/drugs/leaflet/leaflet-draft-drawer-body'
-import { DrugBriefText, RegistrationDuplicateDialog } from '@/features/drugs/leaflet/registration-duplicate-dialog'
-import { StarRatingInput } from '@/features/drugs/leaflet/star-rating-input'
+import { RegistrationDuplicateDialog } from '@/features/drugs/leaflet/registration-duplicate-dialog'
 import { CatalogDrugFormFields } from './catalog-drug-form-fields'
 import {
   catalogDrugFormSchema, emptyCatalogDrugForm, fromCatalogDrugDetail, type CatalogDrugFormValues,
 } from './catalog-drug-form-schema'
+import { LeafletAttachDqgPanel } from './leaflet-attach-dqg-panel'
+import { LeafletFormNotice } from './leaflet-form-notice'
 import { useCatalogDrugLeafletPrefill } from './use-catalog-drug-leaflet-prefill'
 import { useCatalogDrugSave, type CatalogDrugMode } from './use-catalog-drug-save'
 
 const FORM_ID = 'catalog-drug-form'
-const RATING_REQUIRED = 'Chọn số sao trước khi lưu'
 
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   mode: CatalogDrugMode
-  /** Bản nháp tờ HDSD (chỉ khi thêm): form điền từ bản nháp, ảnh hiện bên phải, chấm sao bắt buộc khi lưu. */
+  /** Bản nháp tờ HDSD đã duyệt (chỉ khi `mode` là thêm): form điền từ bản nháp, file gốc hiện bên phải. */
   leafletDraftId?: string | null
-  /** Nút "Nhập từ ảnh" (chỉ khi thêm, chưa có bản nháp): caller đóng drawer và mở dialog tải ảnh. */
+  /** Nút "Nhập từ Ảnh/Tài liệu HDSD" (chỉ khi thêm, chưa có bản nháp): caller mở dialog tải file. */
   onImportFromImage?: () => void
 }
 
@@ -54,48 +54,46 @@ export function CatalogDrugDrawer({ open, onOpenChange, mode, leafletDraftId = n
   }, [detail.data, form])
 
   const leaflet = useCatalogDrugLeafletPrefill({ draftId, form, onClose: close })
-  const [rating, setRating] = useState(0)
-  const [ratingError, setRatingError] = useState<string>()
+  const target = draftId ? (leaflet.draft?.targetDrug ?? null) : null
+  const attachOnly = target !== null && leaflet.mode === 'attach'
   const save = useCatalogDrugSave({
     mode,
     draftId,
+    updateTargetId: target && leaflet.mode === 'attach-update' ? target.id : null,
     onDone: () => {
       leaflet.finish()
       // Drawer "Thêm thuốc" thường giữ nguyên key giữa các lần mở: lưu xong phải trả form về trống, kẻo lần sau hiện lại
       // thuốc vừa thêm và dễ lưu trùng / ghi đè nhầm.
       form.reset(emptyCatalogDrugForm())
-      setRating(0)
-      setRatingError(undefined)
       close()
     },
   })
 
-  const onSubmit = (values: CatalogDrugFormValues) => {
-    if (draftId && !rating) return setRatingError(RATING_REQUIRED)
-    return save.submit(values, draftId ? rating : undefined)
-  }
-
   // Sửa mà chưa có chi tiết thuốc (đang tải / lỗi): không cho lưu, kẻo form trống ghi đè trường cũ thành rỗng.
   const busy = leaflet.loading || (isEdit && !detail.data) || save.pending
-  const title = isEdit ? 'Sửa thuốc' : draftId ? 'Thêm thuốc từ ảnh tờ HDSD' : 'Thêm thuốc'
+  const title = isEdit ? 'Sửa thuốc' : target ? 'Gắn tờ HDSD vào thuốc' : draftId ? 'Thêm thuốc từ tờ HDSD' : 'Thêm thuốc'
+
+  // Chỉ gắn thì không đòi các trường bắt buộc của thuốc.
+  const confirmAttach = () => {
+    if (target && !busy) void save.attachOnly(target.id, form.getValues())
+  }
+  const onFormSubmit = (event: FormEvent) => {
+    if (!attachOnly) return void form.handleSubmit(save.submit)(event)
+    event.preventDefault()
+    confirmAttach()
+  }
 
   const formNode = (
     <Form {...form}>
-      <form
-        id={FORM_ID}
-        onSubmit={form.handleSubmit(onSubmit, () => { if (draftId && !rating) setRatingError(RATING_REQUIRED) })}
-        className={`${SCROLL_BODY} space-y-4 px-6 pb-4`}
-      >
+      <form id={FORM_ID} onSubmit={onFormSubmit} className={`${SCROLL_BODY} space-y-4 px-6 pb-4`}>
+        {draftId && leaflet.draft && <LeafletFormNotice draft={leaflet.draft} mode={leaflet.mode} form={form} />}
         {save.dqgDuplicate && (
-          <div className='space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3'>
-            <p className='flex items-center gap-1.5 text-sm font-medium text-amber-700 dark:text-amber-400'>
-              <AlertTriangle className='size-4' />
-              {isEdit
-                ? 'Số đăng ký đã có trong danh mục CSDL Dược quốc gia - không đổi sang số này được:'
-                : 'Số đăng ký đã có trong danh mục CSDL Dược quốc gia - không cần thêm, dùng thuốc này để tạo hàng hóa:'}
-            </p>
-            {save.dqgDuplicate.map((drug) => <DrugBriefText key={drug.id} drug={drug} />)}
-          </div>
+          <LeafletAttachDqgPanel
+            drugs={save.dqgDuplicate}
+            isEdit={isEdit}
+            pending={save.pending}
+            onAttach={draftId && !target ? (drugId) => void save.attachOnly(drugId, form.getValues()) : undefined}
+          />
         )}
         <CatalogDrugFormFields form={form} disabled={save.pending} />
       </form>
@@ -120,12 +118,12 @@ export function CatalogDrugDrawer({ open, onOpenChange, mode, leafletDraftId = n
           <DialogDescription className='sr-only'>Nhập thông tin thuốc trong danh mục nhà thuốc được phép bán.</DialogDescription>
           {!isEdit && !draftId && onImportFromImage && isLeafletImportEnabled() && (
             <Button type='button' variant='outline' size='sm' className='me-6' onClick={onImportFromImage}>
-              <ImageUp className='size-4' /> Nhập từ ảnh
+              <ImageUp className='size-4' /> Nhập từ Ảnh/Tài liệu HDSD
             </Button>
           )}
         </DialogHeader>
         {draftId ? (
-          <LeafletDraftDrawerBody draftId={draftId} imageCount={leaflet.imageCount} loading={leaflet.loading}>
+          <LeafletDraftDrawerBody draft={leaflet.draft} loading={leaflet.loading}>
             {formNode}
           </LeafletDraftDrawerBody>
         ) : isEdit && detail.isLoading ? (
@@ -135,20 +133,14 @@ export function CatalogDrugDrawer({ open, onOpenChange, mode, leafletDraftId = n
           </div>
         ) : formNode}
         <DialogFooter className='border-t px-6 py-3 sm:items-center'>
-          {draftId && (
-            <div className='sm:me-auto'>
-              <StarRatingInput
-                value={rating}
-                onChange={(v) => { setRating(v); setRatingError(undefined) }}
-                error={ratingError}
-                required
-              />
-            </div>
-          )}
           <DialogClose asChild>
             <Button variant='outline'>Huỷ</Button>
           </DialogClose>
-          <Button form={FORM_ID} type='submit' disabled={busy}>Lưu</Button>
+          {attachOnly ? (
+            <Button type='button' disabled={busy} onClick={confirmAttach}>Xác nhận gắn</Button>
+          ) : (
+            <Button form={FORM_ID} type='submit' disabled={busy}>Lưu</Button>
+          )}
         </DialogFooter>
         <RegistrationDuplicateDialog {...save.duplicateDialog} />
       </DialogContent>

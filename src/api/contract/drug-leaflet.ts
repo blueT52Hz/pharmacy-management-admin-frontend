@@ -1,32 +1,71 @@
 import { z } from 'zod'
 
 /**
- * Hợp đồng bản nháp thuốc từ ảnh tờ HDSD (BE `drug-leaflet-draft`, chỉ có ở chế độ BE thật).
- * Hình dạng khớp `drug-leaflet-draft.response.ts`, `manual-drug.request.ts`, `ocr-field-mapping.ts` của BE.
+ * Hợp đồng bản nháp tờ HDSD (BE `drug-leaflet-draft`, chỉ có ở chế độ BE thật).
+ * Hình dạng khớp `drug-leaflet-draft.response.ts`, `leaflet-review.request.ts`, `manual-drug.request.ts`,
+ * `ocr-field-mapping.ts` của BE.
  */
 
-export const DRUG_LEAFLET_STATUSES = ['PROCESSING', 'READY', 'FAILED'] as const
+export const DRUG_LEAFLET_STATUSES = ['PROCESSING', 'READY', 'APPROVED', 'FAILED'] as const
 export const drugLeafletStatusSchema = z.enum(DRUG_LEAFLET_STATUSES)
 export type DrugLeafletStatus = z.infer<typeof drugLeafletStatusSchema>
+
+export const leafletFileKindSchema = z.enum(['IMAGES', 'PDF', 'DOCX'])
+export type LeafletFileKind = z.infer<typeof leafletFileKindSchema>
+
+export const leafletMethodSchema = z.enum(['IMAGE_OCR', 'PDF_TEXT', 'PDF_OCR', 'PDF_MIXED', 'DOCX_TEXT'])
+export type LeafletMethod = z.infer<typeof leafletMethodSchema>
+export const LEAFLET_METHOD_LABELS: Record<LeafletMethod, string> = {
+  IMAGE_OCR: 'Đọc chữ từ ảnh',
+  PDF_TEXT: 'Lấy chữ từ PDF',
+  PDF_OCR: 'Đọc chữ từ PDF scan',
+  PDF_MIXED: 'PDF: vừa lấy chữ vừa đọc trang scan',
+  DOCX_TEXT: 'Lấy chữ từ DOCX',
+}
+
+export const LEAFLET_ERROR_TAGS = [
+  'MISSING_DIACRITICS', 'WRONG_NUMBERS', 'WRONG_READING_ORDER', 'MISSING_CONTENT', 'EXTRA_CONTENT', 'OTHER',
+] as const
+export const leafletErrorTagSchema = z.enum(LEAFLET_ERROR_TAGS)
+export type LeafletErrorTag = z.infer<typeof leafletErrorTagSchema>
+export const LEAFLET_ERROR_TAG_LABELS: Record<LeafletErrorTag, string> = {
+  MISSING_DIACRITICS: 'Mất dấu',
+  WRONG_NUMBERS: 'Sai số liệu',
+  WRONG_READING_ORDER: 'Sai thứ tự đọc / cột',
+  MISSING_CONTENT: 'Thiếu đoạn',
+  EXTRA_CONTENT: 'Thừa nội dung',
+  OTHER: 'Khác',
+}
+export const LEAFLET_NOTE_MAX_LENGTH = 2_000
+export const LEAFLET_TEXT_MAX_LENGTH = 200_000
 
 export const BYTES_PER_MIB = 1024 * 1024
 const positiveInteger = z.number({ error: 'Nhập số nguyên' }).int('Nhập số nguyên').positive('Phải lớn hơn 0')
 export const leafletUploadLimitsSchema = z.strictObject({
   maxImages: positiveInteger.max(1_000, 'Tối đa 1000 ảnh'),
   maxImageMb: positiveInteger.max(Math.floor(Number.MAX_SAFE_INTEGER / BYTES_PER_MIB), 'Dung lượng quá lớn'),
+  maxDocumentMb: positiveInteger.max(100, 'Tối đa 100 MiB'),
+  maxPdfPages: positiveInteger.max(500, 'Tối đa 500 trang'),
 })
 export type LeafletUploadLimits = z.infer<typeof leafletUploadLimitsSchema>
+
+const userRefSchema = z.object({ id: z.string(), name: z.string() })
 
 export const drugLeafletDraftSummarySchema = z.object({
   id: z.string(),
   status: drugLeafletStatusSchema,
   error: z.string().nullable(),
+  fileKind: leafletFileKindSchema,
+  /** 0 với tài liệu PDF/DOCX. */
   imageCount: z.number().int(),
   /** ISO 8601 */
   createdAt: z.string(),
-  createdBy: z.object({ id: z.string(), name: z.string() }),
+  createdBy: userRefSchema,
 })
 export type DrugLeafletDraftSummary = z.infer<typeof drugLeafletDraftSummarySchema>
+
+export const leafletFileSchema = z.object({ index: z.number().int(), name: z.string(), contentType: z.string() })
+export type LeafletFile = z.infer<typeof leafletFileSchema>
 
 const nullableText = z.string().nullable()
 
@@ -53,7 +92,26 @@ export const leafletDrugFieldsSchema = z.object({
 export type LeafletDrugFields = z.infer<typeof leafletDrugFieldsSchema>
 
 export const drugLeafletDraftDetailSchema = drugLeafletDraftSummarySchema.extend({
-  /** Chỉ có khi `status = READY`. */
+  files: z.array(leafletFileSchema),
+  method: leafletMethodSchema.nullable(),
+  engine: nullableText,
+  /** Bản raw của máy, không đổi. */
+  rawText: nullableText,
+  /** Bản đang sửa. */
+  editedText: nullableText,
+  /** Gửi kèm khi lưu text hoặc duyệt; đã đổi thì BE trả 1632. */
+  revision: z.number().int(),
+  /** Thuốc đích khi tải tờ HDSD cho thuốc đã có (hoặc sửa lại một version). */
+  targetDrug: z
+    .object({ id: z.string(), name: z.string(), registrationNumber: nullableText, source: z.enum(['DQG', 'MANUAL']) })
+    .nullable(),
+  latestApproval: z
+    .object({ versionId: z.string(), approvedAt: z.string(), approvedBy: userRefSchema, rating: z.number().int() })
+    .nullable(),
+  /** Trạng thái trích field từ bản đã duyệt. */
+  fieldStatus: z.enum(['PENDING', 'DONE', 'FAILED']).nullable(),
+  fieldError: nullableText,
+  /** Chỉ có khi `status = APPROVED` và `fieldStatus = DONE`. */
   form: z
     .object({
       drug: leafletDrugFieldsSchema,
@@ -66,6 +124,28 @@ export const drugLeafletDraftDetailSchema = drugLeafletDraftSummarySchema.extend
     .default(null),
 })
 export type DrugLeafletDraftDetail = z.infer<typeof drugLeafletDraftDetailSchema>
+
+/** Kết quả `PUT /drug-leaflet-draft/:id/text`: lưu bản đang sửa và so với bản raw. */
+export const leafletTextEvaluationSchema = z.object({
+  revision: z.number().int(),
+  metrics: z.object({
+    cer: z.number(),
+    wer: z.number(),
+    similarity: z.number(),
+    rawChars: z.number(),
+    approvedChars: z.number(),
+  }),
+  segments: z.array(z.object({ op: z.enum(['equal', 'insert', 'delete']), text: z.string() })),
+})
+export type LeafletTextEvaluation = z.infer<typeof leafletTextEvaluationSchema>
+
+export type ApproveLeafletInput = {
+  text: string
+  revision: number
+  rating: number
+  errorTags: LeafletErrorTag[]
+  note?: string
+}
 
 /** Thông tin thuốc tự thêm (MANUAL) gửi lên `POST/PATCH /drug` (`ManualDrugInput` của BE). */
 export type ManualDrugInput = {

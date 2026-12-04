@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { FileImage, Plus, X } from 'lucide-react'
+import { FileImage, FileText, Plus, X } from 'lucide-react'
 import { BYTES_PER_MIB } from '@/api/contract'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { isHeicFile } from './leaflet-file-validation'
+import { isHeicFile, isLeafletDocument } from './leaflet-file-validation'
 
 type Props = {
   files: File[]
@@ -19,35 +19,38 @@ type Props = {
 
 const toMb = (bytes: number) => `${(bytes / BYTES_PER_MIB).toFixed(1)} MiB`
 
-/** Xem trước bằng object URL; HEIC trình duyệt không vẽ được nên hiện biểu tượng + tên file. */
+/** Xem trước bằng object URL; HEIC và tài liệu trình duyệt không vẽ được nên hiện biểu tượng + tên file. */
 function Thumb({ file }: { file: File }) {
   const [url, setUrl] = useState<string | null>(null)
-  const heic = isHeicFile(file)
+  const document = isLeafletDocument(file)
+  const iconOnly = document || isHeicFile(file)
   useEffect(() => {
-    if (heic) return
+    if (iconOnly) return
     const objectUrl = URL.createObjectURL(file)
     setUrl(objectUrl)
     return () => URL.revokeObjectURL(objectUrl)
-  }, [file, heic])
+  }, [file, iconOnly])
+  const Icon = document ? FileText : FileImage
   return url ? (
     <img src={url} alt={file.name} className='size-full object-cover' />
   ) : (
     <div className='flex size-full flex-col items-center justify-center gap-1 px-2'>
-      <FileImage className='text-muted-foreground size-6' />
+      <Icon className='text-muted-foreground size-6' />
       <span className='text-muted-foreground w-full truncate text-center text-xs'>{file.name}</span>
     </div>
   )
 }
 
-/** Lưới ảnh đã chọn: đánh số trang theo thứ tự gửi, viền đỏ + lý do với file không hợp lệ, ô thêm ảnh ở cuối. */
+/** Lưới file đã chọn: đánh số trang theo thứ tự gửi, viền đỏ + lý do với file không hợp lệ, ô thêm ảnh ở cuối. */
 export function LeafletFileList({ files, maxImages, errorOf, onRemove, onClear, onAdd, disabled }: Props) {
   const total = files.reduce((sum, f) => sum + f.size, 0)
   const invalid = files.filter((f) => errorOf(f))
+  const hasDocument = files.some(isLeafletDocument)
   return (
     <div className='space-y-2'>
       <div className='flex items-center justify-between gap-2'>
         <p className='text-sm'>
-          <span className='font-medium'>{files.length}/{maxImages} ảnh</span>
+          <span className='font-medium'>{hasDocument ? `${files.length} file` : `${files.length}/${maxImages} ảnh`}</span>
           <span className='text-muted-foreground'> · {toMb(total)}</span>
         </p>
         <Button type='button' variant='ghost' size='sm' disabled={disabled} onClick={onClear}>
@@ -84,7 +87,7 @@ export function LeafletFileList({ files, maxImages, errorOf, onRemove, onClear, 
             </li>
           )
         })}
-        {files.length < maxImages && (
+        {!hasDocument && files.length < maxImages && (
           <li className='aspect-square'>
             <button
               type='button'
