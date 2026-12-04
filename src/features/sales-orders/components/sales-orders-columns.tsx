@@ -12,6 +12,7 @@ import { BeMissing } from '@/components/be-missing'
 import { Badge } from '@/components/ui/badge'
 import { DataTableColumnHeader } from '@/components/data-table'
 import { DataTableRowActions } from './data-table-row-actions'
+import { SalesOrderCodeLink } from './sales-order-code-link'
 import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 const header =
@@ -59,9 +60,7 @@ function buildColumns(
     {
       accessorKey: 'code',
       header: header('Mã hoá đơn'),
-      cell: ({ row }) => (
-        <span className='font-mono text-sm'>{row.original.code}</span>
-      ),
+      cell: ({ row }) => <SalesOrderCodeLink order={row.original} />,
       enableHiding: false,
     },
     {
