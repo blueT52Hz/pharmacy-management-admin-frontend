@@ -65,12 +65,20 @@ export function LeafletReviewPage({ draftId, onContinueToForm, onBack }: Props) 
         <ConfigDrawer />
         <ProfileDropdown />
       </Header>
-      <Main className='space-y-4'>
+      <Main fixed className='gap-3 py-4'>
         <div className='flex items-center gap-3'>
           <Button variant='ghost' size='icon' aria-label='Về Danh sách thuốc' onClick={onBack}>
             <ArrowLeft className='size-4' />
           </Button>
-          <h2 className='text-2xl font-bold tracking-tight'>Đối chiếu tờ HDSD</h2>
+          <div className='min-w-0'>
+            <h2 className='text-xl font-bold tracking-tight'>Đối chiếu tờ HDSD</h2>
+            {draft?.targetDrug && (
+              <p className='text-muted-foreground truncate text-sm'>
+                Thuốc <span className='text-foreground font-medium'>{draft.targetDrug.name}</span>
+                {draft.targetDrug.registrationNumber ? ` (${draft.targetDrug.registrationNumber})` : ''}
+              </p>
+            )}
+          </div>
         </div>
         {content()}
       </Main>

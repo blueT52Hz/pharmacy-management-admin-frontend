@@ -43,6 +43,9 @@ export function useDrugLeafletDraft(id: string | null) {
   return useQuery<DrugLeafletDraftDetail>({
     queryKey: [LEAFLET_DRAFTS_KEY, id],
     enabled: isLeafletImportEnabled() && id !== null,
+    // Màn đối chiếu và form thuốc chờ `isFetchedAfterMount`: nếu dùng `staleTime` mặc định, mở lại ngay sau lần tải
+    // trước sẽ không hỏi lại và khung chờ đứng mãi.
+    staleTime: 0,
     queryFn: async () => drugLeafletDraftDetailSchema.parse((await api.get(`/drug-leaflet-draft/${id}`)).data),
     refetchInterval: (q) => {
       const draft = q.state.data

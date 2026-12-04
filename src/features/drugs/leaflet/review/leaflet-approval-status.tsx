@@ -19,22 +19,24 @@ export function LeafletApprovalStatus({ draft, dirty, canEdit, onContinue }: Pro
   const retry = useRetryLeafletFields(draft.id)
   const { latestApproval: approval, fieldStatus } = draft
   return (
-    <section className='bg-muted/40 space-y-2 rounded-md border p-3' role='status'>
-      {approval && (
-        <p className='text-sm font-medium'>
-          Đã duyệt bởi {approval.approvedBy.name} lúc {formatDateTime(approval.approvedAt)}, {approval.rating} sao.
-        </p>
-      )}
-      {fieldStatus === 'PENDING' && (
-        <p className='flex items-center gap-2 text-sm'>
-          <Loader2 className='size-4 animate-spin' /> Đang trích thông tin thuốc từ bản đã duyệt...
-        </p>
-      )}
-      {fieldStatus === 'FAILED' && (
-        <p className='text-destructive text-sm'>{draft.fieldError ?? 'Trích thông tin thuốc bị lỗi.'}</p>
-      )}
-      {fieldStatus === 'DONE' && <p className='text-sm'>Đã trích xong thông tin thuốc.</p>}
-      {dirty && <p className='text-sm text-amber-700 dark:text-amber-400'>Bạn đã sửa thêm, cần duyệt lại để tính các sửa đổi.</p>}
+    <section className='bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3' role='status'>
+      <div className='min-w-0 space-y-1'>
+        {approval && (
+          <p className='text-sm font-medium'>
+            Đã duyệt bởi {approval.approvedBy.name} lúc {formatDateTime(approval.approvedAt)}, {approval.rating} sao.
+          </p>
+        )}
+        {fieldStatus === 'PENDING' && (
+          <p className='flex items-center gap-2 text-sm'>
+            <Loader2 className='size-4 animate-spin' /> Đang trích thông tin thuốc từ bản đã duyệt...
+          </p>
+        )}
+        {fieldStatus === 'FAILED' && (
+          <p className='text-destructive text-sm'>{draft.fieldError ?? 'Trích thông tin thuốc bị lỗi.'}</p>
+        )}
+        {fieldStatus === 'DONE' && <p className='text-muted-foreground text-sm'>Đã trích xong thông tin thuốc.</p>}
+        {dirty && <p className='text-sm text-amber-700 dark:text-amber-400'>Bạn đã sửa thêm, cần duyệt lại để tính các sửa đổi.</p>}
+      </div>
       {canEdit && (
         <div className='flex flex-wrap gap-2'>
           <Button type='button' disabled={fieldStatus !== 'DONE'} onClick={onContinue}>Tiếp tục sang form thuốc</Button>
