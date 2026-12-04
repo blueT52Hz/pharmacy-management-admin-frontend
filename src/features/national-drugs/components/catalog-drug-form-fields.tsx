@@ -5,7 +5,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SPECIAL_CONTROL_TYPE_OPTIONS } from '@/api/contract/special-control-type'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { cardGrid } from '@/features/drugs/components/drug-form-inputs'
 import { DrugFormSectionCard } from '@/features/drugs/components/drug-form-section-card'
 import type { CatalogDrugFormValues } from './catalog-drug-form-schema'
 
@@ -63,10 +62,11 @@ export function CatalogDrugFormFields({ form, disabled }: { form: CatalogDrugFor
     <TextInputField form={form} name={name} label={label} disabled={disabled} {...extra} />
   )
   return (
-    <div className='space-y-4'>
+    // Số cột theo bề rộng khung chứa, không theo màn hình: khung form kéo hẹp được khi điền từ tờ HDSD.
+    <div className='@container space-y-4'>
       <DrugFormSectionCard title='Thông tin thuốc'>
         <div className='space-y-3'>
-          <div className={cardGrid}>
+          <div className='grid items-start gap-x-6 gap-y-3 @md:grid-cols-2 @3xl:grid-cols-4'>
             {text('name', 'Tên thuốc', { required: true })}
             {text('registrationNumber', 'Số đăng ký', { required: true, placeholder: 'VD: VD-12345-12' })}
             {text('ingredients', 'Hoạt chất', { required: true, placeholder: 'Nhiều hoạt chất cách nhau bằng "; "' })}
@@ -121,7 +121,7 @@ export function CatalogDrugFormFields({ form, disabled }: { form: CatalogDrugFor
         </div>
       </DrugFormSectionCard>
       <DrugFormSectionCard title='Nội dung tờ HDSD'>
-        <div className='grid gap-x-6 gap-y-3 md:grid-cols-2'>
+        <div className='grid gap-x-6 gap-y-3 @2xl:grid-cols-2'>
           {LEAFLET_SECTIONS.map(([name, label]) => (
             <TextInputField key={name} form={form} name={name} label={label} multiline disabled={disabled} />
           ))}
