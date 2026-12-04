@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { DateTimeInput } from '@/components/date-time-input'
 import { DocSearchSelect } from '@/components/stock-doc/doc-search-select'
 import { receiptToLocalInput } from '../editor/goods-receipt-draft'
+import { vnLocalInputToIso } from '@/lib/vn-time'
 
 /**
  * Phiếu ĐÃ NHẬP (KiotViet): sửa Người nhập, Ngày nhập, Ghi chú rồi "Lưu". Không đụng hàng/tiền.
@@ -32,7 +33,7 @@ function MetaForm({ doc }: { doc: GoodsReceiptWithLines }) {
 
   const save = async () => {
     try {
-      await update.mutateAsync({ id: doc.id, input: { receiverId: v.receiverId || undefined, receiptDate: new Date(v.receiptDate).toISOString(), note: v.note.trim() || undefined } })
+      await update.mutateAsync({ id: doc.id, input: { receiverId: v.receiverId || undefined, receiptDate: vnLocalInputToIso(v.receiptDate), note: v.note.trim() || undefined } })
       toast.success(`Đã lưu phiếu ${doc.code}`)
     } catch (e) {
       toast.error(getApiError(e)?.message ?? 'Lưu thất bại')

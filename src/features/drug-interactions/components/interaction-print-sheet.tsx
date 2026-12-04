@@ -4,6 +4,7 @@ import {
   INTERACTION_SEVERITY_LABELS,
   type InteractionWarning,
 } from '@/api/contract'
+import { formatVnDateTime } from '@/lib/vn-time'
 
 /**
  * Bản in kết quả tra cứu — cùng cách với in hoá đơn: một bản sao render qua
@@ -32,7 +33,7 @@ export function InteractionPrintSheet({ drugNames, warnings, checkedAt }: Props)
       <style>{PRINT_CSS}</style>
       <h1 style={{ fontSize: 16, fontWeight: 700 }}>Kết quả tra cứu tương tác thuốc</h1>
       <p>Thuốc kiểm tra: {drugNames.join(', ')}</p>
-      <p>Thời điểm: {new Date(checkedAt).toLocaleString('vi-VN', { hour12: false })}</p>
+      <p>Thời điểm: {formatVnDateTime(checkedAt, { seconds: true })}</p>
       <hr style={{ margin: '8px 0' }} />
       {warnings.length === 0 ? (
         <p>Không phát hiện tương tác theo CSDL tương tác.</p>

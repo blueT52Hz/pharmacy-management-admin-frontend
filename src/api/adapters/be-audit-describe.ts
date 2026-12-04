@@ -3,6 +3,7 @@
  * before/after có thể null hoặc hình dạng lạ → mọi truy cập đều phòng thủ, không bao giờ throw.
  */
 import { BE_AUDIT_SYSTEM_SETTING_FIELD_LABELS } from './be-audit-system-setting-labels'
+import { formatVnDateTime } from '@/lib/vn-time'
 
 export const BE_AUDIT_ENTITY_LABELS: Record<string, string> = {
   products: 'Hàng hóa',
@@ -149,7 +150,7 @@ function formatValue(key: string, v: unknown, entityType?: string): string {
   if (v == null) return '—'
   if (key === 'status') return beStatusLabel(v, entityType)
   if (REF_FIELDS.has(key)) return 'đã chọn'
-  if (key === 'receivedAt' && typeof v === 'string') return new Date(v).toLocaleString('vi-VN')
+  if (key === 'receivedAt' && typeof v === 'string') return formatVnDateTime(v, { seconds: true })
   const enumLabel = beEnumValueLabel(key, v)
   if (enumLabel) return enumLabel
   if (Array.isArray(v)) return `${v.length} dòng`

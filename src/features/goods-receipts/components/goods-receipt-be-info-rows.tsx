@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { GoodsReceiptWithLines } from '@/api/contract'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
+import { formatVnDate } from '@/lib/vn-time'
 import { PAYMENT_STATUS_LABELS } from './goods-receipts-columns'
 
 const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
@@ -20,7 +21,7 @@ export function GoodsReceiptBeInfoRows({ d }: { d: GoodsReceiptWithLines }) {
   const settledNet = d.returnedAmount > 0 && d.paidAmount >= d.totalAmount - d.returnedAmount
   return (
     <>
-      <Info label='Ngày HĐ NCC'>{d.supplierInvoiceDate ? formatDocDateTime(d.supplierInvoiceDate).slice(0, 10) : '—'}</Info>
+      <Info label='Ngày HĐ NCC'>{d.supplierInvoiceDate ? formatVnDate(d.supplierInvoiceDate) : '—'}</Info>
       <Info label='Ngày nhận hàng'>{d.receivedAt ? formatDocDateTime(d.receivedAt) : '—'}</Info>
       <Info label='VAT'>{money(d.vatAmount ?? 0)}</Info>
       {d.status === 'confirmed' && d.paymentStatus && <Info label='Thanh toán'>{settledNet ? 'Đã thanh toán (đã trừ trả hàng)' : PAYMENT_STATUS_LABELS[d.paymentStatus]}</Info>}

@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { format } from 'date-fns'
+import { todayIso } from '@/lib/format-display'
 import type { SalePrescription } from '@/api/contract'
 import { cn } from '@/lib/utils'
 import { DateInput, isoToDisplay } from '@/components/date-input'
@@ -56,7 +56,7 @@ export function PosPrescriptionForm({ value, onPatch, disabled, doctorRequired }
           size='sm'
           aria-label='Ngày kê đơn'
           inputClassName='bg-background'
-          max={format(new Date(), 'yyyy-MM-dd')}
+          max={todayIso()}
           value={value.prescribedAt ?? ''}
           disabled={disabled}
           onChange={(v) => onPatch({ prescribedAt: text(v) })}

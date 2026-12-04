@@ -6,6 +6,7 @@ import { isRealDomain } from '@/api/real-domains'
 import { DEFAULT_ADJUSTMENT_REASON } from '@/api/adapters/be-adjustment-adapter'
 import { toLocalInput } from '@/lib/local-datetime-input'
 import { buildGroups, countAddedLotLines, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
+import { isoToVnLocalInput, vnLocalInputToIso } from '@/lib/vn-time'
 
 export type Header = {
   code: string; usedAt: string; typeId: string; issuerId: string; receiverId: string; note: string
@@ -40,7 +41,7 @@ export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchI
   const { data: mockCosts = {} } = useInternalUseCosts(branchId)
   const costs = beCosts ?? mockCosts
   // Giờ mở trang — phiếu mới lấy làm thời gian xuất mặc định.
-  const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
+  const [openedAt] = useState(() => isoToVnLocalInput(new Date()))
 
   const server = useMemo(() => {
     const header: Header = {
@@ -134,7 +135,7 @@ export function useInternalUseEditor(doc: InternalUseDetail | undefined, branchI
     JSON.stringify(drugIds) !== JSON.stringify(server.drugIds)
 
   const body = {
-    usedAt: new Date(header.usedAt).toISOString(),
+    usedAt: vnLocalInputToIso(header.usedAt),
     typeId: header.typeId || undefined,
     issuerId: header.issuerId,
     receiverId: header.receiverId || undefined,

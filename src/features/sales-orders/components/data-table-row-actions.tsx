@@ -1,5 +1,6 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { type Row } from '@tanstack/react-table'
+import { Eye } from 'lucide-react'
 import { DQG_LOCKED_TOOLTIP, isDqgLocked, type SalesOrderDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
 import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
@@ -11,7 +12,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useCanHandleOrder } from '../order-ownership'
+import { rowMenuItems } from '../row-menu-items'
 import { VOID_TOO_OLD_HINT, voidAccess } from '../void-eligibility'
 import { useSalesOrdersContext } from './sales-orders-provider'
 
@@ -36,57 +39,75 @@ export function DataTableRowActions({ row }: Props) {
     setOpen(type)
   }
 
+  const items = rowMenuItems({ status: order.status, canSell, canCancel, mine, voidState })
+
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant='ghost'
-          data-tour='sales-orders-row-actions'
-          className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'
-        >
-          <DotsHorizontalIcon className='h-4 w-4' />
-          <span className='sr-only'>Mở menu</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align='end' className='w-48'>
-        <DropdownMenuItem onClick={() => run('view')}>
-          Xem chi tiết
-        </DropdownMenuItem>
-        {/* Nháp: hoá đơn bị bỏ lại do lỗi lúc checkout, hoàn tất lại ở đây. */}
-        {canSell && mine && order.status === 'draft' && (
-          <DropdownMenuItem onClick={() => run('complete')}>
-            Hoàn tất
-          </DropdownMenuItem>
-        )}
-        {canCancel && mine && order.status === 'draft' && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant='destructive' onClick={() => run('cancel-draft')}>
-              {be ? 'Huỷ đơn' : 'Huỷ nháp'}
-            </DropdownMenuItem>
-          </>
-        )}
-        {voidState !== 'hidden' && order.status === 'completed' && (
-          <>
-            <DropdownMenuSeparator />
-            {isDqgLocked(order) ? (
-              <DropdownMenuItem disabled className='flex-col items-start gap-0.5 whitespace-normal' title={DQG_LOCKED_TOOLTIP}>
-                <span>Huỷ hoá đơn</span>
-                <span className='text-muted-foreground text-xs'>Đã gửi CSDL Dược</span>
-              </DropdownMenuItem>
-            ) : voidState === 'too-old' ? (
-              <DropdownMenuItem disabled className='flex-col items-start gap-0.5' title={VOID_TOO_OLD_HINT}>
-                <span>Huỷ hoá đơn</span>
-                <span className='text-muted-foreground text-xs'>{VOID_TOO_OLD_HINT}</span>
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem variant='destructive' onClick={() => run('void')}>
-                Huỷ hoá đơn
+    <div data-tour='sales-orders-row-actions' className='flex items-center justify-end gap-1'>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon'
+            className='size-8'
+            aria-label='Xem chi tiết'
+            onClick={() => run('view')}
+          >
+            <Eye className='size-4' />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Xem chi tiết</TooltipContent>
+      </Tooltip>
+      {/* Không còn mục nào thì không render nút "..." (tránh menu rỗng). */}
+      {items.any && (
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant='ghost'
+              className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'
+            >
+              <DotsHorizontalIcon className='h-4 w-4' />
+              <span className='sr-only'>Mở menu</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align='end' className='w-48'>
+            {/* Nháp: hoá đơn bị bỏ lại do lỗi lúc checkout, hoàn tất lại ở đây. */}
+            {items.complete && (
+              <DropdownMenuItem onClick={() => run('complete')}>
+                Hoàn tất
               </DropdownMenuItem>
             )}
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+            {items.cancel && (
+              <>
+                {items.complete && <DropdownMenuSeparator />}
+                <DropdownMenuItem variant='destructive' onClick={() => run('cancel-draft')}>
+                  {be ? 'Huỷ đơn' : 'Huỷ nháp'}
+                </DropdownMenuItem>
+              </>
+            )}
+            {items.voidItem && (
+              <>
+                {(items.complete || items.cancel) && <DropdownMenuSeparator />}
+                {isDqgLocked(order) ? (
+                  <DropdownMenuItem disabled className='flex-col items-start gap-0.5 whitespace-normal' title={DQG_LOCKED_TOOLTIP}>
+                    <span>Huỷ hoá đơn</span>
+                    <span className='text-muted-foreground text-xs'>Đã gửi CSDL Dược</span>
+                  </DropdownMenuItem>
+                ) : voidState === 'too-old' ? (
+                  <DropdownMenuItem disabled className='flex-col items-start gap-0.5' title={VOID_TOO_OLD_HINT}>
+                    <span>Huỷ hoá đơn</span>
+                    <span className='text-muted-foreground text-xs'>{VOID_TOO_OLD_HINT}</span>
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem variant='destructive' onClick={() => run('void')}>
+                    Huỷ hoá đơn
+                  </DropdownMenuItem>
+                )}
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
   )
 }

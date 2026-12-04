@@ -1,4 +1,5 @@
 import { USER_STATUS_LABELS } from '@/api/contract/user'
+import { formatVnDateTime } from '@/lib/vn-time'
 
 /**
  * Định dạng `metadata` của sự kiện bảo mật (BE `security.record(...)`) thành câu tiếng Việt ngắn cho cột "Chi tiết".
@@ -48,17 +49,8 @@ const isIdentifier = (key: string, value: unknown) =>
   /(Id|By)$/.test(key) || (typeof value === 'string' && UUID_RE.test(value))
 
 export const formatMetadataDateTime = (iso: string) => {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleString('vi-VN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      })
+  const out = formatVnDateTime(iso, { seconds: true })
+  return out === '—' ? iso : out
 }
 
 const present = (v: unknown) => v != null && v !== ''

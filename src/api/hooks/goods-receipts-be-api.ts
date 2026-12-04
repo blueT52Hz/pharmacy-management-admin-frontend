@@ -27,6 +27,7 @@ import { api } from '@/api/client'
 import { fetchAllBePages } from './be-fetch-all-pages'
 import { buildProductUnitResolver } from './be-product-unit-lookup'
 import type { GoodsReceiptsParams } from './use-goods-receipts'
+import { vnLocalInputToIso } from '@/lib/vn-time'
 
 /**
  * Gọi BE `/goods-receipt` cho hook phiếu nhập khi domain `goods-receipt` thật (đợt 4). Hook giữ chữ ký; kết
@@ -141,10 +142,11 @@ export async function beListReceivers(branchId: string): Promise<{ id: string; f
 
 /** Sửa phiếu ĐÃ NHẬP: người nhập, ngày nhập (ISO datetime), ghi chú. `null` = xoá giá trị. */
 export async function beUpdateReceiptMeta(id: string, input: UpdateGoodsReceiptMetaInput): Promise<BeReceiptWrite> {
-  const receivedAt = new Date(input.receiptDate)
+  // receiptDate là giá trị ô datetime-local (giờ VN) → ISO UTC.
+  const receivedAtIso = vnLocalInputToIso(input.receiptDate)
   const body = {
     receiverId: input.receiverId ?? null,
-    ...(Number.isNaN(receivedAt.getTime()) ? {} : { receivedAt: receivedAt.toISOString() }),
+    ...(receivedAtIso ? { receivedAt: receivedAtIso } : {}),
     note: input.note?.trim() ? input.note.trim() : null,
   }
   return wrap(parseDetail((await api.patch(`/goods-receipt/${id}/meta`, body)).data))

@@ -5,9 +5,10 @@ import { DqgCopyCode } from '@/components/dqg-copy-code'
 import { DqgTxActions } from '@/components/dqg-tx-actions'
 import { DqgTxStatusBadge } from '@/components/dqg-tx-status-badge'
 import { Checkbox } from '@/components/ui/checkbox'
+import { formatDateTime } from '@/lib/format-display'
 
-export const formatDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
+// Giữ re-export cho các file đang import tên cũ từ đây.
+export { formatDateTime }
 
 /** Phiếu gửi được (chọn để Gửi đã chọn). */
 export const isSendable = (tx: DqgTransaction) =>

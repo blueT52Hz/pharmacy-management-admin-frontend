@@ -4,6 +4,7 @@ import { SALES_CHANNEL_LABELS, salesChannelSchema, type SalesChannel } from '@/a
 import { useUserLookup } from '@/api/hooks/use-users'
 import { useAuthStore } from '@/stores/auth-store'
 import { useCartStore } from '@/stores/cart-store'
+import { formatVnDate, formatVnTime } from '@/lib/vn-time'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,8 +55,8 @@ export function PosPaymentHeader({ disabled }: { disabled?: boolean }) {
       </DropdownMenu>
 
       <span className='text-muted-foreground ms-auto tabular-nums'>
-        {now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}{' '}
-        <span className='ms-2'>{now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
+        {formatVnDate(now)}{' '}
+        <span className='ms-2'>{formatVnTime(now)}</span>
       </span>
     </div>
   )
