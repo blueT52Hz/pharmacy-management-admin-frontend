@@ -8,7 +8,7 @@ import { getApiError } from '@/lib/get-api-error'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { formatIsoDate } from '@/lib/format-display'
+import { formatVnDate } from '@/lib/vn-time'
 import { toInput } from './supplier-form-dialog'
 
 const none = <span className='text-muted-foreground'>Chưa có</span>
@@ -70,7 +70,7 @@ export function SupplierInfoTab({ supplier: s }: { supplier: SupplierListItem })
       </div>
       <p className='text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm'>
         <span>Người tạo: <span className='text-foreground'>{s.createdByName || '—'}</span></span>
-        <span>Ngày tạo: <span className='text-foreground'>{formatIsoDate(s.createdAt.slice(0, 10))}</span></span>
+        <span>Ngày tạo: <span className='text-foreground'>{formatVnDate(s.createdAt)}</span></span>
         <span>
           Nhóm nhà cung cấp:{' '}
           {s.groupName ? <span className='text-foreground'>{s.groupName}</span> : 'Chưa có'}

@@ -53,6 +53,7 @@ const ymdToDate = (local: string) => {
   const [y, m, d] = local.slice(0, 10).split('-').map(Number)
   return new Date(y, m - 1, d)
 }
+// eslint-disable-next-line no-restricted-syntax -- Date do react-day-picker dựng theo giờ máy để đại diện ngày bấm, đọc bằng getter máy là đúng
 const dateToYmd = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 /** Giờ hiện tại theo giờ VN. */
 const nowHm = () => vnNowHm()
@@ -169,6 +170,7 @@ export function DateTimeInput({
             startMonth={new Date(1900, 0)}
             endMonth={new Date(vnParts(new Date()).year + 20, 11)}
             today={vnToday()}
+            // eslint-disable-next-line no-restricted-syntax -- Date do react-day-picker dựng theo giờ máy để đại diện ngày bấm, đọc bằng getter máy là đúng
             formatters={{ formatMonthDropdown: (date) => `Th${date.getMonth() + 1}` }}
             selected={datePart ? ymdToDate(datePart) : undefined}
             defaultMonth={datePart ? ymdToDate(datePart) : max ? ymdToDate(max) : undefined}

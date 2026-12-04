@@ -5,8 +5,8 @@ import { usePurchaseExpenseTypes } from '@/api/hooks/use-purchase-expense-types'
 import { useStoreSettings } from '@/api/hooks/use-store-settings'
 import { useUnits } from '@/api/hooks/use-units'
 import { isRealDomain } from '@/api/real-domains'
-import { toLocalInput } from '@/lib/local-datetime-input'
 import { receiptAmounts, type ExpenseKind } from '@/lib/goods-receipt-amounts'
+import { isoToVnLocalInput, vnLocalInputToIso } from '@/lib/vn-time'
 import {
   headerFromDoc, itemQty, itemsFromDoc, linesFromItems, lotMissing, mergeLots, newKey,
   type ExpenseDraft, type HeaderDraft, type ItemDraft, type LotDraft,
@@ -26,7 +26,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
   const { settings } = useStoreSettings()
   // Chế độ BE: thêm VAT + ngày HĐ NCC, SL/đơn giá phải nguyên. Người nhập, hình thức trả, chi phí, %, giảm giá/ghi chú dòng: BE đã có (đợt 4).
   const beMode = isRealDomain('goods-receipt')
-  const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
+  const [openedAt] = useState(() => isoToVnLocalInput(new Date()))
 
   const drugs = useMemo(() => new Map((drugPage?.items ?? []).map((d) => [d.id, d])), [drugPage])
   // items tách memo riêng: itemsFromDoc cấp key mới mỗi lần chạy → không được phụ thuộc danh mục chi phí.
@@ -196,7 +196,7 @@ export function useGoodsReceiptEditor(doc: GoodsReceiptWithLines | undefined, br
     supplierId: header.supplierId,
     receiverId: header.receiverId || undefined,
     invoiceNo: header.invoiceNo.trim() || undefined,
-    receiptDate: new Date(header.receiptDate).toISOString(),
+    receiptDate: vnLocalInputToIso(header.receiptDate),
     note: header.note.trim() || undefined,
     payNow,
     payMethod: header.payMethod,

@@ -16,6 +16,7 @@ import { AnalysisChecksList } from './analysis-checks-list'
 import { AnalysisDrugSection } from './analysis-drug-section'
 import { AnalysisPatientProfile } from './analysis-patient-profile'
 import { AnalysisVerdictBanner } from './analysis-verdict-banner'
+import { formatVnDateTime } from '@/lib/vn-time'
 
 type Props = {
   result: DrugAnalysisResponse | undefined
@@ -107,9 +108,7 @@ export function InteractionResultPanel({ result, isPending, isError }: Props) {
           <>
             <CardDescription className='text-xs'>
               Phân tích lúc{' '}
-              {new Date(result.checkedAt).toLocaleString('vi-VN', {
-                hour12: false,
-              })}
+              {formatVnDateTime(result.checkedAt, { seconds: true })}
             </CardDescription>
             <CardAction>
               <Button

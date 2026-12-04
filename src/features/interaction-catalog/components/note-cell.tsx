@@ -11,9 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { ClampText } from './clamp-text'
-
-const formatDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+import { formatDateTime } from '@/lib/format-display'
 
 interface Props {
   kind: CatalogKind

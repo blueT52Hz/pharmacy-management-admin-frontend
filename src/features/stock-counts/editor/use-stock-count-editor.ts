@@ -9,6 +9,7 @@ import { isRealDomain } from '@/api/real-domains'
 import { DEFAULT_ADJUSTMENT_REASON } from '@/api/adapters/be-adjustment-adapter'
 import { toLocalInput } from '@/lib/local-datetime-input'
 import { EMPTY_DRAFT, parseCounted, type EditorLine, type LotDraft } from './count-editor-groups'
+import { isoToVnLocalInput, vnLocalInputToIso } from '@/lib/vn-time'
 
 const savedDraftOf = (l: StockCountDetail['lines'][number]): LotDraft => ({
   counted: l.countedQty === null ? '' : String(l.countedQty),
@@ -55,7 +56,7 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   const [reason, setReason] = useState<string | null>(null)
   const [recent, setRecent] = useState<RecentItem[]>([])
   // Giờ mở trang — phiếu mới lấy làm thời gian kiểm mặc định.
-  const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
+  const [openedAt] = useState(() => isoToVnLocalInput(new Date()))
 
   const serverLines = useMemo(() => count?.lines ?? [], [count])
   const addedSet = new Set(added)
@@ -169,7 +170,7 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   const toCreateInput = (forBranch: string): CreateStockCountInput => ({
     code: codeValue.trim() || undefined,
     branchId: forBranch,
-    countDate: new Date(dateValue).toISOString(),
+    countDate: vnLocalInputToIso(dateValue),
     note: noteValue.trim() || undefined,
     reason: isRealDomain('stock-count') ? reasonValue.trim() || undefined : undefined,
     drugIds: added,
@@ -182,7 +183,7 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
     addDrugIds: added.length ? added : undefined,
     lines: changedLots.length ? changedLots.map((l) => toInput(l.lotId, draftOf(l.lotId))) : undefined,
     note: noteValue.trim() !== serverNote.trim() ? noteValue : undefined,
-    countDate: dateValue !== serverDate ? new Date(dateValue).toISOString() : undefined,
+    countDate: dateValue !== serverDate ? vnLocalInputToIso(dateValue) : undefined,
   })
 
   /** Sau khi lưu: bản server mới là chuẩn, bỏ mọi thay đổi cục bộ (giữ "Kiểm gần đây"). */

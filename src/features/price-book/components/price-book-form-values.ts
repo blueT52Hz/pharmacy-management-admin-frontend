@@ -1,9 +1,10 @@
 import { toLocalInput } from '@/lib/local-datetime-input'
+import { vnLocalInputToIso, vnNowHm, vnTodayIso, ymdFromParts } from '@/lib/vn-time'
 import { priceBookInputSchema, type OutOfBookPolicy, type PriceBook, type PriceBookInput } from '@/api/contract'
 
 export type PriceBookFormValues = {
   name: string
-  /** Giá trị ô datetime-local ('YYYY-MM-DDTHH:mm', giờ máy). */
+  /** Giá trị ô datetime-local ('YYYY-MM-DDTHH:mm', giờ VN). */
   startAt: string
   endAt: string
   status: 'active' | 'inactive'
@@ -17,14 +18,15 @@ export type PriceBookFormValues = {
   reapplyFormula: boolean
 }
 
-const fromLocalInput = (v: string) => new Date(v).toISOString()
+const fromLocalInput = (v: string) => vnLocalInputToIso(v)
 
 export function emptyFormValues(): PriceBookFormValues {
   const now = new Date()
-  const next = new Date(now)
-  next.setFullYear(now.getFullYear() + 1)
+  // +1 năm theo lịch giờ VN, giữ nguyên giờ:phút hiện tại (29/2 → 1/3 như setFullYear cũ).
+  const today = vnTodayIso(now)
+  const next = vnLocalInputToIso(`${ymdFromParts(Number(today.slice(0, 4)) + 1, Number(today.slice(5, 7)), Number(today.slice(8, 10)))}T${vnNowHm(now)}`)
   return {
-    name: '', startAt: toLocalInput(now.toISOString()), endAt: toLocalInput(next.toISOString()), status: 'active',
+    name: '', startAt: toLocalInput(now.toISOString()), endAt: toLocalInput(next), status: 'active',
     branchMode: 'all', branchIds: [], userMode: 'all', userIds: [], policy: 'allow',
     useFormula: false, formula: { base: 'avgCost', op: '+', amount: '', unit: '%' }, reapplyFormula: false,
   }

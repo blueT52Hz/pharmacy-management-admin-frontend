@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { DateTimeInput } from '@/components/date-time-input'
 import { DocSearchSelect } from '@/components/stock-doc/doc-search-select'
 import { receiptToLocalInput } from '@/features/goods-receipts/editor/goods-receipt-draft'
+import { vnLocalInputToIso } from '@/lib/vn-time'
 
 /** Phiếu ĐÃ TRẢ (KiotViet): sửa Người trả, Thời gian, Ghi chú rồi "Lưu". Không đụng hàng/tiền. */
 export function PurchaseReturnMetaEditor({ doc }: { doc: PurchaseReturnDetail }) {
@@ -23,7 +24,7 @@ export function PurchaseReturnMetaEditor({ doc }: { doc: PurchaseReturnDetail })
 
   const save = async () => {
     try {
-      await update.mutateAsync({ id: doc.id, input: { returnerId: v.returnerId, returnedAt: new Date(v.returnedAt).toISOString(), note: v.note.trim() || undefined } })
+      await update.mutateAsync({ id: doc.id, input: { returnerId: v.returnerId, returnedAt: vnLocalInputToIso(v.returnedAt), note: v.note.trim() || undefined } })
       toast.success(`Đã lưu phiếu ${doc.code}`)
     } catch (e) {
       toast.error(getApiError(e)?.message ?? 'Lưu thất bại')

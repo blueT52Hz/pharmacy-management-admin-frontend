@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { toLocalInput } from '@/lib/local-datetime-input'
+import { vnLocalInputToIso } from '@/lib/vn-time'
 import { MoneyInput } from './amount-input'
 import { SupplierPaymentAllocationTable } from './supplier-payment-allocation-table'
 import { money } from './suppliers-columns'
@@ -74,7 +75,7 @@ export function SupplierPaymentDialog({ open, onOpenChange, supplier }: {
       const saved = await create.mutateAsync({
         supplierId: supplier.id,
         branchId,
-        paidAt: new Date(paidAt).toISOString(),
+        paidAt: vnLocalInputToIso(paidAt),
         method,
         note: note.trim(),
         allocations: rows.filter((r) => (amounts[r.id] ?? 0) > 0).map((r) => ({ receiptId: r.id, amount: amounts[r.id]! })),

@@ -101,6 +101,7 @@ const isoOf = (y: number, m: number, d: number): string | null => {
  */
 export function parseDateCell(v: unknown): string | null {
   if (v === undefined || v === null) return ''
+  // eslint-disable-next-line no-restricted-syntax -- Date do xlsx dựng theo giờ máy để đại diện ô ngày, đọc bằng getter máy là đúng
   if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : isoOf(v.getFullYear(), v.getMonth() + 1, v.getDate())
   if (typeof v === 'number') {
     if (!Number.isFinite(v) || v < 1 || v > 2958465) return null // 1900-01-01 .. 9999-12-31

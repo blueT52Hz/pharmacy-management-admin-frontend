@@ -7,6 +7,7 @@ import { isRealDomain } from '@/api/real-domains'
 import { buildGroups, countAddedLotLines, spreadFefo, toQty, usableLots, type LotRules } from '@/components/stock-doc/stock-doc-lot-groups'
 import { toLocalInput } from '@/lib/local-datetime-input'
 import { useBlockedLotLabel } from './use-blocked-lot-label'
+import { isoToVnLocalInput, vnLocalInputToIso } from '@/lib/vn-time'
 
 /**
  * `itemNotes`: ghi chú theo dòng hàng, drugId → ghi chú (nằm trong header để so "có thay đổi" chung).
@@ -43,7 +44,7 @@ export function useDisposalEditor(doc: DisposalDetail | undefined, branchId: str
   const stockRows = docRows.data.map((r) => ({ ...r, lot: { ...r.lot, lotNumber: labelLot(r.lot.id, r.lot.lotNumber) } }))
   const savedLines = (doc?.lines ?? []).map((l) => ({ ...l, lotNumber: labelLot(l.lotId, l.lotNumber) }))
   // Giờ mở trang — phiếu mới lấy làm thời gian xuất huỷ mặc định.
-  const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
+  const [openedAt] = useState(() => isoToVnLocalInput(new Date()))
 
   const server = useMemo(() => {
     const header: Header = {
@@ -146,7 +147,7 @@ export function useDisposalEditor(doc: DisposalDetail | undefined, branchId: str
     JSON.stringify(drugIds) !== JSON.stringify(server.drugIds)
 
   const body = {
-    disposedAt: new Date(header.disposedAt).toISOString(),
+    disposedAt: vnLocalInputToIso(header.disposedAt),
     issuerId: header.issuerId,
     note: header.note.trim() || undefined,
     // Server cũng lọc lại theo dòng còn trong phiếu; gửi cả object cho đơn giản.
