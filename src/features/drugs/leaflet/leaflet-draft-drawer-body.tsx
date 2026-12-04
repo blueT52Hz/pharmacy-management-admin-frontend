@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import type { DrugLeafletDraftDetail } from '@/api/contract'
-import { leafletDraftFilePath } from '@/api/hooks/use-drug-leaflet-file'
 import { Skeleton } from '@/components/ui/skeleton'
-import { LeafletOriginalViewer } from './review/leaflet-original-viewer'
+import { LeafletPane, LeafletSourcePane } from './review/leaflet-pane'
+import { LeafletResizableSplit } from './review/leaflet-resizable-split'
 
 /** Khung chờ khi bản nháp chưa tải / chưa điền xong form (giữ bố cục các thẻ của form). */
 function LeafletDraftSkeleton() {
   return (
-    <div className='min-h-0 flex-1 space-y-4 overflow-hidden px-6 pb-4' aria-busy='true' aria-label='Đang tải bản nháp'>
+    <div className='min-h-0 flex-1 space-y-4 overflow-hidden px-4 pb-4' aria-busy='true' aria-label='Đang tải bản nháp'>
       <Skeleton className='h-8 w-48' />
       <div className='grid gap-3 sm:grid-cols-2'>
         {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className='h-8' />)}
@@ -19,8 +19,8 @@ function LeafletDraftSkeleton() {
 }
 
 /**
- * Thân drawer thuốc điền từ bản nháp: form bên trái (tự cuộn), file gốc tờ HDSD bên phải để đối chiếu. Màn hẹp (dưới
- * lg) file nằm dưới form, giới hạn chiều cao. `children` là phần tử `<form>` đang cuộn của drawer.
+ * Thân drawer thuốc điền từ bản nháp, cùng bố cục với màn đối chiếu: file gốc bên trái, form bên phải (tự cuộn), chia
+ * bằng thanh kéo được. Màn hẹp (dưới lg) xếp dọc. `children` là phần tử `<form>` đang cuộn của drawer.
  */
 export function LeafletDraftDrawerBody({ draft, loading, children }: {
   draft: DrugLeafletDraftDetail | undefined
@@ -28,14 +28,20 @@ export function LeafletDraftDrawerBody({ draft, loading, children }: {
   children: ReactNode
 }) {
   return (
-    <div className='flex min-h-0 flex-1 flex-col lg:flex-row'>
-      {loading ? <LeafletDraftSkeleton /> : children}
-      <aside className='max-h-[35svh] shrink-0 overflow-y-auto border-t px-4 py-3 lg:max-h-none lg:w-[440px] lg:border-t-0 lg:border-s'>
-        <p className='mb-2 text-sm font-semibold'>File gốc tờ HDSD</p>
-        {draft
-          ? <LeafletOriginalViewer fileKind={draft.fileKind} files={draft.files} pathOf={(i) => leafletDraftFilePath(draft.id, i)} />
-          : <Skeleton className='h-64' />}
-      </aside>
+    <div className='relative min-h-0 flex-1 overflow-y-auto px-6 pb-4'>
+      <LeafletResizableSplit
+        label='Chỉnh độ rộng khung file gốc và khung thông tin thuốc'
+        defaultRatio={0.4}
+        className='gap-4 lg:h-full lg:min-h-96 lg:gap-0'
+        paneClassName='h-[70svh] lg:h-auto'
+        dividerClassName='w-4'
+        start={<LeafletSourcePane draft={draft} />}
+        end={
+          <LeafletPane label='Thông tin thuốc' header={<h3 className='text-sm font-medium'>Thông tin điền vào form</h3>}>
+            <div className='flex min-h-0 flex-1 flex-col pt-3'>{loading ? <LeafletDraftSkeleton /> : children}</div>
+          </LeafletPane>
+        }
+      />
     </div>
   )
 }
