@@ -36,7 +36,7 @@ export async function* streamAssistantChat(
   }
 }
 
-function postChat(input: AssistantChatInput, signal: AbortSignal) {
+function postChat({ question, history, topK }: AssistantChatInput, signal: AbortSignal) {
   const token = getAccessToken()
   return fetch(`${BASE_URL}/assistant/chat`, {
     method: 'POST',
@@ -45,7 +45,8 @@ function postChat(input: AssistantChatInput, signal: AbortSignal) {
       Accept: 'text/event-stream',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify(input),
+    // BE từ chối trường lạ (`forbidNonWhitelisted`): `mentions` chỉ bản mock hiểu nên không gửi.
+    body: JSON.stringify({ question, history, topK }),
     credentials: 'include',
     signal,
   })

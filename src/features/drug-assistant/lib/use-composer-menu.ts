@@ -16,7 +16,7 @@ function commandItems(query: string): ComposerMenuItem[] {
 }
 
 /** Điều khiển danh sách `@` / `/` của ô nhập; con trỏ vẫn nằm trong `textarea`. */
-export function useComposerMenu(inputRef: RefObject<HTMLTextAreaElement | null>) {
+export function useComposerMenu(inputRef: RefObject<HTMLTextAreaElement | null>, enabled: boolean) {
   const text = useAssistantChatStore((s) => s.draft)
   const setText = useAssistantChatStore((s) => s.setDraft)
   const mentions = useAssistantChatStore((s) => s.mentions)
@@ -26,7 +26,7 @@ export function useComposerMenu(inputRef: RefObject<HTMLTextAreaElement | null>)
   const [dismissed, setDismissed] = useState<string | null>(null)
   const [highlight, setHighlight] = useState({ key: '', index: 0 })
 
-  const trigger = focused ? findTrigger(text, caret, mentions) : null
+  const trigger = enabled && focused ? findTrigger(text, caret, mentions) : null
   const mentionItems = useMentionItems(trigger?.kind === '@' ? trigger.query : null)
   const items = trigger?.kind === '/' ? commandItems(trigger.query) : mentionItems
   const anchor = trigger ? `${trigger.kind}${trigger.start}` : null
