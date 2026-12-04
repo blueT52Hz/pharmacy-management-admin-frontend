@@ -15,6 +15,8 @@ type TextFieldName =
   | 'image.quality'
   | 'upload.maxImages'
   | 'upload.maxImageMb'
+  | 'upload.maxDocumentMb'
+  | 'upload.maxPdfPages'
   | 'feedback.minorEditThreshold'
 
 export function OcrTextField({ name, label, unit, inputMode, disabled }: {

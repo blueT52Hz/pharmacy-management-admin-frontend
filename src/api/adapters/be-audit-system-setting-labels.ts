@@ -14,6 +14,8 @@ export const BE_AUDIT_SYSTEM_SETTING_FIELD_LABELS: Record<string, string> = {
   'image.quality': 'Chất lượng WebP',
   'upload.maxImages': 'Số ảnh tối đa mỗi lần',
   'upload.maxImageMb': 'Dung lượng tối đa mỗi ảnh (MiB)',
+  'upload.maxDocumentMb': 'Dung lượng tối đa mỗi tài liệu (MiB)',
+  'upload.maxPdfPages': 'Số trang PDF tối đa',
   'feedback.minorEditThreshold': 'Ngưỡng sửa nhẹ',
   'summary.enabled': 'Bật AI tóm tắt',
   'summary.baseUrl': 'URL API AI tóm tắt',

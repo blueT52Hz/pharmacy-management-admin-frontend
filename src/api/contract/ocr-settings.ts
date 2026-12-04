@@ -30,7 +30,7 @@ export const ocrSettingsSchema = z.object({
   }),
   sectionSplit: z.object({ enabled: stored, minFound: stored }),
   image: z.object({ maxSide: stored, quality: stored }),
-  upload: z.object({ maxImages: stored, maxImageMb: stored }),
+  upload: z.object({ maxImages: stored, maxImageMb: stored, maxDocumentMb: stored, maxPdfPages: stored }),
   feedback: z.object({ minorEditThreshold: stored }),
 })
 export type OcrSettings = z.infer<typeof ocrSettingsSchema>

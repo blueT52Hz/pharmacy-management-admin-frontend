@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import type { NationalDrugRow } from '@/api/contract'
 import useDialogState from '@/hooks/use-dialog-state'
 
-type NationalDrugsDialogType = 'create' | 'edit' | 'delete'
+export type NationalDrugsDialogType = 'create' | 'edit' | 'delete' | 'leaflet'
 
 type NationalDrugsContextType = {
   open: NationalDrugsDialogType | null
@@ -11,46 +12,50 @@ type NationalDrugsContextType = {
   /** Dòng thuốc tự thêm đang Sửa / Xoá. */
   currentRow: NationalDrugRow | null
   setCurrentRow: React.Dispatch<React.SetStateAction<NationalDrugRow | null>>
-  /** Bản nháp tờ HDSD đang điền drawer thêm thuốc; null = thêm thuốc trống. */
+  /** Bản nháp tờ HDSD đang điền drawer thuốc; null = thêm thuốc trống. */
   leafletDraftId: string | null
   setLeafletDraftId: React.Dispatch<React.SetStateAction<string | null>>
-  /**
-   * Dialog tải ảnh tờ HDSD - tách khỏi `open` vì nó mở CHỒNG lên drawer thêm thuốc: đóng nó thì drawer và dữ liệu
-   * đang nhập vẫn còn.
-   */
+  /** Dialog tải tờ HDSD - tách khỏi `open` vì nó mở CHỒNG lên drawer thêm thuốc. */
   uploadOpen: boolean
   setUploadOpen: React.Dispatch<React.SetStateAction<boolean>>
-  /** "Mở" một bản nháp đã READY: mở drawer thêm thuốc điền từ bản nháp đó. */
+  /** Thuốc sẽ nhận tờ HDSD đang tải lên; null = tải để thêm thuốc mới. */
+  uploadTargetId: string | null
+  setUploadTargetId: React.Dispatch<React.SetStateAction<string | null>>
+  /** "Mở" một bản nháp: sang màn đối chiếu và duyệt. */
   openLeafletDraft: (draftId: string) => void
 }
 
 const NationalDrugsContext = React.createContext<NationalDrugsContextType | null>(null)
 
-export function NationalDrugsProvider({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = useDialogState<NationalDrugsDialogType>(null)
-  const [currentRow, setCurrentRow] = useState<NationalDrugRow | null>(null)
-  const [leafletDraftId, setLeafletDraftId] = useState<string | null>(null)
+const route = getRouteApi('/_authenticated/drug-catalog/')
 
+export function NationalDrugsProvider({ children }: { children: React.ReactNode }) {
+  // Màn đối chiếu quay về kèm `?leafletForm=<bản nháp>`: mở sẵn drawer thuốc điền từ bản nháp đó. Đặt ngay trong giá
+  // trị khởi tạo vì `setOpen` là toggle, chạy trong effect hai lần (StrictMode) sẽ đóng lại.
+  const { leafletForm } = route.useSearch()
+  const navigate = route.useNavigate()
+  const globalNavigate = useNavigate()
+  const [open, setOpen] = useDialogState<NationalDrugsDialogType>(leafletForm ? 'create' : null)
+  const [currentRow, setCurrentRow] = useState<NationalDrugRow | null>(null)
+  const [leafletDraftId, setLeafletDraftId] = useState<string | null>(leafletForm ?? null)
   const [uploadOpen, setUploadOpen] = useState(false)
+  const [uploadTargetId, setUploadTargetId] = useState<string | null>(null)
+
+  // Bỏ tham số khỏi URL, để tải lại trang không mở lại drawer.
+  useEffect(() => {
+    if (leafletForm) void navigate({ search: (prev) => ({ ...prev, leafletForm: undefined }), replace: true })
+  }, [leafletForm, navigate])
 
   const openLeafletDraft = (draftId: string) => {
     setUploadOpen(false)
-    setLeafletDraftId(draftId)
-    setCurrentRow(null)
-    // setOpen là toggle: đang 'create' thì phải đóng rồi mở lại để drawer dựng lại theo bản nháp mới.
-    if (open === 'create') {
-      setOpen(null)
-      setTimeout(() => setOpen('create'), 0)
-    } else {
-      setOpen('create')
-    }
+    void globalNavigate({ to: '/drug-catalog/leaflet/$draftId', params: { draftId } })
   }
 
   return (
     <NationalDrugsContext
       value={{
         open, setOpen, currentRow, setCurrentRow, leafletDraftId, setLeafletDraftId, openLeafletDraft,
-        uploadOpen, setUploadOpen,
+        uploadOpen, setUploadOpen, uploadTargetId, setUploadTargetId,
       }}
     >
       {children}

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { isLeafletImportEnabled } from '@/api/hooks/use-drug-leaflet-drafts'
 import { LeafletUploadDialog } from '@/features/drugs/leaflet/leaflet-upload-dialog'
+import { LeafletVersionDialog } from '@/features/drugs/leaflet/versions/leaflet-version-dialog'
 import { CatalogDrugDrawer } from './catalog-drug-drawer'
 import { NationalDrugDeleteDialog } from './national-drug-delete-dialog'
 import { useNationalDrugsContext } from './national-drugs-provider'
@@ -9,7 +10,7 @@ import { useNationalDrugsContext } from './national-drugs-provider'
 export function NationalDrugsDialogs() {
   const {
     open, setOpen, currentRow, setCurrentRow, leafletDraftId, setLeafletDraftId, openLeafletDraft,
-    uploadOpen, setUploadOpen,
+    uploadOpen, setUploadOpen, uploadTargetId, setUploadTargetId,
   } = useNationalDrugsContext()
   // Giữ currentRow thêm 500ms để animation đóng không bị nháy nội dung. Trong 500ms đó người dùng mở lại Sửa / Xoá
   // (dialog đang mở) thì không xoá dòng của lần mở mới - đọc `open` mới nhất qua ref, không phải giá trị lúc đóng.
@@ -19,7 +20,7 @@ export function NationalDrugsDialogs() {
   })
   const clearRowLater = () =>
     setTimeout(() => {
-      if (openRef.current !== 'edit' && openRef.current !== 'delete') setCurrentRow(null)
+      if (openRef.current === null || openRef.current === 'create') setCurrentRow(null)
     }, 500)
   const drugId = currentRow?.drugId
 
@@ -36,14 +37,35 @@ export function NationalDrugsDialogs() {
         }}
         mode={{ type: 'create' }}
         leafletDraftId={leafletDraftId}
-        onImportFromImage={() => setUploadOpen(true)}
+        onImportFromImage={() => {
+          setUploadTargetId(null)
+          setUploadOpen(true)
+        }}
       />
 
       {isLeafletImportEnabled() && (
-        <LeafletUploadDialog open={uploadOpen} onOpenChange={setUploadOpen} onOpenDraft={openLeafletDraft} />
+        <LeafletUploadDialog
+          open={uploadOpen}
+          onOpenChange={setUploadOpen}
+          onOpenDraft={openLeafletDraft}
+          targetDrugId={uploadTargetId ?? undefined}
+        />
       )}
 
       {currentRow && drugId && (
+        <LeafletVersionDialog
+          key={`leaflet-versions-${drugId}`}
+          open={open === 'leaflet'}
+          onOpenChange={() => {
+            setOpen('leaflet')
+            clearRowLater()
+          }}
+          drugId={drugId}
+          drugName={currentRow.name}
+        />
+      )}
+
+      {currentRow?.source === 'MANUAL' && drugId && (
         <>
           <CatalogDrugDrawer
             key={`catalog-edit-${drugId}`}

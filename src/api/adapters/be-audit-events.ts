@@ -75,6 +75,8 @@ export const AUDIT_EVENT_LABELS: Record<string, string> = {
   'DRUG.SYNCED': 'Đồng bộ danh mục thuốc CSDL Dược',
   'DRUG.CREATED': 'Tạo thuốc nhập tay từ tờ HDSD',
   'DRUG.UPDATED': 'Sửa thuốc nhập tay',
+  'DRUG_LEAFLET.APPROVED': 'Duyệt tờ HDSD',
+  'DRUG_LEAFLET.ATTACHED': 'Gắn tờ HDSD vào thuốc',
   // Báo cáo (Đợt 3 BE)
   'REPORT.RECONCILE_MISMATCH': 'Đối soát doanh thu phát hiện lệch',
   'REPORT.RECONCILE_TRIGGERED': 'Chạy đối soát doanh thu thủ công',
