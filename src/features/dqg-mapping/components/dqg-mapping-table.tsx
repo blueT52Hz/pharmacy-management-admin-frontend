@@ -61,8 +61,8 @@ export function DqgMappingTable() {
         <p data-tour='dqg-mapping-summary' className='text-sm'>
           {unmapped > 0 ? (
             <>
-              <strong>{unmapped}</strong> thuốc chưa ghép mã đầy đủ. Chứng từ chứa
-              các thuốc này không gửi được lên CSDL Dược Quốc gia.
+              <strong>{unmapped}</strong> thuốc chưa ghép mã đầy đủ. Khi gửi chứng từ
+              lên CSDL Dược Quốc gia, các dòng thuốc này sẽ bị bỏ qua (các dòng khác vẫn gửi).
             </>
           ) : (
             'Tất cả thuốc đã ghép mã đầy đủ.'

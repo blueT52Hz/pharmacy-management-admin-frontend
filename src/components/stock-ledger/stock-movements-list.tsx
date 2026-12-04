@@ -1,4 +1,4 @@
-import { STOCK_MOVEMENT_LABELS } from '@/api/contract'
+import { STOCK_LEDGER_TYPE_LABELS, STOCK_MOVEMENT_LABELS, type StockLedgerRow, type StockLedgerType } from '@/api/contract'
 import { useStockLedger } from '@/api/hooks/use-stock-batches'
 import { formatLotNumber } from '@/lib/default-lot'
 import { formatDateTime, formatMoney } from '@/lib/format-display'
@@ -9,6 +9,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
+
+/** Nhãn loại: tồn đầu giữ "Tồn đầu kỳ"; còn lại theo loại hiển thị của BE (Kiểm kho / Xuất dùng nội bộ…). */
+function movementTypeLabel(m: StockLedgerRow): string {
+  if (m.type === 'opening') return STOCK_MOVEMENT_LABELS.opening
+  return STOCK_LEDGER_TYPE_LABELS[m.ledgerType as StockLedgerType] ?? STOCK_MOVEMENT_LABELS[m.type]
+}
 
 export interface StockMovementsListProps {
   branchId?: string | null
@@ -41,9 +47,10 @@ export interface StockMovementsListProps {
  */
 export function StockMovementsList(props: StockMovementsListProps) {
   const { hideProduct, hideLot, productBalance, emptyText, ...filter } = props
-  const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage } = useStockLedger(filter)
+  const { data, isLoading, isError, isFetchNextPageError, hasNextPage, isFetchingNextPage, fetchNextPage } = useStockLedger(filter)
   if (isLoading) return <Skeleton className='h-32 w-full' />
-  if (isError) return <p className='text-destructive p-2 text-sm'>Không tải được sổ kho</p>
+  // Lỗi cả bảng chỉ khi chưa có dữ liệu; lỗi "Xem thêm" giữ bảng, báo nhỏ + Thử lại ở chân bảng.
+  if (isError && !data) return <p className='text-destructive p-2 text-sm'>Không tải được sổ kho</p>
   const rows = data?.pages.flatMap((p) => p.items) ?? []
   // BE cũ không trả số này → ẩn cột thay vì hiện ô trống.
   const showBalance = !!productBalance && rows.some((r) => r.productBalanceAfter !== null)
@@ -83,7 +90,7 @@ export function StockMovementsList(props: StockMovementsListProps) {
             <TableRow key={m.id}>
               {showBranch && <TableCell><BranchCodeName branchId={m.branchId} /></TableCell>}
               <TableCell className='whitespace-nowrap'>{formatDateTime(m.occurredAt)}</TableCell>
-              <TableCell>{STOCK_MOVEMENT_LABELS[m.type]}</TableCell>
+              <TableCell>{movementTypeLabel(m)}</TableCell>
               <TableCell className='text-xs whitespace-nowrap'>
                 {m.refLabel}{' '}
                 {/* Chứng từ đã bị xoá hẳn (không còn mã) → 8 ký tự đầu id để vẫn tra được. */}
@@ -113,9 +120,10 @@ export function StockMovementsList(props: StockMovementsListProps) {
         </TableBody>
       </Table>
       {hasNextPage && (
-        <div className='flex justify-center'>
+        <div className='flex flex-col items-center gap-1'>
+          {isFetchNextPageError && !isFetchingNextPage && <span className='text-destructive text-xs'>Không tải thêm được</span>}
           <Button variant='outline' size='sm' disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
-            {isFetchingNextPage ? 'Đang tải…' : 'Xem thêm'}
+            {isFetchingNextPage ? 'Đang tải…' : isFetchNextPageError ? 'Thử lại' : 'Xem thêm'}
           </Button>
         </div>
       )}

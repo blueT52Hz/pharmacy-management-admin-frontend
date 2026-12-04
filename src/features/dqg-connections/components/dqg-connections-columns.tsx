@@ -55,7 +55,7 @@ export function dqgConnectionsColumns(
       id: 'note',
       header: 'Ghi chú',
       cell: ({ row: { original: r } }) => (
-        <div className='max-w-72 space-y-0.5'>
+        <div className='max-w-72 min-w-40 space-y-0.5 whitespace-normal'>
           {r.lastError && (
             <p className='text-destructive line-clamp-3 text-xs break-words' title={r.lastError}>
               {r.lastError}

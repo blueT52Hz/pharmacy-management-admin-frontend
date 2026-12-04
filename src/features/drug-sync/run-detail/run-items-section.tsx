@@ -6,6 +6,7 @@ import {
   useDrugSyncRunItems,
   type DrugSyncItemAction,
   type DrugSyncRun,
+  type DrugSyncRunItem,
   type DrugSyncUnitMapping,
 } from '@/api/hooks/use-drug-sync'
 import { getApiError } from '@/lib/get-api-error'
@@ -31,6 +32,8 @@ import {
   pendingConflictCount,
 } from '../components/drug-sync-errors'
 import { RunConflictsSection } from './run-conflicts-section'
+import { changedFieldList } from './run-item-changes'
+import { RunItemDetailDialog } from './run-item-detail-dialog'
 
 const PAGE_SIZE = 20
 
@@ -92,6 +95,7 @@ export function RunItemsSection({
   const [action, setAction] = useState<DrugSyncItemAction | undefined>()
   const [mapping, setMapping] = useState<DrugSyncUnitMapping | undefined>()
   const [page, setPage] = useState(1)
+  const [detailId, setDetailId] = useState<string | null>(null)
   const [input, setInput] = useState('')
   const search = useDebouncedValue(input.trim(), 300)
 
@@ -151,7 +155,7 @@ export function RunItemsSection({
   }
 
   return (
-    <section className='space-y-3'>
+    <section className='min-w-0 space-y-3'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <h3 className='text-base font-semibold'>
           {isUnits
@@ -349,7 +353,7 @@ export function RunItemsSection({
                             <TableCell className='font-mono text-xs'>
                               {row.code}
                             </TableCell>
-                            <TableCell className='font-medium'>
+                            <TableCell className='font-medium break-words whitespace-normal'>
                               {row.unit?.name ?? row.code}
                             </TableCell>
                             <TableCell>
@@ -393,11 +397,28 @@ export function RunItemsSection({
                         ))
                       ) : (
                         rows.map((row) => (
-                          <TableRow key={row.id}>
+                          <TableRow
+                            key={row.id}
+                            className='cursor-pointer'
+                            role='button'
+                            tabIndex={0}
+                            aria-label={`Xem chi tiết ${row.drug?.name ?? row.code}`}
+                            onClick={() => {
+                              if (window.getSelection()?.toString()) return
+                              setDetailId(row.id)
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.target !== e.currentTarget) return
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault()
+                                setDetailId(row.id)
+                              }
+                            }}
+                          >
                             <TableCell className='font-mono text-xs whitespace-nowrap'>
                               {row.code}
                             </TableCell>
-                            <TableCell className='max-w-64 font-medium'>
+                            <TableCell className='max-w-64 min-w-40 font-medium break-words whitespace-normal'>
                               {row.drug?.name ?? '—'}
                             </TableCell>
                             <TableCell className='whitespace-nowrap'>
@@ -411,12 +432,10 @@ export function RunItemsSection({
                                 {DRUG_SYNC_ITEM_ACTION_LABELS[row.action]}
                               </Badge>
                             </TableCell>
-                            <TableCell className='max-w-60 text-xs text-muted-foreground'>
-                              {(row.action === 'UPDATED' ||
-                                row.action === 'PROMOTED') &&
-                              row.changedFieldLabels.length > 0
-                                ? row.changedFieldLabels.join(', ')
-                                : '—'}
+                            <TableCell className='w-56 max-w-56 text-xs text-muted-foreground'>
+                              <div className='max-w-56 min-w-0'>
+                                <ChangedFieldsCell row={row} />
+                              </div>
                             </TableCell>
                             <TableCell className='text-end tabular-nums'>
                               {row.conflictCount > 0 ? (
@@ -487,6 +506,30 @@ export function RunItemsSection({
           )}
         </>
       )}
+      <RunItemDetailDialog
+        item={rows.find((r) => r.id === detailId) ?? null}
+        onClose={() => setDetailId(null)}
+      />
     </section>
+  )
+}
+
+const MAX_SHOWN_FIELDS = 3
+
+/** Cột thay đổi xếp dọc mỗi cột một dòng, tối đa 3 mục rồi "+N cột khác" (xem đủ ở khung chi tiết). */
+function ChangedFieldsCell({ row }: { row: DrugSyncRunItem }) {
+  if (row.action !== 'UPDATED' && row.action !== 'PROMOTED') return <>—</>
+  const fields = changedFieldList(row)
+  if (fields.length === 0) return <>—</>
+  const extra = fields.length - MAX_SHOWN_FIELDS
+  return (
+    <ul className='space-y-0.5'>
+      {fields.slice(0, MAX_SHOWN_FIELDS).map((f) => (
+        <li key={f.key} className='truncate' title={f.label}>
+          {f.label}
+        </li>
+      ))}
+      {extra > 0 && <li className='text-foreground/70'>+{extra} cột khác</li>}
+    </ul>
   )
 }

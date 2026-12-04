@@ -82,6 +82,8 @@ export const drugSyncRunSchema = z.object({
   deactivated: num,
   /** Số `id` thuốc trùng bị lọc (giữ 1 bản). */
   duplicates: num,
+  /** Tổng số cảnh báo thật (cột `warnings` chỉ giữ ≤200 dòng đầu). Đợt/BE cũ không có thì lấy số dòng `warnings`. */
+  warningCount: z.number().nullish(),
   warnings: z
     .array(z.string())
     .nullish()
@@ -115,6 +117,10 @@ export const drugSyncRunSchema = z.object({
 })
 export type DrugSyncRun = z.infer<typeof drugSyncRunSchema>
 
+/** Tổng cảnh báo của đợt (ưu tiên `warningCount` BE, đợt cũ rơi về số dòng đã lưu). */
+export const drugSyncWarningTotal = (run: Pick<DrugSyncRun, 'warningCount' | 'warnings'>): number =>
+  run.warningCount ?? run.warnings.length
+
 export const drugSyncRunItemSchema = z.object({
   id: z.string(),
   entity: z.enum(['DRUG', 'UNIT']),
@@ -128,6 +134,18 @@ export const drugSyncRunItemSchema = z.object({
     .array(z.string())
     .nullish()
     .transform((v) => v ?? []),
+  /** Chi tiết cũ → mới theo cột. `null` = đợt cũ (chỉ có tên cột); `conflict` = máy giữ giá trị riêng, `to` chưa được áp. */
+  changes: z
+    .record(
+      z.string(),
+      z.object({
+        from: z.string().nullish(),
+        to: z.string().nullish(),
+        conflict: z.boolean().nullish(),
+      })
+    )
+    .nullish()
+    .transform((v) => v ?? null),
   conflictCount: num,
   drug: z
     .object({
@@ -156,6 +174,13 @@ const runItemsPageSchema = bePageSchema(drugSyncRunItemSchema).extend({
     .nullish(),
   unitMappingTracked: z.boolean().nullish(),
 })
+
+export const drugSyncWarningSchema = z.object({
+  id: z.string(),
+  message: z.string(),
+  createdAt: z.string().nullish(),
+})
+const runWarningsPageSchema = bePageSchema(drugSyncWarningSchema)
 
 const runsPageSchema = bePageSchema(drugSyncRunSchema)
 
@@ -289,6 +314,30 @@ export function useDrugSyncRunItems(
               page: params.page,
               limit,
             },
+          })
+        ).data
+      ),
+  })
+}
+
+/** Cảnh báo của một đợt (phân trang, tìm theo nội dung). Đợt cũ chỉ có tối đa 200 dòng thật. */
+export function useDrugSyncRunWarnings(
+  runId: string | null | undefined,
+  params: { page: number; limit?: number; search?: string },
+  options?: { enabled?: boolean; poll?: boolean }
+) {
+  const limit = params.limit ?? 20
+  return useQuery({
+    queryKey: [...DETAIL_KEY, runId, 'warnings', { page: params.page, limit, search: params.search ?? '' }],
+    enabled: (options?.enabled ?? true) && !!runId,
+    placeholderData: keepPreviousData,
+    refetchInterval: options?.poll ? 3000 : false,
+    queryFn: async ({ signal }) =>
+      runWarningsPageSchema.parse(
+        (
+          await api.get(`/drug/sync/runs/${encodeURIComponent(runId!)}/warnings`, {
+            signal,
+            params: { page: params.page, limit, search: params.search || undefined },
           })
         ).data
       ),

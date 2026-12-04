@@ -215,3 +215,29 @@ describe('RunItemsSection — đơn vị', () => {
       .toBeInTheDocument()
   })
 })
+
+describe('RunItemsSection — bấm dòng mở chi tiết', () => {
+  it('bấm dòng thuốc mở dialog', async () => {
+    itemsHook.mockReturnValue(
+      page({
+        hits: [
+          {
+            id: 'i1',
+            entity: 'DRUG',
+            action: 'UPDATED',
+            code: 'DQG1',
+            changedFields: ['strength'],
+            changedFieldLabels: ['Hàm lượng'],
+            changes: { strength: { from: '500mg', to: '650mg' } },
+            conflictCount: 0,
+            drug: { id: 'd', name: 'Para', registrationNumber: 'VD-1', status: 'ACTIVE' },
+          },
+        ],
+        total: 1,
+      })
+    )
+    const s = await renderSection({})
+    await s.getByRole('button', { name: /Xem chi tiết Para/ }).click()
+    await expect.element(s.getByText('650mg')).toBeVisible()
+  })
+})

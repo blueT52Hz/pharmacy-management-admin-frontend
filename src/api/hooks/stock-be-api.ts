@@ -17,6 +17,12 @@ import {
   toFeLedgerRow,
   toFeStockBatchRow,
 } from '@/api/adapters/be-stock-adapter'
+import {
+  beLedgerDocumentDetailSchema,
+  beLedgerDocumentsPageSchema,
+  type LedgerDocumentDetail,
+  type LedgerDocumentRow,
+} from '@/api/adapters/be-stock-ledger-adapter'
 import { api } from '@/api/client'
 import { fetchAllBePages } from './be-fetch-all-pages'
 
@@ -90,6 +96,44 @@ export async function beMovementsPage(
   return { items: res.items.map(toFeLedgerRow), nextCursor: res.nextCursor ?? null }
 }
 
+
+/** Bộ lọc sổ kho gom theo phiếu: như thẻ kho nhưng không có `batchId`. */
+export type BeLedgerDocumentsFilter = Omit<BeMovementsFilter, 'batchId'> & { refId?: string }
+
+export const LEDGER_DOCUMENTS_PAGE_SIZE = 20
+
+/** Một trang sổ kho gom theo phiếu (mới nhất trước). `nextCursor` null = hết. */
+export async function beLedgerDocumentsPage(
+  filter: BeLedgerDocumentsFilter,
+  cursor?: string
+): Promise<{ items: LedgerDocumentRow[]; nextCursor: string | null }> {
+  return beLedgerDocumentsPageSchema.parse(
+    (
+      await api.get('/stock/movements/documents', {
+        params: {
+          branchId: filter.branchId || undefined, productId: filter.productId,
+          type: filter.type || undefined, refType: filter.refType || undefined, refId: filter.refId || undefined,
+          fromDate: filter.fromDate || undefined, toDate: filter.toDate || undefined,
+          cursor, limit: LEDGER_DOCUMENTS_PAGE_SIZE,
+        },
+      })
+    ).data
+  )
+}
+
+/** Chi tiết một phiếu của sổ kho: cả 4 tham số bắt buộc (`group` = `type` của dòng danh sách). */
+export interface BeLedgerDocumentKey {
+  branchId: string
+  refType: string
+  refId: string
+  group: string
+}
+
+export async function beLedgerDocumentDetail(p: BeLedgerDocumentKey): Promise<LedgerDocumentDetail> {
+  return beLedgerDocumentDetailSchema.parse(
+    (await api.get('/stock/movements/documents/detail', { params: p })).data
+  )
+}
 
 /** Lô cận hạn (mọi trạng thái, đang còn tồn, gồm đã hết hạn). `total` từ meta phân trang. */
 export async function beNearExpiry(p: {

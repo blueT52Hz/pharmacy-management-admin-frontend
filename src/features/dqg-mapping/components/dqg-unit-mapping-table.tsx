@@ -60,6 +60,9 @@ export function DqgUnitMappingTable({ units, value, onChange, disabled }: Props)
                   ))}
                 </SelectContent>
               </Select>
+              {u.inherited && value[u.unitId] === u.nationalUnitId && (
+                <p className='text-muted-foreground mt-1 text-xs'>theo danh mục Đơn vị tính</p>
+              )}
             </TableCell>
           </TableRow>
         ))}

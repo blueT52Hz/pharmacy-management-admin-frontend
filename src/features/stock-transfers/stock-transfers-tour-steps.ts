@@ -16,7 +16,7 @@ export const pageTours: PageTour[] = [
         target: 'stock-transfers-create',
         title: 'Tạo phiếu điều chuyển',
         content:
-          'Bấm "Tạo phiếu điều chuyển" để mở biểu mẫu lập phiếu chuyển hàng từ chi nhánh đang chọn. Nút này chỉ hiện với tài khoản được phép tạo phiếu.',
+          'Bấm "Tạo phiếu điều chuyển" để mở trang lập phiếu chuyển hàng từ chi nhánh đang chọn. Nút này chỉ hiện với tài khoản được phép tạo phiếu.',
         placement: 'bottom',
       },
       {
@@ -44,6 +44,45 @@ export const pageTours: PageTour[] = [
         title: 'Phân trang',
         content: 'Chọn "Số dòng mỗi trang" và chuyển trang ở đây khi danh sách dài.',
         placement: 'top',
+      },
+    ],
+  },
+  {
+    routeIds: ['/_authenticated/stock-transfers/new', '/_authenticated/stock-transfers/$id'],
+    title: 'Lập phiếu điều chuyển',
+    steps: [
+      {
+        target: 'stock-transfers-editor-header',
+        title: 'Thêm hàng cần chuyển',
+        content:
+          'Nút mũi tên quay về danh sách phiếu. Gõ mã, tên, barcode hoặc số đăng ký vào ô "Tìm hàng hóa theo mã, tên, barcode, số đăng ký (F3)" hoặc nhập từ file Excel (có "Tải file mẫu": Mã hàng, Số lượng, Số lô tuỳ chọn) để thêm nhiều hàng một lần. Lô trống thì hệ thống tự lấy lô hết hạn trước.',
+        placement: 'bottom',
+      },
+      {
+        target: 'stock-transfers-editor-lines',
+        title: 'Bảng hàng chuyển',
+        content:
+          'Mỗi dòng là một lô: Hàng, Lô, HSD, Tồn lô và SL chuyển. Hệ thống tự chọn lô theo hạn dùng tăng dần và tự tách thêm dòng lô khi vượt tồn một lô; bạn vẫn đổi lô ở cột Lô. Số lượng vượt tồn hoặc lô không còn khả dụng báo đỏ.',
+        placement: 'top',
+      },
+      {
+        target: 'stock-transfers-editor-panel',
+        title: 'Thông tin phiếu',
+        content: 'Chi nhánh gửi là chi nhánh đang chọn; chọn Chi nhánh nhận và nhập Lý do chuyển (bắt buộc).',
+        placement: 'left',
+      },
+      {
+        target: 'stock-transfers-editor-summary',
+        title: 'Tổng kết phiếu',
+        content: 'Xem lại Số mặt hàng, Số dòng (lô) và Tổng SL chuyển trước khi lưu.',
+        placement: 'left',
+      },
+      {
+        target: 'stock-transfers-editor-actions',
+        title: 'Tạo phiếu',
+        content:
+          'Bấm "Tạo phiếu" để lưu phiếu ở trạng thái chờ gửi hàng, rồi có thể Gửi hàng luôn. Nếu còn thiếu thông tin, dòng vàng bên dưới nêu lý do.',
+        placement: 'left',
       },
     ],
   },

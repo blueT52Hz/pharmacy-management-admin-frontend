@@ -31,13 +31,15 @@ type Props = {
    * Người dùng tự gõ "0" thì vẫn hiện "0".
    */
   zeroAsEmpty?: boolean
+  /** Gọi khi rời ô (blur, gồm cả Enter nhảy ô) — để caller chuẩn hoá giá trị đã gõ xong. */
+  onCommit?: () => void
 }
 
 /**
  * Ô số lượng của chứng từ kho — chỗ thao tác nhiều nhất nên phải NHÌN RA NGAY:
  * luôn có viền + nền trắng; đang gõ = vòng sáng. Chỉ nhận chữ số.
  */
-export function DocQtyInput({ inputKey, value, onChange, ariaLabel, placeholder = 'Nhập SL', emptyHint = true, invalid, title, size = 'default', className, zeroAsEmpty }: Props) {
+export function DocQtyInput({ inputKey, value, onChange, ariaLabel, placeholder = 'Nhập SL', emptyHint = true, invalid, title, size = 'default', className, zeroAsEmpty, onCommit }: Props) {
   // Đang gõ: chữ số thô; rời ô: "1.500" khớp các cột số bên cạnh.
   const [focused, setFocused] = useState(false)
   // Chữ người dùng gõ gần nhất — phân biệt "0 mặc định" (ẩn) với "0 tự gõ" (hiện).
@@ -73,7 +75,10 @@ export function DocQtyInput({ inputKey, value, onChange, ariaLabel, placeholder 
         const el = e.currentTarget
         requestAnimationFrame(() => el.select())
       }}
-      onBlur={() => setFocused(false)}
+      onBlur={() => {
+        setFocused(false)
+        onCommit?.()
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
           e.preventDefault()

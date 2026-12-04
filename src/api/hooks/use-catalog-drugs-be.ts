@@ -32,6 +32,8 @@ export const beCatalogDrugSchema = z.object({
   products: z
     .array(z.object({ id: z.string(), code: z.string(), name: z.string(), packagingSpec: z.string().nullish() }))
     .default([]),
+  /** `packagings` = số quy cách đóng gói CSDL Dược có cho thuốc; 0 → thuốc không gửi được lên CSDL (BE thiếu thì bỏ qua). */
+  _count: z.object({ packagings: z.number() }).nullish(),
 })
 export type BeCatalogDrug = z.infer<typeof beCatalogDrugSchema>
 
@@ -52,11 +54,19 @@ export const beCatalogDrugDetailSchema = beCatalogDrugSchema.extend({
 })
 export type BeCatalogDrugDetail = z.infer<typeof beCatalogDrugDetailSchema>
 
+/**
+ * Thuốc CSDL Dược (DQG) chưa có quy cách đóng gói nào. Thuốc tự thêm (MANUAL) luôn không có quy cách và không gửi CSDL
+ * nên không tính; BE chưa trả `_count` thì coi như có, không cảnh báo nhầm.
+ */
+export const hasNoPackaging = (drug: Pick<BeCatalogDrug, '_count' | 'source'> | undefined) =>
+  drug?.source !== 'MANUAL' && drug?._count?.packagings === 0
+
 /** Một thuốc theo id (BE); `id = null` thì không gọi. */
 export function useCatalogDrugDetail(id: string | null) {
   return useQuery({
     queryKey: ['catalog-drug', id],
     enabled: id !== null,
+    staleTime: 5 * 60_000,
     queryFn: async () => beCatalogDrugDetailSchema.parse((await api.get(`/drug/${id}`)).data),
   })
 }

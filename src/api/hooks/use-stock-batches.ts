@@ -6,8 +6,8 @@ import { api } from '@/api/client'
 import { isRealDomain } from '@/api/real-domains'
 import { useAuthStore } from '@/stores/auth-store'
 import {
-  beFetchBranchBatches, beGetBatchRaw, beMovementsPage, beNearExpiry,
-  beRecallBatch, beSetBatchStatus, type BeMovementsFilter,
+  beFetchBranchBatches, beGetBatchRaw, beLedgerDocumentDetail, beLedgerDocumentsPage, beMovementsPage, beNearExpiry,
+  beRecallBatch, beSetBatchStatus, type BeLedgerDocumentKey, type BeLedgerDocumentsFilter, type BeMovementsFilter,
 } from './stock-be-api'
 import type { ListScopeOpts } from './list-scope'
 
@@ -88,10 +88,28 @@ export function useBatchesPage(q: BatchesPageQuery) {
 export function useStockLedger(filter: BeMovementsFilter) {
   return useInfiniteQuery({
     queryKey: ['stock', 'be', 'movements', filter],
-    enabled: isRealDomain('stock'),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => beMovementsPage(filter, pageParam),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+  })
+}
+
+/** Sổ kho gom theo phiếu (mỗi phiếu một dòng), "Xem thêm" theo `nextCursor`. */
+export function useStockLedgerDocuments(filter: BeLedgerDocumentsFilter) {
+  return useInfiniteQuery({
+    queryKey: ['stock', 'be', 'movement-documents', filter],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => beLedgerDocumentsPage(filter, pageParam),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  })
+}
+
+/** Chi tiết một phiếu của sổ kho — lazy: chỉ gọi khi `enabled` (đang mở dòng). */
+export function useStockLedgerDocumentDetail(key: BeLedgerDocumentKey, enabled: boolean) {
+  return useQuery({
+    queryKey: ['stock', 'be', 'movement-document-detail', key],
+    enabled,
+    queryFn: () => beLedgerDocumentDetail(key),
   })
 }
 

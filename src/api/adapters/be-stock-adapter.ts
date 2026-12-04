@@ -68,6 +68,8 @@ export const beStockMovementSchema = z.object({
   id: z.string(),
   createdAt: z.string(),
   type: z.string(),
+  /** Loại hiển thị (9 giá trị, không có ADJUST). BE cũ chưa trả → suy từ `type` ở `toFeLedgerRow`. */
+  ledgerType: z.string().nullish(),
   quantity: num,
   balanceAfter: num,
   /** BE 20/11 (B5): tồn THUỐC (mọi lô) của chi nhánh ngay sau bút toán — tính cùng ảnh chụp với trang. */
@@ -186,6 +188,7 @@ export function toFeLedgerRow(raw: BeStockMovement): StockLedgerRow {
     occurredAt: raw.createdAt,
     // Tồn đầu BE là IMPORT tham chiếu OPENING_STOCK → loại `opening` của FE. Loại lạ (BE thêm sau) → điều chỉnh.
     type: raw.refType === 'OPENING_STOCK' ? 'opening' : (BE_MOVEMENT_TYPE_TO_FE[raw.type] ?? 'adjustment'),
+    ledgerType: raw.ledgerType ?? (raw.type === 'ADJUST' ? 'STOCK_TAKE' : raw.type),
     refType: raw.refType,
     refLabel: STOCK_REF_TYPE_LABELS[raw.refType] ?? raw.refType,
     refId: raw.refId,
