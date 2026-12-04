@@ -52,7 +52,7 @@ describe('date-time-input helpers', () => {
   })
 
   it('clamps into docDateBounds()', () => {
-    const now = new Date(2026, 10, 26, 15, 30)
+    const now = new Date('2026-11-26T08:30:00Z') // 15:30 giờ VN
     const { min, max } = docDateBounds(now)
     expect(min).toBe('2026-11-19T00:00')
     expect(clampLocal('2026-11-01T10:00', min, max)).toBe(min)

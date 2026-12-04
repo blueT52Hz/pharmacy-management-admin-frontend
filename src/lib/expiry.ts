@@ -1,3 +1,5 @@
+import { diffDaysIso, vnDateIso } from './vn-time'
+
 /** Ngưỡng cảnh báo hạn dùng, tính theo ngày. Chốt ở spec §6. */
 export const EXPIRY_THRESHOLDS = { info: 90, warning: 60, critical: 30 } as const
 
@@ -11,13 +13,9 @@ export const EXPIRY_LABELS: Record<ExpiryStatus, string> = {
   ok: 'Còn hạn',
 }
 
-/** Số ngày còn lại tới hạn dùng. Âm nghĩa là đã quá hạn. */
+/** Số ngày còn lại tới hạn dùng (HSD là ngày lịch, "hôm nay" theo giờ VN). Âm nghĩa là đã quá hạn. */
 export function daysUntilExpiry(expDate: string, today = new Date()): number {
-  const exp = new Date(`${expDate}T00:00:00`)
-  const base = new Date(
-    today.getFullYear(), today.getMonth(), today.getDate()
-  )
-  return Math.round((exp.getTime() - base.getTime()) / 86_400_000)
+  return diffDaysIso(vnDateIso(today), expDate.slice(0, 10))
 }
 
 export function expiryStatus(expDate: string, today = new Date()): ExpiryStatus {

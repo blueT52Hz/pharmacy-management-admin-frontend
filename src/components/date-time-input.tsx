@@ -7,6 +7,7 @@ import { Calendar } from '@/components/ui/calendar'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { displayToIso } from '@/components/date-input'
+import { vnNowHm, vnParts, vnTodayIso } from '@/lib/vn-time'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -53,9 +54,12 @@ const ymdToDate = (local: string) => {
   return new Date(y, m - 1, d)
 }
 const dateToYmd = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-const nowHm = () => {
-  const n = new Date()
-  return `${pad(n.getHours())}:${pad(n.getMinutes())}`
+/** Giờ hiện tại theo giờ VN. */
+const nowHm = () => vnNowHm()
+/** 'Hôm nay' theo giờ VN, dựng thành Date lịch (00:00 giờ máy) để lịch tô đúng ngày. */
+const vnToday = () => {
+  const p = vnParts(new Date())
+  return new Date(p.year, p.month - 1, p.day)
 }
 
 export type DateTimeInputProps = {
@@ -80,7 +84,7 @@ export type DateTimeInputProps = {
 
 /**
  * Ô ngày-giờ hiển thị dd/mm/yyyy HH:mm (24h) — cùng giao diện `DateInput`. Giá trị vào/ra như ô `datetime-local`:
- * 'YYYY-MM-DDTHH:mm' (giờ máy); gõ dở/sai → onChange(''). `min`/`max` cùng định dạng (spread được `docDateBounds()`):
+ * 'YYYY-MM-DDTHH:mm' (giờ Việt Nam); gõ dở/sai → onChange(''). `min`/`max` cùng định dạng (spread được `docDateBounds()`):
  * lịch chặn ngày ngoài khoảng, chọn trên lịch/ô giờ tự kẹp vào khoảng.
  * KHÁC `DateInput`: gõ tay ngoài khoảng VẪN phát giá trị (như ô gốc) + viền đỏ, để `DocDateIssue` báo lý do.
  * Rời ô: chỉ gõ ngày (8 số) → tự thêm giờ đang có (chưa có → giờ hiện tại); gõ dở/sai/xoá trắng → hiện lại giá trị đang giữ.
@@ -163,7 +167,8 @@ export function DateTimeInput({
             locale={vi}
             captionLayout='dropdown'
             startMonth={new Date(1900, 0)}
-            endMonth={new Date(new Date().getFullYear() + 20, 11)}
+            endMonth={new Date(vnParts(new Date()).year + 20, 11)}
+            today={vnToday()}
             formatters={{ formatMonthDropdown: (date) => `Th${date.getMonth() + 1}` }}
             selected={datePart ? ymdToDate(datePart) : undefined}
             defaultMonth={datePart ? ymdToDate(datePart) : max ? ymdToDate(max) : undefined}
@@ -190,7 +195,7 @@ export function DateTimeInput({
               onChange={(e) => {
                 const t = maskTime(e.target.value)
                 setTimeText(t)
-                if (validHm(t)) emitLocal(`${datePart || dateToYmd(new Date())}T${t}`)
+                if (validHm(t)) emitLocal(`${datePart || vnTodayIso()}T${t}`)
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -205,7 +210,7 @@ export function DateTimeInput({
               size='sm'
               className='ms-auto'
               onClick={() => {
-                emitLocal(`${dateToYmd(new Date())}T${nowHm()}`)
+                emitLocal(`${vnTodayIso()}T${nowHm()}`)
                 setOpen(false)
               }}
             >

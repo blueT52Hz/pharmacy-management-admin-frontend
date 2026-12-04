@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { vi } from 'date-fns/locale'
 import { CalendarIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { vnParts } from '@/lib/vn-time'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Input } from '@/components/ui/input'
@@ -29,6 +30,12 @@ export function displayToIso(text: string): string {
 function mask(text: string): string {
   const digits = text.replace(/\D/g, '').slice(0, 8)
   return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/')
+}
+
+/** 'Hôm nay' theo giờ VN, dựng thành Date lịch (00:00 giờ máy) để lịch tô đúng ngày. */
+const vnToday = () => {
+  const p = vnParts(new Date())
+  return new Date(p.year, p.month - 1, p.day)
 }
 
 const isoToDate = (iso: string) => {
@@ -130,7 +137,8 @@ export function DateInput({
             locale={vi}
             captionLayout='dropdown'
             startMonth={new Date(1900, 0)}
-            endMonth={new Date(new Date().getFullYear() + 20, 11)}
+            endMonth={new Date(vnParts(new Date()).year + 20, 11)}
+            today={vnToday()}
             formatters={{ formatMonthDropdown: (date) => `Th${date.getMonth() + 1}` }}
             selected={value ? isoToDate(value) : undefined}
             defaultMonth={value ? isoToDate(value) : undefined}

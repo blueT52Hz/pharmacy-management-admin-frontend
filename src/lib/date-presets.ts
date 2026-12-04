@@ -1,3 +1,5 @@
+import { vnParts, weekdayOfIso, ymdFromParts, vnDateIso } from './vn-time'
+
 /**
  * Mốc thời gian nhanh của bộ lọc ngày kiểu KiotViet (Theo ngày / tuần / tháng / quý / năm).
  * Chưa có các mốc âm lịch (cần thư viện đổi lịch âm).
@@ -35,17 +37,18 @@ export const DATE_PRESET_GROUPS: { title: string; presets: DatePreset[] }[] = [
   { title: 'Theo năm', presets: ['this-year', 'last-year'] },
 ]
 
-/** 'YYYY-MM-DD' theo giờ máy. */
-export const toYmd = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+/** 'YYYY-MM-DD' theo giờ Việt Nam của một thời điểm. */
+export const toYmd = (d: Date) => vnDateIso(d)
 
-/** Khoảng ngày LOCAL (YYYY-MM-DD, gồm cả hai đầu) của một mốc. Tuần bắt đầu thứ Hai. */
+/** Khoảng ngày theo giờ VN (YYYY-MM-DD, gồm cả hai đầu) của một mốc. Tuần bắt đầu thứ Hai. */
 export function datePresetRange(p: DatePreset, now = new Date()): { from: string; to: string } {
-  const y = now.getFullYear()
-  const m = now.getMonth()
-  const d = now.getDate()
-  const day = (yy: number, mm: number, dd: number) => toYmd(new Date(yy, mm, dd))
-  const monday = d - ((now.getDay() + 6) % 7)
+  const vn = vnParts(now)
+  const y = vn.year
+  const m = vn.month - 1 // tháng 0-11 như Date
+  const d = vn.day
+  // Ngày lịch thuần (tháng/ngày tràn được chuẩn hoá), không đụng múi giờ máy.
+  const day = (yy: number, mm: number, dd: number) => ymdFromParts(yy, mm + 1, dd)
+  const monday = d - ((weekdayOfIso(day(y, m, d)) + 6) % 7)
   const q = Math.floor(m / 3) * 3
   switch (p) {
     case 'today': return { from: day(y, m, d), to: day(y, m, d) }
