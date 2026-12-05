@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { AccountSettingsButton } from './components/account-settings-button'
+import { AccountSettingsLink } from './components/account-settings-button'
 import { CONFLICT_LIVE_HINT, formatSyncNum, isConflictCountLive, pendingConflictCount, runKindLabel } from './components/drug-sync-errors'
 import { DrugSyncStatusBadge } from './components/drug-sync-progress'
 import { RunDetailDialog } from './run-detail/run-detail-dialog'
@@ -92,14 +92,19 @@ export function RunRowsTable({
                   </TableCell>
                   <TableCell>{runKindLabel(r)}</TableCell>
                   <TableCell>
-                    <div className='flex flex-col items-start gap-1.5'>
-                      <DrugSyncStatusBadge status={r.status} />
-                      {r.status === 'FAILED' && <AccountSettingsButton />}
-                    </div>
+                    <DrugSyncStatusBadge status={r.status} />
                   </TableCell>
                   <TableCell className='max-w-sm min-w-48 align-top whitespace-normal'>
-                    {r.error ? (
-                      <span className='text-destructive text-xs break-words whitespace-pre-wrap'>{r.error}</span>
+                    {r.error || r.status === 'FAILED' ? (
+                      <span className='text-destructive text-xs break-words whitespace-pre-wrap'>
+                        {r.error}
+                        {r.status === 'FAILED' && (
+                          <>
+                            {r.error ? ' ' : ''}
+                            <AccountSettingsLink />
+                          </>
+                        )}
+                      </span>
                     ) : (
                       <span className='text-muted-foreground'>-</span>
                     )}
