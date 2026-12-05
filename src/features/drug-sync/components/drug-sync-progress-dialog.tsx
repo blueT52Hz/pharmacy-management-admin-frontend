@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AccountSettingsButton } from './account-settings-button'
+import { AccountSettingsLink } from './account-settings-button'
 import { CONFLICT_LIVE_HINT, formatSyncNum, isConflictCountLive, pendingConflictCount, runKindLabel } from './drug-sync-errors'
 import { DrugSyncProgress, DrugSyncRunControls, DrugSyncStatusBadge } from './drug-sync-progress'
 import type { SyncTarget } from './drug-sync-start-dialog'
@@ -109,7 +109,15 @@ export function DrugSyncProgressView({ runId, requestedTarget, onClose }: DrugSy
           <Alert variant={run.status === 'PAUSED' ? 'default' : 'destructive'}>
             <AlertTitle>{run.status === 'PAUSED' ? 'Đã tự tạm dừng' : 'Lỗi'}</AlertTitle>
             <AlertDescription className='space-y-1 break-words whitespace-pre-wrap'>
-              <p>{run.error}</p>
+              <p>
+                {run.error}
+                {run.status === 'FAILED' && (
+                  <>
+                    {' '}
+                    <AccountSettingsLink />
+                  </>
+                )}
+              </p>
               {isSuspicious && (
                 <p className='text-xs'>
                   Kiểm tra nguồn, nếu đúng thì chạy lại và tick &ldquo;Bỏ qua cảnh báo an toàn&rdquo;.
@@ -117,7 +125,6 @@ export function DrugSyncProgressView({ runId, requestedTarget, onClose }: DrugSy
               )}
             </AlertDescription>
           </Alert>
-          {run.status === 'FAILED' && <AccountSettingsButton />}
         </div>
       )}
 

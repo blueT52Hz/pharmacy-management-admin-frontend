@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AccountSettingsButton } from '../components/account-settings-button'
+import { AccountSettingsLink } from '../components/account-settings-button'
 import { formatSyncNum, runKindLabel } from '../components/drug-sync-errors'
 import { DrugSyncProgress, DrugSyncRunControls, DrugSyncStatusBadge } from '../components/drug-sync-progress'
 import { RunItemsSection } from './run-items-section'
@@ -100,9 +100,18 @@ export function RunDetailDialog({ runId: runIdProp, latestDrugRunId, onClose, on
               <div className='space-y-2'>
                 <Alert variant={run.status === 'PAUSED' ? 'default' : 'destructive'}>
                   <AlertTitle>{run.status === 'PAUSED' ? 'Đã tự tạm dừng' : 'Lỗi'}</AlertTitle>
-                  <AlertDescription className='break-words whitespace-pre-wrap'>{run.error}</AlertDescription>
+                  <AlertDescription className='break-words whitespace-pre-wrap'>
+                    <p>
+                      {run.error}
+                      {run.status === 'FAILED' && (
+                        <>
+                          {' '}
+                          <AccountSettingsLink />
+                        </>
+                      )}
+                    </p>
+                  </AlertDescription>
                 </Alert>
-                {run.status === 'FAILED' && <AccountSettingsButton />}
               </div>
             )}
 
