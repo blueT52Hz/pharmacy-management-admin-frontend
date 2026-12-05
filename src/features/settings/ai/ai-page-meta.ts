@@ -2,5 +2,5 @@
 export const AI_PAGE = {
   page: 'ai',
   title: 'AI',
-  desc: 'Cấu hình AI tóm tắt sức khỏe khách hàng. Thay đổi áp dụng từ lần tóm tắt tiếp theo.',
+  desc: 'Cấu hình AI tóm tắt sức khỏe khách hàng (áp dụng từ lần tóm tắt tiếp theo) và Chatbot bán hàng.',
 } as const

@@ -18,26 +18,31 @@ const TOOL_BUTTONS = [
 
 interface Props {
   busy: boolean
+  /** Có `@` nhắc đến và `/` công cụ hay không (RAG thật chưa hỗ trợ). */
+  toolsEnabled: boolean
   onAsk: (question: string, mentions: AssistantMention[]) => void
   onStop: () => void
+  /** Chưa gửi được (cuộc đang mở chưa tải xong); vẫn gõ được. */
+  disabled?: boolean
 }
 
 /**
  * Khung nhập câu hỏi, nút gửi nằm bên trong: Enter gửi, Shift+Enter xuống dòng; đang trả lời thì thành nút Dừng.
- * Gõ `@` để nhắc đến thuốc trong giỏ / khách hàng, `/` để gọi công cụ.
+ * Khi `toolsEnabled`: gõ `@` để nhắc đến thuốc trong giỏ / khách hàng, `/` để gọi công cụ.
  */
-export function AssistantComposer({ busy, onAsk, onStop }: Props) {
+export function AssistantComposer({ busy, toolsEnabled, onAsk, onStop, disabled = false }: Props) {
   const text = useAssistantChatStore((s) => s.draft)
   const setText = useAssistantChatStore((s) => s.setDraft)
   const mentions = useAssistantChatStore((s) => s.mentions)
   const clearMentions = useAssistantChatStore((s) => s.clearMentions)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const menu = useComposerMenu(inputRef)
+  const menu = useComposerMenu(inputRef, toolsEnabled)
   // Chỉ tính những mục còn nằm trong chữ (người dùng có thể đã xoá tay).
-  const used = mentions.filter((m) => text.includes(`@${m.label}`))
+  const used = toolsEnabled ? mentions.filter((m) => text.includes(`@${m.label}`)) : []
+  const placeholder = toolsEnabled ? 'Hỏi hoặc tìm thuốc...' : 'Hỏi về thuốc...'
 
   const submit = () => {
-    if (busy || !text.trim()) return
+    if (busy || disabled || !text.trim()) return
     onAsk(text, used)
     setText('')
     clearMentions()
@@ -117,14 +122,14 @@ export function AssistantComposer({ busy, onAsk, onStop }: Props) {
             submit()
           }
         }}
-        placeholder='Hỏi hoặc tìm thuốc...'
+        placeholder={placeholder}
         aria-label='Hỏi hoặc tìm thuốc'
         aria-controls={menu.open ? COMPOSER_MENU_ID : undefined}
         aria-activedescendant={menu.open && menu.items.length ? composerOptionId(menu.active) : undefined}
         className='placeholder:text-muted-foreground field-sizing-content block max-h-40 min-h-10 w-full resize-none bg-transparent px-2 py-1.5 text-[15px] leading-6 outline-none'
       />
       <div className='flex items-center gap-1'>
-        {TOOL_BUTTONS.map(({ char, label, hint, Icon }) => (
+        {toolsEnabled && TOOL_BUTTONS.map(({ char, label, hint, Icon }) => (
           <Button key={char} type='button' variant='ghost' size='sm' title={hint} aria-label={hint}
             className='text-muted-foreground hover:text-foreground h-9 gap-1.5 rounded-full px-3 text-xs font-medium active:scale-95'
             // Giữ con trỏ trong ô nhập, nếu không danh sách đóng ngay khi bấm.
@@ -142,7 +147,7 @@ export function AssistantComposer({ busy, onAsk, onStop }: Props) {
         ) : (
           <Button type='submit' size='icon'
             className='disabled:bg-muted disabled:text-muted-foreground ms-auto size-9 rounded-full transition-all active:scale-95 disabled:opacity-100'
-            disabled={!text.trim()} aria-label='Gửi câu hỏi' title='Gửi (Enter)'>
+            disabled={disabled || !text.trim()} aria-label='Gửi câu hỏi' title='Gửi (Enter)'>
             <ArrowUp className='size-4.5' />
           </Button>
         )}

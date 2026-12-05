@@ -18,6 +18,7 @@ export function sampleConversations(ownerId: string): Conversation[] {
     return {
       id,
       ownerId,
+      source: 'mock',
       title: question,
       updatedAt: now - age,
       messages: [
@@ -37,6 +38,7 @@ export function sampleConversations(ownerId: string): Conversation[] {
     return {
       id,
       ownerId,
+      source: 'mock',
       title: answers[0].question,
       updatedAt: now - age,
       messages: answers.flatMap((a, i): AssistantMessage[] => [

@@ -10,7 +10,7 @@ import { useChatHistoryStore, type AssistantMessage } from '../lib/chat-history-
 import { AssistantAnswerMarkdown } from './assistant-answer-markdown'
 import { AssistantSourceList } from './assistant-source-list'
 
-/** 👍/👎 — chỉ hiện khi pipeline báo hỗ trợ feedback và câu trả lời có `answerId` (baseline không có). */
+/** 👍/👎 - chỉ ở chế độ thật, dưới câu trả lời đã lưu xong (có `answerId` = id dòng trong lịch sử). */
 function FeedbackButtons({ message }: { message: AssistantMessage }) {
   const feedback = useAssistantFeedback()
   const patch = useChatHistoryStore((s) => s.patch)

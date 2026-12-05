@@ -7,6 +7,7 @@ import { SettingsPage } from '../components/settings-page'
 import { OcrMockWarning } from '../ocr/ocr-mock-warning'
 import { AI_PAGE } from './ai-page-meta'
 import { AiSettingsForm } from './ai-settings-form'
+import { AssistantMockAnswersRow } from './assistant-mock-answers-row'
 
 /** Thiết lập → AI: cấu hình LLM tóm tắt sức khỏe khách hàng (lưu ở backend, backend đọc lại trước mỗi lần tóm tắt). */
 export function SettingsAi() {
@@ -28,6 +29,7 @@ export function SettingsAi() {
       ) : (
         <p className='text-sm text-muted-foreground'>Đang tải...</p>
       )}
+      <AssistantMockAnswersRow />
     </SettingsPage>
   )
 }
