@@ -2,6 +2,7 @@ import type { StockTransferDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
 import { useUserLookup } from '@/api/hooks/use-users'
 import { formatIsoDate } from '@/lib/format-display'
+import { formatVnDateTime as formatDateTime } from '@/lib/vn-time'
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { cn } from '@/lib/utils'
 import { ExpiryBadge } from '@/components/expiry-badge'
@@ -30,9 +31,6 @@ type Props = {
   onOpenChange: (open: boolean) => void
   transfer: StockTransferDetail
 }
-
-const formatDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
 
 type Step = { label: string; at?: string; by?: string; done: boolean }
 

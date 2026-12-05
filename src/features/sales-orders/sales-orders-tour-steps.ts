@@ -30,7 +30,7 @@ export const pageTours: PageTour[] = [
         target: 'sales-orders-row-actions',
         title: 'Bảng hoá đơn và thao tác',
         content:
-          'Mỗi dòng là một hoá đơn với mã, thời điểm bán, khách hàng, số mặt hàng, tổng tiền, hình thức thanh toán và trạng thái. Bấm nút ba chấm cuối dòng để "Xem chi tiết". Tuỳ trạng thái và quyền của bạn, menu còn có "Hoàn tất", "Huỷ đơn" hoặc "Huỷ hoá đơn".',
+          'Mỗi dòng là một hoá đơn với mã, thời điểm bán, khách hàng, số mặt hàng, tổng tiền, hình thức thanh toán và trạng thái. Bấm mã hoá đơn hoặc nút con mắt cuối dòng để "Xem chi tiết". Tuỳ trạng thái và quyền của bạn, nút ba chấm bên cạnh còn có menu với "Hoàn tất", "Huỷ đơn" hoặc "Huỷ hoá đơn".',
         placement: 'left',
       },
       {

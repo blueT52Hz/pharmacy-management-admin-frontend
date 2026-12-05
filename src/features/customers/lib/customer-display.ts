@@ -4,7 +4,7 @@ import { formatDateTime, formatIsoDate } from '@/lib/format-display'
 export const fullAddress = (a: { address: string; ward: string; province: string }) =>
   [a.address, a.ward, a.province].filter(Boolean).join(', ')
 
-/** ISO datetime → "dd/MM/yyyy" (giờ máy). */
+/** ISO datetime → "dd/MM/yyyy" (giờ VN). */
 export const dateOnly = (iso: string) => formatDateTime(iso).slice(0, 10)
 
 /** Ngày sinh YYYY-MM-DD → "dd/MM/yyyy"; null → ''. */

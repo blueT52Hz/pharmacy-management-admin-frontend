@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { docDateBounds, docDateIssue } from './doc-date-window'
 
-const now = new Date(2026, 10, 20, 9, 30) // 20/11/2026 09:30 giờ máy
+const now = new Date('2026-11-20T02:30:00Z') // 20/11/2026 09:30 giờ VN
 
 describe('docDateBounds / docDateIssue', () => {
   it('min = 00:00 của 7 ngày trước, max = bây giờ', () => {

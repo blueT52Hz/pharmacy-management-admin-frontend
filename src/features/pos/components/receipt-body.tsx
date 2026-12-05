@@ -3,6 +3,7 @@ import {
   type SalesOrderDetail,
 } from '@/api/contract'
 import { formatMoney } from '@/lib/format-display'
+import { formatVnDateTime } from '@/lib/vn-time'
 
 export type ReceiptBodyProps = {
   order: SalesOrderDetail
@@ -14,8 +15,7 @@ export type ReceiptBodyProps = {
   unitName: (unitId: string) => string
 }
 
-const formatDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('vi-VN', { hour12: false })
+const formatDateTime = (iso: string) => formatVnDateTime(iso, { seconds: true })
 
 /**
  * Nội dung hoá đơn khổ hẹp (giấy in nhiệt 80mm). Dùng chữ đơn sắc, không phụ

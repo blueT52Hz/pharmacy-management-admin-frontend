@@ -1,7 +1,7 @@
 import { MAX_STOCK_DEFAULT, type DrugListItem } from '@/api/contract'
 import { isBeMissing } from '@/api/contract/be-missing-fields'
 import { productListSource } from '@/api/hooks/use-product-list'
-import { formatDateTime } from '@/lib/format-display'
+import { formatVnDate } from '@/lib/vn-time'
 
 /**
  * Ngày "dd/MM/yyyy". BE trả ngày thuần YYYY-MM-DD (giờ VN) — đọc thẳng, không qua `Date` (tránh lệch múi giờ);
@@ -9,7 +9,7 @@ import { formatDateTime } from '@/lib/format-display'
  */
 export function formatStockoutDate(value: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : formatDateTime(value).slice(0, 10)
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : formatVnDate(value)
 }
 
 /** Số lượng kiểu VN (1.200). */

@@ -1,6 +1,6 @@
 import { type Column, type ColumnDef } from '@tanstack/react-table'
 import type { StockTransferDetail } from '@/api/contract'
-import { formatIsoDate } from '@/lib/format-display'
+import { formatVnDate } from '@/lib/vn-time'
 import { DataTableColumnHeader } from '@/components/data-table'
 import { TransferRowActions } from './transfer-row-actions'
 import { TransferStatusBadge } from './transfer-status-badge'
@@ -35,7 +35,7 @@ export function createTransfersColumns(
     {
       accessorKey: 'requestedAt',
       header: header('Ngày tạo'),
-      cell: ({ row }) => formatIsoDate(row.original.requestedAt.slice(0, 10)),
+      cell: ({ row }) => formatVnDate(row.original.requestedAt),
     },
     {
       id: 'partner',

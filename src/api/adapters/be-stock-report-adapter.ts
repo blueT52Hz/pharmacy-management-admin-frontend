@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { ExpiringLotRow, LowStockRow, MovementSummary } from '@/api/contract'
+import { diffDaysIso, vnDateIso, vnTodayIso } from '@/lib/vn-time'
 import { beStockBatchViewSchema } from './be-stock-adapter'
 
 /**
@@ -12,14 +13,10 @@ const num = z.coerce.number()
 export const beNearExpiryBatchSchema = beStockBatchViewSchema.extend({ daysToExpiry: num.nullish() })
 export type BeNearExpiryBatch = z.infer<typeof beNearExpiryBatchSchema>
 
-const MS_PER_DAY = 86_400_000
-
-/** Dự phòng khi BE không trả `daysToExpiry`: chênh ngày lịch (UTC) từ hôm nay tới HSD. */
+/** Dự phòng khi BE không trả `daysToExpiry`: chênh ngày lịch từ hôm nay (giờ VN) tới HSD ('YYYY-MM-DD' hoặc ISO). */
 function daysUntil(expiry: string): number {
-  const now = new Date()
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
-  const d = new Date(expiry)
-  return Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - today) / MS_PER_DAY)
+  const exp = /^\d{4}-\d{2}-\d{2}$/.test(expiry) ? expiry : vnDateIso(expiry)
+  return diffDaysIso(vnTodayIso(), exp)
 }
 
 /** Giá trị = giá nhập × tồn thực của lô (BE không trả giá trị; FE tự nhân). */

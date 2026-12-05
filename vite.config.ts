@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import path from 'path'
 import { defineConfig, loadEnv } from 'vite'
+import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
@@ -49,11 +50,6 @@ export default defineConfig(({ mode }) => {
       silent: 'passed-only',
       unstubEnvs: true,
       setupFiles: ['./src/test-setup.ts'],
-      browser: {
-        enabled: true,
-        provider: playwright(),
-        instances: [{ browser: 'chromium' }],
-      },
       coverage: {
         // include: ['src/**/*.{js,jsx,ts,tsx}'], // Uncomment to expand the report to all src/**/* so untested modules appear as 0% coverage.
         exclude: [
@@ -65,6 +61,34 @@ export default defineConfig(({ mode }) => {
           'src/routes/**',
         ],
       },
+      // Hai project: mặc định (múi giờ máy) và `tz` (máy ở New York) — chỉ chạy `*.tz.test.ts` để chứng minh
+      // FE luôn hiển thị giờ VN dù máy khác múi. File .tz chỉ chạy ở project `tz`.
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: 'default',
+            exclude: [...configDefaults.exclude, '**/*.tz.test.{ts,tsx}'],
+            browser: {
+              enabled: true,
+              provider: playwright(),
+              instances: [{ browser: 'chromium' }],
+            },
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: 'tz',
+            include: ['src/**/*.tz.test.{ts,tsx}'],
+            browser: {
+              enabled: true,
+              provider: playwright({ contextOptions: { timezoneId: 'America/New_York' } }),
+              instances: [{ browser: 'chromium' }],
+            },
+          },
+        },
+      ],
     },
   }
 })

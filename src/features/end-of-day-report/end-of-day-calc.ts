@@ -1,4 +1,5 @@
 import type { EndOfDayReport } from '@/api/contract'
+import { addDaysIso } from '@/lib/vn-time'
 
 export const CASH_METHOD_LABELS: Record<string, string> = {
   CASH: 'Tiền mặt',
@@ -71,7 +72,5 @@ export function isEmptyDay(r: EndOfDayReport): boolean {
 
 /** 'YYYY-MM-DD' ± n ngày (lịch, không lệch múi giờ). */
 export function shiftDate(iso: string, days: number): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  const t = new Date(y, m - 1, d + days)
-  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
+  return addDaysIso(iso, days)
 }

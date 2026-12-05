@@ -8,6 +8,7 @@ import {
 import { useUserLookup } from '@/api/hooks/use-users'
 import { useCan } from '@/hooks/use-can'
 import { formatIsoDate, todayIso } from '@/lib/format-display'
+import { addDaysIso, formatVnDateTime } from '@/lib/vn-time'
 import { getApiError, isForbiddenError } from '@/lib/get-api-error'
 import { cn } from '@/lib/utils'
 import { ConfigDrawer } from '@/components/config-drawer'
@@ -36,10 +37,7 @@ const STATUS_CLASS: Record<string, string> = {
   FAILED: 'border-destructive/30 bg-destructive/10 text-destructive',
 }
 
-export const formatDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('vi-VN', {
-    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
-  })
+export const formatDateTime = (iso: string) => formatVnDateTime(iso, { seconds: true })
 
 function duration(run: ReconcileRun): string {
   if (!run.finishedAt) return '—'
@@ -47,11 +45,7 @@ function duration(run: ReconcileRun): string {
   return s < 60 ? `${s.toFixed(1)} giây` : `${Math.floor(s / 60)} phút ${Math.round(s % 60)} giây`
 }
 
-const daysAgoIso = (n: number) => {
-  const d = new Date()
-  d.setDate(d.getDate() - n)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+const daysAgoIso = (n: number) => addDaysIso(todayIso(), -n)
 
 /** Khung "Chạy đối soát ngay": BE chạy đồng bộ, có thể vài chục giây → spinner + khoá nút (chống bấm đúp). */
 function RunNowCard() {

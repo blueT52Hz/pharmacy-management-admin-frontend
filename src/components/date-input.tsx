@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { vi } from 'date-fns/locale'
 import { CalendarIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { vnParts } from '@/lib/vn-time'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Input } from '@/components/ui/input'
@@ -21,6 +22,7 @@ export function displayToIso(text: string): string {
   const m = Number(digits.slice(2, 4))
   const y = Number(digits.slice(4))
   const date = new Date(y, m - 1, d)
+  // eslint-disable-next-line no-restricted-syntax -- kiểm tra ngày lịch người dùng gõ, Date dựng theo giờ máy nên đọc bằng getter máy
   if (y < 1900 || date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return ''
   return `${digits.slice(4)}-${digits.slice(2, 4)}-${digits.slice(0, 2)}`
 }
@@ -31,11 +33,18 @@ function mask(text: string): string {
   return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/')
 }
 
+/** 'Hôm nay' theo giờ VN, dựng thành Date lịch (00:00 giờ máy) để lịch tô đúng ngày. */
+const vnToday = () => {
+  const p = vnParts(new Date())
+  return new Date(p.year, p.month - 1, p.day)
+}
+
 const isoToDate = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y, m - 1, d)
 }
 const dateToIso = (date: Date) =>
+  // eslint-disable-next-line no-restricted-syntax -- Date do react-day-picker dựng theo giờ máy để đại diện ngày bấm, đọc bằng getter máy là đúng
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 /**
@@ -130,7 +139,9 @@ export function DateInput({
             locale={vi}
             captionLayout='dropdown'
             startMonth={new Date(1900, 0)}
-            endMonth={new Date(new Date().getFullYear() + 20, 11)}
+            endMonth={new Date(vnParts(new Date()).year + 20, 11)}
+            today={vnToday()}
+            // eslint-disable-next-line no-restricted-syntax -- Date do react-day-picker dựng theo giờ máy để đại diện ngày bấm, đọc bằng getter máy là đúng
             formatters={{ formatMonthDropdown: (date) => `Th${date.getMonth() + 1}` }}
             selected={value ? isoToDate(value) : undefined}
             defaultMonth={value ? isoToDate(value) : undefined}

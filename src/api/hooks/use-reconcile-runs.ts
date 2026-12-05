@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { z } from 'zod'
 import { bePageSchema } from '@/api/contract'
 import { api } from '@/api/client'
+import { addDaysIso } from '@/lib/vn-time'
 import { feedRetry } from './use-audit-logs'
 
 /**
@@ -70,13 +71,12 @@ export interface ReconcileRunsQuery {
 /** BE: tối đa 31 ngày, `toDate` không quá hôm nay, `fromDate ≤ toDate` (sai = 1002). */
 export const RECONCILE_MAX_DAYS = 31
 
-/** Lỗi khoảng ngày chạy tay (null = hợp lệ). `today` dạng YYYY-MM-DD giờ địa phương. */
-/** Ngày trước `iso` (YYYY-MM-DD), theo lịch. */
+/** Ngày trước `iso` (YYYY-MM-DD), theo lịch (thuần chuỗi, không phụ thuộc múi giờ). */
 export function previousDayIso(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() - 1)
-  return d.toISOString().slice(0, 10)
+  return addDaysIso(iso, -1)
 }
+
+/** Lỗi khoảng ngày chạy tay (null = hợp lệ). `today` dạng YYYY-MM-DD giờ VN (`vnTodayIso()`). */
 
 export function reconcileRangeIssue(fromDate: string, toDate: string, today: string): string | null {
   if (!fromDate || !toDate) return 'Chọn đủ Từ ngày và Đến ngày'

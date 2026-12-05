@@ -9,6 +9,8 @@ import { AUDIT_EVENT_FILTER_MAX, AUDIT_EVENT_OPTIONS, AUDIT_SEVERITY_LABELS } fr
 import { useBranches } from '@/api/hooks/use-branches'
 import { ActorFilter } from '@/components/actor-filter'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
+import { todayIso } from '@/lib/format-display'
+import { addDaysIso } from '@/lib/vn-time'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { DateInput } from '@/components/date-input'
@@ -83,9 +85,6 @@ function EventFilter({ table }: { table: Table<AuditLog> }) {
   )
 }
 
-const isoDay = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-
 /** Khoảng mặc định khi tìm từ khoá mà chưa chọn ngày: 30 ngày gần nhất (BE bắt buộc khoảng ≤ 90 ngày). */
 const SEARCH_DEFAULT_DAYS = 30
 
@@ -105,10 +104,10 @@ function SearchFilter({ table }: { table: Table<AuditLog> }) {
       next.push({ id: 'q', value: term })
       const has = (id: string) => next.some((f) => f.id === id && f.value)
       if (!has('fromDate') && !has('toDate')) {
-        const to = new Date()
-        const from = new Date(to)
-        from.setDate(to.getDate() - (SEARCH_DEFAULT_DAYS - 1))
-        next.push({ id: 'fromDate', value: isoDay(from) }, { id: 'toDate', value: isoDay(to) })
+        // Theo ngày lịch giờ VN, không theo múi giờ máy.
+        const to = todayIso()
+        const from = addDaysIso(to, -(SEARCH_DEFAULT_DAYS - 1))
+        next.push({ id: 'fromDate', value: from }, { id: 'toDate', value: to })
         toast.info(`Tìm theo từ khoá cần khoảng ngày — đã chọn ${SEARCH_DEFAULT_DAYS} ngày gần nhất`)
       }
       return next

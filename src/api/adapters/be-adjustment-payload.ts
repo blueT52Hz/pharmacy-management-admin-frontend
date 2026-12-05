@@ -4,6 +4,7 @@ import type {
   CreatePurchaseReturnInput,
 } from '@/api/contract'
 import type { BeAdjustmentType } from './be-adjustment-adapter'
+import { vnLocalInputToIso } from '@/lib/vn-time'
 import { beExpenseCode } from './be-goods-receipt-line-adapter'
 
 /**
@@ -50,12 +51,8 @@ export interface BeAdjustmentPayload {
 /** Chuỗi rỗng/khoảng trắng → undefined để không gửi trường rỗng. */
 const text = (v?: string) => v?.trim() || undefined
 
-/** Ngày form (YYYY-MM-DD hoặc datetime-local) → ISO; rỗng/sai → undefined (BE lấy lúc lập). */
-const isoDate = (v?: string) => {
-  if (!v) return undefined
-  const d = new Date(v)
-  return Number.isNaN(d.getTime()) ? undefined : d.toISOString()
-}
+/** Ngày form (YYYY-MM-DD hoặc datetime-local, hiểu là giờ VN) → ISO UTC; rỗng/sai → undefined (BE lấy lúc lập). */
+const isoDate = (v?: string) => vnLocalInputToIso(v) || undefined
 
 function requireReason(reason: string | undefined): string {
   const r = text(reason)

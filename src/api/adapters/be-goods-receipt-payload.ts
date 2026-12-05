@@ -1,6 +1,7 @@
 import type { CreateGoodsReceiptInput } from '@/api/contract'
 import type { GoodsReceiptsParams } from '@/api/hooks/use-goods-receipts'
 import { BE_NO_EXPIRY, DEFAULT_LOT_MFG, DEFAULT_LOT_NUMBER } from '@/lib/default-lot'
+import { vnLocalInputToIso } from '@/lib/vn-time'
 import { beExpenseCode } from './be-goods-receipt-line-adapter'
 
 /**
@@ -58,10 +59,9 @@ const requireInt = (value: number, label: string) => {
   return value
 }
 
-/** Ngày FE (YYYY-MM-DD hoặc ISO) → ISO 8601 cho `receivedAt`; không đọc được → bỏ (BE lấy lúc xác nhận). */
+/** Ngày FE (YYYY-MM-DD / datetime-local = giờ VN, hoặc ISO có múi) → ISO UTC cho `receivedAt`; không đọc được → bỏ (BE lấy lúc xác nhận). */
 function toIsoDate(value: string): string | undefined {
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? undefined : d.toISOString()
+  return vnLocalInputToIso(value) || undefined
 }
 
 const dateOnly = (value: string) => value.slice(0, 10)
