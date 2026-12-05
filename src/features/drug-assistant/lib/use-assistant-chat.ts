@@ -1,6 +1,9 @@
 import { useCallback } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import type { AssistantMention, AssistantStream, AssistantTurn } from '../api/assistant-contract'
+import { assistantListKey } from '../api/assistant-history-api'
 import { AssistantRequestError } from '../api/assistant-stream-client'
 import { useAssistantChatStore } from './assistant-chat-store'
 import { currentOwnerId, newId, useChatHistoryStore, type AssistantMessage } from './chat-history-store'
@@ -32,7 +35,9 @@ function buildHistory(messages: AssistantMessage[]): AssistantTurn[] {
 const findConversation = (id: string | null, ownerId: string) =>
   useChatHistoryStore.getState().conversations.find((c) => c.id === id && c.ownerId === ownerId)
 
-export function useAssistantChat(stream: AssistantStream) {
+/** `persist`: BE lưu lịch sử (chế độ thật); false = bản mock, chỉ giữ trong bộ nhớ. */
+export function useAssistantChat(stream: AssistantStream, { persist }: { persist: boolean }) {
+  const queryClient = useQueryClient()
   const ownerId = useAuthStore((s) => String(s.auth.user?.id ?? ''))
   const activeId = useAssistantChatStore((s) => s.activeId)
   const conversation = useChatHistoryStore((s) =>
@@ -47,10 +52,16 @@ export function useAssistantChat(stream: AssistantStream) {
 
     const owner = currentOwnerId()
     const current = findConversation(session.activeId, owner)
+    // Cuộc đang mở chưa tải xong: không được hỏi, nếu không sẽ tạo nhầm một cuộc mới.
+    if (session.activeId && !current) return
     const conversationId = current?.id ?? newId()
     const history = buildHistory(current?.messages ?? [])
     const replyId = newId()
-    useChatHistoryStore.getState().append(conversationId, owner, [
+    const saving = persist
+      ? { conversationId, answerMessageId: replyId, newConversation: !current?.saved }
+      : undefined
+    let confirmed = !persist
+    useChatHistoryStore.getState().append(conversationId, owner, persist ? 'server' : 'mock', [
       { id: newId(), role: 'user', content: question, mentions },
       { id: replyId, role: 'assistant', content: '', status: 'streaming', statusLabel: 'Đang gửi câu hỏi...' },
     ])
@@ -62,12 +73,19 @@ export function useAssistantChat(stream: AssistantStream) {
       useChatHistoryStore.getState().patch(replyId, update)
 
     try {
-      for await (const event of stream({ question, history, mentions }, controller.signal)) {
+      for await (const event of stream({ question, history, mentions, ...saving }, controller.signal)) {
+        // Có luồng trả về nghĩa là BE đã lưu câu hỏi.
+        if (!confirmed) {
+          confirmed = true
+          useChatHistoryStore.getState().markSaved(conversationId)
+        }
         if (event.type === 'status') patch(() => ({ statusLabel: event.label }))
         else if (event.type === 'drug-search') patch(() => ({ drugFilters: event.filters, recommended: event.recommended }))
         else if (event.type === 'sources') patch(() => ({ sources: event.sources }))
         else if (event.type === 'delta') patch((m) => ({ content: m.content + event.text, statusLabel: undefined }))
-        else if (event.type === 'done') patch(() => ({ status: 'done', answerId: event.answerId, statusLabel: undefined }))
+        else if (event.type === 'done') {
+          patch(() => ({ status: 'done', answerId: persist ? undefined : event.answerId, statusLabel: undefined }))
+        }
         else {
           // Hợp đồng: `error` kết thúc câu trả lời — dừng đọc để `done` phía sau không ghi đè thông báo lỗi.
           patch(() => ({ status: 'error', error: event.message, statusLabel: undefined }))
@@ -77,9 +95,23 @@ export function useAssistantChat(stream: AssistantStream) {
       }
       // Stream đóng mà không có `done`/`error` (server dừng đột ngột): giữ phần đã nhận, coi như xong.
       patch((m) => (m.status === 'streaming' ? { status: 'done', statusLabel: undefined } : {}))
+      // BE lưu xong mới đóng luồng, nên đến đây mới cho đánh giá.
+      if (persist) patch((m) => (m.status === 'done' ? { answerId: replyId } : {}))
     } catch (error) {
-      if (controller.signal.aborted) {
-        patch((m) => (m.status === 'streaming' ? { status: 'stopped', statusLabel: undefined } : {}))
+      if (persist && error instanceof AssistantRequestError && error.code === 'NOT_FOUND') {
+        // Cuộc đã bị xoá ở tab / máy khác: sang cuộc mới, trả lại câu vừa hỏi vào ô nhập.
+        useChatHistoryStore.getState().dropServer(conversationId)
+        if (useAssistantChatStore.getState().activeId === conversationId) {
+          useAssistantChatStore.getState().open(null)
+          useAssistantChatStore.getState().setDraft(question)
+        }
+        toast.error('Cuộc trò chuyện này đã bị xóa')
+      } else if (controller.signal.aborted) {
+        patch((m) => {
+          if (m.status === 'streaming') return { status: 'stopped', statusLabel: undefined }
+          // Bấm Dừng sau `done`: câu trả lời đã xong và được lưu, vẫn đánh giá được.
+          return persist && m.status === 'done' ? { answerId: replyId } : {}
+        })
       } else {
         const message =
           error instanceof AssistantRequestError ? error.message : 'Mất kết nối tới trợ lý. Kiểm tra mạng hoặc BE.'
@@ -90,8 +122,10 @@ export function useAssistantChat(stream: AssistantStream) {
       if (useAssistantChatStore.getState().controller === controller) {
         useAssistantChatStore.getState().setController(null)
       }
+      // Chỉ làm mới danh sách; cuộc đang mở giữ trạng thái tại chỗ.
+      if (persist) void queryClient.invalidateQueries({ queryKey: assistantListKey(owner) })
     }
-  }, [stream])
+  }, [stream, persist, queryClient])
 
   const stop = useCallback(() => useAssistantChatStore.getState().controller?.abort(), [])
 

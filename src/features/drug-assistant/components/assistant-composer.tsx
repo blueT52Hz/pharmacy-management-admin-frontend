@@ -22,13 +22,15 @@ interface Props {
   toolsEnabled: boolean
   onAsk: (question: string, mentions: AssistantMention[]) => void
   onStop: () => void
+  /** Chưa gửi được (cuộc đang mở chưa tải xong); vẫn gõ được. */
+  disabled?: boolean
 }
 
 /**
  * Khung nhập câu hỏi, nút gửi nằm bên trong: Enter gửi, Shift+Enter xuống dòng; đang trả lời thì thành nút Dừng.
  * Khi `toolsEnabled`: gõ `@` để nhắc đến thuốc trong giỏ / khách hàng, `/` để gọi công cụ.
  */
-export function AssistantComposer({ busy, toolsEnabled, onAsk, onStop }: Props) {
+export function AssistantComposer({ busy, toolsEnabled, onAsk, onStop, disabled = false }: Props) {
   const text = useAssistantChatStore((s) => s.draft)
   const setText = useAssistantChatStore((s) => s.setDraft)
   const mentions = useAssistantChatStore((s) => s.mentions)
@@ -40,7 +42,7 @@ export function AssistantComposer({ busy, toolsEnabled, onAsk, onStop }: Props) 
   const placeholder = toolsEnabled ? 'Hỏi hoặc tìm thuốc...' : 'Hỏi về thuốc...'
 
   const submit = () => {
-    if (busy || !text.trim()) return
+    if (busy || disabled || !text.trim()) return
     onAsk(text, used)
     setText('')
     clearMentions()
@@ -145,7 +147,7 @@ export function AssistantComposer({ busy, toolsEnabled, onAsk, onStop }: Props) 
         ) : (
           <Button type='submit' size='icon'
             className='disabled:bg-muted disabled:text-muted-foreground ms-auto size-9 rounded-full transition-all active:scale-95 disabled:opacity-100'
-            disabled={!text.trim()} aria-label='Gửi câu hỏi' title='Gửi (Enter)'>
+            disabled={disabled || !text.trim()} aria-label='Gửi câu hỏi' title='Gửi (Enter)'>
             <ArrowUp className='size-4.5' />
           </Button>
         )}

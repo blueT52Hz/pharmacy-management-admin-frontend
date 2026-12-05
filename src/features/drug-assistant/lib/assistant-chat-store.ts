@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { useAuthStore } from '@/stores/auth-store'
 import type { AssistantMention } from '../api/assistant-contract'
+import { useAssistantMockPreferenceStore } from './assistant-mock-preference-store'
+import { useChatHistoryStore } from './chat-history-store'
 
 /** Trạng thái phiên của khung chat (không phải dữ liệu hội thoại - phần đó ở `chat-history-store`). */
 interface AssistantChatState {
@@ -29,6 +31,11 @@ interface AssistantChatState {
 
 const EMPTY = { activeId: null, controller: null, draft: '', mentions: [] as AssistantMention[] }
 
+/** Rời một cuộc của server thì bỏ bản tại chỗ: mở lại sẽ tải từ BE. */
+const leave = (conversationId: string | null) => {
+  if (conversationId) useChatHistoryStore.getState().dropServer(conversationId)
+}
+
 export const useAssistantChatStore = create<AssistantChatState>()((set, get) => ({
   ...EMPTY,
   view: 'chat',
@@ -36,10 +43,12 @@ export const useAssistantChatStore = create<AssistantChatState>()((set, get) => 
   open: (id) => {
     if (id === get().activeId) return set({ view: 'chat' })
     get().controller?.abort()
+    leave(get().activeId)
     set({ ...EMPTY, activeId: id, view: 'chat' })
   },
   discardActive: () => {
     get().controller?.abort()
+    leave(get().activeId)
     set(EMPTY)
   },
   showHistory: () => set({ view: 'history' }),
@@ -50,6 +59,7 @@ export const useAssistantChatStore = create<AssistantChatState>()((set, get) => 
   setController: (controller) => set({ controller }),
   reset: () => {
     get().controller?.abort()
+    useChatHistoryStore.getState().dropServer()
     set({ ...EMPTY, view: 'chat' })
   },
 }))
@@ -57,4 +67,9 @@ export const useAssistantChatStore = create<AssistantChatState>()((set, get) => 
 // Máy quầy dùng chung: đổi tài khoản thì không giữ cuộc đang mở hay chữ đang gõ của người trước.
 useAuthStore.subscribe((state, previous) => {
   if (state.auth.user?.id !== previous.auth.user?.id) useAssistantChatStore.getState().reset()
+})
+
+// Đổi công tắc mock là đổi nguồn lịch sử: dừng câu đang trả lời và về cuộc mới.
+useAssistantMockPreferenceStore.subscribe((state, previous) => {
+  if (state.mockAnswers !== previous.mockAnswers) useAssistantChatStore.getState().reset()
 })
