@@ -45,7 +45,7 @@ export function BatchDetailSheet({ batch, onClose }: { batch: BeStockBatchView |
                   {batch.blockedAt && ` · ${formatDateTime(batch.blockedAt)}`}
                 </Field>
               )}
-              <Field label='Ngày sản xuất'>{batch.manufacturingDate ? formatIsoDate(batch.manufacturingDate) : '—'}</Field>
+              <Field label='Ngày sản xuất'>{batch.manufacturingDate ? formatIsoDate(batch.manufacturingDate) : '-'}</Field>
               <Field label='Hạn dùng'>
                 <ExpiryCell date={batch.expiryDate} />
               </Field>
@@ -61,7 +61,7 @@ export function BatchDetailSheet({ batch, onClose }: { batch: BeStockBatchView |
                   <Field label='Giá trị tồn'>{formatMoney(batch.quantityOnHand * batch.importPrice)}</Field>
                 </>
               )}
-              <Field label='Nhà cung cấp'>{batch.supplier?.name ?? '—'}</Field>
+              <Field label='Nhà cung cấp'>{batch.supplier?.name ?? '-'}</Field>
               <Field label='Bán được'>{batch.isSellable ? 'Có' : 'Không (đang khoá hoặc đã hết hạn)'}</Field>
             </div>
             <div className='space-y-2 px-4 pb-6'>

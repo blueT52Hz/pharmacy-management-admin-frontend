@@ -22,9 +22,9 @@ describe('BranchStockBreakdownTable (dòng con Toàn chuỗi)', () => {
     await expect.element(s.getByText('05/01/2027')).toBeInTheDocument()
     // Hết hàng ở CN02 + giá vốn null → "—", định mức không tối đa → ∞.
     await expect.element(s.getByText('Đã hết')).toBeInTheDocument()
-    await expect.element(s.getByText('100 – ∞')).toBeInTheDocument()
-    await expect.element(s.getByText('200 – 5.000')).toBeInTheDocument()
-    expect(s.getByText('—', { exact: true }).elements()).toHaveLength(1)
+    await expect.element(s.getByText('100 - ∞')).toBeInTheDocument()
+    await expect.element(s.getByText('200 - 5.000')).toBeInTheDocument()
+    expect(s.getByText('-', { exact: true }).elements()).toHaveLength(1)
   })
 
   it('không được xem giá → bỏ 2 cột giá', async () => {

@@ -169,6 +169,6 @@ describe('formatLastActive', () => {
   it('dưới 1 phút là "Vừa xong", còn lại dạng tương đối', () => {
     expect(formatLastActive('2026-12-02T09:59:30Z', now)).toBe('Vừa xong')
     expect(formatLastActive('2026-12-02T09:55:00Z', now)).toMatch(/phút trước$/)
-    expect(formatLastActive('khong-phai-ngay', now)).toBe('—')
+    expect(formatLastActive('khong-phai-ngay', now)).toBe('-')
   })
 })

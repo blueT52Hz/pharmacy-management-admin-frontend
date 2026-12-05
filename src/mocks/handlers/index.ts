@@ -129,7 +129,7 @@ const bridgeGate = http.all('/api/*', async ({ request }) => {
     await bridge.waitCatalogBridge()
   } catch {
     return HttpResponse.json(
-      { code: 'CATALOG_BRIDGE_FAILED', message: 'Không tải được dữ liệu từ máy chủ — bấm Thử lại ở đầu trang' },
+      { code: 'CATALOG_BRIDGE_FAILED', message: 'Không tải được dữ liệu từ máy chủ - bấm Thử lại ở đầu trang' },
       { status: 503 }
     )
   }

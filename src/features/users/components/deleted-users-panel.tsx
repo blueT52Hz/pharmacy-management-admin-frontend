@@ -38,7 +38,7 @@ const RESTORE_ERROR: Record<string, string> = {
     'Không tìm thấy người dùng hoặc người dùng ngoài phạm vi chi nhánh của bạn',
   INVALID_DOCUMENT_STATE: 'Người dùng này chưa bị xoá',
   INVALID_REFERENCE:
-    'Vai trò hoặc chi nhánh của người này đã bị xoá — không khôi phục được',
+    'Vai trò hoặc chi nhánh của người này đã bị xoá - không khôi phục được',
   SUPER_ADMIN_PROTECTED: 'Không khôi phục được Quản trị tối cao',
   SELF_OPERATION_FORBIDDEN: 'Không tự khôi phục chính mình',
   ROLE_LEVEL_FORBIDDEN: 'Chỉ khôi phục được người có vai trò thấp hơn bạn',
@@ -117,9 +117,9 @@ export function DeletedUsersPanel() {
                   <TableCell>
                     <Badge variant='secondary'>{u.roleName}</Badge>
                   </TableCell>
-                  <TableCell>{u.branchName ?? '—'}</TableCell>
+                  <TableCell>{u.branchName ?? '-'}</TableCell>
                   <TableCell>
-                    {u.updatedAt ? formatDateTime(u.updatedAt) : '—'}
+                    {u.updatedAt ? formatDateTime(u.updatedAt) : '-'}
                   </TableCell>
                   <TableCell className='text-end'>
                     {session &&
@@ -197,7 +197,7 @@ function RestoreUserDialog({
       })
       toast.success(`Đã khôi phục ${user.fullName}`, {
         description:
-          'Tài khoản đang ngừng hoạt động — mở khoá ở danh sách Người dùng, cần thì Đặt lại mật khẩu.',
+          'Tài khoản đang ngừng hoạt động - mở khoá ở danh sách Người dùng, cần thì Đặt lại mật khẩu.',
       })
       onClose()
     } catch (err) {
@@ -219,7 +219,7 @@ function RestoreUserDialog({
             <DialogTitle>Khôi phục {user.fullName}</DialogTitle>
             <DialogDescription>
               Tài khoản về trạng thái <strong>ngừng hoạt động</strong>, giữ tên
-              đăng nhập cũ. SĐT và email đã bị xoá khi xoá tài khoản — nhập lại
+              đăng nhập cũ. SĐT và email đã bị xoá khi xoá tài khoản - nhập lại
               nếu cần (không bắt buộc).
             </DialogDescription>
           </DialogHeader>

@@ -35,7 +35,7 @@ export function LedgerProductPicker({
             className={cn('h-8 w-64 justify-between font-normal', value && 'rounded-e-none')}
           >
             <span className={cn('truncate', !value && 'text-muted-foreground')}>
-              {value ? `${value.code} — ${value.name}` : 'Mọi hàng hoá'}
+              {value ? `${value.code} - ${value.name}` : 'Mọi hàng hoá'}
             </span>
             <ChevronsUpDown className='ms-2 size-4 shrink-0 opacity-50' />
           </Button>

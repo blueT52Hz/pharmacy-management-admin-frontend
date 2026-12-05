@@ -40,7 +40,7 @@ export function dqgMappingColumns(
     {
       accessorKey: 'registrationNumber',
       header: header('Số đăng ký'),
-      cell: ({ row }) => row.original.registrationNumber || '—',
+      cell: ({ row }) => row.original.registrationNumber || '-',
       enableSorting: false,
     },
     {

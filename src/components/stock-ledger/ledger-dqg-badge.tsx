@@ -35,7 +35,7 @@ const HINTS: Partial<Record<LedgerDqgStatus, string>> = {
  * hiện thêm "x/y lượt đã gửi". `dqg` null (chi nhánh chưa liên thông / chưa có lượt gửi) → "—".
  */
 export function LedgerDqgBadge({ dqg }: { dqg: LedgerDocumentRow['dqg'] }) {
-  if (!dqg) return <span className='text-muted-foreground'>—</span>
+  if (!dqg) return <span className='text-muted-foreground'>-</span>
   const status = dqg.status as LedgerDqgStatus
   const label = LEDGER_DQG_STATUS_LABELS[status] ?? dqg.status
   const hint = HINTS[status]

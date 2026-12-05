@@ -54,7 +54,7 @@ export function toBeOrderReplace(input: BeOrderLinesInput, ctx: BeOrderPayloadCo
   for (const l of input.lines) {
     if (!Number.isInteger(l.qty)) throw new Error('BE chỉ nhận số lượng nguyên')
     const productUnitId = ctx.resolveProductUnitId(l.drugId, l.unitId)
-    if (!productUnitId) throw new Error('Không tìm thấy đơn vị tính của thuốc trên BE — tải lại danh mục rồi thử lại')
+    if (!productUnitId) throw new Error('Không tìm thấy đơn vị tính của thuốc trên BE - tải lại danh mục rồi thử lại')
     const forWhom = l.forWhom?.trim() || undefined
     const prev = byUnit.get(productUnitId)
     if (prev && prev.forWhom !== forWhom) {
@@ -93,7 +93,7 @@ export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloa
   // Khách không SĐT → BE là khách lẻ (không gửi tên).
   if (input.customerPhone?.trim()) {
     const phone = normalizeVnPhone(input.customerPhone)
-    if (!phone) throw new Error('SĐT khách không hợp lệ — sửa hồ sơ khách hoặc bỏ chọn')
+    if (!phone) throw new Error('SĐT khách không hợp lệ - sửa hồ sơ khách hoặc bỏ chọn')
     body.customerPhone = phone
     if (input.customerName?.trim()) body.customerName = input.customerName.trim()
   }

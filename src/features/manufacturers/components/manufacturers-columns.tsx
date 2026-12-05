@@ -3,7 +3,7 @@ import { BRANCH_STATUS_LABELS, type Manufacturer } from '@/api/contract'
 import { Badge } from '@/components/ui/badge'
 import { ManufacturerRowActions } from './manufacturer-row-actions'
 
-const dash = <span className='text-muted-foreground'>—</span>
+const dash = <span className='text-muted-foreground'>-</span>
 
 function StatusBadge({ status }: { status: Manufacturer['status'] }) {
   const ok = status === 'ACTIVE'

@@ -94,7 +94,7 @@ export function DisposalEditorActions({ doc, editor, branchId, canCreate, canCom
     }
     try {
       await complete.mutateAsync(saved.id)
-      toast.success(`Đã hoàn thành phiếu ${saved.code} — tồn kho đã được trừ`)
+      toast.success(`Đã hoàn thành phiếu ${saved.code} - tồn kho đã được trừ`)
     } catch (error) {
       onError(error, 'Hoàn thành phiếu thất bại')
     } finally {
@@ -107,7 +107,7 @@ export function DisposalEditorActions({ doc, editor, branchId, canCreate, canCom
   const block = empty
     ? 'Phiếu chưa có hàng nào'
     : editor.over
-      ? 'Có lô vượt tồn — giảm SL ở ô tô đỏ'
+      ? 'Có lô vượt tồn - giảm SL ở ô tô đỏ'
       : real && !editor.header.reason.trim()
         ? 'Nhập lý do xuất huỷ'
         : !editor.header.issuerId
@@ -164,7 +164,7 @@ export function DisposalEditorActions({ doc, editor, branchId, canCreate, canCom
         </p>
       )}
       {real && doc && (
-        <p className='text-muted-foreground text-xs'>Phiếu nháp đã lưu không sửa được — sai thì huỷ (có lý do) rồi lập lại.</p>
+        <p className='text-muted-foreground text-xs'>Phiếu nháp đã lưu không sửa được - sai thì huỷ (có lý do) rồi lập lại.</p>
       )}
       {doc && canCancelDisposal(session, doc) && (
         <Button variant='link' size='sm' className='text-destructive h-auto p-0' onClick={() => requestCancel(doc)}>

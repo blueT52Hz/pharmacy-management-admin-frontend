@@ -19,7 +19,7 @@ export const cancelBlockedHint = (d: { dqgLocked?: boolean | null }): string =>
   d.dqgLocked ? DQG_LOCKED_TOOLTIP : CONFIRMED_NO_CANCEL_HINT
 
 /** Tooltip thay cho nút Huỷ ở phiếu đã xác nhận (chế độ BE). */
-export const CONFIRMED_NO_CANCEL_HINT = 'Phiếu đã xác nhận không huỷ được — lập phiếu bù'
+export const CONFIRMED_NO_CANCEL_HINT = 'Phiếu đã xác nhận không huỷ được - lập phiếu bù'
 
 /**
  * Có hiện nút Huỷ không — cùng luật với handler: phiếu tạm cần quyền tạo;

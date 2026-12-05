@@ -381,7 +381,7 @@ describe('Cột Liên thông', () => {
     await expect
       .element(s.getByTestId('disc'))
       .toHaveTextContent('Đã ngắt kết nối')
-    await expect.element(s.getByTestId('none')).toHaveTextContent('—')
+    await expect.element(s.getByTestId('none')).toHaveTextContent('-')
   })
 })
 
@@ -517,7 +517,7 @@ describe('Chi tiết phiếu', () => {
       .toBeInTheDocument()
     await expect
       .element(s.getByRole('row', { name: /^Paracetamol/ }))
-      .toHaveTextContent('—')
+      .toHaveTextContent('-')
   })
 
   it('có quyền giá vốn mà BE trả null → vẫn hiện cột, ô là "—"', async () => {
@@ -929,7 +929,7 @@ describe('Nhãn cột Gửi CSDL ở chi tiết phiếu', () => {
     })
     await expect
       .element(
-        s.getByText('Có trong phiếu gửi (chưa xác nhận — đã ngắt kết nối)')
+        s.getByText('Có trong phiếu gửi (chưa xác nhận - đã ngắt kết nối)')
       )
       .toBeInTheDocument()
     expect(

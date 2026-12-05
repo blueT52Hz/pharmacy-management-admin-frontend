@@ -22,7 +22,7 @@ export function BeInvoiceDateRow({ editor, readOnly }: { editor: GoodsReceiptEdi
   const v = editor.header.supplierInvoiceDate
   return (
     <PanelRow label='Ngày hóa đơn NCC'>
-      {readOnly ? <PanelValue>{v ? v.split('-').reverse().join('/') : '—'}</PanelValue> : (
+      {readOnly ? <PanelValue>{v ? v.split('-').reverse().join('/') : '-'}</PanelValue> : (
         <DateInput className='w-full' inputClassName='bg-background text-end' aria-label='Ngày hóa đơn NCC' value={v}
           onChange={(date) => editor.setHeader({ supplierInvoiceDate: date })} />
       )}

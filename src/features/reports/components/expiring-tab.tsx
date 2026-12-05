@@ -101,7 +101,7 @@ export function ExpiringTab({
                       </TableCell>
                       {isBe && (
                         <TableCell>
-                          {r.status ? <BatchStatusBadge status={r.status} /> : '—'}
+                          {r.status ? <BatchStatusBadge status={r.status} /> : '-'}
                         </TableCell>
                       )}
                       <TableCell className='text-end tabular-nums'>

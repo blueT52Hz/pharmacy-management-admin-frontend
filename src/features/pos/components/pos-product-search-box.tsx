@@ -172,7 +172,7 @@ export function PosProductSearchBox({ disabled, variant = 'bar' }: { disabled?: 
                   </span>
                 </span>
                 <span className='text-primary shrink-0 font-semibold'>
-                  {r.price === null ? '—' : posMoney(r.price)}
+                  {r.price === null ? '-' : posMoney(r.price)}
                 </span>
               </button>
             ))

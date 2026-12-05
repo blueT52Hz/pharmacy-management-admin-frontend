@@ -88,7 +88,7 @@ describe('applyReceiptGroups', () => {
     await act(() => { out = applyReceiptGroups(result.current, plan.groups, notes) })
     expect(out!.imported).toBe(3)
     expect(out!.more).toEqual([])
-    expect(notes).toEqual(['2 dòng chưa đủ Số lô / Ngày SX / Hạn dùng (2 thiếu Số lô) — hãy bổ sung trên phiếu trước khi Lưu/Hoàn thành'])
+    expect(notes).toEqual(['2 dòng chưa đủ Số lô / Ngày SX / Hạn dùng (2 thiếu Số lô) - hãy bổ sung trên phiếu trước khi Lưu/Hoàn thành'])
     expect(result.current.items[0].lots.map((l) => [l.lotNumber, l.qty, l.expDate])).toEqual([['L1', 100, '2099-01-01'], ['', 4, '2099-01-01'], ['', 6, '2098-01-01']])
     expect(result.current.saveIssue).toBe(INCOMPLETE)
     expect(result.current.completeIssue).toEqual({ message: INCOMPLETE, drugId: 'id-A' })
@@ -105,7 +105,7 @@ describe('applyReceiptGroups', () => {
     expect(plan.errors).toEqual([])
     const notes: string[] = []
     await act(() => { applyReceiptGroups(result.current, plan.groups, notes) })
-    expect(notes).toEqual(['3 dòng chưa đủ Số lô / Ngày SX / Hạn dùng (1 thiếu Số lô, 2 thiếu Ngày SX, 2 thiếu Hạn dùng) — hãy bổ sung trên phiếu trước khi Lưu/Hoàn thành'])
+    expect(notes).toEqual(['3 dòng chưa đủ Số lô / Ngày SX / Hạn dùng (1 thiếu Số lô, 2 thiếu Ngày SX, 2 thiếu Hạn dùng) - hãy bổ sung trên phiếu trước khi Lưu/Hoàn thành'])
     expect(result.current.saveIssue).toBe(INCOMPLETE)
     expect(result.current.completeIssue).toEqual({ message: INCOMPLETE, drugId: 'id-A' })
     const fill = async (f: (l: { lotNumber: string; mfgDate: string; expDate: string }, i: number) => object) =>

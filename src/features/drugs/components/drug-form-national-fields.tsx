@@ -51,7 +51,7 @@ function CatalogLinkStatus({ form }: { form: DrugForm }) {
     return (
       <p className='flex items-center gap-1.5 text-xs text-amber-600'>
         <AlertTriangle className='size-3.5' />
-        Chưa chọn thuốc trong danh mục CSDL Dược — hoạt chất, hàm lượng, số đăng ký, kê đơn lấy theo thuốc đã chọn.
+        Chưa chọn thuốc trong danh mục CSDL Dược - hoạt chất, hàm lượng, số đăng ký, kê đơn lấy theo thuốc đã chọn.
       </p>
     )
   }
@@ -74,7 +74,7 @@ function NationalLinkStatus({ form, isUpdate }: { form: DrugForm; isUpdate: bool
     return (
       <p className='flex items-center gap-1.5 text-xs text-amber-600'>
         <AlertTriangle className='size-3.5' />
-        Chưa liên thông CSDL Dược quốc gia — cần ghép mã trước khi gửi chứng từ.
+        Chưa liên thông CSDL Dược quốc gia - cần ghép mã trước khi gửi chứng từ.
       </p>
     )
   }

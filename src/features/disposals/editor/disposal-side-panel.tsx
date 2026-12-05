@@ -66,7 +66,7 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
       <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4'>
         <div className='space-y-2.5'>
           <Field label='Người xuất huỷ'>
-            {readOnly ? <Value>{doc?.issuerName || '—'}</Value> : (
+            {readOnly ? <Value>{doc?.issuerName || '-'}</Value> : (
               <DisposalStaffSelect branchId={branchId} ariaLabel='Người xuất huỷ' placeholder='Chọn người xuất huỷ'
                 value={h.issuerId} onChange={(issuerId) => editor.setHeader({ issuerId })} />
             )}
@@ -110,7 +110,7 @@ export function DisposalSidePanel({ doc, editor, branchId, readOnly, actions }: 
           <div className='space-y-1.5'>
             <span className='text-muted-foreground text-sm'>Lý do <span className='text-destructive'>*</span></span>
             {readOnly ? (
-              <p className='bg-muted/40 rounded-md px-3 py-2 text-sm whitespace-pre-wrap'>{doc?.reason || '—'}</p>
+              <p className='bg-muted/40 rounded-md px-3 py-2 text-sm whitespace-pre-wrap'>{doc?.reason || '-'}</p>
             ) : (
               <Textarea rows={2} aria-label='Lý do xuất huỷ' maxLength={1000} className='resize-none' placeholder='Lý do xuất huỷ (bắt buộc)'
                 value={h.reason} onChange={(e) => editor.setHeader({ reason: e.target.value })} />

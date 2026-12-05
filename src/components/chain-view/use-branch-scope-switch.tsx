@@ -49,7 +49,7 @@ export function useBranchScopeSwitch() {
       title={pending?.kind === 'all' ? 'Chuyển sang Toàn chuỗi khi chưa lưu?' : 'Đổi chi nhánh khi chưa lưu?'}
       desc={
         pending?.kind === 'all'
-          ? 'Màn đang mở có thay đổi chưa lưu và không dùng được ở Toàn chuỗi. Bản nháp được giữ trên máy này — chọn lại đúng chi nhánh để mở tiếp.'
+          ? 'Màn đang mở có thay đổi chưa lưu và không dùng được ở Toàn chuỗi. Bản nháp được giữ trên máy này - chọn lại đúng chi nhánh để mở tiếp.'
           : 'Màn đang mở có thay đổi chưa lưu. Phiếu đang sửa vẫn thuộc chi nhánh lúc mở; hãy lưu trước khi làm việc ở chi nhánh khác.'
       }
       cancelBtnText='Ở lại'

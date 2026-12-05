@@ -65,7 +65,7 @@ export function PosProductGrid({ items, isLoading, view, showImages, disabled }:
             {/* Điện thoại: một cột, tên (tối đa 2 dòng) bên trái, giá bên phải, ai cũng chạm trúng cả hàng. */}
             <span className={cn('min-w-0 max-md:flex max-md:flex-1 max-md:items-center max-md:justify-between max-md:gap-3', view === 'list' && 'flex flex-1 items-center justify-between gap-3')}>
               <span className='line-clamp-2 text-[0.988rem] leading-[1.3]'>{d.name}</span>
-              <span className='text-primary block text-sm font-medium tabular-nums max-md:shrink-0'>{price === null ? '—' : posMoney(price)}</span>
+              <span className='text-primary block text-sm font-medium tabular-nums max-md:shrink-0'>{price === null ? '-' : posMoney(price)}</span>
             </span>
           </button>
         )

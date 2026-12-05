@@ -301,7 +301,7 @@ export function RunConflictsSection({ run, latestDrugRunId, onOpenRun, onRefetch
                             <div className='max-w-48 min-w-32 font-medium break-words whitespace-normal'>{r.drug.name}</div>
                             {r.drug.code && <div className='text-muted-foreground font-mono text-xs'>{r.drug.code}</div>}
                           </TableCell>
-                          <TableCell className='whitespace-nowrap'>{r.drug.registrationNumber ?? '—'}</TableCell>
+                          <TableCell className='whitespace-nowrap'>{r.drug.registrationNumber ?? '-'}</TableCell>
                           <TableCell>
                             <div>{label}</div>
                             {r.isNew !== null && r.isNew !== undefined && (
@@ -319,14 +319,14 @@ export function RunConflictsSection({ run, latestDrugRunId, onOpenRun, onRefetch
                           </TableCell>
                           <TableCell>
                             <ValueCell
-                              title={`${label} — giá trị hiện tại`}
+                              title={`${label} - giá trị hiện tại`}
                               value={formatConflictValue(r.field, r.localValue)}
                               onFull={setFull}
                             />
                           </TableCell>
                           <TableCell>
                             <ValueCell
-                              title={`${label} — giá trị CSDL Dược`}
+                              title={`${label} - giá trị CSDL Dược`}
                               value={formatConflictValue(r.field, r.sourceValue)}
                               onFull={setFull}
                             />

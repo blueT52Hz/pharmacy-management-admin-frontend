@@ -75,7 +75,7 @@ export function applyReceiptGroups(editor: GoodsReceiptEditor, groups: ReceiptGr
   }
   if (lack.lines) {
     const parts = [lack.lot && `${lack.lot} thiếu Số lô`, lack.mfg && `${lack.mfg} thiếu Ngày SX`, lack.exp && `${lack.exp} thiếu Hạn dùng`].filter(Boolean).join(', ')
-    notes.push(`${lack.lines} dòng chưa đủ Số lô / Ngày SX / Hạn dùng (${parts}) — hãy bổ sung trên phiếu trước khi Lưu/Hoàn thành`)
+    notes.push(`${lack.lines} dòng chưa đủ Số lô / Ngày SX / Hạn dùng (${parts}) - hãy bổ sung trên phiếu trước khi Lưu/Hoàn thành`)
   }
   // Ghi chú trong file ghi đè ghi chú cũ của đúng hàng đó; gộp một lần để không đè lẫn nhau.
   if (Object.keys(itemNotes).length) editor.setHeader({ itemNotes: { ...editor.header.itemNotes, ...itemNotes } })

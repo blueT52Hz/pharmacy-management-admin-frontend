@@ -50,7 +50,7 @@ export function toCountSummary(c: StockCount): StockCountSummary {
   return {
     ...c,
     ...countTotals(linesOfCount(c.id), c.branchId),
-    createdByName: userName(c.createdBy) ?? '—',
+    createdByName: userName(c.createdBy) ?? '-',
     completedByName: userName(c.completedBy),
   }
 }
@@ -64,9 +64,9 @@ export function toCountDetail(c: StockCount): StockCountDetail {
     return {
       ...l,
       drugCode: drug?.code ?? '',
-      drugName: drug?.name ?? '—',
+      drugName: drug?.name ?? '-',
       unitName: unit?.name ?? '',
-      lotNumber: lot?.lotNumber ?? '—',
+      lotNumber: lot?.lotNumber ?? '-',
       expDate: lot?.expDate ?? '',
       unitCost: unitCostOf(c.branchId, l.drugId),
     }

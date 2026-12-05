@@ -30,7 +30,7 @@ function AddToProductsButton({ row }: { row: NationalDrugRow }) {
 }
 
 /** Ô trống: gạch ngang mờ để không tranh chú ý với dữ liệu thật. */
-const orDash = (v?: string) => v || <span className='text-muted-foreground/60'>—</span>
+const orDash = (v?: string) => v || <span className='text-muted-foreground/60'>-</span>
 
 /** Giống KiotViet: mặc định ẩn SĐK, Hãng SX, Nước SX — bật lại qua nút "Hiển thị". */
 export const NATIONAL_DRUGS_DEFAULT_HIDDEN_COLUMNS: VisibilityState = {
@@ -94,7 +94,7 @@ export const nationalDrugsColumns: ColumnDef<NationalDrugRow>[] = [
     meta: { label: 'Kiểm soát đặc biệt' },
     cell: ({ row }) => {
       const name = specialControlTypeName(row.original.specialControlType)
-      return name ? <Badge variant='outline'>{name}</Badge> : <span className='text-muted-foreground/60'>—</span>
+      return name ? <Badge variant='outline'>{name}</Badge> : <span className='text-muted-foreground/60'>-</span>
     },
   },
   {

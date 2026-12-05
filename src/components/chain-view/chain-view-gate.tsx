@@ -33,7 +33,7 @@ export function ChainViewBlocked() {
           </div>
           <CardTitle>Màn này làm việc trên một chi nhánh</CardTitle>
           <CardDescription>
-            Bạn đang ở chế độ Toàn chuỗi (chỉ xem). Chọn chi nhánh để tiếp tục — mọi thao tác ở màn này sẽ thuộc chi
+            Bạn đang ở chế độ Toàn chuỗi (chỉ xem). Chọn chi nhánh để tiếp tục - mọi thao tác ở màn này sẽ thuộc chi
             nhánh bạn chọn.
           </CardDescription>
         </CardHeader>

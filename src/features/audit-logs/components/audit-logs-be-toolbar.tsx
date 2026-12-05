@@ -108,7 +108,7 @@ function SearchFilter({ table }: { table: Table<AuditLog> }) {
         const to = todayIso()
         const from = addDaysIso(to, -(SEARCH_DEFAULT_DAYS - 1))
         next.push({ id: 'fromDate', value: from }, { id: 'toDate', value: to })
-        toast.info(`Tìm theo từ khoá cần khoảng ngày — đã chọn ${SEARCH_DEFAULT_DAYS} ngày gần nhất`)
+        toast.info(`Tìm theo từ khoá cần khoảng ngày - đã chọn ${SEARCH_DEFAULT_DAYS} ngày gần nhất`)
       }
       return next
     })

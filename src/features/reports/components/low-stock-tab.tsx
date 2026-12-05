@@ -81,7 +81,7 @@ export function LowStockTab({ branchId }: { branchId?: string }) {
                         {r.sellable.toLocaleString('vi-VN')}
                       </TableCell>
                       <TableCell>
-                        {r.nearestExpiry ? formatIsoDate(r.nearestExpiry) : '—'}
+                        {r.nearestExpiry ? formatIsoDate(r.nearestExpiry) : '-'}
                       </TableCell>
                       <TableCell className='text-end tabular-nums'>
                         {r.minStockLevel.toLocaleString('vi-VN')}

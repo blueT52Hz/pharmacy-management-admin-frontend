@@ -39,7 +39,7 @@ describe('RunItemDetailDialog', () => {
     await expect.element(s.getByText('500mg')).toBeVisible()
     await expect.element(s.getByText('650mg')).toBeVisible()
     await expect
-      .element(s.getByText(/Xung đột — chưa áp, chờ duyệt/))
+      .element(s.getByText(/Xung đột - chưa áp, chờ duyệt/))
       .toBeVisible()
   })
   it('đợt cũ: chỉ tên cột + ghi chú', async () => {

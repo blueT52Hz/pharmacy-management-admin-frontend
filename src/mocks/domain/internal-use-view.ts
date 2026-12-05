@@ -16,9 +16,9 @@ export function toInternalUseSummary(d: InternalUse): InternalUseSummary {
   return {
     ...d,
     typeName: store.internalUseTypes.find((t) => t.id === d.typeId)?.name,
-    issuerName: userName(d.issuerId) ?? '—',
+    issuerName: userName(d.issuerId) ?? '-',
     receiverName: userName(d.receiverId),
-    createdByName: userName(d.createdBy) ?? '—',
+    createdByName: userName(d.createdBy) ?? '-',
     branchName: store.branches.find((b) => b.id === d.branchId)?.name ?? d.branchId,
     lineCount: new Set(lines.map((l) => l.drugId)).size,
     totalQty: lines.reduce((s, l) => s + l.qty, 0),
@@ -36,9 +36,9 @@ export function toInternalUseDetail(d: InternalUse): InternalUseDetail {
     return {
       ...l,
       drugCode: drug?.code ?? '',
-      drugName: drug?.name ?? '—',
+      drugName: drug?.name ?? '-',
       unitName: store.units.find((u) => u.id === drug?.baseUnitId)?.name ?? '',
-      lotNumber: lot?.lotNumber ?? '—',
+      lotNumber: lot?.lotNumber ?? '-',
       expDate: lot?.expDate ?? '',
       displayCost: costOf(d, l),
     }

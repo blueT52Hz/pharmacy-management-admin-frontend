@@ -11,7 +11,7 @@ import { SortHeader } from './drugs-control-columns'
 
 function LocationsCell({ ids }: { ids: string[] }) {
   const { data: locations } = useLocations()
-  if (ids.length === 0) return <span>—</span>
+  if (ids.length === 0) return <span>-</span>
   return <span>{ids.map((id) => locations?.find((l) => l.id === id)?.name ?? '?').join(', ')}</span>
 }
 
@@ -45,7 +45,7 @@ export const drugsExtraColumns: ColumnDef<DrugListItem>[] = [
   {
     id: 'barcode',
     header: ({ column }) => <DataTableColumnHeader column={column} title='Mã vạch' />,
-    cell: ({ row }) => <span className='font-mono text-sm'>{row.original.barcode || '—'}</span>,
+    cell: ({ row }) => <span className='font-mono text-sm'>{row.original.barcode || '-'}</span>,
     enableSorting: false,
     meta: { label: 'Mã vạch' },
   },
@@ -53,7 +53,7 @@ export const drugsExtraColumns: ColumnDef<DrugListItem>[] = [
     id: 'shortName',
     header: () => <SortHeader title='Tên viết tắt' sortKey='shortName' />,
     cell: ({ row }) => (
-      <span>{row.original.shortName ? <BeMissingIf field='shortName'>{row.original.shortName}</BeMissingIf> : '—'}</span>
+      <span>{row.original.shortName ? <BeMissingIf field='shortName'>{row.original.shortName}</BeMissingIf> : '-'}</span>
     ),
     enableSorting: false,
     meta: { label: 'Tên viết tắt' },
@@ -70,7 +70,7 @@ export const drugsExtraColumns: ColumnDef<DrugListItem>[] = [
     header: ({ column }) => <DataTableColumnHeader column={column} title='Trọng lượng' />,
     cell: ({ row }) => {
       const { weight, weightUnit } = row.original
-      if (weight === undefined) return <span className='tabular-nums'>—</span>
+      if (weight === undefined) return <span className='tabular-nums'>-</span>
       return (
         <span className='tabular-nums'>
           <BeMissingIf field='weight'>{`${weight.toLocaleString('vi-VN')} ${weightUnit}`}</BeMissingIf>
@@ -100,7 +100,7 @@ export const drugsExtraColumns: ColumnDef<DrugListItem>[] = [
       // Chỉ lấy phần ngày "dd/MM/yyyy"; không có lượng bán trong 30 ngày → không ước lượng được.
       return (
         <span className='tabular-nums text-sm'>
-          {stockoutDate ? <BeMissingIf field='stockoutDate' real={real}>{formatStockoutDate(stockoutDate)}</BeMissingIf> : '—'}
+          {stockoutDate ? <BeMissingIf field='stockoutDate' real={real}>{formatStockoutDate(stockoutDate)}</BeMissingIf> : '-'}
         </span>
       )
     },

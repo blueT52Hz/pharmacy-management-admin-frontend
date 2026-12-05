@@ -160,7 +160,7 @@ export function RolePermissionsDialog({ open, onOpenChange, currentRow }: Props)
           </div>
           <div className='sm:col-span-3'>
             <dt className='text-muted-foreground'>Mô tả</dt>
-            <dd>{currentRow.description || '—'}</dd>
+            <dd>{currentRow.description || '-'}</dd>
           </div>
         </dl>
         {isLoading && <Skeleton className='h-[360px] w-full' />}

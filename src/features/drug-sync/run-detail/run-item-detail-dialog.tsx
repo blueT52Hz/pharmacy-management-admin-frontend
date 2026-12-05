@@ -42,7 +42,7 @@ export function RunItemDetailDialog({ item: itemProp, onClose }: Props) {
               <dt className='text-muted-foreground'>Mã DQG</dt>
               <dd className='font-mono break-all'>{item.code}</dd>
               <dt className='text-muted-foreground'>Số ĐK</dt>
-              <dd>{item.drug?.registrationNumber ?? '—'}</dd>
+              <dd>{item.drug?.registrationNumber ?? '-'}</dd>
               <dt className='text-muted-foreground'>Kết quả</dt>
               <dd>{DRUG_SYNC_ITEM_ACTION_LABELS[item.action]}</dd>
             </dl>
@@ -79,7 +79,7 @@ export function RunItemDetailDialog({ item: itemProp, onClose }: Props) {
                               variant='outline'
                               className='border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
                             >
-                              Xung đột — chưa áp, chờ duyệt
+                              Xung đột - chưa áp, chờ duyệt
                             </Badge>
                           )}
                         </div>

@@ -141,7 +141,7 @@ export function TransferDetailDialog({ open, onOpenChange, transfer }: Props) {
                           <ExpiryBadge expDate={meta.expDate} />
                         </div>
                       ) : (
-                        '—'
+                        '-'
                       )}
                     </TableCell>
                     <TableCell className='text-end'>
@@ -157,7 +157,7 @@ export function TransferDetailDialog({ open, onOpenChange, transfer }: Props) {
                         {(l.qtyReceived ?? 0).toLocaleString('vi-VN')}
                       </TableCell>
                     )}
-                    {showVariance && <TableCell>{l.varianceReason || '—'}</TableCell>}
+                    {showVariance && <TableCell>{l.varianceReason || '-'}</TableCell>}
                   </TableRow>
                 )
               })}

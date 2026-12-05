@@ -102,7 +102,7 @@ export function SessionsCard() {
                 {s.current && <Badge variant='secondary'>Thiết bị này</Badge>}
               </div>
               <p className='text-xs text-muted-foreground'>
-                IP {s.ip ?? '—'} · Đăng nhập lúc {formatDateTime(s.createdAt)} · Hoạt động{' '}
+                IP {s.ip ?? '-'} · Đăng nhập lúc {formatDateTime(s.createdAt)} · Hoạt động{' '}
                 {formatLastActive(s.lastUsedAt ?? s.createdAt).toLowerCase()}
               </p>
             </div>

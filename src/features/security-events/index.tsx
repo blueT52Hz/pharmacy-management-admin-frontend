@@ -161,7 +161,7 @@ export function SecurityEvents() {
                 </Button>
               )}
             </div>
-            {rangeIssue && <p className='text-destructive text-sm'>{rangeIssue} — bộ lọc ngày đang được bỏ qua.</p>}
+            {rangeIssue && <p className='text-destructive text-sm'>{rangeIssue} - bộ lọc ngày đang được bỏ qua.</p>}
 
             {error ? (
               isForbiddenError(error) ? (
@@ -221,15 +221,15 @@ export function SecurityEvents() {
                               </Badge>
                             </TableCell>
                             <TableCell>
-                              {e.actor?.fullName ?? <span className='text-muted-foreground'>—</span>}
+                              {e.actor?.fullName ?? <span className='text-muted-foreground'>-</span>}
                               {e.actorRoleCode && <div className='text-muted-foreground text-xs'>{e.actorRoleCode}</div>}
                             </TableCell>
-                            <TableCell className='font-mono text-xs'>{e.ipAddress ?? '—'}</TableCell>
+                            <TableCell className='font-mono text-xs'>{e.ipAddress ?? '-'}</TableCell>
                             <TableCell
                               className='text-muted-foreground max-w-xs text-xs break-words whitespace-normal'
                               title={detail.title}
                             >
-                              {detail.text || '—'}
+                              {detail.text || '-'}
                             </TableCell>
                           </TableRow>
                         )

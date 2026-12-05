@@ -44,7 +44,7 @@ export function DisposalRowDetail({ id }: { id: string }) {
         <Info label='Mã phiếu'>{d.code}</Info>
         <Info label='Thời gian'>{formatDocDateTime(d.disposedAt)}</Info>
         <Info label='Trạng thái'><span className='inline-flex flex-wrap items-center gap-1.5'><DisposalStatusBadge status={d.status} /><DqgLockedBadge doc={d} /></span></Info>
-        <Info label='Người xuất huỷ'>{d.issuerName || '—'}</Info>
+        <Info label='Người xuất huỷ'>{d.issuerName || '-'}</Info>
         <Info label='Người tạo'>{d.createdByName}</Info>
         <Info label='Chi nhánh'>{d.branchName}</Info>
         {real && d.reason && <Info label='Lý do'>{d.reason}</Info>}

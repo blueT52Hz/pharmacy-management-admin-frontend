@@ -151,7 +151,7 @@ export function ReceiveTransferDialog({ open, onOpenChange, transfer }: Props) {
                           <ExpiryBadge expDate={meta.expDate} />
                         </div>
                       ) : (
-                        '—'
+                        '-'
                       )}
                     </TableCell>
                     <TableCell className='text-end'>

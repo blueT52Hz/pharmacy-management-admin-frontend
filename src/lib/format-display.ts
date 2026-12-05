@@ -9,7 +9,7 @@ import { formatVnDateTime, vnTodayIso } from './vn-time'
  * HSD/NSX canh gác của lô mặc định hiện "—".
  */
 export function formatIsoDate(iso: string): string {
-  if (isNoExpiry(iso) || iso === DEFAULT_LOT_MFG) return '—'
+  if (isNoExpiry(iso) || iso === DEFAULT_LOT_MFG) return '-'
   const [y, m, d] = iso.split('-')
   return y && m && d ? `${d}/${m}/${y}` : iso
 }
@@ -26,7 +26,7 @@ export const formatMoney = (amount: number) => `${vnd.format(amount)} ₫`
 
 /** Tiền BE có thể ẩn (`null` khi người xem không có quyền xem giá nhập) → "—", không coi là 0. */
 export const formatMoneyOrDash = (amount: number | null | undefined) =>
-  amount === null || amount === undefined ? '—' : formatMoney(amount)
+  amount === null || amount === undefined ? '-' : formatMoney(amount)
 
 /** ISO -> "dd/MM/yyyy HH:mm" theo giờ Việt Nam (không phụ thuộc múi giờ máy). Rỗng/sai → "—". */
 export function formatDateTime(iso: string): string {
@@ -36,7 +36,7 @@ export function formatDateTime(iso: string): string {
 /** "Vừa xong" / "5 phút trước"; chưa có lần dùng nào (mới đăng nhập) thì lấy giờ đăng nhập. */
 export function formatLastActive(iso: string, now = Date.now()): string {
   const t = new Date(iso).getTime()
-  if (!Number.isFinite(t)) return '—'
+  if (!Number.isFinite(t)) return '-'
   if (now - t < 60_000) return 'Vừa xong'
   return formatDistance(t, now, { addSuffix: true, locale: vi })
 }

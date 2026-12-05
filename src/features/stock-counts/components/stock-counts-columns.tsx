@@ -16,7 +16,7 @@ export const formatCountDateTime = formatDocDateTime
 const num = (n: number) => Math.round(n).toLocaleString('vi-VN')
 /** Số 0 mờ đi để số khác 0 (phiếu có lệch) nổi lên khi quét mắt cả bảng. */
 const qty = (n: number) => <span className={cn('tabular-nums', n === 0 && 'text-muted-foreground/60')}>{num(n)}</span>
-const dash = <span className='text-muted-foreground'>—</span>
+const dash = <span className='text-muted-foreground'>-</span>
 
 /** Cột ẩn mặc định — đúng danh sách ẩn/hiện của KiotViet. */
 export const STOCK_COUNTS_DEFAULT_HIDDEN = {

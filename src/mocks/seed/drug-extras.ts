@@ -15,7 +15,7 @@ const SAMPLE: Record<string, Partial<Pick<Drug, SeedExtraKey>>> = {
     orderNote: 'Đặt theo thùng 50 hộp.',
   },
   'd-002': { barcode: '3400930000011', shortName: 'EFFER500', description: 'Viên sủi, hoà tan trong nước trước khi uống.' },
-  'd-005': { barcode: '8936014580029', shortName: 'AMOX500', orderNote: 'Thuốc kê đơn — chỉ đặt khi tồn dưới 5 hộp.' },
+  'd-005': { barcode: '8936014580029', shortName: 'AMOX500', orderNote: 'Thuốc kê đơn - chỉ đặt khi tồn dưới 5 hộp.' },
   'd-024': { shortName: 'NACL-NM', locationIds: ['l-tu-lanh'], description: 'Bảo quản mát sau khi mở nắp.' },
   'g-001': { barcode: '8936000000014', shortName: 'KT4L', weight: 150, weightUnit: 'g' },
   'g-006': { barcode: '8992000000017', shortName: 'ENSURE400', weight: 400, weightUnit: 'g', description: 'Sữa bột dinh dưỡng cho người lớn.' },

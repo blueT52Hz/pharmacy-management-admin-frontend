@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
  * có tranh chấp nên phải copy được, không chỉ hiển thị.
  */
 export function DqgCopyCode({ value }: { value?: string | null }) {
-  if (!value) return <span className='text-muted-foreground'>—</span>
+  if (!value) return <span className='text-muted-foreground'>-</span>
 
   const copy = async () => {
     try {

@@ -89,7 +89,7 @@ const IngredientLine = ({ i }: { i: MappingIngredient }) => {
             {i.ddinterId && <span className='text-muted-foreground ms-1 font-mono text-xs'>{i.ddinterId}</span>}
           </>
         ) : (
-          <span className='text-muted-foreground'>—</span>
+          <span className='text-muted-foreground'>-</span>
         )}
       </span>
       <span className={cn('text-xs', STATE_TEXT[state])}>{i.name === null ? '' : STATE_LABEL[state]}</span>

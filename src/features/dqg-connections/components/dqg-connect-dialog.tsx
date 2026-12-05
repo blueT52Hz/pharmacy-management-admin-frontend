@@ -140,7 +140,7 @@ export function DqgConnectDialog({
                       />
                     </FormControl>
                     <FormLabel className='font-normal'>
-                      Tài khoản CSDL Dược chưa có tồn đầu kỳ — đẩy tồn kho hiện tại lên làm
+                      Tài khoản CSDL Dược chưa có tồn đầu kỳ - đẩy tồn kho hiện tại lên làm
                       tồn đầu kỳ
                     </FormLabel>
                   </FormItem>

@@ -40,7 +40,7 @@ export function CustomerInfoTab({ customer: c }: { customer: CustomerListItem })
         </div>
       </div>
       <p className='text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm'>
-        <span>Người tạo: <span className='text-foreground'>{c.createdByName || '—'}</span></span>
+        <span>Người tạo: <span className='text-foreground'>{c.createdByName || '-'}</span></span>
         <span>Ngày tạo: <span className='text-foreground'>{dateOnly(c.createdAt)}</span></span>
         <span>Nhóm khách: {c.groupName ? <span className='text-foreground'>{c.groupName}</span> : 'Chưa có'}</span>
       </p>

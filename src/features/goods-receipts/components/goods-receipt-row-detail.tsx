@@ -62,12 +62,12 @@ export function GoodsReceiptRowDetail({ id }: { id: string }) {
         <Info label='Thời gian'>{formatDocDateTime(d.receiptDate)}</Info>
         <Info label='Trạng thái'><span className='inline-flex flex-wrap items-center gap-1.5'><GoodsReceiptStatusBadge status={d.status} /><DqgLockedBadge doc={d} /></span></Info>
         <Info label='Nhà cung cấp'>{d.supplierName} <span className='text-muted-foreground'>({d.supplierCode})</span></Info>
-        {!metaEditable && <Info label='Người nhập'>{d.receiverName || '—'}</Info>}
-        <Info label='Người tạo'>{d.createdByName || '—'}</Info>
+        {!metaEditable && <Info label='Người nhập'>{d.receiverName || '-'}</Info>}
+        <Info label='Người tạo'>{d.createdByName || '-'}</Info>
         <Info label='Chi nhánh'>{d.branchName}</Info>
-        <Info label='Số HĐ đầu vào'>{d.invoiceNo || '—'}</Info>
+        <Info label='Số HĐ đầu vào'>{d.invoiceNo || '-'}</Info>
         {real && <GoodsReceiptBeInfoRows d={d} />}
-        {d.status !== 'confirmed' && <Info label='Ghi chú'>{d.note || '—'}</Info>}
+        {d.status !== 'confirmed' && <Info label='Ghi chú'>{d.note || '-'}</Info>}
       </div>
       {metaEditable && <GoodsReceiptMetaEditor key={`${d.id}-${d.receiptDate}-${d.note}-${d.receiverId}`} doc={d} />}
       {d.status === 'confirmed' && !canWrite && d.note && <Info label='Ghi chú'>{d.note}</Info>}

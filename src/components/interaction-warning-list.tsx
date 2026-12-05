@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge'
 /** Nhãn nguồn bắt buộc hiện: người dùng phải biết câu nào đáng tin tới mức nào. */
 const SOURCE_LABELS: Record<WarningSource, string> = {
   knowledge_base: 'Theo CSDL tương tác',
-  ai_interpretation: 'Diễn giải bởi AI — cần dược sĩ kiểm chứng',
+  ai_interpretation: 'Diễn giải bởi AI - cần dược sĩ kiểm chứng',
 }
 
 const CARD_CLASS: Record<InteractionSeverity, string> = {

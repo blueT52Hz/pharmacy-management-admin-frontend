@@ -65,7 +65,7 @@ describe('voidErrorMessage', () => {
     ).toBe('Cần quản lý duyệt huỷ hoá đơn')
   })
   it('403 quá 7 ngày → giữ nguyên message BE', () => {
-    const msg = 'Hoá đơn đã thu quá 7 ngày — chỉ quản trị chuỗi huỷ được'
+    const msg = 'Hoá đơn đã thu quá 7 ngày - chỉ quản trị chuỗi huỷ được'
     expect(voidErrorMessage(axios403(msg))).toBe(msg)
   })
 })

@@ -106,7 +106,7 @@ export function NationalUnitsTab() {
                     )}
                   </TableCell>
                   <TableCell className='text-end tabular-nums'>{u.drugCount.toLocaleString('vi-VN')}</TableCell>
-                  <TableCell className='whitespace-nowrap tabular-nums'>{u.syncedAt ? formatDateTime(u.syncedAt) : '—'}</TableCell>
+                  <TableCell className='whitespace-nowrap tabular-nums'>{u.syncedAt ? formatDateTime(u.syncedAt) : '-'}</TableCell>
                 </TableRow>
               ))
             )}

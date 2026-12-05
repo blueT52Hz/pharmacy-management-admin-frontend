@@ -59,7 +59,7 @@ function sentLabelOf(l: LedgerDetailLine, docStatus?: string): string {
     case 'PENDING':
       return l.dqgLine?.basis === 'SENT' ? 'Đã gửi lên' : 'Sẽ gửi'
     case 'DISCONNECTED':
-      return 'Có trong phiếu gửi (chưa xác nhận — đã ngắt kết nối)'
+      return 'Có trong phiếu gửi (chưa xác nhận - đã ngắt kết nối)'
     default:
       return l.dqgLine?.basis === 'SENT' ? 'Đã gửi lên' : 'Dự kiến gửi'
   }
@@ -292,15 +292,15 @@ function DetailLine({
       <TableCell className='whitespace-nowrap'>
         {l.batch.expiryDate
           ? formatIsoDate(l.batch.expiryDate.slice(0, 10))
-          : '—'}
+          : '-'}
       </TableCell>
       {stockTake ? (
         <>
           <TableCell className='text-end tabular-nums'>
-            {l.systemQuantity?.toLocaleString('vi-VN') ?? '—'}
+            {l.systemQuantity?.toLocaleString('vi-VN') ?? '-'}
           </TableCell>
           <TableCell className='text-end tabular-nums'>
-            {l.actualQuantity?.toLocaleString('vi-VN') ?? '—'}
+            {l.actualQuantity?.toLocaleString('vi-VN') ?? '-'}
           </TableCell>
           <TableCell
             className={cn('text-end tabular-nums', deltaClass(l.quantity))}
@@ -328,13 +328,13 @@ function DetailLine({
       )}
       {showCost && (
         <TableCell className='text-end tabular-nums'>
-          {l.unitCost === null ? '—' : formatMoney(l.unitCost)}
+          {l.unitCost === null ? '-' : formatMoney(l.unitCost)}
         </TableCell>
       )}
       {showDqg && (
         <TableCell>
           {l.dqgLine === null ? (
-            <span className='text-muted-foreground'>—</span>
+            <span className='text-muted-foreground'>-</span>
           ) : l.dqgLine.sent ? (
             <span className='inline-flex items-center gap-1 text-green-700 dark:text-green-400'>
               <Check className='size-4' aria-hidden />{' '}

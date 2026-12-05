@@ -13,11 +13,11 @@ export type CatalogKind = 'DRUG' | 'PAIR' | 'DISEASE' | 'FOOD' | 'MAPPING'
 export type CatalogTab = 'drugs' | 'pairs' | 'diseases' | 'foods' | 'mappings'
 
 export const CATALOG_TABS: { value: CatalogTab; kind: CatalogKind; label: string }[] = [
-  { value: 'mappings', kind: 'MAPPING', label: 'Thuốc – Hoạt chất' },
+  { value: 'mappings', kind: 'MAPPING', label: 'Thuốc - Hoạt chất' },
   { value: 'drugs', kind: 'DRUG', label: 'Hoạt chất' },
-  { value: 'pairs', kind: 'PAIR', label: 'Hoạt chất – Hoạt chất' },
-  { value: 'foods', kind: 'FOOD', label: 'Hoạt chất – Thức ăn' },
-  { value: 'diseases', kind: 'DISEASE', label: 'Hoạt chất – Bệnh' },
+  { value: 'pairs', kind: 'PAIR', label: 'Hoạt chất - Hoạt chất' },
+  { value: 'foods', kind: 'FOOD', label: 'Hoạt chất - Thức ăn' },
+  { value: 'diseases', kind: 'DISEASE', label: 'Hoạt chất - Bệnh' },
 ]
 
 /** Mức độ lọc được. `Unknown` chỉ có ở cặp hoạt chất. */
@@ -193,10 +193,10 @@ export type OrphanNote = z.infer<typeof orphanNoteSchema>
 
 export const KIND_LABELS: Record<string, string> = {
   DRUG: 'Hoạt chất',
-  PAIR: 'Hoạt chất – Hoạt chất',
-  FOOD: 'Hoạt chất – Thức ăn',
-  DISEASE: 'Hoạt chất – Bệnh',
-  MAPPING: 'Thuốc – Hoạt chất',
+  PAIR: 'Hoạt chất - Hoạt chất',
+  FOOD: 'Hoạt chất - Thức ăn',
+  DISEASE: 'Hoạt chất - Bệnh',
+  MAPPING: 'Thuốc - Hoạt chất',
 }
 
 /** Ghi chú mất liên kết: dòng nguồn không còn sau khi nạp lại dữ liệu. Chỉ người có `interaction-note:update`. */

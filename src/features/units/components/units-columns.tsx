@@ -28,7 +28,7 @@ export const unitsColumns: ColumnDef<Unit>[] = [
           {row.original.note}
         </span>
       ) : (
-        <span className='text-muted-foreground'>—</span>
+        <span className='text-muted-foreground'>-</span>
       ),
   },
   { id: 'actions', cell: ({ row }) => <UnitRowActions unit={row.original} /> },

@@ -104,7 +104,7 @@ export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, o
                       <LotQtyCell lot={g.lots[0]} readOnly={readOnly} onChange={(patch) => onLotChange(g.lots[0].line.lotId, patch)} />
                     ) : g.counted === null ? (
                       // Chưa đếm lô nào: gạch mờ, không giả làm một giá trị.
-                      <span className='text-muted-foreground/50 font-normal'>—</span>
+                      <span className='text-muted-foreground/50 font-normal'>-</span>
                     ) : (
                       fmtNum(g.counted)
                     )}

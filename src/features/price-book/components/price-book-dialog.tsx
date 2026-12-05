@@ -43,7 +43,7 @@ export function PriceBookDialog({ state, onClose, onCreated }: Props) {
     // D1: áp lại công thức theo giá vốn / giá nhập cuối cần chi nhánh (BE trả 1002 nếu thiếu).
     if (editing && values.useFormula && values.reapplyFormula && formulaNeedsBranch(values.formula) && !branchId) {
       setTab('info')
-      toast.error('Công thức theo giá vốn / giá nhập cuối phải chọn chi nhánh — chọn chi nhánh làm việc trước khi áp lại')
+      toast.error('Công thức theo giá vốn / giá nhập cuối phải chọn chi nhánh - chọn chi nhánh làm việc trước khi áp lại')
       return
     }
     try {

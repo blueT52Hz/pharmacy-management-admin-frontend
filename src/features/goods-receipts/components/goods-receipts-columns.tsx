@@ -9,7 +9,7 @@ import { GoodsReceiptStatusBadge } from './goods-receipt-status-badge'
 import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
-const dash = <span className='text-muted-foreground'>—</span>
+const dash = <span className='text-muted-foreground'>-</span>
 
 /** Cột tùy chọn của KiotViet — ẩn mặc định, bật ở "Ẩn hiện cột". */
 export const GOODS_RECEIPTS_DEFAULT_HIDDEN = {

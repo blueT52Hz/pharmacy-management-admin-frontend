@@ -101,7 +101,7 @@ export function CountEditorSidePanel({ count, editor, readOnly, showActions, cre
       {count?.status === 'completed' && (
         <>
           <Field label='Ngày cân bằng'>{formatCountDateTime(count.completedAt)}</Field>
-          <Field label='Người cân bằng'>{count.completedByName ?? '—'}</Field>
+          <Field label='Người cân bằng'>{count.completedByName ?? '-'}</Field>
         </>
       )}
       {count?.status === 'cancelled' && count.cancelReason && (
@@ -112,7 +112,7 @@ export function CountEditorSidePanel({ count, editor, readOnly, showActions, cre
         <div className='space-y-1'>
           <span className='text-muted-foreground text-sm'>Lý do kiểm kho <span className='text-destructive'>*</span></span>
           {readOnly ? (
-            <p className='bg-muted/40 rounded-md px-3 py-2 text-sm whitespace-pre-wrap'>{editor.reason || '—'}</p>
+            <p className='bg-muted/40 rounded-md px-3 py-2 text-sm whitespace-pre-wrap'>{editor.reason || '-'}</p>
           ) : (
             <>
               <Textarea
@@ -163,7 +163,7 @@ export function CountEditorSidePanel({ count, editor, readOnly, showActions, cre
                       <span className='truncate'>{r.drugName}</span>
                       {/* Số thực tế đã đếm của thuốc, như "(1)" bên KiotViet. */}
                       <span className='text-muted-foreground shrink-0 tabular-nums'>
-                        ({countedOf(r.drugId)?.toLocaleString('vi-VN') ?? '—'})
+                        ({countedOf(r.drugId)?.toLocaleString('vi-VN') ?? '-'})
                       </span>
                     </button>
                   </li>

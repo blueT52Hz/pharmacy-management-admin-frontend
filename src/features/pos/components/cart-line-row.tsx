@@ -150,7 +150,7 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
         {showHint && <AllocationHint preview={preview} formatQty={formatQty} />}
         {!noteInFooter && <PosLineNoteInput index={index} disabled={disabled} />}
         {p.blocked && <p className='text-destructive text-xs font-medium'>Không có trong bảng giá "{book?.name}"</p>}
-        {!p.blocked && p.outOfBook && <p className='text-muted-foreground text-xs'>Không có trong bảng giá — bán theo giá chung</p>}
+        {!p.blocked && p.outOfBook && <p className='text-muted-foreground text-xs'>Không có trong bảng giá - bán theo giá chung</p>}
       </div>
       </div>
 

@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 /** Văn bản dài trong ô bảng: thu gọn `lines` dòng, bấm "Xem thêm" để mở hết. Ngắn thì không hiện nút. */
 export function ClampText({ text, lines = 3, className }: { text: string | null; lines?: number; className?: string }) {
   const [open, setOpen] = useState(false)
-  if (!text) return <span className='text-muted-foreground'>—</span>
+  if (!text) return <span className='text-muted-foreground'>-</span>
   const long = text.length > lines * 60
   return (
     <div className={cn('text-sm', className)}>
