@@ -52,6 +52,7 @@ import { Route as AuthenticatedDqgMappingIndexRouteImport } from './routes/_auth
 import { Route as AuthenticatedDqgConnectionsIndexRouteImport } from './routes/_authenticated/dqg-connections/index'
 import { Route as AuthenticatedDisposalsIndexRouteImport } from './routes/_authenticated/disposals/index'
 import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated/customers/index'
+import { Route as AuthenticatedChatbotStatsIndexRouteImport } from './routes/_authenticated/chatbot-stats/index'
 import { Route as AuthenticatedBranchesIndexRouteImport } from './routes/_authenticated/branches/index'
 import { Route as AuthenticatedBranchProductsIndexRouteImport } from './routes/_authenticated/branch-products/index'
 import { Route as AuthenticatedBatchesIndexRouteImport } from './routes/_authenticated/batches/index'
@@ -326,6 +327,12 @@ const AuthenticatedCustomersIndexRoute =
     path: '/customers/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedChatbotStatsIndexRoute =
+  AuthenticatedChatbotStatsIndexRouteImport.update({
+    id: '/chatbot-stats/',
+    path: '/chatbot-stats/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedBranchesIndexRoute =
   AuthenticatedBranchesIndexRouteImport.update({
     id: '/branches/',
@@ -545,6 +552,7 @@ export interface FileRoutesByFullPath {
   '/batches/': typeof AuthenticatedBatchesIndexRoute
   '/branch-products/': typeof AuthenticatedBranchProductsIndexRoute
   '/branches/': typeof AuthenticatedBranchesIndexRoute
+  '/chatbot-stats/': typeof AuthenticatedChatbotStatsIndexRoute
   '/customers/': typeof AuthenticatedCustomersIndexRoute
   '/disposals/': typeof AuthenticatedDisposalsIndexRoute
   '/dqg-connections/': typeof AuthenticatedDqgConnectionsIndexRoute
@@ -618,6 +626,7 @@ export interface FileRoutesByTo {
   '/batches': typeof AuthenticatedBatchesIndexRoute
   '/branch-products': typeof AuthenticatedBranchProductsIndexRoute
   '/branches': typeof AuthenticatedBranchesIndexRoute
+  '/chatbot-stats': typeof AuthenticatedChatbotStatsIndexRoute
   '/customers': typeof AuthenticatedCustomersIndexRoute
   '/disposals': typeof AuthenticatedDisposalsIndexRoute
   '/dqg-connections': typeof AuthenticatedDqgConnectionsIndexRoute
@@ -694,6 +703,7 @@ export interface FileRoutesById {
   '/_authenticated/batches/': typeof AuthenticatedBatchesIndexRoute
   '/_authenticated/branch-products/': typeof AuthenticatedBranchProductsIndexRoute
   '/_authenticated/branches/': typeof AuthenticatedBranchesIndexRoute
+  '/_authenticated/chatbot-stats/': typeof AuthenticatedChatbotStatsIndexRoute
   '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
   '/_authenticated/disposals/': typeof AuthenticatedDisposalsIndexRoute
   '/_authenticated/dqg-connections/': typeof AuthenticatedDqgConnectionsIndexRoute
@@ -770,6 +780,7 @@ export interface FileRouteTypes {
     | '/batches/'
     | '/branch-products/'
     | '/branches/'
+    | '/chatbot-stats/'
     | '/customers/'
     | '/disposals/'
     | '/dqg-connections/'
@@ -843,6 +854,7 @@ export interface FileRouteTypes {
     | '/batches'
     | '/branch-products'
     | '/branches'
+    | '/chatbot-stats'
     | '/customers'
     | '/disposals'
     | '/dqg-connections'
@@ -918,6 +930,7 @@ export interface FileRouteTypes {
     | '/_authenticated/batches/'
     | '/_authenticated/branch-products/'
     | '/_authenticated/branches/'
+    | '/_authenticated/chatbot-stats/'
     | '/_authenticated/customers/'
     | '/_authenticated/disposals/'
     | '/_authenticated/dqg-connections/'
@@ -1268,6 +1281,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCustomersIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/chatbot-stats/': {
+      id: '/_authenticated/chatbot-stats/'
+      path: '/chatbot-stats'
+      fullPath: '/chatbot-stats/'
+      preLoaderRoute: typeof AuthenticatedChatbotStatsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/branches/': {
       id: '/_authenticated/branches/'
       path: '/branches'
@@ -1537,6 +1557,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBatchesIndexRoute: typeof AuthenticatedBatchesIndexRoute
   AuthenticatedBranchProductsIndexRoute: typeof AuthenticatedBranchProductsIndexRoute
   AuthenticatedBranchesIndexRoute: typeof AuthenticatedBranchesIndexRoute
+  AuthenticatedChatbotStatsIndexRoute: typeof AuthenticatedChatbotStatsIndexRoute
   AuthenticatedCustomersIndexRoute: typeof AuthenticatedCustomersIndexRoute
   AuthenticatedDisposalsIndexRoute: typeof AuthenticatedDisposalsIndexRoute
   AuthenticatedDqgConnectionsIndexRoute: typeof AuthenticatedDqgConnectionsIndexRoute
@@ -1595,6 +1616,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBatchesIndexRoute: AuthenticatedBatchesIndexRoute,
   AuthenticatedBranchProductsIndexRoute: AuthenticatedBranchProductsIndexRoute,
   AuthenticatedBranchesIndexRoute: AuthenticatedBranchesIndexRoute,
+  AuthenticatedChatbotStatsIndexRoute: AuthenticatedChatbotStatsIndexRoute,
   AuthenticatedCustomersIndexRoute: AuthenticatedCustomersIndexRoute,
   AuthenticatedDisposalsIndexRoute: AuthenticatedDisposalsIndexRoute,
   AuthenticatedDqgConnectionsIndexRoute: AuthenticatedDqgConnectionsIndexRoute,
