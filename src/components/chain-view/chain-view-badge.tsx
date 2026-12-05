@@ -13,7 +13,7 @@ function ChainViewBadgeInner() {
   return (
     <span
       className='inline-flex shrink-0 items-center gap-1.5 rounded-md border border-amber-500/50 bg-amber-500/15 px-2 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400'
-      title='Đang xem dữ liệu mọi chi nhánh — màn ghi dữ liệu yêu cầu chọn chi nhánh'
+      title='Đang xem dữ liệu mọi chi nhánh - màn ghi dữ liệu yêu cầu chọn chi nhánh'
       data-testid='chain-view-badge'
     >
       <Network className='size-3.5' />

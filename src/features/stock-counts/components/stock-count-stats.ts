@@ -41,4 +41,4 @@ export const diffClass = (d: number | null) =>
       : 'text-emerald-600 font-medium dark:text-emerald-400'
 
 export const formatDiff = (d: number | null) =>
-  d === null ? '—' : `${d > 0 ? '+' : ''}${d.toLocaleString('vi-VN')}`
+  d === null ? '-' : `${d > 0 ? '+' : ''}${d.toLocaleString('vi-VN')}`

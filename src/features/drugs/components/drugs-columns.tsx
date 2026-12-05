@@ -28,7 +28,7 @@ export const DEFAULT_HIDDEN_COLUMNS: VisibilityState = {
 
 function CategoryCell({ categoryId }: { categoryId: string }) {
   const { data } = useDrugCategories()
-  return <span>{data?.find((c) => c.id === categoryId)?.name ?? '—'}</span>
+  return <span>{data?.find((c) => c.id === categoryId)?.name ?? '-'}</span>
 }
 
 /** Giá bán ở đơn vị gốc (conversion có unitId = baseUnitId). */
@@ -88,7 +88,7 @@ const baseColumns: ColumnDef<DrugListItem>[] = [
     header: () => <SortHeader title='Giá bán' sortKey='price' align='end' />,
     cell: ({ row }) => {
       const price = baseSellPrice(row.original)
-      return <span className='tabular-nums'>{price === undefined ? '—' : formatMoney(price)}</span>
+      return <span className='tabular-nums'>{price === undefined ? '-' : formatMoney(price)}</span>
     },
     enableSorting: false,
     meta: { label: 'Giá bán', className: 'text-end' },

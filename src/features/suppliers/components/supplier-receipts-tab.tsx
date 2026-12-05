@@ -66,7 +66,7 @@ export function SupplierReceiptsTab({ supplierId, supplierCode }: { supplierId: 
                 {/* Có giờ (lúc xác nhận) như KiotViet; phiếu chưa xác nhận chỉ có ngày nhập. */}
                 <td>{formatDocDateTime(r.receiptDate)}</td>
                 <td>{r.branchName}</td>
-                <td>{r.createdByName || '—'}</td>
+                <td>{r.createdByName || '-'}</td>
                 {seeCost && <td className='text-end tabular-nums'>{money(r.totalAmount)}</td>}
                 <td><Badge variant='outline'>{GOODS_RECEIPT_STATUS_LABELS[r.status]}</Badge></td>
               </tr>

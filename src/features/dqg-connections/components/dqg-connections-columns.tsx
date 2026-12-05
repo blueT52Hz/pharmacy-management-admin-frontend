@@ -30,12 +30,12 @@ export function dqgConnectionsColumns(
           <div className='space-y-0.5'>
             <div className='font-mono'>{r.usernameMasked}</div>
             <div className='text-muted-foreground text-xs'>
-              GCN: {r.practiceLicenseCode ?? '—'}
+              GCN: {r.practiceLicenseCode ?? '-'}
               {r.storeId ? ` · Mã CN: ${r.storeId}` : ''}
             </div>
           </div>
         ) : (
-          <span className='text-muted-foreground'>—</span>
+          <span className='text-muted-foreground'>-</span>
         ),
     },
     {
@@ -44,7 +44,7 @@ export function dqgConnectionsColumns(
       cell: ({ row }) =>
         row.original.connectionType
           ? DQG_CONNECTION_TYPE_LABELS[row.original.connectionType]
-          : '—',
+          : '-',
     },
     {
       id: 'status',

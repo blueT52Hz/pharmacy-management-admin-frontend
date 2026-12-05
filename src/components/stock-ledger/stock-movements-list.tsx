@@ -109,12 +109,12 @@ export function StockMovementsList(props: StockMovementsListProps) {
               <TableCell className='text-end tabular-nums'>{m.balanceAfter.toLocaleString('vi-VN')}</TableCell>
               {showBalance && (
                 <TableCell className='text-end font-medium tabular-nums'>
-                  {m.productBalanceAfter === null ? '—' : m.productBalanceAfter.toLocaleString('vi-VN')}
+                  {m.productBalanceAfter === null ? '-' : m.productBalanceAfter.toLocaleString('vi-VN')}
                 </TableCell>
               )}
-              <TableCell className='text-end tabular-nums'>{m.unitCost === null ? '—' : formatMoney(m.unitCost)}</TableCell>
-              <TableCell>{m.createdByName || '—'}</TableCell>
-              <TableCell className='max-w-48 truncate' title={m.note}>{m.note || '—'}</TableCell>
+              <TableCell className='text-end tabular-nums'>{m.unitCost === null ? '-' : formatMoney(m.unitCost)}</TableCell>
+              <TableCell>{m.createdByName || '-'}</TableCell>
+              <TableCell className='max-w-48 truncate' title={m.note}>{m.note || '-'}</TableCell>
             </TableRow>
           ))}
         </TableBody>

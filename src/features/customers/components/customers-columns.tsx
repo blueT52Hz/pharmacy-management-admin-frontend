@@ -7,7 +7,7 @@ import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { birthdayText, dateOnly, fullAddress } from '../lib/customer-display'
 
-const dash = <span className='text-muted-foreground'>—</span>
+const dash = <span className='text-muted-foreground'>-</span>
 
 /** Ẩn mặc định — bật được ở "Ẩn hiện cột" (danh sách cột KiotViet). */
 export const CUSTOMERS_DEFAULT_HIDDEN = {

@@ -207,7 +207,7 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
                   type='button'
                   disabled={disabled}
                   className='text-muted-foreground hover:text-foreground block w-full text-end text-xs underline-offset-2 hover:underline disabled:pointer-events-none'
-                  title={`${row.factor} × ${formatMoney(base?.sellPrice ?? 0)} — bấm để dùng giá này`}
+                  title={`${row.factor} × ${formatMoney(base?.sellPrice ?? 0)} - bấm để dùng giá này`}
                   onClick={() => patch(index, { sellPrice: suggested })}
                 >
                   Gợi ý {formatMoney(suggested)}
@@ -267,7 +267,7 @@ export function DrugUnitConversionEditor({ value, onChange, baseUnitId, units, d
       {changedSavedUnits(value, savedFactors).map((r) => (
         <p key={r.unitId} className='text-amber-700 dark:text-amber-400 text-sm'>
           {unitName(r.unitId)} đã lưu với quy cách 1 {unitName(r.unitId).toLowerCase()} gồm {savedFactors![r.unitId]} {baseName}. Hàng đã có tồn kho, lịch
-          sử nhập, bảng giá hoặc đã bán thì không đổi được quy cách — muốn đổi, hãy thêm đơn vị mới (vd. "
+          sử nhập, bảng giá hoặc đã bán thì không đổi được quy cách - muốn đổi, hãy thêm đơn vị mới (vd. "
           {unitName(r.unitId)} {r.factor}") thay vì sửa.
         </p>
       ))}

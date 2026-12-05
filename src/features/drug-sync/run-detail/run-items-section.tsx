@@ -419,10 +419,10 @@ export function RunItemsSection({
                               {row.code}
                             </TableCell>
                             <TableCell className='max-w-64 min-w-40 font-medium break-words whitespace-normal'>
-                              {row.drug?.name ?? '—'}
+                              {row.drug?.name ?? '-'}
                             </TableCell>
                             <TableCell className='whitespace-nowrap'>
-                              {row.drug?.registrationNumber ?? '—'}
+                              {row.drug?.registrationNumber ?? '-'}
                             </TableCell>
                             <TableCell>
                               <Badge
@@ -518,9 +518,9 @@ const MAX_SHOWN_FIELDS = 3
 
 /** Cột thay đổi xếp dọc mỗi cột một dòng, tối đa 3 mục rồi "+N cột khác" (xem đủ ở khung chi tiết). */
 function ChangedFieldsCell({ row }: { row: DrugSyncRunItem }) {
-  if (row.action !== 'UPDATED' && row.action !== 'PROMOTED') return <>—</>
+  if (row.action !== 'UPDATED' && row.action !== 'PROMOTED') return <>-</>
   const fields = changedFieldList(row)
-  if (fields.length === 0) return <>—</>
+  if (fields.length === 0) return <>-</>
   const extra = fields.length - MAX_SHOWN_FIELDS
   return (
     <ul className='space-y-0.5'>

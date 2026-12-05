@@ -211,7 +211,7 @@ export const userHandlers = [
     if (!can(auth.session, 'user:update')) return FORBIDDEN('Bạn không có quyền đặt lại mật khẩu')
     const target = visibleUsers().find((u) => u.id === params.id)
     if (!target) return NOT_FOUND()
-    if (target.id === auth.user.id) return beError(1605, 'Không tự đặt lại mật khẩu cho mình — dùng Đổi mật khẩu')
+    if (target.id === auth.user.id) return beError(1605, 'Không tự đặt lại mật khẩu cho mình - dùng Đổi mật khẩu')
     const invalid = checkCanManage(auth.stored, target)
     if (invalid) return invalid
     const body = z.object({ newPassword: z.string().min(8).max(72) }).safeParse(await request.json())

@@ -148,7 +148,7 @@ export function Pos() {
 
       {!sale.canSell && (
         <p className='bg-destructive/10 text-destructive px-4 py-2 text-sm'>
-          Tài khoản của bạn không có quyền bán hàng — chỉ xem được tồn bán được.
+          Tài khoản của bạn không có quyền bán hàng - chỉ xem được tồn bán được.
         </p>
       )}
 

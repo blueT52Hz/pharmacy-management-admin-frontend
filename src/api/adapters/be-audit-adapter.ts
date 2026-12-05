@@ -60,7 +60,7 @@ export function toFeAuditLog(raw: BeAuditLog): AuditLog {
   return {
     id: raw.id,
     actorId: raw.actor?.id ?? '',
-    actorName: raw.actor?.fullName ?? (raw.actorType && raw.actorType !== 'USER' ? 'Hệ thống' : '—'),
+    actorName: raw.actor?.fullName ?? (raw.actorType && raw.actorType !== 'USER' ? 'Hệ thống' : '-'),
     action,
     entityType: raw.entityType,
     entityId: raw.entityId,

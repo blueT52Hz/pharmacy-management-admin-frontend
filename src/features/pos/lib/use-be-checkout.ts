@@ -43,7 +43,7 @@ export type BeCheckoutFailure = { message: string; code?: string }
 /** Đơn PENDING đã tạo (đang giữ hàng) — lưu theo tab trong cart-store. */
 type Pending = BePendingOrder
 
-const REPLACE_REASON = 'Thu ngân sửa giỏ — lập đơn mới'
+const REPLACE_REASON = 'Thu ngân sửa giỏ - lập đơn mới'
 const MANUAL_TRANSFER_NOTE = 'Xác nhận tay đã nhận chuyển khoản'
 
 /**
@@ -198,7 +198,7 @@ export function useBeCheckout({
       }
       const message =
         api?.code === 'BATCH_NOT_AVAILABLE'
-          ? `${api.message} — lô đang giữ bị khoá/hết hạn, huỷ đơn rồi lập lại`
+          ? `${api.message} - lô đang giữ bị khoá/hết hạn, huỷ đơn rồi lập lại`
           : (api?.message ?? 'Không thu được tiền')
       setFailure({ message, code: api?.code })
       return false
@@ -230,7 +230,7 @@ export function useBeCheckout({
     const expected = computeCartSubtotal(cart.lines, drugById, book) - f.discount
     if (Math.round(total) === Math.round(expected)) return false
     setFailure({
-      message: `Giá BE đã đổi: tổng ${formatMoney(total)} (tạm tính ${formatMoney(expected)}) — bấm THANH TOÁN lần nữa để thu`,
+      message: `Giá BE đã đổi: tổng ${formatMoney(total)} (tạm tính ${formatMoney(expected)}) - bấm THANH TOÁN lần nữa để thu`,
       code: 'PRICE_CHANGED',
     })
     return true
@@ -243,7 +243,7 @@ export function useBeCheckout({
     if (code === 'PRICE_BOOK_UNAVAILABLE') {
       cart.setPriceBookId(undefined)
       queryClient.invalidateQueries({ queryKey: ['price-books', 'applicable'] })
-      toast.warning('Bảng giá không còn áp dụng — đã chuyển về Bảng giá chung, kiểm tra lại giỏ rồi hoàn tất')
+      toast.warning('Bảng giá không còn áp dụng - đã chuyển về Bảng giá chung, kiểm tra lại giỏ rồi hoàn tất')
     }
     // 1805: phiếu duyệt hết hạn/không còn hợp lệ → bỏ phiếu hỏng của hoá đơn, các cặp đó về "chưa duyệt".
     if (code === 'INTERACTION_APPROVAL_INVALID') {

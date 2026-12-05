@@ -122,7 +122,7 @@ export function GoodsReceiptEditorTable({ editor, branchId, readOnly, highlightI
                     {readOnly || locked ? (
                       // Khoá (SL = tổng lô): khoá đứng TRƯỚC số, lùi bằng nút + của stepper (24px + gap + đệm ô) để số thẳng cột với dòng sửa được.
                       <span className={cn('inline-flex items-center gap-1 font-medium tabular-nums', locked && !readOnly && 'pe-[37px]')}
-                        title={locked ? (it.lots.length ? 'SL = tổng SL các lô' : 'Nhập lô bên dưới — SL = tổng SL các lô') : undefined}>
+                        title={locked ? (it.lots.length ? 'SL = tổng SL các lô' : 'Nhập lô bên dưới - SL = tổng SL các lô') : undefined}>
                         {locked && !readOnly && <Lock className='text-muted-foreground size-3.5' aria-hidden />}
                         {money(qty)}
                       </span>

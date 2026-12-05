@@ -31,7 +31,7 @@ import { debtHidden, netPurchase, sortSuppliers, supplierRangeIssue, type Suppli
 const ALL = '__all__'
 const qty = (n: number) => n.toLocaleString('vi-VN')
 /** Trường công nợ bị BE ẩn (null) → "—". */
-const money = (n: number | null) => (n === null ? '—' : formatMoney(n))
+const money = (n: number | null) => (n === null ? '-' : formatMoney(n))
 
 /**
  * Màn "Báo cáo nhà cung cấp" (BE Đợt 4, `GET /reports/supplier`, ≤ 366 ngày): nhập hàng, trả hàng, đã trả, nợ đầu /
@@ -154,7 +154,7 @@ export function SupplierReportContent({ report, query }: { report: SupplierRepor
         <p>
           Nợ cuối kỳ = nợ đầu kỳ + tiền nhập − trả hàng − đã trả ± điều chỉnh. Khi "Đến ngày" là hôm nay, nợ cuối kỳ bằng
           cột "Nợ cần trả hiện tại" ở danh sách nhà cung cấp. Chỉ tính phiếu nhập và phiếu trả hàng đã hoàn thành.
-          {hidden && ' Bạn không có quyền xem công nợ nhà cung cấp nên các cột nợ / đã trả hiện "—".'}
+          {hidden && ' Bạn không có quyền xem công nợ nhà cung cấp nên các cột nợ / đã trả hiện "-".'}
         </p>
       </div>
 

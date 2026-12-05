@@ -74,7 +74,7 @@ export function ImportResultDialog({ result, onClose, onTemplate }: { result: Im
             {result.errors.map((e) => (
               <li key={e.rowNo} className='flex gap-2'>
                 <span className='text-muted-foreground w-16 shrink-0'>Dòng {e.rowNo}</span>
-                <span className='w-24 shrink-0 truncate font-medium'>{e.code || '—'}</span>
+                <span className='w-24 shrink-0 truncate font-medium'>{e.code || '-'}</span>
                 <span className='text-destructive'>{e.message}</span>
               </li>
             ))}

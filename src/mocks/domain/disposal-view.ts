@@ -15,8 +15,8 @@ export function toDisposalSummary(d: Disposal): DisposalSummary {
   const lines = linesOfDisposal(d.id)
   return {
     ...d,
-    issuerName: userName(d.issuerId) ?? '—',
-    createdByName: userName(d.createdBy) ?? '—',
+    issuerName: userName(d.issuerId) ?? '-',
+    createdByName: userName(d.createdBy) ?? '-',
     branchName: store.branches.find((b) => b.id === d.branchId)?.name ?? d.branchId,
     lineCount: new Set(lines.map((l) => l.drugId)).size,
     totalQty: lines.reduce((s, l) => s + l.qty, 0),
@@ -34,9 +34,9 @@ export function toDisposalDetail(d: Disposal): DisposalDetail {
     return {
       ...l,
       drugCode: drug?.code ?? '',
-      drugName: drug?.name ?? '—',
+      drugName: drug?.name ?? '-',
       unitName: store.units.find((u) => u.id === drug?.baseUnitId)?.name ?? '',
-      lotNumber: lot?.lotNumber ?? '—',
+      lotNumber: lot?.lotNumber ?? '-',
       expDate: lot?.expDate ?? '',
       displayCost: costOf(d, l),
     }

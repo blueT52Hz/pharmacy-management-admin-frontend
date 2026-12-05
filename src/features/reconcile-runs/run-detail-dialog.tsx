@@ -50,7 +50,7 @@ export function ReconcileRunDetailDialog({ runId, onClose, actorName }: {
           <DialogTitle>Chi tiết lần đối soát</DialogTitle>
           <DialogDescription>
             {run
-              ? `${RECONCILE_TRIGGER_LABELS[run.trigger] ?? run.trigger}${run.trigger === 'MANUAL' ? ` · ${actorName(run.actorId)}` : ''} · ${formatIsoDate(run.fromDate)} – ${formatIsoDate(run.toDate)} · ${RECONCILE_STATUS_LABELS[run.status as ReconcileStatus] ?? run.status}`
+              ? `${RECONCILE_TRIGGER_LABELS[run.trigger] ?? run.trigger}${run.trigger === 'MANUAL' ? ` · ${actorName(run.actorId)}` : ''} · ${formatIsoDate(run.fromDate)} - ${formatIsoDate(run.toDate)} · ${RECONCILE_STATUS_LABELS[run.status as ReconcileStatus] ?? run.status}`
               : 'Đang tải…'}
           </DialogDescription>
         </DialogHeader>
@@ -87,8 +87,8 @@ export function ReconcileRunDetailDialog({ runId, onClose, actorName }: {
                       {daily.map((m, i) => (
                         <TableRow key={i}>
                           <TableCell className='whitespace-nowrap'>{formatIsoDate(m.date)}</TableCell>
-                          <TableCell>{m.branchId ? (branchName.get(m.branchId) ?? m.branchId.slice(0, 8)) : '—'}</TableCell>
-                          <TableCell>{m.channel ?? '—'}</TableCell>
+                          <TableCell>{m.branchId ? (branchName.get(m.branchId) ?? m.branchId.slice(0, 8)) : '-'}</TableCell>
+                          <TableCell>{m.channel ?? '-'}</TableCell>
                           <TableCell><Diff stored={m.stored.orderCount} expected={m.expected.orderCount} /></TableCell>
                           <TableCell><Diff stored={m.stored.revenue} expected={m.expected.revenue} money /></TableCell>
                         </TableRow>

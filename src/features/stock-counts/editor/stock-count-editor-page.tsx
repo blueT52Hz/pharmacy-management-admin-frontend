@@ -200,7 +200,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
         editor={editor}
         readOnly={fieldsLocked}
         showActions={!readOnly}
-        creatorName={count?.createdByName ?? me?.fullName ?? '—'}
+        creatorName={count?.createdByName ?? me?.fullName ?? '-'}
         totalCounted={totalCounted}
         countedOf={(drugId) => groups.find((g) => g.drugId === drugId)?.counted}
         onPickRecent={(r) => focusDrug(r.drugId, true)}

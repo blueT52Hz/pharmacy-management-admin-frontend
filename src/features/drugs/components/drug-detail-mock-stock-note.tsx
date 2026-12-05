@@ -13,7 +13,7 @@ export function DrugStockMockNote({ children }: { children: ReactNode }) {
     ? 'Số liệu đọc trực tiếp từ BE'
     : isRealDomain('goods-receipt')
       ? 'Tồn kho nạp từ BE lúc đăng nhập + thao tác mock trong phiên'
-      : 'Dữ liệu kho minh hoạ (mock) — BE chưa tích hợp kho'
+      : 'Dữ liệu kho minh hoạ (mock) - BE chưa tích hợp kho'
   return (
     <div className='space-y-2'>
       <p className='text-muted-foreground text-xs'>{note}</p>

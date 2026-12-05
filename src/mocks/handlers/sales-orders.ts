@@ -256,7 +256,7 @@ export const salesOrderHandlers = [
     // Khách đưa dư: phần dư là tiền thừa trả lại, không ghi vào hoá đơn.
     const paidAmount = paidInput === undefined ? total : Math.min(paidInput, total)
     if (paidAmount < total && !input.customerId) {
-      return apiError(400, 'DEBT_NEEDS_CUSTOMER', 'Khách lẻ phải thanh toán đủ — chọn khách hàng để ghi nợ')
+      return apiError(400, 'DEBT_NEEDS_CUSTOMER', 'Khách lẻ phải thanh toán đủ - chọn khách hàng để ghi nợ')
     }
 
     // Ghi đè cảnh báo major: kiểm lý do, server TỰ điền người ghi đè và thời điểm

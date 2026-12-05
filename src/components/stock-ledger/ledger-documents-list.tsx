@@ -309,10 +309,10 @@ const DocumentRows = memo(function DocumentRows({
         </TableCell>
         {showValue && (
           <TableCell className='text-end tabular-nums'>
-            {d.totalValue === null ? '—' : formatMoney(d.totalValue)}
+            {d.totalValue === null ? '-' : formatMoney(d.totalValue)}
           </TableCell>
         )}
-        <TableCell>{d.createdBy?.fullName || '—'}</TableCell>
+        <TableCell>{d.createdBy?.fullName || '-'}</TableCell>
         <TableCell>
           <LedgerDqgBadge dqg={d.dqg} />
         </TableCell>

@@ -131,7 +131,7 @@ const asRec = (v: unknown): Rec | null => (v && typeof v === 'object' && !Array.
 
 /** Nhãn trạng thái tiếng Việt; lạ → nguyên chuỗi. `entityType` để phân biệt PENDING. */
 export function beStatusLabel(status: unknown, entityType?: string): string {
-  if (typeof status !== 'string') return status == null ? '—' : String(status)
+  if (typeof status !== 'string') return status == null ? '-' : String(status)
   if (status === 'PENDING') {
     if (entityType === 'stock_transfers') return 'Chờ gửi'
     if (entityType === 'orders') return 'Chờ thanh toán'
@@ -147,7 +147,7 @@ const formatMoney = (n: number) => `${n.toLocaleString('vi-VN')} ₫`
 
 /** Giá trị ngắn gọn cho tóm tắt (tiền có thể là chuỗi số: "42500"). */
 function formatValue(key: string, v: unknown, entityType?: string): string {
-  if (v == null) return '—'
+  if (v == null) return '-'
   if (key === 'status') return beStatusLabel(v, entityType)
   if (REF_FIELDS.has(key)) return 'đã chọn'
   if (key === 'receivedAt' && typeof v === 'string') return formatVnDateTime(v, { seconds: true })

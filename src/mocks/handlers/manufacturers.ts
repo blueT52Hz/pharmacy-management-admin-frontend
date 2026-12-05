@@ -99,7 +99,7 @@ export const manufacturerHandlers = [
     const input = parsed.data
     if (input.code && codeTaken(input.code)) return DUPLICATE()
     const dup = visibleManufacturers().find((m) => nameKeyOf(m.name) === nameKeyOf(input.name))
-    if (dup) return beError(1601, `Hãng đã tồn tại: ${dup.name} (${dup.code ?? '—'})`)
+    if (dup) return beError(1601, `Hãng đã tồn tại: ${dup.name} (${dup.code ?? '-'})`)
     const manufacturer: StoredManufacturer = {
       id: `m-${++seq}`,
       code: input.code ?? nextCode(),

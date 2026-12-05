@@ -137,9 +137,9 @@ export function AuditLogsBeTable() {
     <div className='flex flex-1 flex-col gap-4'>
       <AuditLogsBeToolbar table={table} onRefresh={refresh} refreshing={isFetching && !isFetchingNextPage} />
       {!rangeOk && (
-        <p className='text-destructive text-sm'>Ngày bắt đầu sau ngày kết thúc — bộ lọc ngày đang được bỏ qua.</p>
+        <p className='text-destructive text-sm'>Ngày bắt đầu sau ngày kết thúc - bộ lọc ngày đang được bỏ qua.</p>
       )}
-      {searchIssue && <p className='text-destructive text-sm'>{searchIssue} — từ khoá đang được bỏ qua.</p>}
+      {searchIssue && <p className='text-destructive text-sm'>{searchIssue} - từ khoá đang được bỏ qua.</p>}
       {errorNode ?? (
         <div data-tour='audit-logs-table' className='overflow-hidden rounded-md border'>
           <Table className='min-w-xl'>

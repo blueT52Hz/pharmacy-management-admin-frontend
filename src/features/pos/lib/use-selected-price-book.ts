@@ -26,7 +26,7 @@ export function useSelectedPriceBook(): ApplicablePriceBook | undefined {
     if (priceBookId && isSuccess && !book) {
       setPriceBookId(undefined)
       // Hook chạy ở nhiều component (giỏ, ô tìm, dialog) → id cố định để sonner chỉ hiện 1 toast.
-      toast.warning('Bảng giá đã chọn không còn áp dụng — chuyển về Bảng giá chung', { id: 'price-book-reset' })
+      toast.warning('Bảng giá đã chọn không còn áp dụng - chuyển về Bảng giá chung', { id: 'price-book-reset' })
     }
   }, [beMode, priceBookId, isSuccess, book, setPriceBookId])
   return book

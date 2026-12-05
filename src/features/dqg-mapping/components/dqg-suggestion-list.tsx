@@ -49,7 +49,7 @@ export function DqgSuggestionList({
                 {selected && <Check className='text-primary size-4 shrink-0' />}
               </div>
               <div className='text-muted-foreground mt-0.5 text-xs'>
-                SĐK quốc gia: {s.nationalRegistrationNumber || '—'}
+                SĐK quốc gia: {s.nationalRegistrationNumber || '-'}
                 {s.nationalManufacturer ? ` · NSX: ${s.nationalManufacturer}` : ''}
                 {' · '}Mã: {s.nationalDrugId}
               </div>

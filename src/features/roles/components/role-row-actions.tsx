@@ -66,7 +66,7 @@ export function RoleRowActions({ role }: { role: Role }) {
   return (
     <div data-tour='roles-row-actions' className='flex justify-end gap-1'>
       <ActionButton
-        label={editBlock ? `Xem quyền — ${editBlock}` : 'Sửa quyền'}
+        label={editBlock ? `Xem quyền - ${editBlock}` : 'Sửa quyền'}
         reason={null}
         onClick={() => open('update')}
       >

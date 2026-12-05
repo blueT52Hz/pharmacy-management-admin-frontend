@@ -28,10 +28,10 @@ type Props = {
 /** Lý do dòng đỏ — rê chuột vào ô SL để xem. */
 const overTitle = (l: ViewLine) =>
   l.onHand === null
-    ? 'Lô không còn khả dụng (hết tồn, hết hạn hoặc bị khoá) — hãy chọn lô khác'
+    ? 'Lô không còn khả dụng (hết tồn, hết hạn hoặc bị khoá) - hãy chọn lô khác'
     : l.qty > l.onHand
       ? `Vượt tồn: lô chỉ còn ${num(l.onHand)}`
-      : 'Lô không còn khả dụng — hãy chọn lô khác'
+      : 'Lô không còn khả dụng - hãy chọn lô khác'
 
 /** Bảng phiếu điều chuyển: Hàng · Lô · HSD · Tồn lô · SL chuyển · xoá. Mỗi dòng là một lô; hàng nhiều lô xếp liền nhau. */
 export function TransferEditorTable({ lines, highlightId, onQty, onCommit, onLot, onRemove, emptyContent }: Props) {
@@ -102,11 +102,11 @@ export function TransferEditorTable({ lines, highlightId, onQty, onCommit, onLot
                   </Select>
                 </TableCell>
                 <TableCell>
-                  {isNoExpiry(l.expDate) || !l.expDate ? '—' : formatIsoDate(l.expDate)}
+                  {isNoExpiry(l.expDate) || !l.expDate ? '-' : formatIsoDate(l.expDate)}
                   {l.expDate && !isNoExpiry(l.expDate) && <ExpiryBadge expDate={l.expDate} />}
                 </TableCell>
                 <TableCell className={cn('text-end tabular-nums', l.over && 'text-destructive font-medium')}>
-                  {l.onHand === null ? '—' : num(l.onHand)}
+                  {l.onHand === null ? '-' : num(l.onHand)}
                 </TableCell>
                 <TableCell className='py-1 text-end'>
                   <DocQtyInput

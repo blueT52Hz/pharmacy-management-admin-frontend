@@ -55,7 +55,7 @@ export function DrugFormImageField({ form }: { form: DrugForm }) {
     const room = MAX_DRUG_IMAGES - form.getValues('images').length
     const picked = Array.from(files)
     if (picked.length > room) {
-      toast.warning(`Tối đa ${MAX_DRUG_IMAGES} ảnh — bỏ qua ${picked.length - Math.max(room, 0)} ảnh`)
+      toast.warning(`Tối đa ${MAX_DRUG_IMAGES} ảnh - bỏ qua ${picked.length - Math.max(room, 0)} ảnh`)
     }
     const accepted: string[] = []
     for (const file of picked.slice(0, Math.max(room, 0))) {

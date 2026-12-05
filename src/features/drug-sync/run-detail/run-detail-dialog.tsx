@@ -52,7 +52,7 @@ export function RunDetailDialog({ runId: runIdProp, latestDrugRunId, onClose, on
                 </DialogTitle>
                 <DialogDescription className='flex flex-wrap items-center gap-x-2 gap-y-1'>
                   <span>
-                    {run.startedAt ? formatDateTime(run.startedAt) : '—'}
+                    {run.startedAt ? formatDateTime(run.startedAt) : '-'}
                     {run.finishedAt ? ` → ${formatDateTime(run.finishedAt)}` : ''}
                   </span>
                   {run.pausedAt && <span>· Tạm dừng lúc {formatDateTime(run.pausedAt)}</span>}

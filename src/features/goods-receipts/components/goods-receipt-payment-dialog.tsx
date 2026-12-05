@@ -64,7 +64,7 @@ export function GoodsReceiptPaymentDialog({ open, onOpenChange, receipt }: Props
           )}
           {valid && paid < receipt.paidAmount && (
             <p className='text-xs text-amber-700 dark:text-amber-400'>
-              Không thể giảm số đã trả ở đây — hãy huỷ phiếu chi tương ứng ở tab Lịch sử thanh toán / Công nợ NCC.
+              Không thể giảm số đã trả ở đây - hãy huỷ phiếu chi tương ứng ở tab Lịch sử thanh toán / Công nợ NCC.
             </p>
           )}
         </div>

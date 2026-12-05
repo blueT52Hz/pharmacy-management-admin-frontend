@@ -55,7 +55,7 @@ export function PurchaseReturnRowDetail({ id }: { id: string }) {
         <Info label='Thời gian'>{formatDocDateTime(d.returnedAt)}</Info>
         <Info label='Trạng thái'><span className='inline-flex flex-wrap items-center gap-1.5'><PurchaseReturnStatusBadge status={d.status} /><DqgLockedBadge doc={d} /></span></Info>
         <Info label='Nhà cung cấp'>{d.supplierName} <span className='text-muted-foreground'>({d.supplierCode})</span></Info>
-        <Info label='Người trả'>{d.returnerName || '—'}</Info>
+        <Info label='Người trả'>{d.returnerName || '-'}</Info>
         <Info label='Người tạo'>{d.createdByName}</Info>
         <Info label='Chi nhánh'>{d.branchName}</Info>
         <Info label='Mã nhập hàng'>
@@ -63,11 +63,11 @@ export function PurchaseReturnRowDetail({ id }: { id: string }) {
             <Link to='/goods-receipts' search={{ expand: d.goodsReceiptId, code: d.goodsReceiptCode }} className='text-primary hover:underline'>
               {d.goodsReceiptCode}
             </Link>
-          ) : '—'}
+          ) : '-'}
         </Info>
-        {real && <Info label='Lý do trả hàng'>{d.reason || '—'}</Info>}
-        {real && d.status === 'cancelled' && <Info label='Lý do huỷ'>{d.cancelReason || '—'}</Info>}
-        {(real || d.status !== 'completed') && <Info label='Ghi chú'>{d.note || '—'}</Info>}
+        {real && <Info label='Lý do trả hàng'>{d.reason || '-'}</Info>}
+        {real && d.status === 'cancelled' && <Info label='Lý do huỷ'>{d.cancelReason || '-'}</Info>}
+        {(real || d.status !== 'completed') && <Info label='Ghi chú'>{d.note || '-'}</Info>}
       </div>
       {!real && d.status === 'completed' && canWrite && <PurchaseReturnMetaEditor key={`${d.id}-${d.returnedAt}-${d.note}-${d.returnerId}`} doc={d} />}
       {!real && d.status === 'completed' && !canWrite && d.note && <Info label='Ghi chú'>{d.note}</Info>}

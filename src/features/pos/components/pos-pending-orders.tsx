@@ -130,7 +130,7 @@ export function PosPendingOrders() {
     const { cart, priceBookId } = pendingOrderToCart(o, customerId)
     useCartStore.setState(cart)
     if (useCartStore.getState().priceBookId !== priceBookId) useCartStore.getState().setPriceBookId(priceBookId)
-    toast.success(`Đã mở đơn ${o.code} vào giỏ — sửa xong bấm Thanh toán để thu (giữ nguyên mã đơn)`)
+    toast.success(`Đã mở đơn ${o.code} vào giỏ - sửa xong bấm Thanh toán để thu (giữ nguyên mã đơn)`)
   }
 
   return (
@@ -192,7 +192,7 @@ export function PosPendingOrders() {
                   </p>
                   {o.createdBy !== userId && (
                     <p className='text-xs'>
-                      Người lập: <span className='font-medium'>{o.staffName ?? '—'}</span>
+                      Người lập: <span className='font-medium'>{o.staffName ?? '-'}</span>
                       <span className='ms-1 rounded bg-amber-500/15 px-1 text-[11px] font-medium text-amber-700 dark:text-amber-400'>
                         Xử lý hộ
                       </span>

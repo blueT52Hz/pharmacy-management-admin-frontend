@@ -73,10 +73,10 @@ export function formatVnDateTime(
   iso: Date | string | number | null | undefined,
   opts?: { seconds?: boolean },
 ): string {
-  if (iso === null || iso === undefined || iso === '') return '—'
+  if (iso === null || iso === undefined || iso === '') return '-'
   const src = typeof iso === 'string' && DATE_ONLY.test(iso) ? `${iso}T00:00:00+07:00` : iso
   const p = vnPartsOrNull(src)
-  if (!p) return '—'
+  if (!p) return '-'
   const hm = `${pad(p.hour)}:${pad(p.minute)}${opts?.seconds ? `:${pad(p.second)}` : ''}`
   return `${pad(p.day)}/${pad(p.month)}/${p.year} ${hm}`
 }
@@ -86,20 +86,20 @@ export function formatVnDateTime(
  * Rỗng/không hợp lệ → '—'.
  */
 export function formatVnDate(iso: Date | string | number | null | undefined): string {
-  if (iso === null || iso === undefined || iso === '') return '—'
+  if (iso === null || iso === undefined || iso === '') return '-'
   if (typeof iso === 'string') {
     const m = DATE_ONLY.exec(iso)
     if (m) return `${m[3]}/${m[2]}/${m[1]}`
   }
   const p = vnPartsOrNull(iso)
-  return p ? `${pad(p.day)}/${pad(p.month)}/${p.year}` : '—'
+  return p ? `${pad(p.day)}/${pad(p.month)}/${p.year}` : '-'
 }
 
 /** → 'HH:mm' theo giờ VN. Rỗng/không hợp lệ → '—'. */
 export function formatVnTime(iso: Date | string | number | null | undefined): string {
-  if (iso === null || iso === undefined || iso === '') return '—'
+  if (iso === null || iso === undefined || iso === '') return '-'
   const p = vnPartsOrNull(iso)
-  return p ? `${pad(p.hour)}:${pad(p.minute)}` : '—'
+  return p ? `${pad(p.hour)}:${pad(p.minute)}` : '-'
 }
 
 /** Ngày theo giờ VN của một thời điểm → 'YYYY-MM-DD'. Không hợp lệ → ném lỗi. */

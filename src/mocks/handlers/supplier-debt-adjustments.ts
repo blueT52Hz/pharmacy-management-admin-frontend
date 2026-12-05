@@ -16,7 +16,7 @@ function auth(request: Request, perm: 'supplier-debt:read' | 'supplier-debt:writ
   if (a instanceof Response) return a
   if (!can(a.session, perm)) return apiError(403, 'FORBIDDEN', 'Bạn không có quyền với công nợ nhà cung cấp')
   if (perm === 'supplier-debt:write' && !canAccessAllBranches(a.session))
-    return apiError(403, 'FORBIDDEN', 'Điều chỉnh nợ áp dụng cho cả chuỗi — cần quyền xem mọi chi nhánh')
+    return apiError(403, 'FORBIDDEN', 'Điều chỉnh nợ áp dụng cho cả chuỗi - cần quyền xem mọi chi nhánh')
   return a
 }
 

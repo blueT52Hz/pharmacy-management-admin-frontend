@@ -93,19 +93,19 @@ export async function applyManufacturer(
   }
   if (!isStillSelected(form, drug.id)) return
   if (!result) {
-    toast.warning(`Không thêm được hãng "${name}" — chọn tay`)
+    toast.warning(`Không thêm được hãng "${name}" - chọn tay`)
     return
   }
   const { created, manufacturer } = result
   if (manufacturer.status !== 'ACTIVE') {
-    toast.warning(`Hãng ${manufacturer.name} đang ngừng hoạt động — chọn tay`)
+    toast.warning(`Hãng ${manufacturer.name} đang ngừng hoạt động - chọn tay`)
     return
   }
   const opts = { shouldValidate: form.formState.isSubmitted, shouldDirty: true }
   form.setValue('manufacturerId', manufacturer.id, opts)
   // Tên chuỗi giữ cho các chỗ hiển thị còn đọc `manufacturer` (như ô chọn hãng làm).
   form.setValue('manufacturer', manufacturer.name, opts)
-  if (created) toast.info(`Đã thêm hãng mới ${manufacturer.name} (${manufacturer.code ?? '—'})`)
+  if (created) toast.info(`Đã thêm hãng mới ${manufacturer.name} (${manufacturer.code ?? '-'})`)
 }
 
 /**
@@ -152,7 +152,7 @@ export function useApplyCatalogDrug(form: DrugForm) {
         const routeId = await resolveRouteId(routeName)
         if (isStillSelected(form, drug.id)) form.setValue('routeId', routeId, opts)
       } catch {
-        if (isStillSelected(form, drug.id)) toast.warning(`Không thêm được đường dùng "${routeName}" — chọn tay`)
+        if (isStillSelected(form, drug.id)) toast.warning(`Không thêm được đường dùng "${routeName}" - chọn tay`)
       }
     }
     await applyManufacturer(form, drug, resolveManufacturerMutation.mutateAsync, manufacturers)

@@ -50,13 +50,13 @@ export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierL
         await action(s)
         ok++
       } catch (e) {
-        errors.push(`${s.code} — ${getApiError(e)?.message ?? 'Đã có lỗi xảy ra!'}`)
+        errors.push(`${s.code} - ${getApiError(e)?.message ?? 'Đã có lỗi xảy ra!'}`)
       }
     }
     setBusy(false)
     if (beMode) reportBe(verb, ok, errors)
     else if (ok === items.length) toast.success(`Đã ${verb} ${ok}/${items.length} nhà cung cấp`)
-    else toast.warning(`Đã ${verb} ${ok}/${items.length} nhà cung cấp — ${items.length - ok} không thành công`)
+    else toast.warning(`Đã ${verb} ${ok}/${items.length} nhà cung cấp - ${items.length - ok} không thành công`)
     onDone()
   }
 
@@ -79,7 +79,7 @@ export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierL
           await remove.mutateAsync(s.id)
           ok++
         } catch (e) {
-          errors.push(`${s.code} — ${getApiError(e)?.message ?? 'Đã có lỗi xảy ra!'}`)
+          errors.push(`${s.code} - ${getApiError(e)?.message ?? 'Đã có lỗi xảy ra!'}`)
         }
       }
       setBusy(false)
@@ -90,7 +90,7 @@ export function SuppliersBulkActions({ selected, onDone }: { selected: SupplierL
       }
       const blocked = selected.length - ok
       if (blocked === 0) toast.success(`Đã xoá ${ok}/${selected.length} nhà cung cấp`)
-      else toast.warning(`Đã xoá ${ok}/${selected.length} — ${blocked} nhà cung cấp đã có giao dịch, chỉ có thể ngừng hoạt động`)
+      else toast.warning(`Đã xoá ${ok}/${selected.length} - ${blocked} nhà cung cấp đã có giao dịch, chỉ có thể ngừng hoạt động`)
       onDone()
       return
     }

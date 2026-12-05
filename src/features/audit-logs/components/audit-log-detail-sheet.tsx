@@ -23,7 +23,7 @@ const MAX_JSON_LEN = 80
 
 /** Giá trị một ô Trước/Sau: trạng thái → nhãn VN, tiền → định dạng, object/array → JSON rút gọn. */
 function formatCell(key: string, v: unknown, entityType: string): string {
-  if (v === undefined || v === null) return '—'
+  if (v === undefined || v === null) return '-'
   if (key === 'status') return beStatusLabel(v, entityType)
   const enumLabel = beEnumValueLabel(key, v)
   if (enumLabel) return enumLabel
@@ -152,7 +152,7 @@ export function AuditLogDetailSheet({ log, onClose }: { log: AuditLog | null; on
               {log.be?.amount != null && Number.isFinite(Number(log.be.amount)) && (
                 <Field label='Số tiền'>{formatMoney(Number(log.be.amount))}</Field>
               )}
-              <Field label='Địa chỉ IP'>{log.be?.ipAddress ?? '—'}</Field>
+              <Field label='Địa chỉ IP'>{log.be?.ipAddress ?? '-'}</Field>
               {log.be?.reason && <Field label='Lý do'>{log.be.reason}</Field>}
               {log.be && beChangedFields(log.be.metadata).length > 0 && (
                 <Field label='Trường đã đổi'>

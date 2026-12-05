@@ -88,7 +88,7 @@ export function RunRowsTable({
                   onKeyDown={(e) => e.key === 'Enter' && onSelectRun(r.id)}
                 >
                   <TableCell className='whitespace-nowrap tabular-nums'>
-                    {r.startedAt ?? r.createdAt ? formatDateTime((r.startedAt ?? r.createdAt)!) : '—'}
+                    {r.startedAt ?? r.createdAt ? formatDateTime((r.startedAt ?? r.createdAt)!) : '-'}
                   </TableCell>
                   <TableCell>{runKindLabel(r)}</TableCell>
                   <TableCell>
@@ -101,7 +101,7 @@ export function RunRowsTable({
                     {r.error ? (
                       <span className='text-destructive text-xs break-words whitespace-pre-wrap'>{r.error}</span>
                     ) : (
-                      <span className='text-muted-foreground'>—</span>
+                      <span className='text-muted-foreground'>-</span>
                     )}
                   </TableCell>
                   <TableCell className='text-end tabular-nums'>{formatSyncNum(r.total)}</TableCell>
@@ -112,7 +112,7 @@ export function RunRowsTable({
                     className='text-end tabular-nums'
                     title={r.kind !== 'UNITS' && isConflictCountLive(r) ? CONFLICT_LIVE_HINT : undefined}
                   >
-                    {r.kind === 'UNITS' ? '—' : formatSyncNum(pendingConflictCount(r))}
+                    {r.kind === 'UNITS' ? '-' : formatSyncNum(pendingConflictCount(r))}
                   </TableCell>
                   <TableCell className='text-end tabular-nums'>{formatSyncNum(r.warnings.length)}</TableCell>
                 </TableRow>

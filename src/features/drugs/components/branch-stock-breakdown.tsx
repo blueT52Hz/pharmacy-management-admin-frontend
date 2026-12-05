@@ -40,7 +40,7 @@ export const branchExpandColumn: ColumnDef<DrugListItem> = {
 }
 
 const limitText = (b: BranchStockBreakdown) =>
-  `${formatQty(b.minStock)} – ${b.maxStock === null || b.maxStock === MAX_STOCK_DEFAULT ? '∞' : formatQty(b.maxStock)}`
+  `${formatQty(b.minStock)} - ${b.maxStock === null || b.maxStock === MAX_STOCK_DEFAULT ? '∞' : formatQty(b.maxStock)}`
 
 /**
  * Dòng con ▸: số liệu từng chi nhánh có lô của hàng (BE trả sẵn trong `branches`, không gọi thêm).
@@ -65,7 +65,7 @@ export function BranchStockBreakdownTable({ branches, seeCost }: { branches: Bra
           {branches.map((b) => (
             <TableRow key={b.branchId} className='hover:bg-transparent'>
               <TableCell className='py-1'>
-                <span className='font-mono'>{b.branchCode}</span> — {b.branchName}
+                <span className='font-mono'>{b.branchCode}</span> - {b.branchName}
               </TableCell>
               <TableCell className={cn('py-1 text-end tabular-nums', b.qtyOnHand < b.minStock && 'text-destructive font-medium')}>
                 {formatQty(b.qtyOnHand)}
@@ -76,7 +76,7 @@ export function BranchStockBreakdownTable({ branches, seeCost }: { branches: Bra
               <TableCell className='py-1 tabular-nums'>
                 {b.qtyOnHand <= 0
                   ? <span className='text-destructive'>Đã hết</span>
-                  : b.stockoutDate ? formatStockoutDate(b.stockoutDate) : '—'}
+                  : b.stockoutDate ? formatStockoutDate(b.stockoutDate) : '-'}
               </TableCell>
               <TableCell className='py-1 tabular-nums'>{limitText(b)}</TableCell>
             </TableRow>

@@ -50,7 +50,7 @@ const isIdentifier = (key: string, value: unknown) =>
 
 export const formatMetadataDateTime = (iso: string) => {
   const out = formatVnDateTime(iso, { seconds: true })
-  return out === '—' ? iso : out
+  return out === '-' ? iso : out
 }
 
 const present = (v: unknown) => v != null && v !== ''

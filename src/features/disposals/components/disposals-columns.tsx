@@ -9,7 +9,7 @@ import { DisposalStatusBadge } from './disposal-status-badge'
 import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
-const dash = <span className='text-muted-foreground'>—</span>
+const dash = <span className='text-muted-foreground'>-</span>
 
 /** Ẩn mặc định — bật được ở "Ẩn hiện cột". */
 export const DISPOSALS_DEFAULT_HIDDEN = { createdByName: false, issuerName: false, totalQty: false }

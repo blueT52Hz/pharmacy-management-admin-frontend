@@ -20,7 +20,7 @@ export function PurchaseReturnMetaEditor({ doc }: { doc: PurchaseReturnDetail })
   const changed = JSON.stringify(v) !== JSON.stringify(init)
   // Người trả cũ đã nghỉ vẫn hiện tên.
   const options = staff.map((u) => ({ value: u.id, label: u.fullName }))
-  if (!options.some((o) => o.value === init.returnerId)) options.unshift({ value: init.returnerId, label: doc.returnerName || '—' })
+  if (!options.some((o) => o.value === init.returnerId)) options.unshift({ value: init.returnerId, label: doc.returnerName || '-' })
 
   const save = async () => {
     try {

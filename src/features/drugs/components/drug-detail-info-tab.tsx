@@ -17,7 +17,7 @@ const isEmpty = (v: ReactNode) => v === undefined || v === null || v === ''
 
 /** Giá trị minh hoạ (BE chưa có) hiện đỏ gạch ngang; ô trống vẫn là '—' thường. */
 const shown = (v: ReactNode, beField?: string) =>
-  isEmpty(v) ? '—' : beField ? <BeMissingIf field={beField}>{v}</BeMissingIf> : v
+  isEmpty(v) ? '-' : beField ? <BeMissingIf field={beField}>{v}</BeMissingIf> : v
 
 /** Ô số liệu chính: nhãn trên, giá trị đậm dưới. Dùng chung cho chi tiết NCC. `beField` = tên trường có thể là minh hoạ. */
 export function Stat({ label, children, beField }: { label: string; children?: ReactNode; beField?: string }) {
@@ -62,7 +62,7 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
   const locationNames = drug.locationIds
     .map((id) => locations?.find((l) => l.id === id)?.name ?? '?')
     .join(', ')
-  const unitName = (id: string) => units?.find((u) => u.id === id)?.name ?? '—'
+  const unitName = (id: string) => units?.find((u) => u.id === id)?.name ?? '-'
   const basePrice = drug.conversions.find((c) => c.unitId === drug.baseUnitId)?.sellPrice
   const isDrug = drug.type === 'drug'
 
@@ -79,7 +79,7 @@ export function DrugDetailInfoTab({ drug }: { drug: DrugListItem }) {
             <Stat label='Mã vạch'>{drug.barcode}</Stat>
             <Stat label='Tồn kho' beField='qtyOnHand'>{drug.qtyOnHand.toLocaleString('vi-VN')} {unitName(drug.baseUnitId)}</Stat>
             <Stat label='Định mức tồn'>
-              {drug.minStock.toLocaleString('vi-VN')} –{' '}
+              {drug.minStock.toLocaleString('vi-VN')} -{' '}
               <BeMissingIf field='maxStock'>
                 {drug.maxStock >= MAX_STOCK_DEFAULT ? 'Không giới hạn' : drug.maxStock.toLocaleString('vi-VN')}
               </BeMissingIf>

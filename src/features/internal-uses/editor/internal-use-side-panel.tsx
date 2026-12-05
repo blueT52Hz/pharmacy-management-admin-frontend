@@ -66,13 +66,13 @@ export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions 
       <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4'>
         <div className='space-y-2.5'>
           <Field label='Người xuất'>
-            {readOnly ? <Value>{doc?.issuerName || '—'}</Value> : (
+            {readOnly ? <Value>{doc?.issuerName || '-'}</Value> : (
               <StaffSelect branchId={branchId} ariaLabel='Người xuất' placeholder='Chọn người xuất'
                 value={h.issuerId} onChange={(issuerId) => editor.setHeader({ issuerId })} />
             )}
           </Field>
           <Field label='Người nhận'>
-            {readOnly ? <Value>{doc?.receiverName || '—'}</Value> : (
+            {readOnly ? <Value>{doc?.receiverName || '-'}</Value> : (
               <StaffSelect branchId={branchId} allowClear ariaLabel='Người nhận' placeholder='Chọn người nhận'
                 value={h.receiverId} onChange={(receiverId) => editor.setHeader({ receiverId })} />
             )}
@@ -99,7 +99,7 @@ export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions 
             )}
           </Field>
           <Field label='Loại xuất'>
-            {readOnly ? <Value>{doc?.typeName ?? '—'}</Value> : (
+            {readOnly ? <Value>{doc?.typeName ?? '-'}</Value> : (
               <InternalUseTypeSelect value={h.typeId} onChange={(typeId) => editor.setHeader({ typeId })} />
             )}
           </Field>
@@ -122,7 +122,7 @@ export function InternalUseSidePanel({ doc, editor, branchId, readOnly, actions 
           <div className='space-y-1'>
             <label className='text-muted-foreground text-sm' htmlFor='iu-reason'>Lý do <span className='text-destructive'>*</span></label>
             {readOnly ? (
-              <p className='bg-muted/40 rounded-md px-3 py-2 text-sm whitespace-pre-wrap'>{h.reason || '—'}</p>
+              <p className='bg-muted/40 rounded-md px-3 py-2 text-sm whitespace-pre-wrap'>{h.reason || '-'}</p>
             ) : (
               <>
                 <Textarea id='iu-reason' rows={2} maxLength={REASON_MAX} className='resize-none' value={h.reason}

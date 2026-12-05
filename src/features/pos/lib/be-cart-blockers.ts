@@ -22,7 +22,7 @@ export function beCartBlockers({
   if (lines.length > MAX_LINES) out.push(`BE chỉ nhận tối đa ${MAX_LINES} dòng hàng/đơn`)
   const phone = customer?.phone?.trim()
   if (phone && !normalizeVnPhone(phone)) {
-    out.push('SĐT khách không hợp lệ — sửa hồ sơ khách hoặc bỏ chọn')
+    out.push('SĐT khách không hợp lệ - sửa hồ sơ khách hoặc bỏ chọn')
   }
   if (!canPay) out.push('Tài khoản không có quyền thu tiền')
   return out

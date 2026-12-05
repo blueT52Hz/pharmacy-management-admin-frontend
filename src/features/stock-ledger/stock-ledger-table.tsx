@@ -39,8 +39,8 @@ export function StockLedgerTable({
         className='mb-2 px-2 text-xs text-muted-foreground'
       >
         {product
-          ? `Đang xem thẻ kho của ${product.code} — từng giao dịch.`
-          : 'Đang xem theo phiếu — mỗi phiếu một dòng.'}
+          ? `Đang xem thẻ kho của ${product.code} - từng giao dịch.`
+          : 'Đang xem theo phiếu - mỗi phiếu một dòng.'}
       </p>
       {product ? (
         <StockMovementsList

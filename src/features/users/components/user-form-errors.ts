@@ -18,7 +18,7 @@ export function applyUserApiError(error: unknown, form: UseFormReturn<UserFormVa
       form.setError(duplicateField(apiError.message), { message: 'Đã tồn tại' })
       return
     case 'INVALID_REFERENCE':
-      toast.error(apiError.message || 'Vai trò và chi nhánh không khớp — đổi chi nhánh trước')
+      toast.error(apiError.message || 'Vai trò và chi nhánh không khớp - đổi chi nhánh trước')
       return
     // BRANCH_ACCESS_DENIED, ROLE_LEVEL_FORBIDDEN, SUPER_ADMIN_PROTECTED, SELF_OPERATION_FORBIDDEN, ...
     default:

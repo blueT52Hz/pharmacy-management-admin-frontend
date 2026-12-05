@@ -24,7 +24,7 @@ type Props = {
 
 const HEAD = 'text-muted-foreground h-10 text-xs font-semibold'
 const overTitle = (l: GroupLot) =>
-  !l.over ? undefined : isExpired(l.expDate) ? 'Lô đã hết hạn — không xuất dùng được' : `Vượt tồn: lô chỉ còn ${money(l.onHand ?? 0)}`
+  !l.over ? undefined : isExpired(l.expDate) ? 'Lô đã hết hạn - không xuất dùng được' : `Vượt tồn: lô chỉ còn ${money(l.onHand ?? 0)}`
 
 /** Ô SL: nhập được khi phiếu tạm, số thường khi chỉ xem. */
 function Qty({ inputKey, value, readOnly, invalid, title, label, onChange }: {
