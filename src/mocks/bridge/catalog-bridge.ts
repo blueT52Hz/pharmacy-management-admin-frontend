@@ -200,7 +200,7 @@ let lastSession: Session | null = null
  */
 export async function waitCatalogBridge(): Promise<void> {
   if (loading) await loading
-  if (status === 'failed') throw new Error('Không tải được dữ liệu từ máy chủ — bấm Thử lại ở đầu trang')
+  if (status === 'failed') throw new Error('Không tải được dữ liệu từ máy chủ - bấm Thử lại ở đầu trang')
 }
 
 /** Nút "Thử lại" ở thanh báo lỗi: nạp lại từ đầu cho phiên hiện tại. */

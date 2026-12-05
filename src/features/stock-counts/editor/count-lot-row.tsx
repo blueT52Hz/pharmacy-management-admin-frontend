@@ -8,7 +8,7 @@ import { diffClass, formatDiff } from '../components/stock-count-stats'
 import type { LotDraft, LotView } from './count-editor-groups'
 import { DocQtyInput } from '@/components/stock-doc/doc-qty-input'
 
-export const fmtNum = (n: number | null) => (n === null ? '—' : n.toLocaleString('vi-VN'))
+export const fmtNum = (n: number | null) => (n === null ? '-' : n.toLocaleString('vi-VN'))
 
 /** HSD: đã hết hạn → đỏ đậm; còn ≤ 90 ngày → cam — người đếm cần để ý tách riêng lô này. */
 function expiryClass(ymd: string) {
@@ -29,7 +29,7 @@ export function LotQtyCell({ lot, readOnly, onChange }: LotProps) {
     zeroDefault ? (
       <span className='text-muted-foreground text-sm'>0 (mặc định)</span>
     ) : (
-      <span className='font-medium tabular-nums'>{draft.counted === '' ? '—' : fmtNum(Number(draft.counted))}</span>
+      <span className='font-medium tabular-nums'>{draft.counted === '' ? '-' : fmtNum(Number(draft.counted))}</span>
     )
   ) : (
     <DocQtyInput
@@ -53,7 +53,7 @@ export function LotReasonRow({ lot, readOnly, onChange }: LotProps) {
       <TableCell />
       <TableCell colSpan={7} className='ps-8 pt-0 pb-2'>
         {readOnly ? (
-          <span className='text-muted-foreground text-sm'>Lý do: {draft.reason || '—'}</span>
+          <span className='text-muted-foreground text-sm'>Lý do: {draft.reason || '-'}</span>
         ) : (
           // Thiếu lý do: viền vàng nhắc (chưa phải lỗi) — chỉ chặn ở bước Hoàn thành.
           <Input

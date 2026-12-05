@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 const RECEIPT_LIMIT = 200
-const money = (n: number | null) => (n === null ? '—' : formatMoney(n))
+const money = (n: number | null) => (n === null ? '-' : formatMoney(n))
 
 export interface ReceiptsScope {
   /** Hiện cột "Nhà cung cấp" (mở từ dòng chi nhánh). */
@@ -37,7 +37,7 @@ export function SupplierReceiptsList({
   return (
     <div className='space-y-2'>
       <p className='text-muted-foreground text-xs'>
-        Số liệu theo từng phiếu, tính đến hôm nay — không cộng bằng cột Đã trả / Nợ cuối kỳ của dòng trên.
+        Số liệu theo từng phiếu, tính đến hôm nay - không cộng bằng cột Đã trả / Nợ cuối kỳ của dòng trên.
       </p>
       <Table>
         <TableHeader>

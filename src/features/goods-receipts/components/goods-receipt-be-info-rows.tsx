@@ -21,16 +21,16 @@ export function GoodsReceiptBeInfoRows({ d }: { d: GoodsReceiptWithLines }) {
   const settledNet = d.returnedAmount > 0 && d.paidAmount >= d.totalAmount - d.returnedAmount
   return (
     <>
-      <Info label='Ngày HĐ NCC'>{d.supplierInvoiceDate ? formatVnDate(d.supplierInvoiceDate) : '—'}</Info>
-      <Info label='Ngày nhận hàng'>{d.receivedAt ? formatDocDateTime(d.receivedAt) : '—'}</Info>
+      <Info label='Ngày HĐ NCC'>{d.supplierInvoiceDate ? formatVnDate(d.supplierInvoiceDate) : '-'}</Info>
+      <Info label='Ngày nhận hàng'>{d.receivedAt ? formatDocDateTime(d.receivedAt) : '-'}</Info>
       <Info label='VAT'>{money(d.vatAmount ?? 0)}</Info>
       {d.status === 'confirmed' && d.paymentStatus && <Info label='Thanh toán'>{settledNet ? 'Đã thanh toán (đã trừ trả hàng)' : PAYMENT_STATUS_LABELS[d.paymentStatus]}</Info>}
       {d.confirmedByName && <Info label='Người xác nhận'>{d.confirmedByName}</Info>}
       {d.status === 'cancelled' && (
         <>
-          <Info label='Lý do huỷ'>{d.cancelReason || '—'}</Info>
-          <Info label='Người huỷ'>{d.cancelledByName || '—'}</Info>
-          <Info label='Huỷ lúc'>{d.cancelledAt ? formatDocDateTime(d.cancelledAt) : '—'}</Info>
+          <Info label='Lý do huỷ'>{d.cancelReason || '-'}</Info>
+          <Info label='Người huỷ'>{d.cancelledByName || '-'}</Info>
+          <Info label='Huỷ lúc'>{d.cancelledAt ? formatDocDateTime(d.cancelledAt) : '-'}</Info>
         </>
       )}
     </>

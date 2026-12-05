@@ -136,7 +136,7 @@ function TransferEditorBody({ doc }: { doc: StockTransferDetail | undefined }) {
   const block =
     editor.lines.length === 0 ? 'Phiếu chưa có hàng nào'
       : badLine >= 0 ? `Dòng ${badLine + 1}: số lượng phải lớn hơn 0`
-        : editor.over ? 'Có lô vượt tồn hoặc không còn khả dụng — sửa ở ô tô đỏ'
+        : editor.over ? 'Có lô vượt tồn hoặc không còn khả dụng - sửa ở ô tô đỏ'
           : !editor.header.toBranchId ? 'Chọn chi nhánh nhận'
             : !note ? 'Nhập lý do chuyển'
               : note.length > NOTE_MAX ? `Lý do chuyển tối đa ${NOTE_MAX} ký tự`

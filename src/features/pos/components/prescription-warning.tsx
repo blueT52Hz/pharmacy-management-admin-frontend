@@ -65,7 +65,7 @@ export function PrescriptionWarning({
               disabled={disabled}
             />
             {customer && !customer.phone && (
-              <p>Khách này chưa có số điện thoại — chọn khách khác hoặc bổ sung ở mục Khách hàng.</p>
+              <p>Khách này chưa có số điện thoại - chọn khách khác hoặc bổ sung ở mục Khách hàng.</p>
             )}
           </div>
         )}

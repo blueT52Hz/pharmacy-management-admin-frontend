@@ -58,9 +58,9 @@ export function CustomerAddressesTab({ customer }: { customer: CustomerListItem 
             ) : (
               data.map((a) => (
                 <tr key={a.id} className='border-t [&>td]:px-3 [&>td]:py-1.5'>
-                  <td>{a.label || '—'}</td>
-                  <td>{a.receiverName || '—'}</td>
-                  <td>{a.phone || '—'}</td>
+                  <td>{a.label || '-'}</td>
+                  <td>{a.receiverName || '-'}</td>
+                  <td>{a.phone || '-'}</td>
                   <td>{fullAddress(a)}</td>
                   <td>{dateOnly(a.createdAt)}</td>
                   {canEdit && (

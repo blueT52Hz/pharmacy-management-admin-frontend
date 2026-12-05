@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 
-export const BE_MISSING_TITLE = 'BE chưa có trường này — giá trị minh hoạ'
+export const BE_MISSING_TITLE = 'BE chưa có trường này - giá trị minh hoạ'
 
 /**
  * Giá trị minh hoạ cho trường BE chưa có: chữ đỏ gạch ngang để người xem không nhầm với dữ liệu thật.

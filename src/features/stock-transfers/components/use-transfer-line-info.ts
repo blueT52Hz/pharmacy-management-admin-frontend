@@ -35,8 +35,8 @@ export function useTransferLineInfo() {
       }
       const lot = lotById.get(line.lotId)
       return {
-        drugName: drugs.get(line.drugId) ?? '—',
-        lotNumber: lot?.lotNumber ?? '—',
+        drugName: drugs.get(line.drugId) ?? '-',
+        lotNumber: lot?.lotNumber ?? '-',
         expDate: lot?.expDate ?? '',
       }
     }

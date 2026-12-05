@@ -43,7 +43,7 @@ export function DrugDetailPanel({ drug }: { drug: DrugListItem; onClose: () => v
           <TabsTrigger value='description' className={TAB}>Mô tả, ghi chú</TabsTrigger>
           <TabsTrigger value='movements' className={TAB}>Thẻ kho</TabsTrigger>
           <TabsTrigger value='stock' className={TAB}>Tồn kho</TabsTrigger>
-          {drug.trackLots && <TabsTrigger value='lots' className={TAB}>Lô – HSD</TabsTrigger>}
+          {drug.trackLots && <TabsTrigger value='lots' className={TAB}>Lô - HSD</TabsTrigger>}
         </TabsList>
         <TabsContent value='info'><DrugDetailInfoTab drug={drug} /></TabsContent>
         <TabsContent value='description'><DrugDetailDescriptionTab drug={drug} /></TabsContent>

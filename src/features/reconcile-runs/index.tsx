@@ -40,7 +40,7 @@ const STATUS_CLASS: Record<string, string> = {
 export const formatDateTime = (iso: string) => formatVnDateTime(iso, { seconds: true })
 
 function duration(run: ReconcileRun): string {
-  if (!run.finishedAt) return '—'
+  if (!run.finishedAt) return '-'
   const s = Math.max(0, (Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000)
   return s < 60 ? `${s.toFixed(1)} giây` : `${Math.floor(s / 60)} phút ${Math.round(s % 60)} giây`
 }
@@ -112,7 +112,7 @@ export function ReconcileRuns() {
   const [mismatch, setMismatch] = useState<'yes' | 'no' | undefined>()
   const [selected, setSelected] = useState<string | undefined>()
   const { data: users } = useUserLookup()
-  const userName = (id?: string | null) => (id ? (users?.find((u) => u.id === id)?.fullName ?? '—') : '—')
+  const userName = (id?: string | null) => (id ? (users?.find((u) => u.id === id)?.fullName ?? '-') : '-')
 
   const { data, isLoading, isFetching, error } = useReconcileRuns(
     { page, limit: PAGE_SIZE, status, hasMismatch: mismatch === undefined ? undefined : mismatch === 'yes' },
@@ -142,7 +142,7 @@ export function ReconcileRuns() {
             <div data-tour='reconcile-info' className='bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-md border px-3 py-2 text-sm'>
               <Info className='mt-0.5 size-4 shrink-0' />
               <p>
-                Hệ thống tự đối soát mỗi đêm. Lần chạy có chỗ lệch vẫn là "Thành công" vì đã tự sửa — các dòng đó được tô
+                Hệ thống tự đối soát mỗi đêm. Lần chạy có chỗ lệch vẫn là "Thành công" vì đã tự sửa - các dòng đó được tô
                 vàng để kiểm tra; cảnh báo cũng có trong Nhật ký thao tác (sự kiện "Đối soát doanh thu phát hiện lệch").
               </p>
             </div>
@@ -222,7 +222,7 @@ export function ReconcileRuns() {
                             {r.trigger === 'MANUAL' && <div className='text-muted-foreground text-xs'>{userName(r.actorId)}</div>}
                           </TableCell>
                           <TableCell className='whitespace-nowrap tabular-nums'>
-                            {formatIsoDate(r.fromDate)} – {formatIsoDate(r.toDate)}
+                            {formatIsoDate(r.fromDate)} - {formatIsoDate(r.toDate)}
                           </TableCell>
                           <TableCell>
                             <Badge variant='outline' className={STATUS_CLASS[r.status]}>

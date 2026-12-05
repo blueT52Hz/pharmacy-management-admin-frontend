@@ -39,7 +39,7 @@ export function useControlledDrugAlert() {
       .map((d) => d.name)
       .join(', ')
     toast.warning(
-      `${names}: thuốc kiểm soát đặc biệt — đơn phải có khách có số điện thoại`,
+      `${names}: thuốc kiểm soát đặc biệt - đơn phải có khách có số điện thoại`,
       {
         description:
           'Chọn khách (có SĐT) trước khi thu tiền. Đơn chờ thu đã lập cho khách lẻ thì huỷ và lập lại kèm SĐT.',

@@ -70,7 +70,7 @@ export function DrugsExportAllButton({ screen, params, branchId, disabled }: {
       downloadDrugsCsv(res.items, categories, units, seeCost, { stock: screen === 'branch' })
       if (res.truncated) {
         toast.warning(
-          `Chỉ xuất ${EXPORT_MAX_ROWS.toLocaleString('vi-VN')}/${res.total.toLocaleString('vi-VN')} hàng đầu tiên — hãy lọc hẹp hơn để xuất phần còn lại`,
+          `Chỉ xuất ${EXPORT_MAX_ROWS.toLocaleString('vi-VN')}/${res.total.toLocaleString('vi-VN')} hàng đầu tiên - hãy lọc hẹp hơn để xuất phần còn lại`,
           { id: toastId }
         )
       } else {

@@ -41,7 +41,7 @@ export function DrugCombobox({ drugs, value, onChange, disabled }: Props) {
           className='w-full justify-between font-normal'
         >
           <span className='truncate'>
-            {selected ? `${selected.code} — ${selected.name}` : 'Chọn hàng'}
+            {selected ? `${selected.code} - ${selected.name}` : 'Chọn hàng'}
           </span>
           <ChevronsUpDown className='ms-2 size-4 shrink-0 opacity-50' />
         </Button>

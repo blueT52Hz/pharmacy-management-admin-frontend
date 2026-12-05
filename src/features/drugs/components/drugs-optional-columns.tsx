@@ -15,13 +15,13 @@ import { SortHeader } from './drugs-control-columns'
 /** Tên đơn vị gốc — tra từ useUnits trong cell (giống CategoryCell). */
 function BaseUnitCell({ unitId }: { unitId: string }) {
   const { data: units } = useUnits()
-  return <span>{units?.find((u) => u.id === unitId)?.name ?? '—'}</span>
+  return <span>{units?.find((u) => u.id === unitId)?.name ?? '-'}</span>
 }
 
 /** Tên đường dùng tra từ danh mục (giống BaseUnitCell). */
 function RouteCell({ routeId }: { routeId?: string }) {
   const { data: routes } = useRoutes()
-  return <span>{routeId ? (routes?.find((r) => r.id === routeId)?.name ?? '—') : '—'}</span>
+  return <span>{routeId ? (routes?.find((r) => r.id === routeId)?.name ?? '-') : '-'}</span>
 }
 
 /** Ví dụ: "Hộp (100) · Vỉ (10) · Viên (1)" — lớn trước nhỏ sau. */
@@ -41,7 +41,7 @@ const textColumn = (key: TextKey, label: string): ColumnDef<DrugListItem> => ({
   accessorKey: key,
   header: ({ column }) => <DataTableColumnHeader column={column} title={label} />,
   cell: ({ row }) => (
-    <span>{row.original[key] ? <BeMissingIf field={key}>{row.original[key]}</BeMissingIf> : '—'}</span>
+    <span>{row.original[key] ? <BeMissingIf field={key}>{row.original[key]}</BeMissingIf> : '-'}</span>
   ),
   enableSorting: false,
   meta: { label },
@@ -57,7 +57,7 @@ export const drugsOptionalColumns: ColumnDef<DrugListItem>[] = [
     header: ({ column }) => <DataTableColumnHeader column={column} title='Dạng bào chế' />,
     cell: ({ row }) => {
       const f = row.original.dosageForm
-      return <span>{f ? DOSAGE_FORM_LABELS[f] : '—'}</span>
+      return <span>{f ? DOSAGE_FORM_LABELS[f] : '-'}</span>
     },
     enableSorting: false,
     meta: { label: 'Dạng bào chế' },
@@ -92,10 +92,10 @@ export const drugsOptionalColumns: ColumnDef<DrugListItem>[] = [
     cell: ({ row }) => {
       // Màn chi nhánh (BE): định mức chi nhánh; Toàn chuỗi = của từng chi nhánh — xem dòng con ▸.
       const limits = stockLimitsOf(row.original)
-      if (!limits) return <span className='text-muted-foreground'>—</span>
+      if (!limits) return <span className='text-muted-foreground'>-</span>
       return (
         <span className='tabular-nums'>
-          {limits.min.toLocaleString('vi-VN')} –{' '}
+          {limits.min.toLocaleString('vi-VN')} -{' '}
           <BeMissingIf field='maxStock' real={!!row.original.branchStock}>
             {limits.max === MAX_STOCK_DEFAULT ? '∞' : limits.max.toLocaleString('vi-VN')}
           </BeMissingIf>

@@ -29,7 +29,7 @@ export function resetPasswordIssue(
 /** Lỗi BE → câu dễ hiểu (BE L10). */
 const RESET_ERROR: Record<string, string> = {
   SELF_OPERATION_FORBIDDEN:
-    'Không tự đặt lại mật khẩu cho mình — dùng Đổi mật khẩu trong Tài khoản',
+    'Không tự đặt lại mật khẩu cho mình - dùng Đổi mật khẩu trong Tài khoản',
   ROLE_LEVEL_FORBIDDEN:
     'Chỉ đặt lại được mật khẩu cho người có vai trò thấp hơn bạn',
   SUPER_ADMIN_PROTECTED: 'Không đặt lại được mật khẩu của Quản trị tối cao',

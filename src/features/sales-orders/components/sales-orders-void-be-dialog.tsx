@@ -100,7 +100,7 @@ export function SalesOrdersVoidBeDialog({ open, onOpenChange, order }: Props) {
                 </SelectContent>
               </Select>
             </div>
-            <p className='text-muted-foreground col-span-2 text-xs'>Bằng tổng hoá đơn — không hoàn thiếu.</p>
+            <p className='text-muted-foreground col-span-2 text-xs'>Bằng tổng hoá đơn - không hoàn thiếu.</p>
           </div>
         )}
 

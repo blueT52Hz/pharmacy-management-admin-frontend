@@ -53,7 +53,7 @@ export function CustomersBulkActions({ selected, onDone }: { selected: CustomerL
   }
   const report = (ok: number, total: number, verb: string, failNote = 'không thành công') => {
     if (ok === total) toast.success(`Đã ${verb} ${ok}/${total} khách hàng`)
-    else toast.warning(`Đã ${verb} ${ok}/${total} khách hàng — ${total - ok} ${failNote}`)
+    else toast.warning(`Đã ${verb} ${ok}/${total} khách hàng - ${total - ok} ${failNote}`)
   }
 
   // KH thiếu thông tin bắt buộc (Thiết lập → Khách hàng) bị server từ chối khi lưu → báo riêng lý do.

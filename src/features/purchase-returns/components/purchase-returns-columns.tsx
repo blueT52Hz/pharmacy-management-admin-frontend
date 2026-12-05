@@ -10,7 +10,7 @@ import { PurchaseReturnStatusBadge } from './purchase-return-status-badge'
 import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
-const dash =<span className='text-muted-foreground'>—</span>
+const dash =<span className='text-muted-foreground'>-</span>
 
 type SortKey = 'code' | 'returnedAt'
 

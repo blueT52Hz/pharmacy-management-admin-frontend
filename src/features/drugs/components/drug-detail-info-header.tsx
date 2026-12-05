@@ -66,7 +66,7 @@ function DrugTitleBlock({ drug, categories }: { drug: DrugListItem; categories?:
   return (
     <div className='space-y-1.5'>
       <h3 className='text-lg font-semibold'>{drug.name}</h3>
-      <p className='text-muted-foreground text-sm'>Nhóm hàng: {path ?? '—'}</p>
+      <p className='text-muted-foreground text-sm'>Nhóm hàng: {path ?? '-'}</p>
       <div className='flex flex-wrap gap-1.5'>
         {chips.map((c) => (
           <Badge key={c.text} variant='secondary' className='font-normal'>

@@ -7,7 +7,7 @@ import { dqgTxOfPurchaseReturn } from './purchase-return'
 /** Dòng của một phiếu (tham chiếu thẳng vào store). */
 export const linesOfPurchaseReturn = (id: string) => store.purchaseReturnLines.filter((l) => l.returnId === id)
 
-const userName = (id?: string) => (id ? (store.users.find((u) => u.id === id)?.fullName ?? id) : '—')
+const userName = (id?: string) => (id ? (store.users.find((u) => u.id === id)?.fullName ?? id) : '-')
 
 /** Phiếu + tên tra sẵn. Tiền NCC trả / Tính vào công nợ chỉ trả khi có quyền xem công nợ NCC (như Nhập hàng). */
 export function toPurchaseReturnSummary(d: PurchaseReturn, s: Session): PurchaseReturnSummary {
@@ -37,9 +37,9 @@ export function toPurchaseReturnDetail(d: PurchaseReturn, s: Session): PurchaseR
     return {
       ...l,
       drugCode: drug?.code ?? '',
-      drugName: drug?.name ?? '—',
+      drugName: drug?.name ?? '-',
       unitName: store.units.find((u) => u.id === drug?.baseUnitId)?.name ?? '',
-      lotNumber: lot ? formatLotNumber(lot.lotNumber) : '—',
+      lotNumber: lot ? formatLotNumber(lot.lotNumber) : '-',
       expDate: lot?.expDate ?? '',
     }
   })

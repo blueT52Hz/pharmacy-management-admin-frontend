@@ -64,7 +64,7 @@ export function CustomerOrdersTab({ customerId, customerCode, viewBranch }: {
                 </td>
                 <td>{formatDocDateTime(o.soldAt)}</td>
                 <td>{o.branchName}</td>
-                <td>{o.createdByName || '—'}</td>
+                <td>{o.createdByName || '-'}</td>
                 <td className='text-end tabular-nums'>{money(o.total)}</td>
                 <td><Badge variant='outline'>{SALES_ORDER_STATUS_LABELS[o.status]}</Badge></td>
               </tr>

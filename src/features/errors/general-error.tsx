@@ -15,7 +15,7 @@ function transientCopy(error: unknown): { title: string; body: string } | null {
   const status = (error as { response?: { status?: number } }).response?.status
   if (status === 429) return { title: 'Máy chủ đang bận', body: 'Quá nhiều yêu cầu cùng lúc. Đợi vài giây rồi bấm Tải lại.' }
   if (status === undefined) {
-    return { title: 'Không kết nối được máy chủ', body: 'Kiểm tra mạng hoặc máy chủ đang tạm dừng. Phiên đăng nhập vẫn giữ — bấm Tải lại khi có mạng.' }
+    return { title: 'Không kết nối được máy chủ', body: 'Kiểm tra mạng hoặc máy chủ đang tạm dừng. Phiên đăng nhập vẫn giữ - bấm Tải lại khi có mạng.' }
   }
   return { title: 'Máy chủ đang gặp lỗi', body: 'Phiên đăng nhập vẫn giữ. Vui lòng thử lại sau ít phút.' }
 }

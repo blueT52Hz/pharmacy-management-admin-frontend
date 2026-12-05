@@ -61,7 +61,7 @@ export function ExpenseDialog({ kind, editor, open, onOpenChange }: {
           </thead>
           <tbody>
             {rows.length === 0 && (
-              <tr><td colSpan={5} className='text-muted-foreground py-6 text-center'>Chưa có loại chi phí — tạo trong Thiết lập → Mua hàng</td></tr>
+              <tr><td colSpan={5} className='text-muted-foreground py-6 text-center'>Chưa có loại chi phí - tạo trong Thiết lập → Mua hàng</td></tr>
             )}
             {rows.map((r) => {
               const p = picked.find((x) => x.expenseTypeId === r.expenseTypeId)

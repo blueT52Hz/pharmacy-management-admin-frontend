@@ -4,7 +4,7 @@ import { getApiError, isForbiddenError } from '@/lib/get-api-error'
 export const VOID_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 
 export const VOID_TOO_OLD_HINT =
-  'Hoá đơn đã thu quá 7 ngày — chỉ quản trị chuỗi huỷ được'
+  'Hoá đơn đã thu quá 7 ngày - chỉ quản trị chuỗi huỷ được'
 
 export type VoidAccess = 'hidden' | 'allowed' | 'too-old'
 

@@ -53,7 +53,7 @@ export function dqgQueueColumns(
     {
       accessorKey: 'branchName',
       header: 'Chi nhánh',
-      cell: ({ row }) => row.original.branchName ?? '—',
+      cell: ({ row }) => row.original.branchName ?? '-',
     },
     {
       accessorKey: 'docCode',
@@ -77,7 +77,7 @@ export function dqgQueueColumns(
         row.original.sentAt ? (
           <span className='whitespace-nowrap'>{formatDateTime(row.original.sentAt)}</span>
         ) : (
-          '—'
+          '-'
         ),
     },
     {

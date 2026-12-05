@@ -73,7 +73,7 @@ export function DqgMappingSheet({ row, canEdit, onOpenChange }: Props) {
         <SheetHeader className='text-start'>
           <SheetTitle>Ghép mã: {row.drugName}</SheetTitle>
           <SheetDescription>
-            {row.genericName} {row.strength} · SĐK {row.registrationNumber || '—'}
+            {row.genericName} {row.strength} · SĐK {row.registrationNumber || '-'}
             {!canEdit && ' · Bạn không có quyền sửa ghép mã.'}
           </SheetDescription>
         </SheetHeader>

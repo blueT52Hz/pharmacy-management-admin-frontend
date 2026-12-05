@@ -3,7 +3,7 @@ import { formatMoney } from '@/lib/format-display'
 import { isOnBehalf, SYSTEM_ACTOR_ID } from '../order-ownership'
 import { formatDateTime } from './sales-orders-columns'
 
-const PENDING_NOTE = 'Đơn đang giữ hàng — chưa thu sau 30 phút kể từ lúc lập sẽ tự huỷ'
+const PENDING_NOTE = 'Đơn đang giữ hàng - chưa thu sau 30 phút kể từ lúc lập sẽ tự huỷ'
 
 const OnBehalfBadge = ({ children }: { children: string }) => (
   <span className='ms-1 rounded bg-amber-500/15 px-1.5 text-xs font-medium text-amber-700 dark:text-amber-400'>
@@ -25,7 +25,7 @@ export function SalesOrderBeInfoRows({ order }: { order: SalesOrderDetail }) {
       )}
       {order.status === 'voided' && (
         <p className='border-destructive/20 bg-destructive/10 text-destructive rounded-md border p-3 text-sm'>
-          Lý do huỷ: {order.cancelReason ?? '—'}
+          Lý do huỷ: {order.cancelReason ?? '-'}
           {order.cancelledAt ? ` · ${formatDateTime(order.cancelledAt)}` : ''}
           {order.cancelledByName && (
             <>
@@ -53,7 +53,7 @@ export function SalesOrderBeInfoRows({ order }: { order: SalesOrderDetail }) {
                       ({PAYMENT_METHOD_LABELS[p.method]})
                     </div>
                     <div className='text-muted-foreground'>
-                      {[p.at ? formatDateTime(p.at) : null, p.byName].filter(Boolean).join(' – ')}
+                      {[p.at ? formatDateTime(p.at) : null, p.byName].filter(Boolean).join(' - ')}
                       {isOnBehalf(order, p.byId) && (
                         <OnBehalfBadge>{refund ? 'Hoàn hộ' : 'Thu hộ'}</OnBehalfBadge>
                       )}

@@ -54,12 +54,12 @@ export function usePosSale() {
     if (allocation.error) blockers.push(allocation.error)
     else if (!allocation.isReady) blockers.push('Đang kiểm tra tồn kho...')
     else if (allocation.previews?.some((p) => p.shortfall > 0)) {
-      blockers.push('Có thuốc không đủ tồn — giảm số lượng hoặc xoá dòng đó')
+      blockers.push('Có thuốc không đủ tồn - giảm số lượng hoặc xoá dòng đó')
     }
   }
   if (discount > subtotal) blockers.push('Giảm giá lớn hơn tổng tiền hàng')
   if (book && lines.some((l) => lineBlockedByBook(drugById.get(l.drugId), l, book))) {
-    blockers.push(`Có hàng không có trong bảng giá "${book.name}" — xoá dòng đó hoặc đổi bảng giá`)
+    blockers.push(`Có hàng không có trong bảng giá "${book.name}" - xoá dòng đó hoặc đổi bảng giá`)
   }
   if (compliance.controlledDrugs.length > 0) {
     if (!compliance.customer) blockers.push('Thuốc kiểm soát: bắt buộc chọn khách hàng')
@@ -84,14 +84,14 @@ export function usePosSale() {
     }
     // BE tự tính giá theo bảng giá, chỉ thu đủ một lần bằng một hình thức.
     if (lines.some((l) => l.salePrice !== undefined)) {
-      blockers.push('BE chưa hỗ trợ sửa giá trên dòng — bỏ giá đã sửa để bán theo bảng giá')
+      blockers.push('BE chưa hỗ trợ sửa giá trên dòng - bỏ giá đã sửa để bán theo bảng giá')
     }
     if (payments) blockers.push('BE chỉ nhận một hình thức thanh toán cho mỗi hoá đơn')
     else if (paymentMethod === 'wallet') blockers.push('BE chưa hỗ trợ thanh toán bằng Ví')
-    if (paid < total) blockers.push('BE chưa hỗ trợ ghi nợ — khách phải thanh toán đủ')
+    if (paid < total) blockers.push('BE chưa hỗ trợ ghi nợ - khách phải thanh toán đủ')
   } else if (lines.length > 0 && paid < total && !compliance.customer) {
     // Khách đưa thiếu → phần còn lại ghi nợ, nhưng chỉ ghi nợ được khi có khách (như KiotViet).
-    blockers.push('Khách lẻ phải thanh toán đủ — chọn khách hàng để ghi nợ')
+    blockers.push('Khách lẻ phải thanh toán đủ - chọn khách hàng để ghi nợ')
   }
 
   return {

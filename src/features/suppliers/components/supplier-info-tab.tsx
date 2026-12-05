@@ -69,7 +69,7 @@ export function SupplierInfoTab({ supplier: s }: { supplier: SupplierListItem })
         {!s.isActive && <Badge variant='secondary' className='text-muted-foreground'>Ngừng hoạt động</Badge>}
       </div>
       <p className='text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm'>
-        <span>Người tạo: <span className='text-foreground'>{s.createdByName || '—'}</span></span>
+        <span>Người tạo: <span className='text-foreground'>{s.createdByName || '-'}</span></span>
         <span>Ngày tạo: <span className='text-foreground'>{formatVnDate(s.createdAt)}</span></span>
         <span>
           Nhóm nhà cung cấp:{' '}

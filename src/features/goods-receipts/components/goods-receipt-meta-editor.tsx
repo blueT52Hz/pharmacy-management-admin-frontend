@@ -29,7 +29,7 @@ function MetaForm({ doc }: { doc: GoodsReceiptWithLines }) {
   const changed = JSON.stringify(v) !== JSON.stringify(init)
   // Người nhập cũ đã nghỉ vẫn hiện tên.
   const options = staff.map((u) => ({ value: u.id, label: u.fullName }))
-  if (init.receiverId && !options.some((o) => o.value === init.receiverId)) options.unshift({ value: init.receiverId, label: doc.receiverName || '—' })
+  if (init.receiverId && !options.some((o) => o.value === init.receiverId)) options.unshift({ value: init.receiverId, label: doc.receiverName || '-' })
 
   const save = async () => {
     try {

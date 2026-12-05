@@ -27,11 +27,11 @@ const PAGE_SIZE = 15
 const RESTORE_ERROR: Record<string, string> = {
   NOT_FOUND: 'Hàng này không ở trạng thái đã xoá',
   INVALID_DOCUMENT_STATE:
-    'Không xác định được đơn vị bán của hàng này — hãy tạo hàng mới',
+    'Không xác định được đơn vị bán của hàng này - hãy tạo hàng mới',
   DUPLICATE_CODE:
-    'Đã có hàng khác cùng thuốc và quy cách — không khôi phục được',
+    'Đã có hàng khác cùng thuốc và quy cách - không khôi phục được',
   INVALID_REFERENCE:
-    'Thuốc liên kết đã ngừng hoặc bị xoá khỏi danh mục — không khôi phục được',
+    'Thuốc liên kết đã ngừng hoặc bị xoá khỏi danh mục - không khôi phục được',
 }
 
 /**
@@ -57,7 +57,7 @@ export function DeletedProductsPanel() {
       await restore.mutateAsync(target.id)
       toast.success(`Đã khôi phục ${target.code} · ${target.name}`, {
         description:
-          'Mã vạch đã bị nhả khi xoá — mở hàng ở tab Hàng hoá và nhập lại mã vạch nếu cần.',
+          'Mã vạch đã bị nhả khi xoá - mở hàng ở tab Hàng hoá và nhập lại mã vạch nếu cần.',
       })
       setTarget(null)
     } catch (err) {
@@ -123,9 +123,9 @@ export function DeletedProductsPanel() {
                 <TableRow key={p.id}>
                   <TableCell className='font-mono text-xs'>{p.code}</TableCell>
                   <TableCell className='font-medium'>{p.name}</TableCell>
-                  <TableCell>{p.category?.name ?? '—'}</TableCell>
+                  <TableCell>{p.category?.name ?? '-'}</TableCell>
                   <TableCell>
-                    {p.updatedAt ? formatDateTime(p.updatedAt) : '—'}
+                    {p.updatedAt ? formatDateTime(p.updatedAt) : '-'}
                   </TableCell>
                   <TableCell className='text-end'>
                     <Button
@@ -170,7 +170,7 @@ export function DeletedProductsPanel() {
         onOpenChange={(o) => !o && !restore.isPending && setTarget(null)}
         isLoading={restore.isPending}
         title={`Khôi phục ${target?.code ?? ''}?`}
-        desc={`"${target?.name ?? ''}" quay lại danh sách hàng hoá với mã cũ. Mã vạch để trống — nhập lại sau khi khôi phục.`}
+        desc={`"${target?.name ?? ''}" quay lại danh sách hàng hoá với mã cũ. Mã vạch để trống - nhập lại sau khi khôi phục.`}
         confirmText='Khôi phục'
         handleConfirm={doRestore}
       />

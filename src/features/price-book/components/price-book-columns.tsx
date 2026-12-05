@@ -4,7 +4,7 @@ import { PriceCellInput } from './price-cell-input'
 
 const money = (n: number) => new Intl.NumberFormat('vi-VN').format(n)
 /** Giá vốn / giá nhập cuối `null` = chưa biết hoặc bị ẩn → "—". */
-const moneyOrDash = (n: number | null) => (n === null ? '—' : money(n))
+const moneyOrDash = (n: number | null) => (n === null ? '-' : money(n))
 const num = 'text-end tabular-nums'
 /** Nền rất nhạt cho cột giá sửa được — tách khỏi cột chỉ xem (Giá vốn, Giá nhập cuối). */
 const editableTd = 'bg-muted/30'
@@ -37,7 +37,7 @@ export function buildPriceColumns(
           title={belowCost ? 'Thấp hơn giá vốn' : undefined}
           className={belowCost ? 'text-destructive' : value === null ? 'text-muted-foreground/60' : undefined}
         >
-          {value === null ? '—' : money(value)}
+          {value === null ? '-' : money(value)}
         </span>
       )
     }

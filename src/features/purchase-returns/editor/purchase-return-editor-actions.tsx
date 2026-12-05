@@ -86,7 +86,7 @@ export function PurchaseReturnEditorActions({ doc, editor, branchId, canWrite, a
     }
     try {
       await complete.mutateAsync(saved.id)
-      toast.success(`Đã trả hàng phiếu ${saved.code} — tồn kho và công nợ NCC đã cập nhật`)
+      toast.success(`Đã trả hàng phiếu ${saved.code} - tồn kho và công nợ NCC đã cập nhật`)
       allowNextLeave()
       navigate({ to: '/purchase-returns', search: { expand: saved.id } })
     } catch (error) {
@@ -103,7 +103,7 @@ export function PurchaseReturnEditorActions({ doc, editor, branchId, canWrite, a
   const beBlock = !editor.beMode ? undefined
     : !beReason ? 'Nhập lý do trả hàng' : beReason.length > 1000 ? 'Lý do tối đa 1000 ký tự' : undefined
   const block = editor.lines.length === 0 ? 'Phiếu chưa có hàng nào'
-    : editor.over ? 'Có dòng vượt số còn trả được / tồn — sửa ô tô đỏ'
+    : editor.over ? 'Có dòng vượt số còn trả được / tồn - sửa ô tô đỏ'
       : !editor.header.supplierId ? 'Chọn nhà cung cấp'
         : !editor.header.returnerId ? 'Chọn người trả'
           : a.supplierPaid > a.totalAmount ? 'Tiền NCC trả lớn hơn NCC cần trả'

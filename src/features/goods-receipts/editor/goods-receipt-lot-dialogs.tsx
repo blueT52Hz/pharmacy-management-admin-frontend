@@ -39,7 +39,7 @@ export function LotFormDialog({ open, onOpenChange, initial, defaultQty = 1, dru
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='sm:max-w-md'>
         <DialogHeader>
-          <DialogTitle>{initial ? 'Sửa lô' : 'Thêm lô'} — {drugName}</DialogTitle>
+          <DialogTitle>{initial ? 'Sửa lô' : 'Thêm lô'} - {drugName}</DialogTitle>
           <DialogDescription className='sr-only'>Nhập số lô, ngày sản xuất, hạn sử dụng và số lượng của lô.</DialogDescription>
         </DialogHeader>
         <div className='grid grid-cols-[6rem_1fr] items-center gap-2 text-sm'>
@@ -102,7 +102,7 @@ export function PickLotDialog({ open, onOpenChange, branchId, drugId, drugName, 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='sm:max-w-md'>
         <DialogHeader>
-          <DialogTitle>Chọn lô — {drugName}</DialogTitle>
+          <DialogTitle>Chọn lô - {drugName}</DialogTitle>
           <DialogDescription className='sr-only'>Chọn các lô đã có của thuốc và nhập số lượng nhập thêm.</DialogDescription>
         </DialogHeader>
         <Input placeholder='Tìm lô, hạn sử dụng' value={q} onChange={(e) => setQ(e.target.value)} />
@@ -111,7 +111,7 @@ export function PickLotDialog({ open, onOpenChange, branchId, drugId, drugName, 
           {shown.map((r) => (
             <li key={r.lot.id} className='flex items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted/50'>
               <span>
-                <span className='font-medium'>{r.lot.lotNumber}</span> – {formatIsoDate(r.lot.expDate)} – Tồn {r.qtyOnHand.toLocaleString('vi-VN')} {r.baseUnitName}
+                <span className='font-medium'>{r.lot.lotNumber}</span> - {formatIsoDate(r.lot.expDate)} - Tồn {r.qtyOnHand.toLocaleString('vi-VN')} {r.baseUnitName}
               </span>
               <DocQtyInput inputKey={r.lot.id} ariaLabel={`SL nhập lô ${r.lot.lotNumber}`} emptyHint={false} placeholder='0'
                 value={qty[r.lot.id] ?? ''} onChange={(v) => setQty((m) => ({ ...m, [r.lot.id]: v }))} />

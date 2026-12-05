@@ -46,7 +46,7 @@ export function NoteCell({ kind, noteKey, note, canEdit, label }: Props) {
             )}
           </>
         ) : (
-          <span className='text-muted-foreground text-sm'>—</span>
+          <span className='text-muted-foreground text-sm'>-</span>
         )}
       </div>
       {canEdit && (

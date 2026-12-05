@@ -34,7 +34,7 @@ import {
 
 const qty = (n: number) => n.toLocaleString('vi-VN')
 const pct = (n: number | null) =>
-  n === null ? '—' : `${n.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+  n === null ? '-' : `${n.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
 const neg = (n: number) => (n < 0 ? 'text-destructive' : undefined)
 
 /**

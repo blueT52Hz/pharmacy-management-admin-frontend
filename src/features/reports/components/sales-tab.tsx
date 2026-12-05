@@ -186,7 +186,7 @@ export function SalesTab({
 
 /** "30,0%"; `null`/thiếu (doanh thu ≤ 0) → "—". */
 function formatPct(pct: number | null | undefined) {
-  if (pct === null || pct === undefined) return '—'
+  if (pct === null || pct === undefined) return '-'
   return `${pct.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
 }
 
@@ -223,7 +223,7 @@ function BestDay({ daily }: { daily: { date: string; revenue: number }[] }) {
   return (
     <KpiCard
       label='Ngày bán tốt nhất'
-      value={best ? formatMoney(best.revenue) : '—'}
+      value={best ? formatMoney(best.revenue) : '-'}
       note={best ? formatIsoDate(best.date) : undefined}
     />
   )

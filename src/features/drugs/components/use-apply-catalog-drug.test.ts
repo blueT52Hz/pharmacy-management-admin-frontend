@@ -40,7 +40,7 @@ describe('applyManufacturer', () => {
   it('hãng ngừng hoạt động → cảnh báo, không gán', async () => {
     const { form, setValue } = makeForm()
     await applyManufacturer(form, drug, async () => ({ created: false, manufacturer: hang({ status: 'INACTIVE' }) }))
-    expect(toast.warning).toHaveBeenCalledWith('Hãng Dược Hậu Giang đang ngừng hoạt động — chọn tay')
+    expect(toast.warning).toHaveBeenCalledWith('Hãng Dược Hậu Giang đang ngừng hoạt động - chọn tay')
     expect(setValue).not.toHaveBeenCalled()
   })
 

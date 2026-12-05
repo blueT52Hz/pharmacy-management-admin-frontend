@@ -23,7 +23,7 @@ export function EndOfDayContent({ report, onToday }: { report: EndOfDayReport; o
         <Info className='mt-0.5 size-4 shrink-0' />
         <p>
           Dòng tiền trong ngày {formatIsoDate(report.date)} (giờ Việt Nam): tiền hoàn cho khách tính vào{' '}
-          <b>ngày hoàn</b>, kể cả hoá đơn bán từ hôm trước — nên có thể khác báo cáo Doanh thu (trừ hoàn về ngày bán
+          <b>ngày hoàn</b>, kể cả hoá đơn bán từ hôm trước - nên có thể khác báo cáo Doanh thu (trừ hoàn về ngày bán
           gốc). Số liệu có thể trễ tối đa 1 phút.
         </p>
       </div>
@@ -193,7 +193,7 @@ function EndOfDayByBranch({ report }: { report: EndOfDayReport }) {
         <CardTitle>Theo chi nhánh</CardTitle>
         <CardDescription>
           Thu, hoàn, nhập hàng và chi nhà cung cấp trong ngày của từng chi nhánh. Chi NCC tính theo chi nhánh lập phiếu chi
-          — có thể khác báo cáo nhà cung cấp (tính theo chi nhánh của phiếu nhập được thanh toán).
+          - có thể khác báo cáo nhà cung cấp (tính theo chi nhánh của phiếu nhập được thanh toán).
         </CardDescription>
       </CardHeader>
       <CardContent className='overflow-x-auto'>

@@ -61,13 +61,13 @@ export function DqgConnectSuccessDialog({ result, onOpenChange }: Props) {
           )}
           {result.openingBalanceAlreadySent && (
             <li>
-              Chi nhánh đã đẩy tồn đầu kỳ ở lần kết nối trước — không đẩy lại để tránh nhân đôi
+              Chi nhánh đã đẩy tồn đầu kỳ ở lần kết nối trước - không đẩy lại để tránh nhân đôi
               tồn trên CSDL Dược.
             </li>
           )}
           {needsMapping ? (
             <li className='text-amber-700 dark:text-amber-400'>
-              Còn {result.unmappedDrugCount} thuốc chưa ghép mã — giao dịch chứa các thuốc này
+              Còn {result.unmappedDrugCount} thuốc chưa ghép mã - giao dịch chứa các thuốc này
               chưa gửi được.
             </li>
           ) : (

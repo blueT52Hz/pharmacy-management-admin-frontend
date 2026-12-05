@@ -30,7 +30,7 @@ export function CountWarningsBlocks({ warnings }: { warnings: CountCompletionWar
           <ul className='list-disc ps-5'>
             {newLots.map((l) => (
               <li key={l.lotId}>
-                {l.drugName} — lô {formatLotNumber(l.lotNumber)} (tồn {l.qtyOnHand.toLocaleString('vi-VN')})
+                {l.drugName} - lô {formatLotNumber(l.lotNumber)} (tồn {l.qtyOnHand.toLocaleString('vi-VN')})
               </li>
             ))}
           </ul>

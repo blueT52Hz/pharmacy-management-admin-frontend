@@ -120,7 +120,7 @@ export function cancelDisposal(doc: Disposal, userId: string): { ok: true; from:
     }
     if (tx) {
       tx.status = 'skipped'
-      tx.messages = ['Phiếu đã huỷ trên phần mềm — không gửi lên CSDL Dược Quốc gia']
+      tx.messages = ['Phiếu đã huỷ trên phần mềm - không gửi lên CSDL Dược Quốc gia']
     }
   }
   doc.status = 'cancelled'

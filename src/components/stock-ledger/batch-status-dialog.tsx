@@ -99,7 +99,7 @@ export function BatchStatusDialog({ target: lot, initialStatus, onOpenChange }: 
         <DialogHeader className='text-start'>
           <DialogTitle>Đổi trạng thái lô</DialogTitle>
           <DialogDescription>
-            {lot.drugName} — lô {formatLotNumber(lot.lotNumber)}. Hiện tại: {BATCH_STATUS_LABELS[current]}.
+            {lot.drugName} - lô {formatLotNumber(lot.lotNumber)}. Hiện tại: {BATCH_STATUS_LABELS[current]}.
             Lô bị cách ly/thu hồi không bán được.
           </DialogDescription>
         </DialogHeader>

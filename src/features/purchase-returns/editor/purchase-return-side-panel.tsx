@@ -43,7 +43,7 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
   const supplierOptions = suppliers
     .filter((s) => s.isActive || s.id === h.supplierId)
     .map((s) => ({ value: s.id, label: `${s.name} (${s.code})` }))
-  const supplierLabel = supplierOptions.find((o) => o.value === h.supplierId)?.label ?? editor.returnable.data?.supplierName ?? doc?.supplierName ?? '—'
+  const supplierLabel = supplierOptions.find((o) => o.value === h.supplierId)?.label ?? editor.returnable.data?.supplierName ?? doc?.supplierName ?? '-'
   const fixedSupplier = readOnly || !!receiptCode
 
   return (
@@ -53,7 +53,7 @@ export function PurchaseReturnSidePanel({ doc, editor, branchId, readOnly, recei
           <div className='flex items-center gap-2'>
             <User className='text-muted-foreground size-4 shrink-0' />
             <div className='min-w-0 flex-1'>
-              {readOnly ? <PanelValue>{doc?.returnerName || '—'}</PanelValue> : (
+              {readOnly ? <PanelValue>{doc?.returnerName || '-'}</PanelValue> : (
                 <DocSearchSelect ariaLabel='Người trả' placeholder='Chọn người trả' emptyText='Không tìm thấy nhân viên'
                   options={staff.map((u) => ({ value: u.id, label: u.fullName }))} value={h.returnerId}
                   onChange={(returnerId) => editor.setHeader({ returnerId })} />

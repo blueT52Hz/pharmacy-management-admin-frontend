@@ -44,12 +44,12 @@ export const userFormSchema = z
     }
     if (!v.isCreate) return
     if (v.username.length < 3 || v.username.length > 50) {
-      issue('username', 'Tên đăng nhập 3–50 ký tự')
+      issue('username', 'Tên đăng nhập 3-50 ký tự')
     } else if (!/^[a-z0-9._]+$/.test(v.username)) {
       issue('username', 'Chỉ dùng chữ thường không dấu, số, dấu chấm, gạch dưới')
     }
     if (v.password.length < 8 || v.password.length > 72) {
-      issue('password', 'Mật khẩu 8–72 ký tự')
+      issue('password', 'Mật khẩu 8-72 ký tự')
     }
     if (v.password !== v.confirmPassword) {
       issue('confirmPassword', 'Mật khẩu nhập lại không khớp')

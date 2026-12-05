@@ -8,7 +8,7 @@ function Section({ title, value, beField }: { title: string; value?: string; beF
     <section className='space-y-1'>
       <h4 className='text-muted-foreground text-xs'>{title}</h4>
       <p className='text-sm whitespace-pre-wrap'>
-        {value ? (beField ? <BeMissingIf field={beField}>{value}</BeMissingIf> : value) : '—'}
+        {value ? (beField ? <BeMissingIf field={beField}>{value}</BeMissingIf> : value) : '-'}
       </p>
     </section>
   )

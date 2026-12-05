@@ -101,7 +101,7 @@ export function useCheckout({ interactionOverride, onCompleted, onPaidKeptCart, 
           if (apiError?.code === 'PRICE_BOOK_UNAVAILABLE') {
             cart.setPriceBookId(undefined)
             queryClient.invalidateQueries({ queryKey: ['price-books', 'applicable'] })
-            toast.warning('Bảng giá không còn áp dụng — đã chuyển về Bảng giá chung, kiểm tra lại giỏ rồi thanh toán')
+            toast.warning('Bảng giá không còn áp dụng - đã chuyển về Bảng giá chung, kiểm tra lại giỏ rồi thanh toán')
           }
           setFailure({ message: apiError?.message ?? 'Không tạo được hoá đơn', code: apiError?.code })
           return false

@@ -84,7 +84,7 @@ export function InternalUseEditorActions({ doc, editor, branchId, canCreate, can
     }
     try {
       await complete.mutateAsync(saved.id)
-      toast.success(`Đã hoàn thành phiếu ${saved.code} — tồn kho đã được trừ`)
+      toast.success(`Đã hoàn thành phiếu ${saved.code} - tồn kho đã được trừ`)
     } catch (error) {
       onError(error, 'Hoàn thành phiếu thất bại')
     } finally {
@@ -98,7 +98,7 @@ export function InternalUseEditorActions({ doc, editor, branchId, canCreate, can
   const block = empty
     ? 'Phiếu chưa có hàng nào'
     : editor.over
-      ? 'Có lô vượt tồn — giảm SL ở ô tô đỏ'
+      ? 'Có lô vượt tồn - giảm SL ở ô tô đỏ'
       : editor.reasonInvalid
         ? 'Nhập lý do xuất (tối đa 1000 ký tự)'
         : undefined
@@ -118,8 +118,8 @@ export function InternalUseEditorActions({ doc, editor, branchId, canCreate, can
     }
     // BE: phiếu đã xác nhận không huỷ được.
     return real && doc?.status === 'completed' ? (
-      <p className='text-muted-foreground text-xs' title='Phiếu đã xác nhận không huỷ được — lập phiếu bù'>
-        Phiếu đã xác nhận không huỷ được — lập phiếu bù.
+      <p className='text-muted-foreground text-xs' title='Phiếu đã xác nhận không huỷ được - lập phiếu bù'>
+        Phiếu đã xác nhận không huỷ được - lập phiếu bù.
       </p>
     ) : null
   }
@@ -160,7 +160,7 @@ export function InternalUseEditorActions({ doc, editor, branchId, canCreate, can
       )}
       {real && !doc && (
         <p className='text-muted-foreground text-xs'>
-          Phiếu lập xong không sửa được — sai thì huỷ (có lý do) rồi lập lại.
+          Phiếu lập xong không sửa được - sai thì huỷ (có lý do) rồi lập lại.
         </p>
       )}
       {doc && canCancelInternalUse(session, doc) && (

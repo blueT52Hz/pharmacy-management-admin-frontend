@@ -77,7 +77,7 @@ export const supplierPaymentHandlers = [
       return apiError(409, 'EXCEEDS_SUPPLIER_DEBT', `Tổng trả ${money(total)} vượt nợ hiện tại ${money(Math.max(0, scoped))}`)
     // Nợ toàn chuỗi thấp hơn (đã điều chỉnh/chiết khấu) — không lộ con số chuỗi cho người xem một phần.
     if (total > supplierDebt(input.supplierId, () => true, true) + 0.0001)
-      return apiError(409, 'EXCEEDS_SUPPLIER_DEBT', 'Nợ nhà cung cấp đã được điều chỉnh giảm ở cấp chuỗi — số trả vượt nợ thực tế, liên hệ chủ nhà thuốc')
+      return apiError(409, 'EXCEEDS_SUPPLIER_DEBT', 'Nợ nhà cung cấp đã được điều chỉnh giảm ở cấp chuỗi - số trả vượt nợ thực tế, liên hệ chủ nhà thuốc')
 
     const now = new Date().toISOString()
     const payment: SupplierPayment = {
@@ -117,7 +117,7 @@ export const supplierPaymentHandlers = [
     if (!p) return apiError(404, 'NOT_FOUND', 'Không tìm thấy phiếu thanh toán')
     // Huỷ làm nợ tăng lại ở mọi phiếu được phân bổ → phải có quyền với TẤT CẢ chi nhánh liên quan.
     if (!branchesOf(p).every((b) => canAccessBranch(a.session, b)))
-      return apiError(403, 'FORBIDDEN', 'Phiếu chi phân bổ vào chi nhánh bạn không quản lý — không huỷ được')
+      return apiError(403, 'FORBIDDEN', 'Phiếu chi phân bổ vào chi nhánh bạn không quản lý - không huỷ được')
     if (p.status === 'cancelled') return apiError(409, 'ALREADY_CANCELLED', 'Phiếu thanh toán đã huỷ trước đó')
     p.status = 'cancelled'
     p.cancelledBy = a.user.id

@@ -3,7 +3,7 @@ import { BRANCH_STATUS_LABELS, type Branch } from '@/api/contract'
 import { Badge } from '@/components/ui/badge'
 import { BranchRowActions } from './branch-row-actions'
 
-const dash = <span className='text-muted-foreground'>—</span>
+const dash = <span className='text-muted-foreground'>-</span>
 
 function StatusBadge({ status }: { status: Branch['status'] }) {
   const ok = status === 'ACTIVE'

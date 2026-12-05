@@ -9,7 +9,7 @@ import { InternalUseStatusBadge } from './internal-use-status-badge'
 import { DqgLockedBadge } from '@/components/stock-doc/dqg-locked-badge'
 
 export const money = (n: number) => Math.round(n).toLocaleString('vi-VN')
-const dash = <span className='text-muted-foreground'>—</span>
+const dash = <span className='text-muted-foreground'>-</span>
 
 /** Ẩn mặc định — bật được ở "Ẩn hiện cột". */
 export const INTERNAL_USES_DEFAULT_HIDDEN = { createdByName: false, issuerName: false, receiverName: false, totalQty: false }

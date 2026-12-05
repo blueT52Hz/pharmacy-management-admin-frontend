@@ -90,12 +90,12 @@ export function StockCountRowDetail({ id }: { id: string }) {
         <Info label='Trạng thái'><span className='inline-flex flex-wrap items-center gap-1.5'><StockCountStatusBadge status={c.status} /><DqgLockedBadge doc={c} /></span></Info>
         <Info label='Người tạo'>{c.createdByName}</Info>
         <Info label='Ngày cân bằng'>{formatCountDateTime(c.completedAt)}</Info>
-        <Info label='Người cân bằng'>{c.completedByName ?? '—'}</Info>
+        <Info label='Người cân bằng'>{c.completedByName ?? '-'}</Info>
         {c.reason && <Info label='Lý do'>{c.reason}</Info>}
         {c.status === 'cancelled' && (
           <>
-            <Info label='Người huỷ'>{c.cancelledByName ?? '—'}</Info>
-            <Info label='Lý do huỷ'>{c.cancelReason ?? '—'}</Info>
+            <Info label='Người huỷ'>{c.cancelledByName ?? '-'}</Info>
+            <Info label='Lý do huỷ'>{c.cancelReason ?? '-'}</Info>
           </>
         )}
       </div>
@@ -118,9 +118,9 @@ export function StockCountRowDetail({ id }: { id: string }) {
                 <td className='text-primary'>{r.code}</td>
                 <td>{r.name}</td>
                 <td className='text-end tabular-nums'>{num(r.system)}</td>
-                <td className='text-end tabular-nums'>{r.counted === null ? '—' : num(r.counted)}</td>
+                <td className='text-end tabular-nums'>{r.counted === null ? '-' : num(r.counted)}</td>
                 <td className={cn('text-end tabular-nums', diffClass(r.diff))}>{formatDiff(r.diff)}</td>
-                {seeCost && <td className={cn('text-end tabular-nums', diffClass(r.value))}>{r.diff === null ? '—' : num(r.value)}</td>}
+                {seeCost && <td className={cn('text-end tabular-nums', diffClass(r.value))}>{r.diff === null ? '-' : num(r.value)}</td>}
               </tr>
             ))}
           </tbody>

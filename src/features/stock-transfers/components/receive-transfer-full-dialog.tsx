@@ -73,7 +73,7 @@ export function ReceiveTransferFullDialog({ open, onOpenChange, transfer }: Prop
                           <ExpiryBadge expDate={meta.expDate} />
                         </div>
                       ) : (
-                        '—'
+                        '-'
                       )}
                     </TableCell>
                     <TableCell className='text-end'>{l.qtyInBase.toLocaleString('vi-VN')}</TableCell>

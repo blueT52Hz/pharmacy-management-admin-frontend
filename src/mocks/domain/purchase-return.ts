@@ -133,7 +133,7 @@ export function cancelPurchaseReturn(
     }
     if (tx) {
       tx.status = 'skipped'
-      tx.messages = ['Phiếu đã huỷ trên phần mềm — không gửi lên CSDL Dược Quốc gia']
+      tx.messages = ['Phiếu đã huỷ trên phần mềm - không gửi lên CSDL Dược Quốc gia']
     }
   }
   const now = new Date().toISOString()

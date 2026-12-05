@@ -71,7 +71,7 @@ export function CustomerAddressDialog({ open, onOpenChange, customerId, address 
       <DialogContent className='sm:max-w-lg'>
         <DialogHeader>
           <DialogTitle>{address ? 'Sửa địa chỉ nhận' : 'Thêm địa chỉ nhận mới'}</DialogTitle>
-          <DialogDescription>Địa chỉ giao hàng của khách — dùng cho lọc "Khu vực giao hàng".</DialogDescription>
+          <DialogDescription>Địa chỉ giao hàng của khách - dùng cho lọc "Khu vực giao hàng".</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form id='customer-address-form' onSubmit={form.handleSubmit(onSubmit)} className='space-y-4'>

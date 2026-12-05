@@ -6,7 +6,7 @@ import { DocSortHeader } from '@/components/stock-doc/doc-sort-header'
 import { money } from '@/lib/format-money'
 
 export { money }
-const dash = <span className='text-muted-foreground'>—</span>
+const dash = <span className='text-muted-foreground'>-</span>
 
 /** Ẩn mặc định — bật được ở "Ẩn hiện cột". */
 export const SUPPLIERS_DEFAULT_HIDDEN = {

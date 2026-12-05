@@ -62,7 +62,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
         <div className='flex items-center gap-2'>
           <User className='text-muted-foreground size-4 shrink-0' />
           <div className='min-w-0 flex-1'>
-            {readOnly ? <PanelValue>{staff.find((u) => u.id === h.receiverId)?.fullName ?? (doc?.receiverName || '—')}</PanelValue> : (
+            {readOnly ? <PanelValue>{staff.find((u) => u.id === h.receiverId)?.fullName ?? (doc?.receiverName || '-')}</PanelValue> : (
               <DocSearchSelect ariaLabel='Người nhập' placeholder='Chọn người nhập' emptyText='Không tìm thấy nhân viên'
                 options={staff.map((u) => ({ value: u.id, label: u.fullName }))} value={h.receiverId}
                 onChange={(receiverId) => editor.setHeader({ receiverId })} />
@@ -73,7 +73,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
         </div>
 
         {readOnly ? (
-          <PanelRow label='Nhà cung cấp'><PanelValue>{supplierOptions.find((o) => o.value === h.supplierId)?.label ?? (doc ? `${doc.supplierName} (${doc.supplierCode})` : '—')}</PanelValue></PanelRow>
+          <PanelRow label='Nhà cung cấp'><PanelValue>{supplierOptions.find((o) => o.value === h.supplierId)?.label ?? (doc ? `${doc.supplierName} (${doc.supplierCode})` : '-')}</PanelValue></PanelRow>
         ) : (
           <div className='flex items-center gap-2'>
             <div ref={supplierRef} data-tour='goods-receipt-editor-supplier' className='min-w-0 flex-1'>
@@ -95,7 +95,7 @@ export function GoodsReceiptSidePanel({ doc, editor, branchId, readOnly, actions
           </PanelRow>
           <PanelRow label='Trạng thái'><PanelValue>{GOODS_RECEIPT_STATUS_LABELS[doc?.status ?? 'draft']}</PanelValue></PanelRow>
           <PanelRow label='Số hóa đơn đầu vào'>
-            {readOnly ? <PanelValue>{h.invoiceNo || '—'}</PanelValue> : (
+            {readOnly ? <PanelValue>{h.invoiceNo || '-'}</PanelValue> : (
               <Input className='bg-background h-9 w-full px-2.5 text-end' aria-label='Số hóa đơn đầu vào' maxLength={50} value={h.invoiceNo}
                 onChange={(e) => editor.setHeader({ invoiceNo: e.target.value })} />
             )}

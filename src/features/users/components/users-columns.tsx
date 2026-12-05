@@ -4,7 +4,7 @@ import { branchScopeOfRole } from '@/lib/branch-scope'
 import { Badge } from '@/components/ui/badge'
 import { UserRowActions } from './user-row-actions'
 
-const dash = <span className='text-muted-foreground'>—</span>
+const dash = <span className='text-muted-foreground'>-</span>
 
 function StatusBadge({ status }: { status: User['status'] }) {
   const ok = status === 'ACTIVE'

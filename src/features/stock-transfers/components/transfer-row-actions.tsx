@@ -24,7 +24,7 @@ import { useTransfersContext, type TransfersDialogType } from './transfers-provi
 type Props = { transfer: StockTransferDetail; direction: TransferDirection }
 
 const IN_TRANSIT_HINT =
-  'Hàng đã xuất — chi nhánh nhận bấm Nhận và ghi số thực nhận; xe quay đầu thì báo quản trị chuỗi huỷ'
+  'Hàng đã xuất - chi nhánh nhận bấm Nhận và ghi số thực nhận; xe quay đầu thì báo quản trị chuỗi huỷ'
 
 type Action = { type: TransfersDialogType; label: string; destructive?: boolean }
 

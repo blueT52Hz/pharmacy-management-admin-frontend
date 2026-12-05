@@ -39,7 +39,7 @@ export function UnitNationalCodeCell({ unit }: { unit: Unit }) {
         {nameOf(current) && <span className='text-muted-foreground'> · {nameOf(current)}</span>}
       </span>
     ) : (
-      <span className='text-muted-foreground'>—</span>
+      <span className='text-muted-foreground'>-</span>
     )
   }
 
