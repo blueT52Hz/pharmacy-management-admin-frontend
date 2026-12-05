@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { STOCK_MOVEMENT_LABELS } from '@/api/contract'
 import { useDrugMovements } from '@/api/hooks/use-drug-detail'
 import { formatLotNumber } from '@/lib/default-lot'
-import { formatIsoDate } from '@/lib/format-display'
+import { formatVnDate } from '@/lib/vn-time'
 import { cn } from '@/lib/utils'
 import { useBranchViewScope } from '@/hooks/use-branch-view-scope'
 import { isRealDomain } from '@/api/real-domains'
@@ -43,7 +43,7 @@ export function DrugDetailMovementsTab({ drugId }: { drugId: string }) {
         <TableBody>
           {data.items.map((m) => (
             <TableRow key={m.id}>
-              <TableCell>{formatIsoDate(m.occurredAt.slice(0, 10))}</TableCell>
+              <TableCell>{formatVnDate(m.occurredAt)}</TableCell>
               <TableCell>{STOCK_MOVEMENT_LABELS[m.type]}</TableCell>
               <TableCell className='font-mono text-xs'>{m.refCode}</TableCell>
               <TableCell>{formatLotNumber(m.lotNumber)}</TableCell>

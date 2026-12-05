@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
+import { formatVnDateTime } from '@/lib/vn-time'
 
-const timeText = (iso: string) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+const timeText = (iso: string) => formatVnDateTime(iso, { seconds: true })
 
 /** Tiền đã về nhưng không tự khớp được đơn nào: người quản trị đối chiếu rồi đánh dấu đã xử lý. */
 export function UnmatchedTransactionsCard({ editable }: { editable: boolean }) {

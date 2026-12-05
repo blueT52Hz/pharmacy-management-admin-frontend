@@ -1,5 +1,6 @@
 import { formatLotNumber, isNoExpiry } from '@/lib/default-lot'
 import { formatIsoDate } from '@/lib/format-display'
+import { diffDaysIso, vnTodayIso } from '@/lib/vn-time'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { TableCell, TableRow } from '@/components/ui/table'
@@ -11,7 +12,7 @@ export const fmtNum = (n: number | null) => (n === null ? '—' : n.toLocaleStri
 
 /** HSD: đã hết hạn → đỏ đậm; còn ≤ 90 ngày → cam — người đếm cần để ý tách riêng lô này. */
 function expiryClass(ymd: string) {
-  const days = (new Date(ymd).getTime() - Date.now()) / 86_400_000
+  const days = diffDaysIso(vnTodayIso(), ymd.slice(0, 10)) // theo lịch giờ VN; nhận cả ISO đầy đủ
   if (days < 0) return 'text-destructive font-medium'
   if (days <= 90) return 'text-amber-600 dark:text-amber-400'
   return ''

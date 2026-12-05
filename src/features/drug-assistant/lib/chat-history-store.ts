@@ -5,8 +5,8 @@ import type { AssistantMention, AssistantRating, AssistantSource } from '../api/
 import { sampleConversations } from './chat-history-samples'
 
 /**
- * Kho hội thoại. Đây là phần sẽ thay bằng API khi lịch sử lưu ở DB; bản mock chỉ giữ trong bộ nhớ
- * (không ghi nội dung chat xuống máy quầy), tải lại trang thì về các cuộc mẫu.
+ * Kho hội thoại trong bộ nhớ (không ghi nội dung chat xuống máy quầy).
+ * Chế độ mock: đây là toàn bộ lịch sử. Chế độ thật: lịch sử nằm ở BE, kho này chỉ giữ cuộc đang mở.
  */
 
 export type AssistantMessageStatus = 'streaming' | 'done' | 'stopped' | 'error'
@@ -38,10 +38,23 @@ export interface Conversation {
   title: string
   updatedAt: number
   messages: AssistantMessage[]
+  source: ConversationSource
+  /** Server đã xác nhận có cuộc này (tải về, hoặc đã nhận được luồng trả lời). */
+  saved?: boolean
 }
 
-/** `crypto.randomUUID` chỉ có ở secure context - máy quầy mở FE qua http://IP-LAN sẽ không có. */
-export const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+export type ConversationSource = 'mock' | 'server'
+
+/** UUID v4. `crypto.randomUUID` chỉ có ở secure context - máy quầy mở FE qua http://IP-LAN sẽ không có. */
+export const newId = (): string => crypto.randomUUID?.() ?? uuidFromRandomValues()
+
+function uuidFromRandomValues() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
 
 export const currentOwnerId = () => String(useAuthStore.getState().auth.user?.id ?? '')
 
@@ -49,9 +62,14 @@ interface ChatHistoryState {
   conversations: Conversation[]
   seededOwners: string[]
   seed: (ownerId: string) => void
-  append: (conversationId: string, ownerId: string, messages: AssistantMessage[]) => void
+  append: (conversationId: string, ownerId: string, source: ConversationSource, messages: AssistantMessage[]) => void
   patch: (messageId: string, update: (m: AssistantMessage) => Partial<AssistantMessage>) => void
   remove: (conversationId: string) => void
+  /** Đặt cuộc tải từ server vào kho (thay bản cũ nếu có). */
+  hydrate: (conversation: Conversation) => void
+  markSaved: (conversationId: string) => void
+  /** Bỏ bản tại chỗ của cuộc server (không truyền id = tất cả); cuộc mock giữ nguyên. */
+  dropServer: (conversationId?: string) => void
 }
 
 export const useChatHistoryStore = create<ChatHistoryState>()((set) => ({
@@ -66,12 +84,12 @@ export const useChatHistoryStore = create<ChatHistoryState>()((set) => ({
             conversations: [...s.conversations, ...sampleConversations(ownerId)],
           }
     ),
-  append: (conversationId, ownerId, messages) =>
+  append: (conversationId, ownerId, source, messages) =>
     set((s) => {
       const found = s.conversations.find((c) => c.id === conversationId)
       const next: Conversation = found
         ? { ...found, updatedAt: Date.now(), messages: [...found.messages, ...messages] }
-        : { id: conversationId, ownerId, title: messages[0]?.content ?? '', updatedAt: Date.now(), messages }
+        : { id: conversationId, ownerId, source, title: messages[0]?.content ?? '', updatedAt: Date.now(), messages }
       return { conversations: [next, ...s.conversations.filter((c) => c.id !== conversationId)] }
     }),
   // Không đổi `updatedAt`: bỏ chip ở cuộc cũ không được làm đảo thứ tự lịch sử.
@@ -85,4 +103,14 @@ export const useChatHistoryStore = create<ChatHistoryState>()((set) => ({
     })),
   remove: (conversationId) =>
     set((s) => ({ conversations: s.conversations.filter((c) => c.id !== conversationId) })),
+  hydrate: (conversation) =>
+    set((s) => ({ conversations: [conversation, ...s.conversations.filter((c) => c.id !== conversation.id)] })),
+  markSaved: (conversationId) =>
+    set((s) => ({ conversations: s.conversations.map((c) => (c.id === conversationId ? { ...c, saved: true } : c)) })),
+  dropServer: (conversationId) =>
+    set((s) => ({
+      conversations: s.conversations.filter(
+        (c) => c.source !== 'server' || (conversationId !== undefined && c.id !== conversationId)
+      ),
+    })),
 }))

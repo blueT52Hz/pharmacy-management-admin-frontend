@@ -1,10 +1,10 @@
 import type { GoodsReceiptLineInput, GoodsReceiptWithLines, SupplierPaymentMethod } from '@/api/contract'
 import type { AmountValueType, ExpenseKind } from '@/lib/goods-receipt-amounts'
 import { isExpired } from '@/lib/expiry'
-import { toLocalInput } from '@/lib/local-datetime-input'
+import { isoToVnLocalInput } from '@/lib/vn-time'
 
-/** receiptDate (ISO; phieu cu 'YYYY-MM-DD' = 00:00 gio may) -> gia tri datetime-local 'YYYY-MM-DDTHH:mm'. */
-export const receiptToLocalInput = (s: string) => toLocalInput(s.length <= 10 ? `${s}T00:00:00` : s)
+/** receiptDate (ISO; phiếu cũ 'YYYY-MM-DD' = 00:00 giờ VN) -> giá trị datetime-local 'YYYY-MM-DDTHH:mm' (giờ VN). */
+export const receiptToLocalInput = (s: string) => isoToVnLocalInput(s.length <= 10 ? `${s}T00:00:00+07:00` : s)
 
 /** Lô nhập mới dưới một dòng hàng. qty theo ĐVT của dòng. */
 export type LotDraft = { key: string; lotNumber: string; mfgDate: string; expDate: string; qty: number }

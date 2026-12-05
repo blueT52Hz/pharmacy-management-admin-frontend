@@ -1,5 +1,6 @@
 import { DRUG_TYPE_LABELS, type DrugCategory, type DrugListItem, type Unit } from '@/api/contract'
 import { downloadCsv } from '@/lib/download-csv'
+import { formatVnDateTime } from '@/lib/vn-time'
 import { CSV_ILLUSTRATIVE_SUFFIX, isBeMissingName } from './be-missing-field'
 import { stockLimitsOf } from './branch-stock-format'
 
@@ -42,7 +43,7 @@ export function downloadDrugsCsv(
     unitName(d.baseUnitId), d.conversions.find((c) => c.unitId === d.baseUnitId)?.sellPrice ?? 0,
     ...cost(avgCostOf(d)), ...inStock(qtyOf(d)), ...limitCells(d), illustrative('registrationNumber', d.registrationNumber), d.genericName,
     d.strength, d.manufacturer, illustrative('countryOfOrigin', d.countryOfOrigin), d.packaging,
-    d.status === 'active' ? 1 : 0, new Date(d.createdAt).toLocaleString('vi-VN'),
+    d.status === 'active' ? 1 : 0, formatVnDateTime(d.createdAt, { seconds: true }),
   ])
   downloadCsv(stock ? 'HangHoaChiNhanh' : 'DanhMucHangHoa', header, rows)
 }

@@ -14,6 +14,7 @@ import { useAssistantChatStore } from '../lib/assistant-chat-store'
 import { useAssistantMockPreferenceStore } from '../lib/assistant-mock-preference-store'
 import { useChatHistoryStore } from '../lib/chat-history-store'
 import { useAssistantChat } from '../lib/use-assistant-chat'
+import { useServerConversation } from '../lib/use-server-conversation'
 import { AssistantComposer } from './assistant-composer'
 import { AssistantMessageItem } from './assistant-message-item'
 import { AssistantSuggestions } from './assistant-suggestions'
@@ -45,8 +46,8 @@ export function AssistantConversationView({ renderDrugResults }: { renderDrugRes
     [mockAnswers, categories]
   )
   const suggestions = mockAnswers ? MOCK_SUGGESTIONS : (info.data?.suggestions ?? [])
-  const feedbackEnabled = !mockAnswers && info.data?.features.feedback === true
-  const { conversation, messages, busy, ask, stop } = useAssistantChat(stream)
+  const { conversation, messages, busy, ask, stop } = useAssistantChat(stream, { persist: !mockAnswers })
+  const loaded = useServerConversation(!mockAnswers)
   const open = useAssistantChatStore((s) => s.open)
   const showHistory = useAssistantChatStore((s) => s.showHistory)
   const patch = useChatHistoryStore((s) => s.patch)
@@ -69,7 +70,7 @@ export function AssistantConversationView({ renderDrugResults }: { renderDrugRes
         <div className='min-w-0 flex-1'>
           <div className='flex items-center gap-2'>
             <h2 className='min-w-0 truncate font-semibold tracking-tight' title={conversation?.title}>
-              {conversation?.title ?? 'Cuộc trò chuyện mới'}
+              {conversation?.title ?? (loaded.missing ? 'Cuộc trò chuyện' : 'Cuộc trò chuyện mới')}
             </h2>
             {mockAnswers && (
               <Badge variant='secondary' className='shrink-0 text-[10px]'>
@@ -85,7 +86,8 @@ export function AssistantConversationView({ renderDrugResults }: { renderDrugRes
           title='Lịch sử trò chuyện' aria-label='Lịch sử trò chuyện'>
           <History className='size-4' />
         </Button>
-        <Button type='button' variant='ghost' size='icon' className='size-8 shrink-0' disabled={!conversation}
+        <Button type='button' variant='ghost' size='icon' className='size-8 shrink-0'
+          disabled={!conversation && !loaded.missing}
           onClick={() => open(null)} title='Cuộc trò chuyện mới' aria-label='Cuộc trò chuyện mới'>
           <MessageSquarePlus className='size-4' />
         </Button>
@@ -99,7 +101,16 @@ export function AssistantConversationView({ renderDrugResults }: { renderDrugRes
           stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_TO_BOTTOM_PX
         }}
       >
-        {messages.length === 0 ? (
+        {loaded.missing ? (
+          <div className='text-muted-foreground flex min-h-full flex-col items-center justify-center gap-3 text-center'>
+            <p>{loaded.failed ? 'Không tải được cuộc trò chuyện' : 'Đang tải...'}</p>
+            {loaded.failed && (
+              <Button type='button' variant='outline' size='sm' onClick={loaded.retry}>
+                Thử lại
+              </Button>
+            )}
+          </div>
+        ) : messages.length === 0 ? (
           <div className='flex min-h-full flex-col items-center justify-center gap-4 text-center'>
             <span className='bg-primary/10 text-primary grid size-14 place-items-center rounded-2xl'>
               <Bot className='size-7' />
@@ -126,15 +137,16 @@ export function AssistantConversationView({ renderDrugResults }: { renderDrugRes
                 ? renderDrugResults(m.drugFilters, (next) => patch(m.id, () => ({ drugFilters: next })), m.recommended)
                 : undefined
               return (
-                <AssistantMessageItem key={m.id} message={m} feedbackEnabled={feedbackEnabled} onRetry={retry}
+                <AssistantMessageItem key={m.id} message={m} feedbackEnabled={!mockAnswers} onRetry={retry}
                   drugResults={drugResults} />
               )
-            })}          </div>
+            })}
+          </div>
         )}
       </div>
 
       <div className='pt-2'>
-        <AssistantComposer busy={busy} toolsEnabled={mockAnswers} onAsk={onAsk} onStop={stop} />
+        <AssistantComposer busy={busy} toolsEnabled={mockAnswers} onAsk={onAsk} onStop={stop} disabled={loaded.missing} />
       </div>
     </div>
   )

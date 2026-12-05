@@ -7,16 +7,10 @@ import { cn } from '@/lib/utils'
 import { BeMissing } from '@/components/be-missing'
 import { Badge } from '@/components/ui/badge'
 import { AUDIT_ACTION_BADGE_CLASS, entityTypeLabel } from '../data/audit-labels'
+import { formatVnDateTime } from '@/lib/vn-time'
 
-/** 2026-10-02T08:05:00Z -> 02/10/2026 15:05 theo giờ địa phương. */
-const formatDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+/** 2026-10-02T08:05:00Z -> 02/10/2026 15:05 theo giờ VN (không phụ thuộc múi giờ máy). */
+const formatDateTime = (iso: string) => formatVnDateTime(iso)
 
 /** Map id → tên chi nhánh do bảng BE cấp (null = tự tra bằng hook). */
 export const BranchNamesContext = createContext<ReadonlyMap<string, string> | null>(null)

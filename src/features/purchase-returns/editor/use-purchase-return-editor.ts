@@ -11,6 +11,7 @@ import { toLocalInput } from '@/lib/local-datetime-input'
 import { proRataRefund, purchaseReturnAmounts } from '@/lib/purchase-return-amounts'
 import { spreadFefo, toQty, type EditorLot } from '@/components/stock-doc/stock-doc-lot-groups'
 import { groupsFromReceipt, groupsFromSaved, groupsFromStock } from './purchase-return-groups'
+import { isoToVnLocalInput, vnLocalInputToIso } from '@/lib/vn-time'
 
 export type PrHeader = {
   code: string; returnedAt: string; returnerId: string; supplierId: string; note: string
@@ -47,7 +48,7 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
     return out
   }, [beBatches])
   const returnable = useReturnableReceipt(readOnly ? undefined : receiptId)
-  const [openedAt] = useState(() => toLocalInput(new Date().toISOString()))
+  const [openedAt] = useState(() => isoToVnLocalInput(new Date()))
 
   const server = useMemo(() => {
     const header: PrHeader = {
@@ -163,7 +164,7 @@ export function usePurchaseReturnEditor(opts: { doc?: PurchaseReturnDetail; bran
 
   const body = {
     supplierId: header.supplierId, goodsReceiptId: receiptId, returnerId: header.returnerId,
-    returnedAt: new Date(header.returnedAt).toISOString(), note: header.note.trim() || undefined,
+    returnedAt: vnLocalInputToIso(header.returnedAt), note: header.note.trim() || undefined,
     itemNotes: Object.keys(header.itemNotes).length ? header.itemNotes : undefined,
     discountType: header.discountType, discountValue: header.discountValue,
     refundExpenses: refundRows.map((e) => ({ expenseTypeId: e.expenseTypeId, amount: e.amount })),

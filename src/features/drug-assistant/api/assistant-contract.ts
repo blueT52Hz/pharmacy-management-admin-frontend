@@ -50,6 +50,11 @@ export interface AssistantChatInput {
   /** Các lượt trước, cũ → mới. Baseline bỏ qua; bản hoàn chỉnh dùng để viết lại câu hỏi. */
   history: AssistantTurn[]
   topK?: number
+  /** Có khi lưu lịch sử ở BE: id cuộc trò chuyện và id dòng trả lời đều do FE sinh. */
+  conversationId?: string
+  answerMessageId?: string
+  /** true = cuộc chưa được server xác nhận, BE được phép tạo. */
+  newConversation?: boolean
 }
 
 export type AssistantRating = 'up' | 'down'

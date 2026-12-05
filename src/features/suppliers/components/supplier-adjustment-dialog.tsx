@@ -11,6 +11,7 @@ import { DateTimeInput } from '@/components/date-time-input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toLocalInput } from '@/lib/local-datetime-input'
+import { vnLocalInputToIso } from '@/lib/vn-time'
 import { MoneyInput } from './amount-input'
 import { money } from './suppliers-columns'
 import { docDateBounds, docDateIssue } from '@/lib/doc-date-window'
@@ -58,7 +59,7 @@ export function SupplierAdjustmentDialog({ open, onOpenChange, supplier }: {
     if (!note.trim()) return setError('Nhập mô tả lý do điều chỉnh')
     try {
       const saved = await create.mutateAsync({
-        supplierId: supplier.id, branchId, adjustedAt: new Date(adjustedAt).toISOString(), debtAfter, note: note.trim(),
+        supplierId: supplier.id, branchId, adjustedAt: vnLocalInputToIso(adjustedAt), debtAfter, note: note.trim(),
         expectedDebtBefore: beMode ? currentDebt : undefined,
       })
       // Báo đúng số server đã tính (nợ trước có thể khác số đang hiện nếu vừa có giao dịch khác).
