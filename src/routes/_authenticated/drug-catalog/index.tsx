@@ -16,5 +16,7 @@ export const Route = createFileRoute('/_authenticated/drug-catalog/')({
     source: drugSourceFilterSchema.optional(),
     /** Bản nháp tờ HDSD cần mở form thuốc (màn đối chiếu chuyển về). */
     leafletForm: z.string().optional(),
+    /** Mở sẵn dialog danh sách bản nháp HDSD (nút quay lại ở màn đối chiếu). */
+    leafletDrafts: z.boolean().optional(),
   }),
 })

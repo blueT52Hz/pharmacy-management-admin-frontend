@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { isLeafletImportEnabled } from '@/api/hooks/use-drug-leaflet-drafts'
+import { LeafletImportDialog } from '@/features/drugs/leaflet/import/leaflet-import-dialog'
 import { LeafletTextDialog } from '@/features/drugs/leaflet/leaflet-text-dialog'
 import { LeafletUploadDialog } from '@/features/drugs/leaflet/leaflet-upload-dialog'
 import { LeafletVersionDialog } from '@/features/drugs/leaflet/versions/leaflet-version-dialog'
@@ -12,6 +13,7 @@ export function NationalDrugsDialogs() {
   const {
     open, setOpen, currentRow, setCurrentRow, leafletDraftId, setLeafletDraftId, openLeafletDraft,
     uploadOpen, setUploadOpen, textOpen, setTextOpen, uploadTargetId, setUploadTargetId,
+    importOpen, setImportOpen, setDraftsOpen,
   } = useNationalDrugsContext()
   // Giữ currentRow thêm 500ms để animation đóng không bị nháy nội dung. Trong 500ms đó người dùng mở lại Sửa / Xoá
   // (dialog đang mở) thì không xoá dòng của lần mở mới - đọc `open` mới nhất qua ref, không phải giá trị lúc đóng.
@@ -55,6 +57,11 @@ export function NationalDrugsDialogs() {
             onOpenChange={setUploadOpen}
             onOpenDraft={openLeafletDraft}
             targetDrugId={uploadTargetId ?? undefined}
+          />
+          <LeafletImportDialog
+            open={importOpen}
+            onOpenChange={setImportOpen}
+            onViewDrafts={() => setDraftsOpen(true)}
           />
           <LeafletTextDialog
             open={textOpen}

@@ -6,6 +6,7 @@ import { useCatalogDrugDetail } from '@/api/hooks/use-catalog-drugs-be'
 import { LEAFLET_DRAFTS_KEY, useDrugLeafletDraft } from '@/api/hooks/use-drug-leaflet-drafts'
 import { useCan } from '@/hooks/use-can'
 import { getApiError } from '@/lib/get-api-error'
+import { LEAFLET_SECTION_KEYS } from './catalog-drug-field-groups'
 import { emptyCatalogDrugForm, fromCatalogDrugDetail, type CatalogDrugFormValues } from './catalog-drug-form-schema'
 import { mergeLeafletFieldsIntoDrugForm } from './merge-leaflet-fields-into-drug-form'
 
@@ -29,7 +30,7 @@ type Options = {
 
 /**
  * Điền form thuốc từ bản nháp tờ HDSD đã duyệt (một lần). Chưa trích được field thì form để điền tay. Thuốc đích là
- * thuốc tự thêm sửa được thì bắt đầu từ giá trị đang có của thuốc. Đã điền rồi mà lần hỏi lại lỗi tạm thì giữ form.
+ * thuốc đích có sẵn thì bắt đầu từ giá trị đang có của thuốc (`attach` chỉ đổ nội dung tờ HDSD vào form, thông tin thuốc giữ nguyên). Đã điền rồi mà lần hỏi lại lỗi tạm thì giữ form.
  */
 export function useCatalogDrugLeafletPrefill({ draftId, form, onClose }: Options) {
   const qc = useQueryClient()
@@ -40,7 +41,7 @@ export function useCatalogDrugLeafletPrefill({ draftId, form, onClose }: Options
   const canUpdate = useCan('product:update')
   const target = draft?.targetDrug ?? null
   const mode: LeafletSaveMode = !target ? 'create' : target.source === 'MANUAL' && canUpdate ? 'attach-update' : 'attach'
-  const targetDetail = useCatalogDrugDetail(mode === 'attach-update' && target ? target.id : null)
+  const targetDetail = useCatalogDrugDetail(mode !== 'create' && target ? target.id : null)
   // Ref chặn điền hai lần (StrictMode chạy effect hai lần trước khi state kịp đổi).
   const applied = useRef(false)
   const [ready, setReady] = useState(false)
@@ -64,13 +65,18 @@ export function useCatalogDrugLeafletPrefill({ draftId, form, onClose }: Options
     if (!draft || applied.current || !draftQuery.isFetchedAfterMount) return
     if (draft.status !== 'APPROVED') return stop('Tờ HDSD chưa được duyệt')
     let base = emptyCatalogDrugForm()
-    if (mode === 'attach-update') {
-      if (targetDetail.isError) return stop('Không tải được thông tin thuốc cần cập nhật')
+    if (mode !== 'create') {
+      if (targetDetail.isError) return stop('Không tải được thông tin thuốc')
       if (!targetDetail.data) return
       base = fromCatalogDrugDetail(targetDetail.data)
     }
     applied.current = true
-    form.reset(draft.form ? mergeLeafletFieldsIntoDrugForm(base, draft.form.drug) : base)
+    // `attach`: thẻ "Thông tin thuốc" là thuốc đích (chỉ đọc), chỉ nội dung tờ HDSD lấy từ field trích để người dùng sửa.
+    form.reset(
+      draft.form
+        ? mergeLeafletFieldsIntoDrugForm(base, draft.form.drug, mode === 'attach' ? LEAFLET_SECTION_KEYS : undefined)
+        : base,
+    )
     setReady(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftId, stopped, draftQuery.isError, draftQuery.error, draftQuery.data, draftQuery.isFetchedAfterMount, targetDetail.data, targetDetail.isError])
