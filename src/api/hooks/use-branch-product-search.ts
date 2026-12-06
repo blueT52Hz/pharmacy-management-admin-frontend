@@ -21,6 +21,8 @@ export const branchProductHitSchema = z.object({
   image: z.string().nullish().transform((v) => (v ? toImageSrc(v) : null)),
   type: z.string(),
   status: z.string(),
+  /** Id thuốc Dược Quốc gia; vắng khi hàng chưa liên kết thuốc. */
+  drugId: z.string().nullish(),
   unit: z.object({ id: z.string(), code: z.string(), name: z.string() }),
   qtyOnHand: z.number(),
   hasLot: z.boolean(),
