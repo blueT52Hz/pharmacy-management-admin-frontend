@@ -1,7 +1,7 @@
 import { useEffect, useRef, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ImageUp } from 'lucide-react'
+import { ClipboardPaste, ImageUp } from 'lucide-react'
 import { isLeafletImportEnabled } from '@/api/hooks/use-drug-leaflet-drafts'
 import { useCatalogDrugDetail } from '@/api/hooks/use-catalog-drugs-be'
 import { Button } from '@/components/ui/button'
@@ -32,10 +32,14 @@ type Props = {
   leafletDraftId?: string | null
   /** Nút "Nhập từ Ảnh/Tài liệu HDSD" (chỉ khi thêm, chưa có bản nháp): caller mở dialog tải file. */
   onImportFromImage?: () => void
+  /** Nút "Dán text HDSD" (cùng điều kiện với nút trên): caller mở dialog dán text. */
+  onImportFromText?: () => void
 }
 
 /** Drawer (modal giữa màn hình) thêm / sửa thuốc tự thêm ở Danh sách thuốc. Không có giá, đơn vị, tồn kho. */
-export function CatalogDrugDrawer({ open, onOpenChange, mode, leafletDraftId = null, onImportFromImage }: Props) {
+export function CatalogDrugDrawer({
+  open, onOpenChange, mode, leafletDraftId = null, onImportFromImage, onImportFromText,
+}: Props) {
   const isEdit = mode.type === 'edit'
   const draftId = !isEdit && open ? leafletDraftId : null
   const form = useForm<CatalogDrugFormValues>({
@@ -117,6 +121,11 @@ export function CatalogDrugDrawer({ open, onOpenChange, mode, leafletDraftId = n
         <DialogHeader className='flex-row items-center gap-3 px-6 pt-5 pb-3 text-start'>
           <DialogTitle className='me-auto'>{title}</DialogTitle>
           <DialogDescription className='sr-only'>Nhập thông tin thuốc trong danh mục nhà thuốc được phép bán.</DialogDescription>
+          {!isEdit && !draftId && onImportFromText && isLeafletImportEnabled() && (
+            <Button type='button' variant='outline' size='sm' onClick={onImportFromText}>
+              <ClipboardPaste className='size-4' /> Dán text HDSD
+            </Button>
+          )}
           {!isEdit && !draftId && onImportFromImage && isLeafletImportEnabled() && (
             <Button type='button' variant='outline' size='sm' className='me-6' onClick={onImportFromImage}>
               <ImageUp className='size-4' /> Nhập từ Ảnh/Tài liệu HDSD

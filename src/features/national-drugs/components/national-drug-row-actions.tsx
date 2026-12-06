@@ -1,4 +1,4 @@
-import { FileText, MoreHorizontal, Pencil, Trash2, Upload } from 'lucide-react'
+import { ClipboardPaste, FileText, MoreHorizontal, Pencil, Trash2, Upload } from 'lucide-react'
 import type { NationalDrugRow } from '@/api/contract'
 import { isLeafletImportEnabled } from '@/api/hooks/use-drug-leaflet-drafts'
 import { isRealDomain } from '@/api/real-domains'
@@ -11,7 +11,7 @@ import { useNationalDrugsContext, type NationalDrugsDialogType } from './nationa
 
 /** Menu dòng thuốc: tờ HDSD (mọi nguồn); Sửa / Xoá chỉ thuốc tự thêm. */
 export function NationalDrugRowActions({ row }: { row: NationalDrugRow }) {
-  const { setOpen, setCurrentRow, setUploadTargetId, setUploadOpen } = useNationalDrugsContext()
+  const { setOpen, setCurrentRow, setUploadTargetId, setUploadOpen, setTextOpen } = useNationalDrugsContext()
   const canUpdate = useCan('product:update')
   const canCreate = useCan('product:create')
   const canRead = useCan('product:read')
@@ -47,6 +47,16 @@ export function NationalDrugRowActions({ row }: { row: NationalDrugRow }) {
             }}
           >
             <Upload className='size-4' /> Tải tờ HDSD
+          </DropdownMenuItem>
+        )}
+        {canUpload && (
+          <DropdownMenuItem
+            onClick={() => {
+              setUploadTargetId(drugId)
+              setTextOpen(true)
+            }}
+          >
+            <ClipboardPaste className='size-4' /> Dán text HDSD
           </DropdownMenuItem>
         )}
         {canEdit && (

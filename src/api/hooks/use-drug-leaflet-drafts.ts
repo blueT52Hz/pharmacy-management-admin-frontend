@@ -78,6 +78,20 @@ export function useCreateDrugLeafletDraft() {
   })
 }
 
+/**
+ * Tạo bản nháp từ text tờ HDSD có sẵn (JSON, không file, không OCR); `targetDrugId` = tải cho thuốc đã có. Bản nháp
+ * vào thẳng READY nên không cần chờ.
+ */
+export function useCreateTextDrugLeafletDraft() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: { text: string; targetDrugId?: string }) =>
+      z.object({ id: z.string() }).parse((await api.post('/drug-leaflet-draft/text', body)).data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [LEAFLET_DRAFTS_KEY] }),
+    onError: handledByCaller,
+  })
+}
+
 /** Gửi lại file gốc của bản nháp FAILED. */
 export function useRetryDrugLeafletDraft() {
   const qc = useQueryClient()

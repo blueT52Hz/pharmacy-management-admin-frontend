@@ -21,6 +21,7 @@ export function LeafletVersionDetailPanel({ versionId }: { versionId: string }) 
   const canCreate = useCan('product:create')
   if (isError) return <p role='alert' className='text-destructive text-sm'>Không tải được phiên bản này.</p>
   if (!version) return <Skeleton className='h-96' />
+  const textOnly = version.fileKind === 'TEXT'
 
   const startRevision = () =>
     revise.mutate(version.id, {
@@ -37,9 +38,14 @@ export function LeafletVersionDetailPanel({ versionId }: { versionId: string }) 
           </p>
           <p className='text-muted-foreground'>
             {version.method ? LEAFLET_METHOD_LABELS[version.method] : 'Không rõ cách trích'}
-            {version.engine ? ` (${version.engine})` : ''} - {version.rating} sao - độ giống bản máy đọc{' '}
-            {percent(version.textMetrics.similarity)}, CER {percent(version.textMetrics.cer)}, WER{' '}
-            {percent(version.textMetrics.wer)}
+            {version.engine ? ` (${version.engine})` : ''} - {version.rating} sao
+            {/* Bản dán text không có bản máy đọc: bỏ chỉ số so chuỗi (luôn 100%, vô nghĩa). */}
+            {!textOnly && (
+              <>
+                {' '}- độ giống bản máy đọc {percent(version.textMetrics.similarity)}, CER{' '}
+                {percent(version.textMetrics.cer)}, WER {percent(version.textMetrics.wer)}
+              </>
+            )}
           </p>
         </div>
         {version.isLatest && canCreate && (
@@ -54,14 +60,16 @@ export function LeafletVersionDetailPanel({ versionId }: { versionId: string }) 
         </div>
       )}
       {version.note && <p className='text-sm'>Ghi chú: {version.note}</p>}
-      <div className='grid gap-3 lg:grid-cols-2'>
-        <div className='min-w-0'>
-          <LeafletOriginalViewer
-            fileKind={version.fileKind}
-            files={version.files}
-            pathOf={(i) => leafletVersionFilePath(version.id, i)}
-          />
-        </div>
+      <div className={textOnly ? 'grid gap-3' : 'grid gap-3 lg:grid-cols-2'}>
+        {!textOnly && (
+          <div className='min-w-0'>
+            <LeafletOriginalViewer
+              fileKind={version.fileKind}
+              files={version.files}
+              pathOf={(i) => leafletVersionFilePath(version.id, i)}
+            />
+          </div>
+        )}
         <div className='bg-muted/30 max-h-[70svh] min-w-0 overflow-y-auto rounded-md border p-3 text-sm break-words whitespace-pre-wrap'>
           {version.approvedText}
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { isLeafletImportEnabled } from '@/api/hooks/use-drug-leaflet-drafts'
+import { LeafletTextDialog } from '@/features/drugs/leaflet/leaflet-text-dialog'
 import { LeafletUploadDialog } from '@/features/drugs/leaflet/leaflet-upload-dialog'
 import { LeafletVersionDialog } from '@/features/drugs/leaflet/versions/leaflet-version-dialog'
 import { CatalogDrugDrawer } from './catalog-drug-drawer'
@@ -10,7 +11,7 @@ import { useNationalDrugsContext } from './national-drugs-provider'
 export function NationalDrugsDialogs() {
   const {
     open, setOpen, currentRow, setCurrentRow, leafletDraftId, setLeafletDraftId, openLeafletDraft,
-    uploadOpen, setUploadOpen, uploadTargetId, setUploadTargetId,
+    uploadOpen, setUploadOpen, textOpen, setTextOpen, uploadTargetId, setUploadTargetId,
   } = useNationalDrugsContext()
   // Giữ currentRow thêm 500ms để animation đóng không bị nháy nội dung. Trong 500ms đó người dùng mở lại Sửa / Xoá
   // (dialog đang mở) thì không xoá dòng của lần mở mới - đọc `open` mới nhất qua ref, không phải giá trị lúc đóng.
@@ -41,15 +42,27 @@ export function NationalDrugsDialogs() {
           setUploadTargetId(null)
           setUploadOpen(true)
         }}
+        onImportFromText={() => {
+          setUploadTargetId(null)
+          setTextOpen(true)
+        }}
       />
 
       {isLeafletImportEnabled() && (
-        <LeafletUploadDialog
-          open={uploadOpen}
-          onOpenChange={setUploadOpen}
-          onOpenDraft={openLeafletDraft}
-          targetDrugId={uploadTargetId ?? undefined}
-        />
+        <>
+          <LeafletUploadDialog
+            open={uploadOpen}
+            onOpenChange={setUploadOpen}
+            onOpenDraft={openLeafletDraft}
+            targetDrugId={uploadTargetId ?? undefined}
+          />
+          <LeafletTextDialog
+            open={textOpen}
+            onOpenChange={setTextOpen}
+            onOpenDraft={openLeafletDraft}
+            targetDrugId={uploadTargetId ?? undefined}
+          />
+        </>
       )}
 
       {currentRow && drugId && (
