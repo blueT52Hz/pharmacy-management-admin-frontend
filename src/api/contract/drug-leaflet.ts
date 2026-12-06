@@ -10,10 +10,11 @@ export const DRUG_LEAFLET_STATUSES = ['PROCESSING', 'READY', 'APPROVED', 'FAILED
 export const drugLeafletStatusSchema = z.enum(DRUG_LEAFLET_STATUSES)
 export type DrugLeafletStatus = z.infer<typeof drugLeafletStatusSchema>
 
-export const leafletFileKindSchema = z.enum(['IMAGES', 'PDF', 'DOCX'])
+/** `TEXT`: không có file, người dùng dán text có sẵn (không qua OCR). */
+export const leafletFileKindSchema = z.enum(['IMAGES', 'PDF', 'DOCX', 'TEXT'])
 export type LeafletFileKind = z.infer<typeof leafletFileKindSchema>
 
-export const leafletMethodSchema = z.enum(['IMAGE_OCR', 'PDF_TEXT', 'PDF_OCR', 'PDF_MIXED', 'DOCX_TEXT'])
+export const leafletMethodSchema = z.enum(['IMAGE_OCR', 'PDF_TEXT', 'PDF_OCR', 'PDF_MIXED', 'DOCX_TEXT', 'PASTED_TEXT'])
 export type LeafletMethod = z.infer<typeof leafletMethodSchema>
 export const LEAFLET_METHOD_LABELS: Record<LeafletMethod, string> = {
   IMAGE_OCR: 'Đọc chữ từ ảnh',
@@ -21,6 +22,7 @@ export const LEAFLET_METHOD_LABELS: Record<LeafletMethod, string> = {
   PDF_OCR: 'Đọc chữ từ PDF scan',
   PDF_MIXED: 'PDF: vừa lấy chữ vừa đọc trang scan',
   DOCX_TEXT: 'Lấy chữ từ DOCX',
+  PASTED_TEXT: 'Dán text',
 }
 
 export const LEAFLET_ERROR_TAGS = [

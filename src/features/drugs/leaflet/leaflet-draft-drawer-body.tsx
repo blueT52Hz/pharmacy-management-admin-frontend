@@ -27,21 +27,27 @@ export function LeafletDraftDrawerBody({ draft, loading, children }: {
   loading: boolean
   children: ReactNode
 }) {
+  const infoPane = (
+    <LeafletPane label='Thông tin thuốc' header={<h3 className='text-sm font-medium'>Thông tin điền vào form</h3>}>
+      <div className='flex min-h-0 flex-1 flex-col pt-3'>{loading ? <LeafletDraftSkeleton /> : children}</div>
+    </LeafletPane>
+  )
   return (
     <div className='relative min-h-0 flex-1 overflow-y-auto px-6 pb-4'>
-      <LeafletResizableSplit
-        label='Chỉnh độ rộng khung file gốc và khung thông tin thuốc'
-        defaultRatio={0.4}
-        className='gap-4 lg:h-full lg:min-h-96 lg:gap-0'
-        paneClassName='h-[70svh] lg:h-auto'
-        dividerClassName='w-4'
-        start={<LeafletSourcePane draft={draft} />}
-        end={
-          <LeafletPane label='Thông tin thuốc' header={<h3 className='text-sm font-medium'>Thông tin điền vào form</h3>}>
-            <div className='flex min-h-0 flex-1 flex-col pt-3'>{loading ? <LeafletDraftSkeleton /> : children}</div>
-          </LeafletPane>
-        }
-      />
+      {draft?.fileKind === 'TEXT' ? (
+        // Bản nháp dán text không có file gốc: chỉ còn khung thông tin thuốc.
+        <div className='flex h-[70svh] lg:h-full lg:min-h-96'>{infoPane}</div>
+      ) : (
+        <LeafletResizableSplit
+          label='Chỉnh độ rộng khung file gốc và khung thông tin thuốc'
+          defaultRatio={0.4}
+          className='gap-4 lg:h-full lg:min-h-96 lg:gap-0'
+          paneClassName='h-[70svh] lg:h-auto'
+          dividerClassName='w-4'
+          start={<LeafletSourcePane draft={draft} />}
+          end={infoPane}
+        />
+      )}
     </div>
   )
 }

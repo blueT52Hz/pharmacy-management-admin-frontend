@@ -21,7 +21,17 @@ type Props = {
 export function LeafletReviewWorkspace({ draft, reload, onContinueToForm }: Props) {
   const canEdit = useCan('product:create')
   const review = useLeafletReview(draft, reload)
-  const leave = useLeaveGuard(review.dirty, 'Nội dung đã sửa chưa được lưu (bấm "Đánh giá" để lưu). Rời trang sẽ mất.')
+  const leave = useLeaveGuard(review.dirty, 'Nội dung đã sửa chưa được lưu. Rời trang sẽ mất.')
+  const textOnly = draft.fileKind === 'TEXT'
+  const textPane = (
+    <LeafletTextPane
+      review={review}
+      rawText={draft.rawText ?? ''}
+      canEdit={canEdit}
+      approved={draft.status === 'APPROVED'}
+      showMachineText={!textOnly}
+    />
+  )
 
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-3'>
@@ -44,24 +54,22 @@ export function LeafletReviewWorkspace({ draft, reload, onContinueToForm }: Prop
         />
       )}
       <div className='min-h-0 flex-1 overflow-y-auto'>
-        <LeafletResizableSplit
-          label='Chỉnh độ rộng khung file gốc và khung nội dung'
-          defaultRatio={0.4}
-          className='gap-4 lg:h-full lg:min-h-96 lg:gap-0'
-          paneClassName='h-[75svh] lg:h-auto'
-          dividerClassName='w-4'
-          start={<LeafletSourcePane draft={draft} />}
-          end={
-            <LeafletPane label='Nội dung tờ HDSD'>
-              <LeafletTextPane
-                review={review}
-                rawText={draft.rawText ?? ''}
-                canEdit={canEdit}
-                approved={draft.status === 'APPROVED'}
-              />
-            </LeafletPane>
-          }
-        />
+        {textOnly ? (
+          // Bản nháp dán text: không có file gốc và bản máy đọc, chỉ còn khung nội dung.
+          <div className='flex h-[75svh] lg:h-full lg:min-h-96'>
+            <LeafletPane label='Nội dung tờ HDSD'>{textPane}</LeafletPane>
+          </div>
+        ) : (
+          <LeafletResizableSplit
+            label='Chỉnh độ rộng khung file gốc và khung nội dung'
+            defaultRatio={0.4}
+            className='gap-4 lg:h-full lg:min-h-96 lg:gap-0'
+            paneClassName='h-[75svh] lg:h-auto'
+            dividerClassName='w-4'
+            start={<LeafletSourcePane draft={draft} />}
+            end={<LeafletPane label='Nội dung tờ HDSD'>{textPane}</LeafletPane>}
+          />
+        )}
       </div>
       {leave.dialog}
     </div>

@@ -34,7 +34,9 @@ export function LeafletDraftFilesCell({ draft }: { draft: DrugLeafletDraftSummar
         )}
       </div>
       <div className='min-w-0'>
-        <p className='font-medium'>{isImages ? `${count} ảnh` : draft.fileKind}</p>
+        <p className='font-medium'>
+          {isImages ? `${count} ảnh` : draft.fileKind === 'TEXT' ? 'Text dán' : draft.fileKind}
+        </p>
         {names && <p className='text-muted-foreground max-w-52 truncate text-xs' title={names}>{names}</p>}
       </div>
     </div>
