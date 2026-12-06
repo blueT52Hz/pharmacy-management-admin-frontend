@@ -34,7 +34,13 @@ export type AssistantInfo = z.infer<typeof assistantInfoSchema>
 export interface AssistantTurn {
   role: 'user' | 'assistant'
   content: string
+  /** Câu hỏi cũ: mục đã `@`, để câu hỏi tiếp vẫn có đúng id. */
+  mentions?: AssistantMention[]
 }
+
+/** Lệnh `/` chế độ thật hiểu được (AI buộc dùng công cụ tương ứng). */
+export const REAL_MODE_COMMANDS = ['tuong-tac', 'ton-kho'] as const
+export type AssistantCommand = (typeof REAL_MODE_COMMANDS)[number]
 
 /** Thuốc hoặc khách được nhắc đến bằng `@` trong câu hỏi. */
 export interface AssistantMention {
@@ -47,8 +53,11 @@ export interface AssistantMention {
 export interface AssistantChatInput {
   question: string
   mentions?: AssistantMention[]
-  /** Các lượt trước, cũ → mới. Baseline bỏ qua; bản hoàn chỉnh dùng để viết lại câu hỏi. */
+  /** Các lượt trước, cũ → mới, để trợ lý nhớ ngữ cảnh hội thoại. */
   history: AssistantTurn[]
+  /** Hàng trong giỏ đang mở. */
+  cart?: { productId: string }[]
+  command?: AssistantCommand
   topK?: number
   /** Có khi lưu lịch sử ở BE: id cuộc trò chuyện và id dòng trả lời đều do FE sinh. */
   conversationId?: string
@@ -64,6 +73,19 @@ const sourcesData = z.object({ sources: z.array(assistantSourceSchema) })
 const deltaData = z.object({ text: z.string() })
 const doneData = z.object({ answerId: z.string().nullable().default(null) })
 const errorData = z.object({ message: z.string() })
+const toolStartData = z.object({ callId: z.string(), name: z.string(), label: z.string() })
+/** Kết quả gốc của một công cụ AI đã gọi; `data` được từng khung hiển thị tự kiểm. */
+export const assistantToolResultSchema = z.object({
+  callId: z.string(),
+  name: z.string(),
+  ok: z.boolean().default(false),
+  data: z.unknown().optional(),
+  error: z.string().optional(),
+  /** BE không lưu `data` vì quá lớn (chỉ có khi mở lại lịch sử). */
+  truncated: z.boolean().optional(),
+})
+export type AssistantToolResult = z.infer<typeof assistantToolResultSchema>
+
 /** Câu hỏi là yêu cầu tìm thuốc: trợ lý trả BỘ LỌC, FE tự áp vào danh mục để tồn/giá chỉ có một nguồn. */
 const drugSearchData = z.object({ filters: nluFiltersSchema, recommended: z.boolean().optional() })
 
@@ -73,6 +95,8 @@ export type AssistantStreamEvent =
   | ({ type: 'delta' } & z.infer<typeof deltaData>)
   | ({ type: 'done' } & z.infer<typeof doneData>)
   | ({ type: 'error' } & z.infer<typeof errorData>)
+  | ({ type: 'tool-start' } & z.infer<typeof toolStartData>)
+  | ({ type: 'tool-result' } & AssistantToolResult)
   | { type: 'drug-search'; filters: NluFilters; recommended?: boolean }
 
 /** Nguồn câu trả lời: stream SSE thật và bản mock cùng một chữ ký. */
@@ -85,6 +109,8 @@ const EVENT_SCHEMAS = {
   done: doneData,
   error: errorData,
   'drug-search': drugSearchData,
+  'tool-start': toolStartData,
+  'tool-result': assistantToolResultSchema,
 }
 type AssistantEventName = keyof typeof EVENT_SCHEMAS
 

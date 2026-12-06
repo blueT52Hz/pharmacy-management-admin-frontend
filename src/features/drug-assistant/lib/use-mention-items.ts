@@ -5,6 +5,7 @@ import { useDrugCatalog } from '@/hooks/use-drug-catalog'
 import { containsVi } from '@/lib/text'
 import { useCartStore } from '@/stores/cart-store'
 import type { ComposerMenuItem } from './composer-trigger'
+import { useDrugSearchMentions } from './use-drug-search-mentions'
 
 const MAX_CUSTOMER_MATCHES = 5
 
@@ -17,14 +18,24 @@ const customerItem = (c: Customer, group: string): ComposerMenuItem => ({
   mention: { type: 'customer', id: c.id, label: c.name },
 })
 
-/** Mục cho `@`: thuốc trong giỏ và khách của hoá đơn đang mở; gõ chữ thì tìm thêm trong danh sách khách. */
-export function useMentionItems(query: string | null): ComposerMenuItem[] {
+/** `mock`: bản mẫu, có cả khách hàng. `real`: trợ lý thật, chỉ thuốc. */
+export type ComposerMode = 'mock' | 'real'
+
+/**
+ * Mục cho `@`: thuốc trong giỏ; gõ chữ thì tìm thêm (chế độ thật: thuốc trong danh mục,
+ * bản mẫu: khách của hoá đơn đang mở và danh sách khách).
+ */
+export function useMentionItems(query: string | null, mode: ComposerMode): ComposerMenuItem[] {
   const lines = useCartStore((s) => s.lines)
   const customerId = useCartStore((s) => s.customerId)
   const { drugById, unitName } = useDrugCatalog()
   const { data: customers } = useCustomers()
   const term = query?.trim() ?? ''
   const { matches } = useCustomerPicker(term)
+  const searched = useDrugSearchMentions(
+    mode === 'real' && query !== null ? term : '',
+    lines.map((l) => l.drugId)
+  )
   if (query === null) return []
 
   const fits = (text: string) => !query || containsVi(text, query)
@@ -42,6 +53,8 @@ export function useMentionItems(query: string | null): ComposerMenuItem[] {
       mention: { type: 'drug', id: drugId, label: drug.name },
     }]
   })
+
+  if (mode === 'real') return [...drugs, ...searched]
 
   const current = (customers ?? []).find((c) => c.id === customerId)
   const own = current && fits(`${current.code} ${current.name} ${current.phone ?? ''}`)

@@ -1,7 +1,26 @@
 import { toFeApiError, unwrapBeEnvelope } from '@/api/adapters/be-response-adapter'
 import { BASE_URL, getAccessToken, refreshAccessToken } from '@/api/client'
-import { toAssistantEvent, type AssistantChatInput, type AssistantStreamEvent } from './assistant-contract'
+import {
+  toAssistantEvent,
+  type AssistantChatInput,
+  type AssistantMention,
+  type AssistantStreamEvent,
+} from './assistant-contract'
 import { readSseStream } from './read-sse-stream'
+
+/** Khớp giới hạn của BE (AssistantChatRequest). */
+const MAX_MENTIONS = 10
+const MAX_CART_ITEMS = 50
+const MENTION_LABEL_MAX_CHARS = 200
+
+/** Chỉ gửi mục thuốc: thông tin khách hàng không được đi sang AI. */
+function drugMentions(mentions: AssistantMention[] | undefined) {
+  const drugs = (mentions ?? [])
+    .filter((m) => m.type === 'drug')
+    .slice(0, MAX_MENTIONS)
+    .map((m) => ({ type: m.type, id: m.id, label: m.label.slice(0, MENTION_LABEL_MAX_CHARS) }))
+  return drugs.length ? drugs : undefined
+}
 
 /** Lỗi trước khi stream bắt đầu (BE từ chối, RAG tắt…) — `message` đã là câu tiếng Việt hiện được cho người dùng. */
 export class AssistantRequestError extends Error {
@@ -41,7 +60,19 @@ export async function* streamAssistantChat(
 }
 
 function postChat(input: AssistantChatInput, signal: AbortSignal) {
-  const { question, history, topK, conversationId, answerMessageId, newConversation } = input
+  const { question, topK, command, conversationId, answerMessageId, newConversation } = input
+  // BE từ chối trường lạ (`forbidNonWhitelisted`) nên dựng đúng từng trường; `undefined` tự rơi khỏi JSON.
+  const body = {
+    question,
+    history: input.history.map((turn) => ({ role: turn.role, content: turn.content, mentions: drugMentions(turn.mentions) })),
+    mentions: drugMentions(input.mentions),
+    cart: input.cart?.length ? input.cart.slice(0, MAX_CART_ITEMS) : undefined,
+    command,
+    topK,
+    conversationId,
+    answerMessageId,
+    newConversation,
+  }
   const token = getAccessToken()
   return fetch(`${BASE_URL}/assistant/chat`, {
     method: 'POST',
@@ -50,8 +81,7 @@ function postChat(input: AssistantChatInput, signal: AbortSignal) {
       Accept: 'text/event-stream',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    // BE từ chối trường lạ (`forbidNonWhitelisted`): `mentions` chỉ bản mock hiểu nên không gửi.
-    body: JSON.stringify({ question, history, topK, conversationId, answerMessageId, newConversation }),
+    body: JSON.stringify(body),
     credentials: 'include',
     signal,
   })

@@ -6,6 +6,7 @@ import type { AssistantMention, AssistantStream, AssistantTurn } from '../api/as
 import { assistantListKey } from '../api/assistant-history-api'
 import { AssistantRequestError } from '../api/assistant-stream-client'
 import { useAssistantChatStore } from './assistant-chat-store'
+import { assistantRequestContext } from './assistant-request-context'
 import { currentOwnerId, newId, useChatHistoryStore, type AssistantMessage } from './chat-history-store'
 
 /** Số lượt gần nhất gửi kèm làm history (BE nhận tối đa 20) — đủ cho viết lại câu hỏi mà payload vẫn nhẹ. */
@@ -24,7 +25,7 @@ function buildHistory(messages: AssistantMessage[]): AssistantTurn[] {
     const answered = answer.status === 'done' || (answer.status === 'stopped' && answer.content.trim() !== '')
     if (question.role !== 'user' || answer.role !== 'assistant' || !answered) continue
     turns.push(
-      { role: 'user', content: question.content.slice(0, TURN_MAX_CHARS) },
+      { role: 'user', content: question.content.slice(0, TURN_MAX_CHARS), mentions: question.mentions },
       { role: 'assistant', content: answer.content.slice(0, TURN_MAX_CHARS) }
     )
     i++
@@ -73,7 +74,8 @@ export function useAssistantChat(stream: AssistantStream, { persist }: { persist
       useChatHistoryStore.getState().patch(replyId, update)
 
     try {
-      for await (const event of stream({ question, history, mentions, ...saving }, controller.signal)) {
+      const context = persist ? assistantRequestContext(question) : undefined
+      for await (const event of stream({ question, history, mentions, ...context, ...saving }, controller.signal)) {
         // Có luồng trả về nghĩa là BE đã lưu câu hỏi.
         if (!confirmed) {
           confirmed = true
@@ -83,6 +85,11 @@ export function useAssistantChat(stream: AssistantStream, { persist }: { persist
         else if (event.type === 'drug-search') patch(() => ({ drugFilters: event.filters, recommended: event.recommended }))
         else if (event.type === 'sources') patch(() => ({ sources: event.sources }))
         else if (event.type === 'delta') patch((m) => ({ content: m.content + event.text, statusLabel: undefined }))
+        else if (event.type === 'tool-start') patch(() => ({ statusLabel: event.label }))
+        else if (event.type === 'tool-result') {
+          const { type: _type, ...result } = event
+          patch((m) => ({ toolResults: [...(m.toolResults ?? []), result] }))
+        }
         else if (event.type === 'done') {
           patch(() => ({ status: 'done', answerId: persist ? undefined : event.answerId, statusLabel: undefined }))
         }

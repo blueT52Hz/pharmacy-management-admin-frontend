@@ -146,7 +146,8 @@ export function AssistantConversationView({ renderDrugResults }: { renderDrugRes
       </div>
 
       <div className='pt-2'>
-        <AssistantComposer busy={busy} toolsEnabled={mockAnswers} onAsk={onAsk} onStop={stop} disabled={loaded.missing} />
+        <AssistantComposer busy={busy} mode={mockAnswers ? 'mock' : 'real'} onAsk={onAsk} onStop={stop}
+          disabled={loaded.missing} />
       </div>
     </div>
   )
