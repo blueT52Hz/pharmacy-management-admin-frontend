@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { validateLeafletFiles } from './leaflet-file-validation'
 
 describe('giới hạn tải ảnh HDSD', () => {
-  const limits = { maxImages: 2, maxImageMb: 1, maxDocumentMb: 20, maxPdfPages: 30 }
+  const limits = { maxImages: 2, maxImageMb: 1, maxDocumentMb: 20, maxPdfPages: 30, maxImportLeaflets: 20, maxImportMb: 100 }
   const image = (bytes: number) => new File([new Uint8Array(bytes)], 'trang.png', { type: 'image/png' })
 
   it('nhận đúng số ảnh và dung lượng tối đa', () => {

@@ -10,7 +10,7 @@ const settings = {
   extraction: { provider: 'deepseek', model: 'model', baseUrl, apiKeyConfigured: true, timeoutSeconds: 180 },
   sectionSplit: { enabled: false, minFound: 3 },
   image: { maxSide: 2400, quality: 85 },
-  upload: { maxImages: 20, maxImageMb: 5, maxDocumentMb: 20, maxPdfPages: 30 },
+  upload: { maxImages: 20, maxImageMb: 5, maxDocumentMb: 20, maxPdfPages: 30, maxImportLeaflets: 20, maxImportMb: 100 },
   feedback: { minorEditThreshold: 0.9 },
 }
 
@@ -18,14 +18,14 @@ describe('cấu hình giới hạn tải ảnh OCR', () => {
   it('đọc giá trị đang lưu và chỉ gửi trường thay đổi', () => {
     const loaded = ocrSettingsSchema.parse(settings)
     const values = toOcrFormValues(loaded)
-    expect(values.upload).toEqual({ maxImages: '20', maxImageMb: '5', maxDocumentMb: '20', maxPdfPages: '30' })
+    expect(values.upload).toEqual({ maxImages: '20', maxImageMb: '5', maxDocumentMb: '20', maxPdfPages: '30', maxImportLeaflets: '20', maxImportMb: '100' })
     values.upload.maxImageMb = '8'
     const patch = buildOcrSettingsPatch(loaded, ocrSettingsFormSchema(baseUrl).parse(values))
     expect(updateOcrSettingsSchema.parse(patch)).toEqual({ upload: { maxImageMb: 8 } })
   })
 
   it.each(['0', '-1', '1.5', '', 'abc'])('từ chối giá trị %j cho cả hai ô', (value) => {
-    const values = { ...toOcrFormValues(settings), upload: { maxImages: value, maxImageMb: value, maxDocumentMb: '20', maxPdfPages: '30' } }
+    const values = { ...toOcrFormValues(settings), upload: { maxImages: value, maxImageMb: value, maxDocumentMb: '20', maxPdfPages: '30', maxImportLeaflets: '20', maxImportMb: '100' } }
     const result = ocrSettingsFormSchema(baseUrl).safeParse(values)
     expect(result.error?.issues.map((issue) => issue.path.join('.'))).toEqual(['upload.maxImages', 'upload.maxImageMb'])
   })
