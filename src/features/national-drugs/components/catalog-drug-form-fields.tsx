@@ -49,10 +49,12 @@ type FieldsProps = {
   disabled?: boolean
   /** Thẻ "Thông tin thuốc" chỉ đọc, không dấu * (gắn tờ HDSD vào thuốc đã có). */
   infoReadOnly?: boolean
+  /** Dòng ghi chú nhỏ dưới tiêu đề thẻ "Thông tin thuốc". */
+  infoNote?: string
 }
 
 /** Thân form thuốc tự thêm: thẻ "Thông tin thuốc" (lưới 4 cột như form hàng hoá) và thẻ "Nội dung tờ HDSD". */
-export function CatalogDrugFormFields({ form, disabled, infoReadOnly }: FieldsProps) {
+export function CatalogDrugFormFields({ form, disabled, infoReadOnly, infoNote }: FieldsProps) {
   const text = (name: TextName, label: string, extra?: { placeholder?: string; required?: boolean }) => (
     <TextInputField
       form={form}
@@ -66,7 +68,7 @@ export function CatalogDrugFormFields({ form, disabled, infoReadOnly }: FieldsPr
   return (
     // Số cột theo bề rộng khung chứa, không theo màn hình: khung form kéo hẹp được khi điền từ tờ HDSD.
     <div className='@container space-y-4'>
-      <DrugFormSectionCard title='Thông tin thuốc'>
+      <DrugFormSectionCard title='Thông tin thuốc' description={infoNote}>
         <div className='space-y-3'>
           <div className='grid items-start gap-x-6 gap-y-3 @md:grid-cols-2 @3xl:grid-cols-4'>
             {text('name', 'Tên thuốc', { required: true })}

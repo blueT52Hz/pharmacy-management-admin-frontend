@@ -20,8 +20,8 @@ export const LEAFLET_SECTION_KEYS = LEAFLET_SECTIONS.map(([key]) => key as Leafl
 
 /** Trường của thẻ "Thông tin thuốc" mà tờ HDSD cũng đọc được (để đối chiếu với thuốc đích). */
 export const LEAFLET_INFO_FIELD_LABELS: Partial<Record<CatalogTextName, string>> = {
-  registrationNumber: 'Số đăng ký',
   name: 'Tên thuốc',
+  registrationNumber: 'Số đăng ký',
   ingredients: 'Hoạt chất',
   strength: 'Hàm lượng',
   dosageFormText: 'Dạng bào chế',

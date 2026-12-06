@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ClipboardPaste, ImageUp } from 'lucide-react'
@@ -21,7 +21,6 @@ import { LEAFLET_INFO_KEYS, LEAFLET_SECTION_KEYS } from './catalog-drug-field-gr
 import { LeafletAttachDqgPanel } from './leaflet-attach-dqg-panel'
 import { LeafletExtractedInfo } from './leaflet-extracted-info'
 import { LeafletFormNotice } from './leaflet-form-notice'
-import { mergeLeafletFieldsIntoDrugForm } from './merge-leaflet-fields-into-drug-form'
 import { useCatalogDrugLeafletPrefill } from './use-catalog-drug-leaflet-prefill'
 import { useCatalogDrugSave, type CatalogDrugMode } from './use-catalog-drug-save'
 
@@ -63,6 +62,16 @@ export function CatalogDrugDrawer({
   const leaflet = useCatalogDrugLeafletPrefill({ draftId, form, onClose: close })
   const target = draftId ? (leaflet.draft?.targetDrug ?? null) : null
   const attachOnly = target !== null && leaflet.mode === 'attach'
+
+  // `attach`: giá trị khối "Thông tin đọc từ tờ HDSD" (chỉ chỗ người dùng sửa; còn lại lấy từ máy đọc). Không ghi vào form thuốc.
+  const [infoEdits, setInfoEdits] = useState<Record<string, string>>({})
+  const [editsDraftId, setEditsDraftId] = useState(draftId)
+  if (editsDraftId !== draftId) {
+    setEditsDraftId(draftId)
+    setInfoEdits({})
+  }
+  const extracted = (leaflet.draft?.form?.drug ?? {}) as Record<string, string | null | undefined>
+  const infoValues = Object.fromEntries(LEAFLET_INFO_KEYS.map((k) => [k, infoEdits[k] ?? extracted[k] ?? '']))
   const save = useCatalogDrugSave({
     mode,
     draftId,
@@ -83,11 +92,9 @@ export function CatalogDrugDrawer({
   // Chỉ gắn thì không đòi các trường bắt buộc của thuốc.
   const confirmAttach = () => {
     if (!target || busy) return
-    // Thẻ "Thông tin thuốc" là thuốc đích (chỉ đọc): gửi field máy trích. Nội dung tờ HDSD lấy từ form người dùng đã sửa.
-    const extracted = leaflet.draft?.form?.drug
-    const values = extracted
-      ? mergeLeafletFieldsIntoDrugForm(emptyCatalogDrugForm(), extracted, LEAFLET_INFO_KEYS)
-      : emptyCatalogDrugForm()
+    // Thẻ "Thông tin thuốc" là thuốc đích (chỉ đọc): gửi giá trị khối đọc từ tờ (đã sửa). Nội dung tờ HDSD lấy từ form.
+    const values = emptyCatalogDrugForm()
+    for (const key of LEAFLET_INFO_KEYS) values[key] = infoValues[key] ?? ''
     const edited = form.getValues()
     for (const key of LEAFLET_SECTION_KEYS) values[key] = edited[key]
     void save.attachOnly(target.id, values)
@@ -101,7 +108,12 @@ export function CatalogDrugDrawer({
   const formNode = (
     <Form {...form}>
       <form id={FORM_ID} onSubmit={onFormSubmit} className={`${SCROLL_BODY} space-y-4 px-6 pb-4`}>
-        {draftId && leaflet.draft && <LeafletFormNotice draft={leaflet.draft} mode={leaflet.mode} form={form} />}
+        {draftId && leaflet.draft && <LeafletFormNotice
+            draft={leaflet.draft}
+            mode={leaflet.mode}
+            form={form}
+            leafletRegistration={infoValues.registrationNumber}
+          />}
         {save.dqgDuplicate && (
           <LeafletAttachDqgPanel
             drugs={save.dqgDuplicate}
@@ -110,11 +122,24 @@ export function CatalogDrugDrawer({
             onAttach={draftId && !target ? (drugId) => void save.attachOnly(drugId, form.getValues()) : undefined}
           />
         )}
-        {attachOnly && leaflet.draft && <LeafletExtractedInfo draft={leaflet.draft} />}
+        {attachOnly && (
+          <LeafletExtractedInfo
+            values={infoValues}
+            onChange={(key, value) => setInfoEdits((prev) => ({ ...prev, [key]: value }))}
+            disabled={save.pending}
+          />
+        )}
         <CatalogDrugFormFields
           form={form}
           disabled={save.pending}
           infoReadOnly={attachOnly}
+          infoNote={
+            attachOnly && target
+              ? target.source === 'DQG'
+                ? 'Thuốc đồng bộ từ CSDL Dược, không sửa ở đây.'
+                : 'Bạn không có quyền sửa thông tin thuốc.'
+              : undefined
+          }
         />
       </form>
     </Form>

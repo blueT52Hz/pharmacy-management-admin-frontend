@@ -1,28 +1,38 @@
-import type { DrugLeafletDraftDetail } from '@/api/contract'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { DrugFormSectionCard } from '@/features/drugs/components/drug-form-section-card'
-import { LEAFLET_INFO_FIELD_LABELS } from './catalog-drug-field-groups'
+import { LEAFLET_INFO_FIELD_LABELS, LEAFLET_INFO_KEYS } from './catalog-drug-field-groups'
 
-/** Khối "Thông tin đọc từ tờ HDSD" (chế độ gắn vào thuốc đã có): liệt kê thông tin thuốc máy đọc được từ tờ để đối chiếu với thuốc đích. */
-export function LeafletExtractedInfo({ draft }: { draft: DrugLeafletDraftDetail }) {
-  if (!draft.form) return null
-  const drug = draft.form.drug as Record<string, string | null | undefined>
-  const rows = Object.entries(LEAFLET_INFO_FIELD_LABELS)
-    .map(([key, label]) => [label, drug[key]?.trim()] as const)
-    .filter(([, value]) => !!value)
+type Props = {
+  /** Giá trị đang hiện ở từng ô (đã gồm chỗ người dùng sửa). */
+  values: Record<string, string>
+  onChange: (key: string, value: string) => void
+  disabled?: boolean
+}
+
+/**
+ * Khối "Thông tin đọc từ tờ HDSD" (chế độ gắn vào thuốc đã có): các ô sửa được, không ghi vào thuốc. Giá trị chỉ gửi
+ * kèm để BE đánh giá độ chính xác của máy đọc.
+ */
+export function LeafletExtractedInfo({ values, onChange, disabled }: Props) {
   return (
-    <DrugFormSectionCard title='Thông tin đọc từ tờ HDSD' description='Chỉ để đối chiếu, không thay đổi thông tin thuốc.'>
-      {rows.length === 0 ? (
-        <p className='text-muted-foreground text-sm'>Chưa đọc được thông tin nào từ tờ HDSD.</p>
-      ) : (
-        <dl className='grid gap-x-6 gap-y-3 text-sm @2xl:grid-cols-2'>
-          {rows.map(([label, value]) => (
-            <div key={label}>
-              <dt className='text-muted-foreground text-xs'>{label}</dt>
-              <dd className='whitespace-pre-wrap'>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+    <DrugFormSectionCard title='Thông tin đọc từ tờ HDSD'>
+      <p className='text-muted-foreground -mt-2 mb-3 text-xs'>
+        Sửa nếu máy đọc sai so với tờ. Chỉ dùng để đánh giá kết quả đọc, không thay đổi thông tin thuốc.
+      </p>
+      <div className='grid items-start gap-x-6 gap-y-3 @md:grid-cols-2 @3xl:grid-cols-4'>
+        {LEAFLET_INFO_KEYS.map((key) => (
+          <div key={key} className='space-y-2'>
+            <Label htmlFor={`leaflet-info-${key}`}>{LEAFLET_INFO_FIELD_LABELS[key]}</Label>
+            <Input
+              id={`leaflet-info-${key}`}
+              value={values[key] ?? ''}
+              onChange={(e) => onChange(key, e.target.value)}
+              disabled={disabled}
+            />
+          </div>
+        ))}
+      </div>
     </DrugFormSectionCard>
   )
 }
