@@ -8,9 +8,11 @@ import type { CatalogDrugFormValues } from './catalog-drug-form-schema'
 export function mergeLeafletFieldsIntoDrugForm(
   current: CatalogDrugFormValues,
   leaflet: LeafletDrugFields,
+  /** Chỉ đè các trường này (mặc định: mọi trường tờ HDSD). */
+  keys: readonly (keyof LeafletDrugFields)[] = leafletDrugFieldsSchema.keyof().options,
 ): CatalogDrugFormValues {
   const next = { ...current }
-  for (const key of leafletDrugFieldsSchema.keyof().options) {
+  for (const key of keys) {
     const value = leaflet[key]?.trim()
     if (value) next[key] = value
   }

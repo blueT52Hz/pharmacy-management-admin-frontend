@@ -16,6 +16,7 @@ export const MAX_UNZIPPED_MIB = 300
 
 export const ROOT_IMAGES_SOURCE = '(thư mục gốc của ZIP)'
 const ROOT_IMAGES_MESSAGE = 'Ảnh phải nằm trong thư mục, mỗi thư mục là 1 thuốc'
+const TAB_DOCUMENTS_HINT = 'ZIP có PDF/DOCX nhưng không có thư mục ảnh: tab "PDF / DOCX" phù hợp hơn, hệ thống vẫn nhận file ở đây'
 const SKIPPED_MESSAGE = 'Không phải ảnh, PDF hoặc DOCX'
 
 export type ImportEntry = { name: string; size: number }
@@ -36,9 +37,11 @@ export type ImportPlan = {
   skipped: number
   /** Lý do chặn gửi (rỗng = gửi được). */
   blockers: string[]
+  /** Gợi ý nhẹ, không chặn gửi. */
+  hints: string[]
 }
 
-const IMAGE_EXT = /\.(jpe?g|png|webp|heic)$/i
+const IMAGE_EXT = /\.(jpe?g|png|webp|heic|heif)$/i
 const JUNK_NAMES = new Set(['thumbs.db', 'desktop.ini'])
 
 const naturalCompare = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true })
@@ -66,6 +69,7 @@ function summarize(items: PlanItem[], blockers: string[]): ImportPlan {
     errors: sorted.filter((i) => i.status === 'ERROR').length,
     skipped: sorted.filter((i) => i.status === 'SKIPPED').length,
     blockers,
+    hints: [],
   }
 }
 
@@ -92,7 +96,8 @@ export function planFromZipEntries(entries: ImportEntry[], zipSize: number, limi
   const blockers: string[] = []
   if (zipSize > limits.maxImportMb * BYTES_PER_MIB) blockers.push(`File ZIP vượt quá ${limits.maxImportMb} MiB`)
   if (entries.length > MAX_ZIP_ENTRIES) blockers.push(`ZIP có quá ${MAX_ZIP_ENTRIES} mục`)
-  const unzipped = entries.reduce((sum, e) => sum + e.size, 0)
+  // Chỉ cộng entry sẽ dùng (bỏ file rác và thư mục), giống BE.
+  const unzipped = entries.reduce((sum, e) => (isJunkEntry(e.name.replaceAll('\\', '/')) ? sum : sum + e.size), 0)
   if (unzipped > MAX_UNZIPPED_MIB * BYTES_PER_MIB) blockers.push(`Tổng dung lượng sau giải nén vượt quá ${MAX_UNZIPPED_MIB} MiB`)
 
   const items: PlanItem[] = []
@@ -180,8 +185,16 @@ export function checkImportSelection(names: string[], tab: ImportTab): { zip: bo
   return { zip: zips.length === 1, error: null }
 }
 
-/** Tab Ảnh mà ZIP không có thư mục ảnh nào thì báo rõ thay vì chỉ "không có thuốc". */
+/**
+ * Tab Ảnh: ZIP không có thư mục ảnh nào thì báo rõ thay vì chỉ "không có thuốc"; ZIP có PDF/DOCX thì không chặn
+ * (BE vẫn nhận) và chỉ gợi ý.
+ */
 export function withTabHint(plan: ImportPlan, tab: ImportTab): ImportPlan {
-  if (tab !== 'images' || plan.items.some((i) => i.kind === 'IMAGES')) return plan
-  return { ...plan, blockers: ['ZIP không có thư mục ảnh nào (cần ảnh .jpg, .png, .webp, .heic nằm trong thư mục)', ...plan.blockers] }
+  if (tab !== 'images') return plan
+  if (plan.items.some((i) => i.kind === 'IMAGES')) return plan
+  if (plan.count > 0) return { ...plan, hints: [TAB_DOCUMENTS_HINT] }
+  return {
+    ...plan,
+    blockers: ['ZIP không có thư mục ảnh nào (cần ảnh .jpg, .png, .webp, .heic, .heif nằm trong thư mục)', ...plan.blockers],
+  }
 }

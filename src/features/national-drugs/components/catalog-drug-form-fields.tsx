@@ -6,10 +6,11 @@ import { SPECIAL_CONTROL_TYPE_OPTIONS } from '@/api/contract/special-control-typ
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { DrugFormSectionCard } from '@/features/drugs/components/drug-form-section-card'
+import { LEAFLET_SECTIONS, type CatalogTextName } from './catalog-drug-field-groups'
 import type { CatalogDrugFormValues } from './catalog-drug-form-schema'
 
 type CatalogDrugForm = UseFormReturn<CatalogDrugFormValues>
-type TextName = Exclude<keyof CatalogDrugFormValues, 'isPrescription' | 'specialControlType'>
+type TextName = CatalogTextName
 
 /** Ô chữ một dòng (`multiline` = ô nhiều dòng cho các mục nội dung tờ HDSD). Dấu * cho trường bắt buộc. */
 function TextInputField({ form, name, label, placeholder, required, multiline, disabled }: {
@@ -43,43 +44,15 @@ function TextInputField({ form, name, label, placeholder, required, multiline, d
   )
 }
 
-/** Các mục nội dung tờ HDSD (ô nhiều dòng), theo thứ tự thường gặp trên tờ hướng dẫn. */
-const LEAFLET_SECTIONS: [TextName, string][] = [
-  ['indications', 'Chỉ định'],
-  ['dosage', 'Liều dùng, cách dùng'],
-  ['contraindications', 'Chống chỉ định'],
-  ['sideEffects', 'Tác dụng không mong muốn'],
-  ['warnings', 'Thận trọng'],
-  ['interactions', 'Tương tác thuốc'],
-  ['pregnancyLactation', 'Phụ nữ có thai và cho con bú'],
-  ['overdose', 'Quá liều'],
-  ['storage', 'Bảo quản'],
-]
-
-/** Nhãn tiếng Việt của các trường tờ HDSD trích được, dùng khi liệt kê để đối chiếu. */
-export const LEAFLET_FIELD_LABELS: Partial<Record<TextName, string>> = {
-  registrationNumber: 'Số đăng ký',
-  name: 'Tên thuốc',
-  ingredients: 'Hoạt chất',
-  strength: 'Hàm lượng',
-  dosageFormText: 'Dạng bào chế',
-  packagingSpec: 'Quy cách đóng gói',
-  manufacturerName: 'Hãng sản xuất',
-  shelfLife: 'Hạn dùng',
-  ...Object.fromEntries(LEAFLET_SECTIONS),
-}
-
 type FieldsProps = {
   form: CatalogDrugForm
   disabled?: boolean
   /** Thẻ "Thông tin thuốc" chỉ đọc, không dấu * (gắn tờ HDSD vào thuốc đã có). */
   infoReadOnly?: boolean
-  /** Ẩn thẻ "Nội dung tờ HDSD" (nội dung tờ hiện ở khối riêng). */
-  hideLeafletSections?: boolean
 }
 
 /** Thân form thuốc tự thêm: thẻ "Thông tin thuốc" (lưới 4 cột như form hàng hoá) và thẻ "Nội dung tờ HDSD". */
-export function CatalogDrugFormFields({ form, disabled, infoReadOnly, hideLeafletSections }: FieldsProps) {
+export function CatalogDrugFormFields({ form, disabled, infoReadOnly }: FieldsProps) {
   const text = (name: TextName, label: string, extra?: { placeholder?: string; required?: boolean }) => (
     <TextInputField
       form={form}
@@ -149,13 +122,13 @@ export function CatalogDrugFormFields({ form, disabled, infoReadOnly, hideLeafle
           />
         </div>
       </DrugFormSectionCard>
-      {!hideLeafletSections && <DrugFormSectionCard title='Nội dung tờ HDSD'>
+      <DrugFormSectionCard title='Nội dung tờ HDSD'>
         <div className='grid gap-x-6 gap-y-3 @2xl:grid-cols-2'>
           {LEAFLET_SECTIONS.map(([name, label]) => (
             <TextInputField key={name} form={form} name={name} label={label} multiline disabled={disabled} />
           ))}
         </div>
-      </DrugFormSectionCard>}
+      </DrugFormSectionCard>
     </div>
   )
 }

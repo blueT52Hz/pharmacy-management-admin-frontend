@@ -94,6 +94,7 @@ export function LeafletImportTab({ tab, limits, files, onFiles, plan, reading, e
         <>
           <LeafletImportPlanList plan={plan} />
           {plan.blockers.map((b) => <p key={b} className='text-destructive text-sm'>{b}</p>)}
+          {plan.hints.map((h) => <p key={h} className='text-muted-foreground text-sm'>{h}</p>)}
         </>
       )}
     </div>

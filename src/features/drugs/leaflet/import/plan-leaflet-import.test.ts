@@ -69,9 +69,23 @@ describe('gom ZIP thành các thuốc', () => {
     expect(planFromZipEntries([e('a.pdf')], 10 * MIB + 1, limits).blockers[0]).toContain('10 MiB')
   })
 
-  it('tab Ảnh báo rõ khi ZIP không có thư mục ảnh', () => {
-    const plan = withTabHint(planFromZipEntries([e('a.pdf')], 1, limits), 'images')
+  it('tab Ảnh báo rõ khi ZIP không có thuốc nào và không có thư mục ảnh', () => {
+    const plan = withTabHint(planFromZipEntries([e('a.txt')], 1, limits), 'images')
     expect(plan.blockers[0]).toContain('không có thư mục ảnh')
+  })
+
+  it('tab Ảnh: ZIP chỉ có PDF/DOCX không chặn, chỉ gợi ý', () => {
+    const plan = withTabHint(planFromZipEntries([e('a.pdf')], 1, limits), 'images')
+    expect(plan.blockers).toEqual([])
+    expect(plan.hints).toHaveLength(1)
+  })
+
+  it('nhận ảnh .heif và tính dung lượng giải nén chỉ trên entry sẽ dùng', () => {
+    const ok = planFromZipEntries([e('a/1.heif')], 1, limits)
+    expect(ok.items[0]).toMatchObject({ kind: 'IMAGES', status: 'OK' })
+    const junk = planFromZipEntries([e('a.pdf'), e('__MACOSX/x.pdf', 400 * MIB), e('.hid', 400 * MIB), e('d/')], 1, limits)
+    expect(junk.blockers).toEqual([])
+    expect(planFromZipEntries([e('a.pdf', 301 * MIB)], 1, limits).blockers[0]).toContain('giải nén')
   })
 })
 

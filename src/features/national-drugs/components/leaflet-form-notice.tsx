@@ -25,7 +25,7 @@ export function LeafletFormNotice({ draft, mode, form }: Props) {
         <p>
           {mode === 'attach-update'
             ? `Cập nhật thuốc "${target.name}" theo tờ HDSD rồi gắn tờ vào thuốc.`
-            : `Gắn tờ HDSD vào thuốc "${target.name}". Thông tin thuốc giữ nguyên, phần dưới là nội dung đọc từ tờ để đối chiếu.`}
+            : `Gắn tờ HDSD vào thuốc "${target.name}". Thông tin thuốc giữ nguyên, nội dung tờ HDSD ở dưới sửa được trước khi gắn.`}
         </p>
       )}
       {mismatch && (

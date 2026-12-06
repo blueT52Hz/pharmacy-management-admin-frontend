@@ -21,7 +21,7 @@ export function useLeafletImportPlan(files: File[], tab: ImportTab, limits: Impo
     let cancelled = false
     readZipEntries(zipFile)
       .then((entries) => !cancelled && setZipRead({ file: zipFile, entries }))
-      // ZIP hỏng / đặt mật khẩu: fflate ném lỗi khi đọc danh mục.
+      // ZIP hỏng: fflate ném lỗi khi đọc danh mục. ZIP đặt mật khẩu thì bộ lọc trả false nên không ném, BE mới báo lỗi.
       .catch(() => !cancelled && setZipRead({ file: zipFile, entries: null }))
     return () => {
       cancelled = true
@@ -41,6 +41,6 @@ export function useLeafletImportPlan(files: File[], tab: ImportTab, limits: Impo
     return planFromFiles(files.map((f) => ({ name: f.name, size: f.size })), limits)
   }, [limits, check.error, zipFile, read, files, tab])
 
-  const error = check.error ?? (zipBroken ? 'Không đọc được file ZIP (file hỏng hoặc đặt mật khẩu)' : null)
+  const error = check.error ?? (zipBroken ? 'Không đọc được file ZIP (file hỏng)' : null)
   return { plan, reading, error }
 }

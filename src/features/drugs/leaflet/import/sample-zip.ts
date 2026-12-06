@@ -16,7 +16,7 @@ ds-anh
 Quy tắc:
 - Mỗi thư mục chứa ảnh là ảnh của 1 thuốc (1 tờ HDSD). Tên thư mục được lưu làm tên nguồn của bản nháp.
 - Ảnh trong thư mục được sắp theo tên (trang-2 trước trang-10), nên đặt tên có số trang.
-- Nhận ảnh .jpg, .jpeg, .png, .webp, .heic. Ảnh phải nằm trong thư mục, ảnh để ngoài cùng sẽ bị báo lỗi.
+- Nhận ảnh .jpg, .jpeg, .png, .webp, .heic, .heif. Ảnh phải nằm trong thư mục, ảnh để ngoài cùng sẽ bị báo lỗi.
 - Có hay không thư mục bọc ngoài (như ds-anh) đều được.
 - Thư mục hệ thống như __MACOSX, file .DS_Store, Thumbs.db được bỏ qua.
 - Xoá các thư mục mẫu và file này, đặt ảnh thật của bạn rồi nén lại thành ZIP.
@@ -61,5 +61,5 @@ export function downloadSampleZip(tab: ImportTab) {
   a.href = url
   a.download = name
   a.click()
-  URL.revokeObjectURL(url)
+  setTimeout(() => URL.revokeObjectURL(url), 0)
 }

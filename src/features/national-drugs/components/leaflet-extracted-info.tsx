@@ -1,12 +1,12 @@
 import type { DrugLeafletDraftDetail } from '@/api/contract'
 import { DrugFormSectionCard } from '@/features/drugs/components/drug-form-section-card'
-import { LEAFLET_FIELD_LABELS } from './catalog-drug-form-fields'
+import { LEAFLET_INFO_FIELD_LABELS } from './catalog-drug-field-groups'
 
-/** Khối "Thông tin đọc từ tờ HDSD" (chế độ gắn vào thuốc đã có): liệt kê giá trị máy trích được để đối chiếu. */
+/** Khối "Thông tin đọc từ tờ HDSD" (chế độ gắn vào thuốc đã có): liệt kê thông tin thuốc máy đọc được từ tờ để đối chiếu với thuốc đích. */
 export function LeafletExtractedInfo({ draft }: { draft: DrugLeafletDraftDetail }) {
   if (!draft.form) return null
   const drug = draft.form.drug as Record<string, string | null | undefined>
-  const rows = Object.entries(LEAFLET_FIELD_LABELS)
+  const rows = Object.entries(LEAFLET_INFO_FIELD_LABELS)
     .map(([key, label]) => [label, drug[key]?.trim()] as const)
     .filter(([, value]) => !!value)
   return (

@@ -43,13 +43,13 @@ export const LEAFLET_TEXT_MAX_LENGTH = 200_000
 
 export const BYTES_PER_MIB = 1024 * 1024
 const positiveInteger = z.number({ error: 'Nhập số nguyên' }).int('Nhập số nguyên').positive('Phải lớn hơn 0')
-export const leafletUploadLimitsSchema = z.strictObject({
+export const leafletUploadLimitsSchema = z.object({
   maxImages: positiveInteger.max(1_000, 'Tối đa 1000 ảnh'),
   maxImageMb: positiveInteger.max(Math.floor(Number.MAX_SAFE_INTEGER / BYTES_PER_MIB), 'Dung lượng quá lớn'),
   maxDocumentMb: positiveInteger.max(100, 'Tối đa 100 MiB'),
   maxPdfPages: positiveInteger.max(500, 'Tối đa 500 trang'),
-  maxImportLeaflets: positiveInteger.max(200, 'Tối đa 200 thuốc'),
-  maxImportMb: positiveInteger.max(500, 'Tối đa 500 MiB'),
+  maxImportLeaflets: positiveInteger.max(50, 'Tối đa 50 thuốc'),
+  maxImportMb: positiveInteger.max(100, 'Tối đa 100 MiB'),
 })
 export type LeafletUploadLimits = z.infer<typeof leafletUploadLimitsSchema>
 
