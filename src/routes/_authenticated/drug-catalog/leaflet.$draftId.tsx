@@ -16,7 +16,7 @@ function LeafletReviewRoute() {
       key={draftId}
       draftId={draftId}
       onContinueToForm={(id) => void navigate({ to: '/drug-catalog', search: { leafletForm: id } })}
-      onBack={() => void navigate({ to: '/drug-catalog' })}
+      onBack={() => void navigate({ to: '/drug-catalog', search: { leafletDrafts: true } })}
     />
   )
 }
