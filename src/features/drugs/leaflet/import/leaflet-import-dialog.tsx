@@ -26,7 +26,9 @@ type Props = {
 /** Nhập danh sách HDSD: 2 tab (ảnh trong ZIP, PDF/DOCX), xem trước trước khi gửi, rồi bảng kết quả theo từng thuốc. */
 export function LeafletImportDialog({ open, onOpenChange, onViewDrafts }: Props) {
   const [tab, setTab] = useState<ImportTab>('images')
-  const [files, setFiles] = useState<File[]>([])
+  // Mỗi tab giữ danh sách riêng: chuyển tab không làm mất danh sách của tab kia.
+  const [filesByTab, setFilesByTab] = useState<Record<ImportTab, File[]>>({ images: [], documents: [] })
+  const files = filesByTab[tab]
   const [result, setResult] = useState<LeafletImportResult | null>(null)
   const importDrafts = useImportDrugLeafletDrafts()
 
@@ -38,7 +40,7 @@ export function LeafletImportDialog({ open, onOpenChange, onViewDrafts }: Props)
   const canSubmit = limitsReady && !!plan && plan.blockers.length === 0 && !error && !importDrafts.isPending
 
   const reset = () => {
-    setFiles([])
+    setFilesByTab({ images: [], documents: [] })
     setResult(null)
   }
 
@@ -88,10 +90,7 @@ export function LeafletImportDialog({ open, onOpenChange, onViewDrafts }: Props)
           ) : (
             <Tabs
               value={tab}
-              onValueChange={(v) => {
-                setTab(v as ImportTab)
-                setFiles([])
-              }}
+              onValueChange={(v) => setTab(v as ImportTab)}
             >
               <TabsList className='mb-3'>
                 <TabsTrigger value='images' disabled={importDrafts.isPending}>Ảnh (ZIP)</TabsTrigger>
@@ -102,11 +101,11 @@ export function LeafletImportDialog({ open, onOpenChange, onViewDrafts }: Props)
                   <LeafletImportTab
                     tab={t}
                     limits={limits}
-                    files={files}
-                    onFiles={setFiles}
-                    plan={plan}
-                    reading={reading}
-                    error={error}
+                    files={filesByTab[t]}
+                    onFiles={(next) => setFilesByTab((m) => ({ ...m, [t]: next }))}
+                    plan={t === tab ? plan : null}
+                    reading={t === tab && reading}
+                    error={t === tab ? error : null}
                     disabled={importDrafts.isPending}
                   />
                 </TabsContent>

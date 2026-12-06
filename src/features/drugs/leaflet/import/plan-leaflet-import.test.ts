@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { zipSync } from 'fflate'
 import {
-  checkImportSelection, planFromFiles, planFromZipEntries, ROOT_IMAGES_SOURCE, withTabHint, type ImportLimits,
+  filterPicked, mergePicked, planFromFiles, planFromZipEntries, planImport, ROOT_IMAGES_SOURCE, withTabHint, type ImportLimits,
 } from './plan-leaflet-import'
 import { listZipEntries } from './read-zip-entries'
 
@@ -93,7 +93,7 @@ describe('nhiều file lẻ', () => {
   it('mỗi file 1 thuốc, đuôi khác chặn gửi', () => {
     const plan = planFromFiles([e('b.pdf'), e('a.docx'), e('anh.jpg')], limits)
     expect(plan.count).toBe(2)
-    expect(plan.blockers[0]).toContain('không phải PDF/DOCX')
+    expect(plan.blockers[0]).toContain('không phải ZIP/PDF/DOCX')
   })
 
   it('chặn khi tổng dung lượng vượt giới hạn', () => {
@@ -101,17 +101,60 @@ describe('nhiều file lẻ', () => {
   })
 })
 
-describe('kiểm lựa chọn theo tab', () => {
-  it('tab Ảnh chỉ nhận 1 ZIP', () => {
-    expect(checkImportSelection(['a.zip'], 'images')).toEqual({ zip: true, error: null })
-    expect(checkImportSelection(['a.pdf'], 'images').error).not.toBeNull()
-    expect(checkImportSelection(['a.zip', 'b.zip'], 'images').error).not.toBeNull()
+describe('gộp nhiều file', () => {
+  const zipA = { name: 'a.zip', size: 1000, entries: [e('x/1.jpg'), e('y/1.jpg')] }
+  const zipB = { name: 'b.zip', size: 1000, entries: [e('z/1.jpg'), e('r.jpg')] }
+
+  it('nhiều ZIP gộp mục, có tiền tố tên zip, ảnh ở gốc cũng có tiền tố', () => {
+    const plan = planImport([zipA, zipB], { ...limits, maxImportLeaflets: 5 })
+    expect(plan.items.map((i) => [i.source, i.status])).toEqual([
+      ['a.zip/x', 'OK'], ['a.zip/y', 'OK'], ['b.zip/(thư mục gốc của ZIP)', 'ERROR'], ['b.zip/z', 'OK'],
+    ])
+    expect(plan.count).toBe(3)
+    expect(plan.fileCount).toBe(2)
+    expect(plan.totalBytes).toBe(2000)
   })
 
-  it('tab PDF/DOCX nhận 1 ZIP hoặc nhiều file, không trộn', () => {
-    expect(checkImportSelection(['a.zip'], 'documents')).toEqual({ zip: true, error: null })
-    expect(checkImportSelection(['a.pdf', 'b.docx'], 'documents')).toEqual({ zip: false, error: null })
-    expect(checkImportSelection(['a.zip', 'b.pdf'], 'documents').error).not.toBeNull()
+  it('đúng 1 ZIP thì không tiền tố', () => {
+    expect(planImport([zipA], limits).items.map((i) => i.source)).toEqual(['x', 'y'])
+  })
+
+  it('ZIP + PDF: ZIP có tiền tố, PDF lẻ là tên file', () => {
+    const plan = planImport([zipA, { name: 'c.pdf', size: 10 }], limits)
+    expect(plan.items.map((i) => i.source)).toEqual(['a.zip/x', 'a.zip/y', 'c.pdf'])
+    expect(plan.blockers).toEqual([])
+  })
+
+  it('chốt an toàn tính gộp mọi ZIP', () => {
+    const big = (name: string) => ({ name, size: 10, entries: [e('d/1.pdf', 160 * MIB)] })
+    expect(planImport([big('a.zip'), big('b.zip')], limits).blockers.join()).toContain('giải nén')
+    const many = (name: string) => ({ name, size: 10, entries: Array.from({ length: 600 }, (_, i) => e(`f${i}.txt`)) })
+    expect(planImport([many('a.zip'), many('b.zip')], limits).blockers.join()).toContain('1000')
+  })
+
+  it('chặn khi số file vượt giới hạn hoặc tổng dung lượng vượt', () => {
+    const docs = ['a', 'b', 'c', 'd'].map((n) => ({ name: `${n}.pdf`, size: 10 }))
+    expect(planImport(docs, limits).blockers.join()).toContain('Tối đa 3 file')
+    expect(planImport([{ name: 'a.zip', size: 6 * MIB, entries: [e('a.pdf')] }, { name: 'b.pdf', size: 6 * MIB }], limits).blockers[0]).toContain('10 MiB')
+  })
+})
+
+describe('chọn cộng dồn', () => {
+  const f = (name: string, size = 1, lastModified = 1) => new File([new Uint8Array(size)], name, { lastModified })
+
+  it('thêm vào danh sách theo thứ tự, bỏ trùng tên + dung lượng + ngày sửa', () => {
+    const first = mergePicked([], [f('1.pdf')])
+    const next = mergePicked(first, [f('1.pdf'), f('2.pdf'), f('1.pdf', 2)])
+    expect(next.map((x) => [x.name, x.size])).toEqual([['1.pdf', 1], ['2.pdf', 1], ['1.pdf', 2]])
+  })
+
+  it('tab Ảnh chỉ nhận ZIP, tab PDF/DOCX nhận ZIP/PDF/DOCX, ảnh lẻ bị từ chối', () => {
+    const picked = [f('a.zip'), f('b.pdf'), f('c.docx'), f('d.jpg'), f('e.txt')]
+    expect(filterPicked(picked, 'images').accepted.map((x) => x.name)).toEqual(['a.zip'])
+    const docs = filterPicked(picked, 'documents')
+    expect(docs.accepted.map((x) => x.name)).toEqual(['a.zip', 'b.pdf', 'c.docx'])
+    expect(docs.rejected).toHaveLength(2)
+    expect(docs.rejected[0]).toContain('ZIP')
   })
 })
 

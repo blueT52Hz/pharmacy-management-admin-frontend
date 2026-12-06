@@ -39,6 +39,9 @@ export type ImportPlan = {
   blockers: string[]
   /** Gợi ý nhẹ, không chặn gửi. */
   hints: string[]
+  /** Số file trong danh sách và tổng dung lượng (byte). */
+  fileCount: number
+  totalBytes: number
 }
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|heic|heif)$/i
@@ -70,6 +73,8 @@ function summarize(items: PlanItem[], blockers: string[]): ImportPlan {
     skipped: sorted.filter((i) => i.status === 'SKIPPED').length,
     blockers,
     hints: [],
+    fileCount: 0,
+    totalBytes: 0,
   }
 }
 
@@ -91,15 +96,11 @@ function countBlockers(count: number, limits: ImportLimits): string[] {
   return []
 }
 
-/** Gom entry trong ZIP thành các thuốc dự kiến. `zipSize` = dung lượng file ZIP (kiểm `maxImportMb`). */
-export function planFromZipEntries(entries: ImportEntry[], zipSize: number, limits: ImportLimits): ImportPlan {
-  const blockers: string[] = []
-  if (zipSize > limits.maxImportMb * BYTES_PER_MIB) blockers.push(`File ZIP vượt quá ${limits.maxImportMb} MiB`)
-  if (entries.length > MAX_ZIP_ENTRIES) blockers.push(`ZIP có quá ${MAX_ZIP_ENTRIES} mục`)
-  // Chỉ cộng entry sẽ dùng (bỏ file rác và thư mục), giống BE.
-  const unzipped = entries.reduce((sum, e) => (isJunkEntry(e.name.replaceAll('\\', '/')) ? sum : sum + e.size), 0)
-  if (unzipped > MAX_UNZIPPED_MIB * BYTES_PER_MIB) blockers.push(`Tổng dung lượng sau giải nén vượt quá ${MAX_UNZIPPED_MIB} MiB`)
+/** Một file trong danh sách chọn. ZIP kèm `entries` đã đọc (danh mục, không giải nén); file khác thì `entries` bỏ trống. */
+export type ImportInput = { name: string; size: number; entries?: ImportEntry[] }
 
+/** Gom entry của 1 ZIP thành các mục dự kiến; `prefix` (tên ZIP + "/") để trống khi cả lô chỉ có 1 file. */
+function zipItems(entries: ImportEntry[], prefix: string, limits: ImportLimits): PlanItem[] {
   const items: PlanItem[] = []
   const folders = new Map<string, ImportEntry[]>()
   const rootImages: ImportEntry[] = []
@@ -108,13 +109,13 @@ export function planFromZipEntries(entries: ImportEntry[], zipSize: number, limi
     if (isJunkEntry(name)) continue
     const doc = docKind(name)
     if (doc) {
-      items.push(documentItem(name, entry.size, doc, limits))
+      items.push(documentItem(prefix + name, entry.size, doc, limits))
     } else if (IMAGE_EXT.test(name)) {
       const slash = name.lastIndexOf('/')
       if (slash < 0) rootImages.push(entry)
       else folders.set(name.slice(0, slash), [...(folders.get(name.slice(0, slash)) ?? []), entry])
     } else {
-      items.push({ source: name, kind: null, imageCount: 0, status: 'SKIPPED', reason: SKIPPED_MESSAGE })
+      items.push({ source: prefix + name, kind: null, imageCount: 0, status: 'SKIPPED', reason: SKIPPED_MESSAGE })
     }
   }
 
@@ -127,62 +128,103 @@ export function planFromZipEntries(entries: ImportEntry[], zipSize: number, limi
           ? `Ảnh ${baseName(oversize.name)} vượt quá ${limits.maxImageMb} MiB`
           : null
     items.push({
-      source: folder, kind: 'IMAGES', imageCount: images.length, status: reason ? 'ERROR' : 'OK', reason,
+      source: prefix + folder, kind: 'IMAGES', imageCount: images.length, status: reason ? 'ERROR' : 'OK', reason,
     })
   }
   if (rootImages.length > 0) {
     items.push({
-      source: ROOT_IMAGES_SOURCE, kind: 'IMAGES', imageCount: rootImages.length, status: 'ERROR',
+      source: prefix + ROOT_IMAGES_SOURCE, kind: 'IMAGES', imageCount: rootImages.length, status: 'ERROR',
       reason: ROOT_IMAGES_MESSAGE,
     })
   }
-
-  const plan = summarize(items, blockers)
-  plan.blockers.push(...countBlockers(plan.count, limits))
-  return plan
+  return items
 }
 
-/** Chọn nhiều file lẻ: mỗi PDF/DOCX là 1 thuốc; đuôi khác phải bỏ đi vì BE từ chối cả lô. */
-export function planFromFiles(files: ImportEntry[], limits: ImportLimits): ImportPlan {
+/**
+ * Xem trước cả danh sách file (ZIP và/hoặc PDF/DOCX lẻ), gộp như BE: tổng dung lượng mọi file, số file, chốt an toàn
+ * (1000 entry, 300 MiB giải nén) tính gộp mọi ZIP. Có >1 file thì mục từ ZIP mang tiền tố `<tên zip>/`; đúng 1 file thì không.
+ */
+export function planImport(inputs: ImportInput[], limits: ImportLimits): ImportPlan {
   const blockers: string[] = []
-  const items: PlanItem[] = []
-  for (const file of files) {
-    const kind = docKind(file.name)
-    if (kind) {
-      items.push(documentItem(file.name, file.size, kind, limits))
-    } else {
-      items.push({
-        source: file.name, kind: null, imageCount: 0, status: 'ERROR',
-        reason: 'Chỉ nhận PDF hoặc DOCX (ảnh phải đưa vào file ZIP)',
-      })
-    }
-  }
-  if (items.some((i) => i.kind === null)) blockers.push('Có file không phải PDF/DOCX, hãy bỏ các file đó khỏi danh sách')
-  const total = files.reduce((sum, f) => sum + f.size, 0)
+  const prefixed = inputs.length > 1
+  const total = inputs.reduce((sum, f) => sum + f.size, 0)
   if (total > limits.maxImportMb * BYTES_PER_MIB) {
     blockers.push(`Tổng dung lượng ${mib(total).toFixed(1)} MiB vượt quá ${limits.maxImportMb} MiB`)
   }
+  if (inputs.length > limits.maxImportLeaflets) {
+    blockers.push(`Tối đa ${limits.maxImportLeaflets} file mỗi lần (đang chọn ${inputs.length})`)
+  }
+
+  const items: PlanItem[] = []
+  let entryCount = 0
+  let unzipped = 0
+  for (const input of inputs) {
+    if (input.entries) {
+      entryCount += input.entries.length
+      // Chỉ cộng entry sẽ dùng (bỏ file rác và thư mục), giống BE.
+      unzipped += input.entries.reduce((sum, e) => (isJunkEntry(e.name.replaceAll('\\', '/')) ? sum : sum + e.size), 0)
+      items.push(...zipItems(input.entries, prefixed ? `${input.name}/` : '', limits))
+      continue
+    }
+    const kind = docKind(input.name)
+    if (kind) items.push(documentItem(input.name, input.size, kind, limits))
+    else {
+      items.push({
+        source: input.name, kind: null, imageCount: 0, status: 'ERROR',
+        reason: 'Chỉ nhận ZIP, PDF hoặc DOCX (ảnh phải đưa vào file ZIP)',
+      })
+      blockers.push(`File ${input.name} không phải ZIP/PDF/DOCX, hãy bỏ khỏi danh sách`)
+    }
+  }
+  if (entryCount > MAX_ZIP_ENTRIES) blockers.push(`Các ZIP có tổng cộng quá ${MAX_ZIP_ENTRIES} mục`)
+  if (unzipped > MAX_UNZIPPED_MIB * BYTES_PER_MIB) {
+    blockers.push(`Tổng dung lượng sau giải nén vượt quá ${MAX_UNZIPPED_MIB} MiB`)
+  }
+
   const plan = summarize(items, blockers)
   plan.blockers.push(...countBlockers(plan.count, limits))
-  return plan
+  return { ...plan, fileCount: inputs.length, totalBytes: total }
+}
+
+/** Gom entry trong 1 ZIP (tiện cho test và trường hợp đơn). */
+export function planFromZipEntries(entries: ImportEntry[], zipSize: number, limits: ImportLimits): ImportPlan {
+  return planImport([{ name: 'zip', size: zipSize, entries }], limits)
+}
+
+/** Nhiều file lẻ PDF/DOCX. */
+export function planFromFiles(files: ImportEntry[], limits: ImportLimits): ImportPlan {
+  return planImport(files, limits)
 }
 
 export type ImportTab = 'images' | 'documents'
 
-const isZip = (name: string) => /\.zip$/i.test(name)
+export const isZip = (name: string) => /\.zip$/i.test(name)
 
-/** Kiểm lựa chọn file theo tab trước khi đọc: trả lý do không hợp lệ, hoặc `zip` cho biết cần đọc ZIP hay không. */
-export function checkImportSelection(names: string[], tab: ImportTab): { zip: boolean; error: string | null } {
-  const zips = names.filter(isZip)
-  if (names.length === 0) return { zip: false, error: 'Chọn file để nhập' }
-  if (tab === 'images') {
-    if (names.length !== 1 || zips.length !== 1) return { zip: false, error: 'Tab này chỉ nhận đúng 1 file ZIP' }
-    return { zip: true, error: null }
+const fileKey = (f: File) => `${f.name}|${f.size}|${f.lastModified}`
+
+/** Lọc file vừa chọn theo tab: tab Ảnh chỉ nhận ZIP; tab PDF/DOCX nhận ZIP, PDF, DOCX. Trả file hợp lệ và lý do từ chối. */
+export function filterPicked(picked: File[], tab: ImportTab): { accepted: File[]; rejected: string[] } {
+  const accepted: File[] = []
+  const rejected: string[] = []
+  for (const f of picked) {
+    if (isZip(f.name) || (tab === 'documents' && docKind(f.name))) accepted.push(f)
+    else if (IMAGE_EXT.test(f.name)) rejected.push(`${f.name}: ảnh lẻ không được nhận, hãy nén vào file ZIP (mỗi thuốc 1 thư mục)`)
+    else rejected.push(`${f.name}: ${tab === 'images' ? 'tab này chỉ nhận file ZIP' : 'chỉ nhận ZIP, PDF hoặc DOCX'}`)
   }
-  if (zips.length > 0 && names.length > 1) {
-    return { zip: false, error: 'Chọn 1 file ZIP, hoặc nhiều file PDF/DOCX, không trộn lẫn' }
+  return { accepted, rejected }
+}
+
+/** Thêm file vào danh sách cộng dồn, giữ thứ tự chọn, bỏ trùng (cùng tên + dung lượng + ngày sửa). */
+export function mergePicked(current: File[], added: File[]): File[] {
+  const seen = new Set(current.map(fileKey))
+  const next = [...current]
+  for (const f of added) {
+    const key = fileKey(f)
+    if (seen.has(key)) continue
+    seen.add(key)
+    next.push(f)
   }
-  return { zip: zips.length === 1, error: null }
+  return next
 }
 
 /**

@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
-import { FileArchive, Loader2, X } from 'lucide-react'
-import type { LeafletUploadLimits } from '@/api/contract'
+import { File as FileIcon, FileArchive, FileText, Loader2, X } from 'lucide-react'
+import { toast } from 'sonner'
+import { BYTES_PER_MIB, type LeafletUploadLimits } from '@/api/contract'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { LeafletImportPlanList } from './leaflet-import-plan-list'
 import { LeafletImportStructure } from './leaflet-import-structure'
-import type { ImportPlan, ImportTab } from './plan-leaflet-import'
+import { filterPicked, isZip, mergePicked, type ImportPlan, type ImportTab } from './plan-leaflet-import'
 
 type Props = {
   tab: ImportTab
@@ -27,27 +28,37 @@ const ACCEPT: Record<ImportTab, string> = {
 export function LeafletImportTab({ tab, limits, files, onFiles, plan, reading, error, disabled }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
-  const multiple = tab === 'documents'
 
   const take = (list: FileList | null) => {
     if (!list || list.length === 0) return
     // Sao chép trước khi xoá giá trị input: FileList là đối tượng sống.
-    const picked = Array.from(list)
-    onFiles(multiple ? picked : picked.slice(0, 1))
-    if (inputRef.current) inputRef.current.value = ''
+    const { accepted, rejected } = filterPicked(Array.from(list), tab)
+    if (rejected.length > 0) toast.error('Bỏ qua file không hợp lệ', { description: rejected.join('\n') })
+    if (accepted.length > 0) onFiles(mergePicked(files, accepted))
   }
 
   const limitText =
     tab === 'images'
-      ? `Tối đa ${limits.maxImportLeaflets} thuốc, ZIP tối đa ${limits.maxImportMb} MiB, mỗi thuốc tối đa ${limits.maxImages} ảnh (${limits.maxImageMb} MiB mỗi ảnh)`
-      : `Tối đa ${limits.maxImportLeaflets} thuốc, ZIP hoặc tổng file tối đa ${limits.maxImportMb} MiB, mỗi file tối đa ${limits.maxDocumentMb} MiB`
+      ? `Tối đa ${limits.maxImportLeaflets} thuốc và ${limits.maxImportLeaflets} file, tổng tối đa ${limits.maxImportMb} MiB, mỗi thuốc tối đa ${limits.maxImages} ảnh (${limits.maxImageMb} MiB mỗi ảnh)`
+      : `Tối đa ${limits.maxImportLeaflets} thuốc và ${limits.maxImportLeaflets} file, tổng tối đa ${limits.maxImportMb} MiB, mỗi file tối đa ${limits.maxDocumentMb} MiB`
 
   return (
     <div className='min-w-0 space-y-3'>
       <LeafletImportStructure tab={tab} />
       <p className='text-muted-foreground text-xs'>{limitText}</p>
 
-      <input ref={inputRef} type='file' multiple={multiple} accept={ACCEPT[tab]} className='hidden' onChange={(e) => take(e.target.files)} />
+      <input
+        ref={inputRef}
+        type='file'
+        multiple
+        accept={ACCEPT[tab]}
+        className='hidden'
+        onChange={(e) => {
+          take(e.target.files)
+          // Đặt lại để chọn lại đúng file vừa chọn (sau khi xoá) vẫn kích hoạt onChange.
+          e.target.value = ''
+        }}
+      />
       <button
         type='button'
         disabled={disabled}
@@ -69,18 +80,42 @@ export function LeafletImportTab({ tab, limits, files, onFiles, plan, reading, e
       >
         <FileArchive className='text-primary size-6' />
         <span className='font-medium'>
-          {files.length > 0 ? 'Chọn lại' : tab === 'images' ? 'Kéo thả hoặc bấm để chọn file ZIP' : 'Kéo thả hoặc bấm để chọn ZIP, hoặc nhiều file PDF/DOCX'}
+          {tab === 'images' ? 'Kéo thả hoặc bấm để chọn file ZIP' : 'Kéo thả hoặc bấm để chọn ZIP, PDF, DOCX'}
+        </span>
+        <span className='text-muted-foreground text-xs'>
+          Chọn nhiều lần được, file mới được thêm vào danh sách (file ở thư mục khác nhau cũng được)
         </span>
       </button>
 
       {files.length > 0 && (
-        <div className='flex items-start justify-between gap-2 text-sm'>
-          <p className='text-muted-foreground min-w-0 break-words'>
-            {files.length === 1 ? files[0].name : `Đã chọn ${files.length} file`}
-          </p>
-          <Button type='button' variant='ghost' size='sm' disabled={disabled} onClick={() => onFiles([])}>
-            <X className='size-4' /> Bỏ chọn
-          </Button>
+        <div className='space-y-2'>
+          <div className='flex items-center justify-between gap-2 text-sm'>
+            <p className='font-medium'>Đã chọn {files.length} file</p>
+            <Button type='button' variant='ghost' size='sm' disabled={disabled} onClick={() => onFiles([])}>
+              <X className='size-4' /> Xoá tất cả
+            </Button>
+          </div>
+          <ul className='max-h-40 divide-y overflow-y-auto rounded-md border text-sm'>
+            {files.map((f, i) => (
+              <li key={`${f.name}-${f.size}-${f.lastModified}`} className='flex items-center gap-2 px-3 py-1.5'>
+                {isZip(f.name) ? <FileArchive className='text-primary size-4 shrink-0' /> : /\.(pdf|docx)$/i.test(f.name) ? <FileText className='text-primary size-4 shrink-0' /> : <FileIcon className='size-4 shrink-0' />}
+                <span className='min-w-0 flex-1 truncate' title={f.name}>{f.name}</span>
+                <span className='text-muted-foreground shrink-0 text-xs'>{(f.size / BYTES_PER_MIB).toFixed(2)} MiB</span>
+                <Button
+                  type='button' variant='ghost' size='icon' className='size-6' disabled={disabled}
+                  aria-label={`Xoá ${f.name}`} onClick={() => onFiles(files.filter((_, j) => j !== i))}
+                >
+                  <X className='size-4' />
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {plan && (
+            <p className='text-muted-foreground text-xs'>
+              {plan.fileCount} file - {(plan.totalBytes / BYTES_PER_MIB).toFixed(1)} MiB / giới hạn {limits.maxImportMb} MiB -{' '}
+              {plan.count} thuốc / giới hạn {limits.maxImportLeaflets}
+            </p>
+          )}
         </div>
       )}
 
@@ -89,7 +124,7 @@ export function LeafletImportTab({ tab, limits, files, onFiles, plan, reading, e
           <Loader2 className='size-4 animate-spin' /> Đang đọc danh sách trong ZIP...
         </p>
       )}
-      {files.length > 0 && error && <p className='text-destructive text-sm'>{error}</p>}
+      {error && <p className='text-destructive text-sm'>{error}</p>}
       {plan && (
         <>
           <LeafletImportPlanList plan={plan} />
