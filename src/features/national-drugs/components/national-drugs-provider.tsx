@@ -21,6 +21,12 @@ type NationalDrugsContextType = {
   /** Dialog dán text tờ HDSD - cũng mở chồng lên drawer thêm thuốc, dùng chung `uploadTargetId`. */
   textOpen: boolean
   setTextOpen: React.Dispatch<React.SetStateAction<boolean>>
+  /** Dialog nhập HDSD hàng loạt. */
+  importOpen: boolean
+  setImportOpen: React.Dispatch<React.SetStateAction<boolean>>
+  /** Dialog danh sách bản nháp HDSD (nâng lên đây để dialog nhập mở được sau khi nhập xong). */
+  draftsOpen: boolean
+  setDraftsOpen: React.Dispatch<React.SetStateAction<boolean>>
   /** Thuốc sẽ nhận tờ HDSD đang tải lên hoặc dán; null = để thêm thuốc mới. */
   uploadTargetId: string | null
   setUploadTargetId: React.Dispatch<React.SetStateAction<string | null>>
@@ -44,6 +50,8 @@ export function NationalDrugsProvider({ children }: { children: React.ReactNode 
   const [uploadOpen, setUploadOpen] = useState(false)
   const [textOpen, setTextOpen] = useState(false)
   const [uploadTargetId, setUploadTargetId] = useState<string | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
+  const [draftsOpen, setDraftsOpen] = useState(false)
 
   // Bỏ tham số khỏi URL, để tải lại trang không mở lại drawer.
   useEffect(() => {
@@ -61,6 +69,7 @@ export function NationalDrugsProvider({ children }: { children: React.ReactNode 
       value={{
         open, setOpen, currentRow, setCurrentRow, leafletDraftId, setLeafletDraftId, openLeafletDraft,
         uploadOpen, setUploadOpen, textOpen, setTextOpen, uploadTargetId, setUploadTargetId,
+        importOpen, setImportOpen, draftsOpen, setDraftsOpen,
       }}
     >
       {children}

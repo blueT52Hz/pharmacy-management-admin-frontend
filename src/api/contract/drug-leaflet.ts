@@ -70,6 +70,10 @@ export const drugLeafletDraftSummarySchema = z.object({
   /** ISO 8601 */
   createdAt: z.string(),
   createdBy: userRefSchema,
+  /** Tên thư mục/file nguồn khi nhập hàng loạt; null với bản nháp tải lẻ (thiếu ở dữ liệu cũ thì coi là null). */
+  sourceName: z.string().nullable().default(null),
+  /** READY nhưng không đọc được chữ nào (vd DOCX chỉ chứa ảnh). */
+  textEmpty: z.boolean().default(false),
 })
 export type DrugLeafletDraftSummary = z.infer<typeof drugLeafletDraftSummarySchema>
 
@@ -129,6 +133,26 @@ export const drugLeafletDraftDetailSchema = drugLeafletDraftSummarySchema.extend
     .default(null),
 })
 export type DrugLeafletDraftDetail = z.infer<typeof drugLeafletDraftDetailSchema>
+
+/** Kết quả `POST /drug-leaflet-draft/import`: mỗi thuốc/mục trong lô một dòng. */
+export const leafletImportItemSchema = z.object({
+  /** Đường dẫn thư mục (ảnh) hoặc đường dẫn file trong ZIP / tên file. */
+  source: z.string(),
+  kind: z.enum(['IMAGES', 'PDF', 'DOCX']).nullable(),
+  imageCount: z.number().int(),
+  status: z.enum(['CREATED', 'FAILED', 'SKIPPED']),
+  draftId: z.string().nullable(),
+  message: z.string().nullable(),
+})
+export type LeafletImportItem = z.infer<typeof leafletImportItemSchema>
+export const leafletImportResultSchema = z.object({
+  total: z.number().int(),
+  created: z.number().int(),
+  failed: z.number().int(),
+  skipped: z.number().int(),
+  items: z.array(leafletImportItemSchema),
+})
+export type LeafletImportResult = z.infer<typeof leafletImportResultSchema>
 
 /** Kết quả `PUT /drug-leaflet-draft/:id/text`: lưu bản đang sửa và so với bản raw. */
 export const leafletTextEvaluationSchema = z.object({

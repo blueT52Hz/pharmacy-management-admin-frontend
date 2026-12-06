@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { FolderUp, Plus } from 'lucide-react'
 import { isLeafletImportEnabled } from '@/api/hooks/use-drug-leaflet-drafts'
 import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
@@ -7,16 +7,25 @@ import { LeafletDraftsButton } from '@/features/drugs/leaflet/leaflet-drafts-but
 import { useNationalDrugsContext } from './national-drugs-provider'
 
 /**
- * "Bản nháp HDSD (N)" + "Thêm thuốc". Chỉ có ở chế độ BE thật (mock không có API thêm thuốc) và khi có quyền
+ * "Bản nháp HDSD (N)" + "Nhập HDSD hàng loạt" + "Thêm thuốc". Chỉ có ở chế độ BE thật (mock không có API thêm thuốc) và khi có quyền
  * `product:create`.
  */
 export function NationalDrugsPrimaryButtons() {
-  const { setOpen, setCurrentRow, setLeafletDraftId, openLeafletDraft } = useNationalDrugsContext()
+  const {
+    setOpen, setCurrentRow, setLeafletDraftId, openLeafletDraft, setImportOpen, draftsOpen, setDraftsOpen,
+  } = useNationalDrugsContext()
   const canCreate = useCan('product:create')
   if (!canCreate || !isRealDomain('national-drug')) return null
   return (
     <>
-      {isLeafletImportEnabled() && <LeafletDraftsButton onOpenDraft={openLeafletDraft} />}
+      {isLeafletImportEnabled() && (
+        <>
+          <LeafletDraftsButton onOpenDraft={openLeafletDraft} listOpen={draftsOpen} onListOpenChange={setDraftsOpen} />
+          <Button variant='outline' size='sm' onClick={() => setImportOpen(true)}>
+            <FolderUp className='size-4' /> Nhập HDSD hàng loạt
+          </Button>
+        </>
+      )}
       <Button
         data-tour='national-drugs-add'
         size='sm'
