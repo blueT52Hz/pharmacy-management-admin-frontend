@@ -7,7 +7,7 @@ import { LeafletDraftsButton } from '@/features/drugs/leaflet/leaflet-drafts-but
 import { useNationalDrugsContext } from './national-drugs-provider'
 
 /**
- * "Bản nháp HDSD (N)" + "Nhập HDSD hàng loạt" + "Thêm thuốc". Chỉ có ở chế độ BE thật (mock không có API thêm thuốc) và khi có quyền
+ * "Bản nháp HDSD (N)" + "Nhập danh sách HDSD" + "Thêm thuốc". Chỉ có ở chế độ BE thật (mock không có API thêm thuốc) và khi có quyền
  * `product:create`.
  */
 export function NationalDrugsPrimaryButtons() {
@@ -22,7 +22,7 @@ export function NationalDrugsPrimaryButtons() {
         <>
           <LeafletDraftsButton onOpenDraft={openLeafletDraft} listOpen={draftsOpen} onListOpenChange={setDraftsOpen} />
           <Button variant='outline' size='sm' onClick={() => setImportOpen(true)}>
-            <FolderUp className='size-4' /> Nhập HDSD hàng loạt
+            <FolderUp className='size-4' /> Nhập danh sách HDSD
           </Button>
         </>
       )}

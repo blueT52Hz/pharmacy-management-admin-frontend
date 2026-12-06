@@ -21,7 +21,7 @@ type NationalDrugsContextType = {
   /** Dialog dán text tờ HDSD - cũng mở chồng lên drawer thêm thuốc, dùng chung `uploadTargetId`. */
   textOpen: boolean
   setTextOpen: React.Dispatch<React.SetStateAction<boolean>>
-  /** Dialog nhập HDSD hàng loạt. */
+  /** Dialog nhập danh sách HDSD. */
   importOpen: boolean
   setImportOpen: React.Dispatch<React.SetStateAction<boolean>>
   /** Dialog danh sách bản nháp HDSD (nâng lên đây để dialog nhập mở được sau khi nhập xong). */

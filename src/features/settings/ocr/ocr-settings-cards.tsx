@@ -75,13 +75,13 @@ export function OcrProcessingCards({ editing }: { editing: boolean }) {
         <OcrSectionSplitSwitch disabled={!editing} />
         <OcrTextField name='sectionSplit.minFound' label='Số tiêu đề tối thiểu' inputMode='numeric' disabled={!editing} />
       </SettingsRow>
-      <SettingsRow title='Tải tờ hướng dẫn' desc='Giới hạn áp dụng cho mỗi lần tải tờ HDSD. Dung lượng nhập hàng loạt tính theo file ZIP hoặc tổng các file chọn.'>
+      <SettingsRow title='Tải tờ hướng dẫn' desc='Giới hạn áp dụng cho mỗi lần tải tờ HDSD. Dung lượng nhập danh sách HDSD tính theo file ZIP hoặc tổng các file chọn.'>
         <OcrTextField name='upload.maxImages' label='Số ảnh tối đa mỗi lần' unit='ảnh' inputMode='numeric' disabled={!editing} />
         <OcrTextField name='upload.maxImageMb' label='Dung lượng tối đa mỗi ảnh' unit='MiB' inputMode='numeric' disabled={!editing} />
         <OcrTextField name='upload.maxDocumentMb' label='Dung lượng tối đa mỗi tài liệu' unit='MiB' inputMode='numeric' disabled={!editing} />
         <OcrTextField name='upload.maxPdfPages' label='Số trang PDF tối đa' unit='trang' inputMode='numeric' disabled={!editing} />
-        <OcrTextField name='upload.maxImportLeaflets' label='Số thuốc tối đa mỗi lần nhập hàng loạt' unit='thuốc' inputMode='numeric' disabled={!editing} />
-        <OcrTextField name='upload.maxImportMb' label='Dung lượng tối đa khi nhập hàng loạt' unit='MiB' inputMode='numeric' disabled={!editing} />
+        <OcrTextField name='upload.maxImportLeaflets' label='Số thuốc tối đa mỗi lần nhập danh sách HDSD' unit='thuốc' inputMode='numeric' disabled={!editing} />
+        <OcrTextField name='upload.maxImportMb' label='Dung lượng tối đa khi nhập danh sách HDSD' unit='MiB' inputMode='numeric' disabled={!editing} />
       </SettingsRow>
       <SettingsRow title='Tối ưu ảnh' desc='Thu nhỏ trước khi đọc.'>
         <OcrTextField name='image.maxSide' label='Cạnh dài tối đa' unit='px' inputMode='numeric' disabled={!editing} />

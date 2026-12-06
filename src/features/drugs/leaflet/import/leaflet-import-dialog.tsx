@@ -23,7 +23,7 @@ type Props = {
   onViewDrafts: () => void
 }
 
-/** Nhập HDSD hàng loạt: 2 tab (ảnh trong ZIP, PDF/DOCX), xem trước trước khi gửi, rồi bảng kết quả theo từng thuốc. */
+/** Nhập danh sách HDSD: 2 tab (ảnh trong ZIP, PDF/DOCX), xem trước trước khi gửi, rồi bảng kết quả theo từng thuốc. */
 export function LeafletImportDialog({ open, onOpenChange, onViewDrafts }: Props) {
   const [tab, setTab] = useState<ImportTab>('images')
   const [files, setFiles] = useState<File[]>([])
@@ -70,7 +70,7 @@ export function LeafletImportDialog({ open, onOpenChange, onViewDrafts }: Props)
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={`${SCROLL_DIALOG_CONTENT} sm:max-w-2xl`}>
         <DialogHeader className='px-6 pt-5 pb-3 text-start'>
-          <DialogTitle>Nhập HDSD hàng loạt</DialogTitle>
+          <DialogTitle>Nhập danh sách HDSD</DialogTitle>
           <DialogDescription>
             Mỗi thuốc tạo thành 1 bản nháp chưa gắn thuốc. Đọc chữ xong bạn đối chiếu, gán số đăng ký và duyệt từng bản nháp.
           </DialogDescription>
