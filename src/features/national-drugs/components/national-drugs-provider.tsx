@@ -18,7 +18,10 @@ type NationalDrugsContextType = {
   /** Dialog tải tờ HDSD - tách khỏi `open` vì nó mở CHỒNG lên drawer thêm thuốc. */
   uploadOpen: boolean
   setUploadOpen: React.Dispatch<React.SetStateAction<boolean>>
-  /** Thuốc sẽ nhận tờ HDSD đang tải lên; null = tải để thêm thuốc mới. */
+  /** Dialog dán text tờ HDSD - cũng mở chồng lên drawer thêm thuốc, dùng chung `uploadTargetId`. */
+  textOpen: boolean
+  setTextOpen: React.Dispatch<React.SetStateAction<boolean>>
+  /** Thuốc sẽ nhận tờ HDSD đang tải lên hoặc dán; null = để thêm thuốc mới. */
   uploadTargetId: string | null
   setUploadTargetId: React.Dispatch<React.SetStateAction<string | null>>
   /** "Mở" một bản nháp: sang màn đối chiếu và duyệt. */
@@ -39,6 +42,7 @@ export function NationalDrugsProvider({ children }: { children: React.ReactNode 
   const [currentRow, setCurrentRow] = useState<NationalDrugRow | null>(null)
   const [leafletDraftId, setLeafletDraftId] = useState<string | null>(leafletForm ?? null)
   const [uploadOpen, setUploadOpen] = useState(false)
+  const [textOpen, setTextOpen] = useState(false)
   const [uploadTargetId, setUploadTargetId] = useState<string | null>(null)
 
   // Bỏ tham số khỏi URL, để tải lại trang không mở lại drawer.
@@ -48,6 +52,7 @@ export function NationalDrugsProvider({ children }: { children: React.ReactNode 
 
   const openLeafletDraft = (draftId: string) => {
     setUploadOpen(false)
+    setTextOpen(false)
     void globalNavigate({ to: '/drug-catalog/leaflet/$draftId', params: { draftId } })
   }
 
@@ -55,7 +60,7 @@ export function NationalDrugsProvider({ children }: { children: React.ReactNode 
     <NationalDrugsContext
       value={{
         open, setOpen, currentRow, setCurrentRow, leafletDraftId, setLeafletDraftId, openLeafletDraft,
-        uploadOpen, setUploadOpen, uploadTargetId, setUploadTargetId,
+        uploadOpen, setUploadOpen, textOpen, setTextOpen, uploadTargetId, setUploadTargetId,
       }}
     >
       {children}
