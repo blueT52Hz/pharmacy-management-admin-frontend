@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  isZip, planImport, withTabHint, type ImportEntry, type ImportInput, type ImportLimits, type ImportPlan,
-  type ImportTab,
+  isZip, planImport, type ImportEntry, type ImportInput, type ImportLimits, type ImportPlan,
 } from './plan-leaflet-import'
 import { readZipEntries } from './read-zip-entries'
 
@@ -12,7 +11,7 @@ type ZipReads = Map<File, ImportEntry[] | null>
  * Xem trước lô nhập từ danh sách file đã chọn. Mỗi ZIP được đọc bất đồng bộ 1 lần (chỉ danh mục, không giải nén).
  * `error`: có ZIP không đọc được (nêu tên); `plan = null` khi chưa tính được (đang đọc, chưa có giới hạn, danh sách rỗng).
  */
-export function useLeafletImportPlan(files: File[], tab: ImportTab, limits: ImportLimits | undefined) {
+export function useLeafletImportPlan(files: File[], limits: ImportLimits | undefined) {
   const [reads, setReads] = useState<ZipReads>(() => new Map())
 
   useEffect(() => {
@@ -39,10 +38,10 @@ export function useLeafletImportPlan(files: File[], tab: ImportTab, limits: Impo
     const inputs: ImportInput[] = files.map((f) => ({
       name: f.name, size: f.size, entries: isZip(f.name) ? (reads.get(f) ?? []) : undefined,
     }))
-    return withTabHint(planImport(inputs, limits), tab)
+    return planImport(inputs, limits)
     // `broken` suy ra từ `reads`, đã nằm trong deps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [limits, files, reading, reads, tab])
+  }, [limits, files, reading, reads])
 
   const error = broken.length > 0 ? `Không đọc được file ZIP (file hỏng): ${broken.join(', ')}` : null
   return { plan, reading, error }

@@ -16,7 +16,7 @@ export const MAX_UNZIPPED_MIB = 300
 
 export const ROOT_IMAGES_SOURCE = '(thư mục gốc của ZIP)'
 const ROOT_IMAGES_MESSAGE = 'Ảnh phải nằm trong thư mục, mỗi thư mục là 1 thuốc'
-const TAB_DOCUMENTS_HINT = 'ZIP có PDF/DOCX nhưng không có thư mục ảnh: tab "PDF / DOCX" phù hợp hơn, hệ thống vẫn nhận file ở đây'
+const LOOSE_IMAGE_MESSAGE = 'Ảnh phải nén trong file ZIP, mỗi thư mục là ảnh của 1 thuốc'
 const SKIPPED_MESSAGE = 'Không phải ảnh, PDF hoặc DOCX'
 
 export type ImportEntry = { name: string; size: number }
@@ -37,8 +37,6 @@ export type ImportPlan = {
   skipped: number
   /** Lý do chặn gửi (rỗng = gửi được). */
   blockers: string[]
-  /** Gợi ý nhẹ, không chặn gửi. */
-  hints: string[]
   /** Số file trong danh sách và tổng dung lượng (byte). */
   fileCount: number
   totalBytes: number
@@ -72,7 +70,6 @@ function summarize(items: PlanItem[], blockers: string[]): ImportPlan {
     errors: sorted.filter((i) => i.status === 'ERROR').length,
     skipped: sorted.filter((i) => i.status === 'SKIPPED').length,
     blockers,
-    hints: [],
     fileCount: 0,
     totalBytes: 0,
   }
@@ -196,20 +193,18 @@ export function planFromFiles(files: ImportEntry[], limits: ImportLimits): Impor
   return planImport(files, limits)
 }
 
-export type ImportTab = 'images' | 'documents'
-
 export const isZip = (name: string) => /\.zip$/i.test(name)
 
 const fileKey = (f: File) => `${f.name}|${f.size}|${f.lastModified}`
 
-/** Lọc file vừa chọn theo tab: tab Ảnh chỉ nhận ZIP; tab PDF/DOCX nhận ZIP, PDF, DOCX. Trả file hợp lệ và lý do từ chối. */
-export function filterPicked(picked: File[], tab: ImportTab): { accepted: File[]; rejected: string[] } {
+/** Lọc file vừa chọn: nhận ZIP, PDF, DOCX. Trả file hợp lệ và lý do từ chối (ảnh lẻ phải nén vào ZIP). */
+export function filterPicked(picked: File[]): { accepted: File[]; rejected: string[] } {
   const accepted: File[] = []
   const rejected: string[] = []
   for (const f of picked) {
-    if (isZip(f.name) || (tab === 'documents' && docKind(f.name))) accepted.push(f)
-    else if (IMAGE_EXT.test(f.name)) rejected.push(`${f.name}: ảnh lẻ không được nhận, hãy nén vào file ZIP (mỗi thuốc 1 thư mục)`)
-    else rejected.push(`${f.name}: ${tab === 'images' ? 'tab này chỉ nhận file ZIP' : 'chỉ nhận ZIP, PDF hoặc DOCX'}`)
+    if (isZip(f.name) || docKind(f.name)) accepted.push(f)
+    else if (IMAGE_EXT.test(f.name)) rejected.push(`${f.name}: ${LOOSE_IMAGE_MESSAGE}`)
+    else rejected.push(`${f.name}: chỉ nhận ZIP, PDF hoặc DOCX`)
   }
   return { accepted, rejected }
 }
@@ -225,18 +220,4 @@ export function mergePicked(current: File[], added: File[]): File[] {
     next.push(f)
   }
   return next
-}
-
-/**
- * Tab Ảnh: ZIP không có thư mục ảnh nào thì báo rõ thay vì chỉ "không có thuốc"; ZIP có PDF/DOCX thì không chặn
- * (BE vẫn nhận) và chỉ gợi ý.
- */
-export function withTabHint(plan: ImportPlan, tab: ImportTab): ImportPlan {
-  if (tab !== 'images') return plan
-  if (plan.items.some((i) => i.kind === 'IMAGES')) return plan
-  if (plan.count > 0) return { ...plan, hints: [TAB_DOCUMENTS_HINT] }
-  return {
-    ...plan,
-    blockers: ['ZIP không có thư mục ảnh nào (cần ảnh .jpg, .png, .webp, .heic, .heif nằm trong thư mục)', ...plan.blockers],
-  }
 }

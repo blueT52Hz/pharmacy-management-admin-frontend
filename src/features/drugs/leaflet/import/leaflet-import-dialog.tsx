@@ -8,12 +8,10 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
 import { SCROLL_BODY, SCROLL_DIALOG_CONTENT } from '@/components/ui/scroll-layout'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { leafletErrorMessage } from '../leaflet-error-message'
 import { LeafletUploadLimitsStatus } from '../leaflet-upload-limits-status'
 import { LeafletImportResultView } from './leaflet-import-result'
-import { LeafletImportTab } from './leaflet-import-tab'
-import type { ImportTab } from './plan-leaflet-import'
+import { LeafletImportPicker } from './leaflet-import-picker'
 import { useLeafletImportPlan } from './use-leaflet-import-plan'
 
 type Props = {
@@ -23,24 +21,21 @@ type Props = {
   onViewDrafts: () => void
 }
 
-/** Nhập danh sách HDSD: 2 tab (ảnh trong ZIP, PDF/DOCX), xem trước trước khi gửi, rồi bảng kết quả theo từng thuốc. */
+/** Nhập danh sách HDSD: chọn ZIP/PDF/DOCX trộn lẫn, xem trước trước khi gửi, rồi bảng kết quả theo từng thuốc. */
 export function LeafletImportDialog({ open, onOpenChange, onViewDrafts }: Props) {
-  const [tab, setTab] = useState<ImportTab>('images')
-  // Mỗi tab giữ danh sách riêng: chuyển tab không làm mất danh sách của tab kia.
-  const [filesByTab, setFilesByTab] = useState<Record<ImportTab, File[]>>({ images: [], documents: [] })
-  const files = filesByTab[tab]
+  const [files, setFiles] = useState<File[]>([])
   const [result, setResult] = useState<LeafletImportResult | null>(null)
   const importDrafts = useImportDrugLeafletDrafts()
 
   const limitsQuery = useLeafletUploadLimits(open && result === null)
   const limits = limitsQuery.data
-  const { plan, reading, error } = useLeafletImportPlan(files, tab, limits)
+  const { plan, reading, error } = useLeafletImportPlan(files, limits)
   // Không gửi theo giới hạn cũ trong cache khi đang làm mới hoặc làm mới lỗi.
   const limitsReady = !limitsQuery.isFetching && !limitsQuery.isError
   const canSubmit = limitsReady && !!plan && plan.blockers.length === 0 && !error && !importDrafts.isPending
 
   const reset = () => {
-    setFilesByTab({ images: [], documents: [] })
+    setFiles([])
     setResult(null)
   }
 
@@ -88,29 +83,15 @@ export function LeafletImportDialog({ open, onOpenChange, onViewDrafts }: Props)
               onRetry={() => void limitsQuery.refetch()}
             />
           ) : (
-            <Tabs
-              value={tab}
-              onValueChange={(v) => setTab(v as ImportTab)}
-            >
-              <TabsList className='mb-3'>
-                <TabsTrigger value='images' disabled={importDrafts.isPending}>Ảnh (ZIP)</TabsTrigger>
-                <TabsTrigger value='documents' disabled={importDrafts.isPending}>PDF/DOCX</TabsTrigger>
-              </TabsList>
-              {(['images', 'documents'] as const).map((t) => (
-                <TabsContent key={t} value={t}>
-                  <LeafletImportTab
-                    tab={t}
-                    limits={limits}
-                    files={filesByTab[t]}
-                    onFiles={(next) => setFilesByTab((m) => ({ ...m, [t]: next }))}
-                    plan={t === tab ? plan : null}
-                    reading={t === tab && reading}
-                    error={t === tab ? error : null}
-                    disabled={importDrafts.isPending}
-                  />
-                </TabsContent>
-              ))}
-            </Tabs>
+            <LeafletImportPicker
+              limits={limits}
+              files={files}
+              onFiles={setFiles}
+              plan={plan}
+              reading={reading}
+              error={error}
+              disabled={importDrafts.isPending}
+            />
           )}
         </div>
 

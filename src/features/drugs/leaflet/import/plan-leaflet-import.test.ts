@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { zipSync } from 'fflate'
 import {
-  filterPicked, mergePicked, planFromFiles, planFromZipEntries, planImport, ROOT_IMAGES_SOURCE, withTabHint, type ImportLimits,
+  filterPicked, mergePicked, planFromFiles, planFromZipEntries, planImport, ROOT_IMAGES_SOURCE, type ImportLimits,
 } from './plan-leaflet-import'
 import { listZipEntries } from './read-zip-entries'
 
@@ -67,17 +67,6 @@ describe('gom ZIP thành các thuốc', () => {
     const many = ['a', 'b', 'c', 'd'].map((n) => e(`${n}.pdf`))
     expect(planFromZipEntries(many, 1, limits).blockers[0]).toContain('Tối đa 3 thuốc')
     expect(planFromZipEntries([e('a.pdf')], 10 * MIB + 1, limits).blockers[0]).toContain('10 MiB')
-  })
-
-  it('tab Ảnh báo rõ khi ZIP không có thuốc nào và không có thư mục ảnh', () => {
-    const plan = withTabHint(planFromZipEntries([e('a.txt')], 1, limits), 'images')
-    expect(plan.blockers[0]).toContain('không có thư mục ảnh')
-  })
-
-  it('tab Ảnh: ZIP chỉ có PDF/DOCX không chặn, chỉ gợi ý', () => {
-    const plan = withTabHint(planFromZipEntries([e('a.pdf')], 1, limits), 'images')
-    expect(plan.blockers).toEqual([])
-    expect(plan.hints).toHaveLength(1)
   })
 
   it('nhận ảnh .heif và tính dung lượng giải nén chỉ trên entry sẽ dùng', () => {
@@ -148,13 +137,13 @@ describe('chọn cộng dồn', () => {
     expect(next.map((x) => [x.name, x.size])).toEqual([['1.pdf', 1], ['2.pdf', 1], ['1.pdf', 2]])
   })
 
-  it('tab Ảnh chỉ nhận ZIP, tab PDF/DOCX nhận ZIP/PDF/DOCX, ảnh lẻ bị từ chối', () => {
+  it('nhận ZIP/PDF/DOCX trộn lẫn, từ chối ảnh lẻ và đuôi khác kèm lý do', () => {
     const picked = [f('a.zip'), f('b.pdf'), f('c.docx'), f('d.jpg'), f('e.txt')]
-    expect(filterPicked(picked, 'images').accepted.map((x) => x.name)).toEqual(['a.zip'])
-    const docs = filterPicked(picked, 'documents')
-    expect(docs.accepted.map((x) => x.name)).toEqual(['a.zip', 'b.pdf', 'c.docx'])
-    expect(docs.rejected).toHaveLength(2)
-    expect(docs.rejected[0]).toContain('ZIP')
+    const r = filterPicked(picked)
+    expect(r.accepted.map((x) => x.name)).toEqual(['a.zip', 'b.pdf', 'c.docx'])
+    expect(r.rejected).toHaveLength(2)
+    expect(r.rejected[0]).toContain('Ảnh phải nén trong file ZIP')
+    expect(r.rejected[1]).toContain('chỉ nhận ZIP, PDF hoặc DOCX')
   })
 })
 

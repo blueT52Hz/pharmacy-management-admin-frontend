@@ -6,10 +6,9 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { LeafletImportPlanList } from './leaflet-import-plan-list'
 import { LeafletImportStructure } from './leaflet-import-structure'
-import { filterPicked, isZip, mergePicked, type ImportPlan, type ImportTab } from './plan-leaflet-import'
+import { filterPicked, isZip, mergePicked, type ImportPlan } from './plan-leaflet-import'
 
 type Props = {
-  tab: ImportTab
   limits: LeafletUploadLimits
   files: File[]
   onFiles: (files: File[]) => void
@@ -19,39 +18,33 @@ type Props = {
   disabled: boolean
 }
 
-const ACCEPT: Record<ImportTab, string> = {
-  images: '.zip,application/zip',
-  documents: '.zip,application/zip,.pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-}
+const ACCEPT = '.zip,application/zip,.pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
-/** Một tab của dialog nhập: hướng dẫn, ô chọn file (kéo-thả), giới hạn hiện hành và xem trước. */
-export function LeafletImportTab({ tab, limits, files, onFiles, plan, reading, error, disabled }: Props) {
+/** Khu chọn file của dialog nhập: hướng dẫn, ô chọn file (kéo-thả), giới hạn hiện hành và xem trước. */
+export function LeafletImportPicker({ limits, files, onFiles, plan, reading, error, disabled }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
 
   const take = (list: FileList | null) => {
     if (!list || list.length === 0) return
     // Sao chép trước khi xoá giá trị input: FileList là đối tượng sống.
-    const { accepted, rejected } = filterPicked(Array.from(list), tab)
+    const { accepted, rejected } = filterPicked(Array.from(list))
     if (rejected.length > 0) toast.error('Bỏ qua file không hợp lệ', { description: rejected.join('\n') })
     if (accepted.length > 0) onFiles(mergePicked(files, accepted))
   }
 
-  const limitText =
-    tab === 'images'
-      ? `Tối đa ${limits.maxImportLeaflets} thuốc và ${limits.maxImportLeaflets} file, tổng tối đa ${limits.maxImportMb} MiB, mỗi thuốc tối đa ${limits.maxImages} ảnh (${limits.maxImageMb} MiB mỗi ảnh)`
-      : `Tối đa ${limits.maxImportLeaflets} thuốc và ${limits.maxImportLeaflets} file, tổng tối đa ${limits.maxImportMb} MiB, mỗi file tối đa ${limits.maxDocumentMb} MiB`
+  const limitText = `Tối đa ${limits.maxImportLeaflets} thuốc và ${limits.maxImportLeaflets} file, tổng tối đa ${limits.maxImportMb} MiB, mỗi thuốc tối đa ${limits.maxImages} ảnh (${limits.maxImageMb} MiB mỗi ảnh), mỗi file PDF/DOCX tối đa ${limits.maxDocumentMb} MiB`
 
   return (
     <div className='min-w-0 space-y-3'>
-      <LeafletImportStructure tab={tab} />
+      <LeafletImportStructure />
       <p className='text-muted-foreground text-xs'>{limitText}</p>
 
       <input
         ref={inputRef}
         type='file'
         multiple
-        accept={ACCEPT[tab]}
+        accept={ACCEPT}
         className='hidden'
         onChange={(e) => {
           take(e.target.files)
@@ -79,9 +72,7 @@ export function LeafletImportTab({ tab, limits, files, onFiles, plan, reading, e
         )}
       >
         <FileArchive className='text-primary size-6' />
-        <span className='font-medium'>
-          {tab === 'images' ? 'Kéo thả hoặc bấm để chọn file ZIP' : 'Kéo thả hoặc bấm để chọn ZIP, PDF, DOCX'}
-        </span>
+        <span className='font-medium'>Kéo thả hoặc bấm để chọn ZIP, PDF, DOCX</span>
         <span className='text-muted-foreground text-xs'>
           Chọn nhiều lần được, file mới được thêm vào danh sách (file ở thư mục khác nhau cũng được)
         </span>
@@ -129,7 +120,6 @@ export function LeafletImportTab({ tab, limits, files, onFiles, plan, reading, e
         <>
           <LeafletImportPlanList plan={plan} />
           {plan.blockers.map((b) => <p key={b} className='text-destructive text-sm'>{b}</p>)}
-          {plan.hints.map((h) => <p key={h} className='text-muted-foreground text-sm'>{h}</p>)}
         </>
       )}
     </div>
