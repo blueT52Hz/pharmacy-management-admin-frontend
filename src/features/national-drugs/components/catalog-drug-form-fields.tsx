@@ -56,10 +56,39 @@ const LEAFLET_SECTIONS: [TextName, string][] = [
   ['storage', 'Bảo quản'],
 ]
 
+/** Nhãn tiếng Việt của các trường tờ HDSD trích được, dùng khi liệt kê để đối chiếu. */
+export const LEAFLET_FIELD_LABELS: Partial<Record<TextName, string>> = {
+  registrationNumber: 'Số đăng ký',
+  name: 'Tên thuốc',
+  ingredients: 'Hoạt chất',
+  strength: 'Hàm lượng',
+  dosageFormText: 'Dạng bào chế',
+  packagingSpec: 'Quy cách đóng gói',
+  manufacturerName: 'Hãng sản xuất',
+  shelfLife: 'Hạn dùng',
+  ...Object.fromEntries(LEAFLET_SECTIONS),
+}
+
+type FieldsProps = {
+  form: CatalogDrugForm
+  disabled?: boolean
+  /** Thẻ "Thông tin thuốc" chỉ đọc, không dấu * (gắn tờ HDSD vào thuốc đã có). */
+  infoReadOnly?: boolean
+  /** Ẩn thẻ "Nội dung tờ HDSD" (nội dung tờ hiện ở khối riêng). */
+  hideLeafletSections?: boolean
+}
+
 /** Thân form thuốc tự thêm: thẻ "Thông tin thuốc" (lưới 4 cột như form hàng hoá) và thẻ "Nội dung tờ HDSD". */
-export function CatalogDrugFormFields({ form, disabled }: { form: CatalogDrugForm; disabled?: boolean }) {
+export function CatalogDrugFormFields({ form, disabled, infoReadOnly, hideLeafletSections }: FieldsProps) {
   const text = (name: TextName, label: string, extra?: { placeholder?: string; required?: boolean }) => (
-    <TextInputField form={form} name={name} label={label} disabled={disabled} {...extra} />
+    <TextInputField
+      form={form}
+      name={name}
+      label={label}
+      disabled={disabled || infoReadOnly}
+      {...extra}
+      required={extra?.required && !infoReadOnly}
+    />
   )
   return (
     // Số cột theo bề rộng khung chứa, không theo màn hình: khung form kéo hẹp được khi điền từ tờ HDSD.
@@ -84,7 +113,7 @@ export function CatalogDrugFormFields({ form, disabled }: { form: CatalogDrugFor
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Loại kiểm soát đặc biệt</FormLabel>
-                  <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))} disabled={disabled}>
+                  <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))} disabled={disabled || infoReadOnly}>
                     <FormControl>
                       <SelectTrigger className='w-full'>
                         <SelectValue />
@@ -110,7 +139,7 @@ export function CatalogDrugFormFields({ form, disabled }: { form: CatalogDrugFor
               <FormItem>
                 <div className='flex items-center gap-2'>
                   <FormControl>
-                    <Switch checked={field.value} onCheckedChange={field.onChange} disabled={disabled} />
+                    <Switch checked={field.value} onCheckedChange={field.onChange} disabled={disabled || infoReadOnly} />
                   </FormControl>
                   <FormLabel className='font-normal'>Thuốc kê đơn</FormLabel>
                 </div>
@@ -120,13 +149,13 @@ export function CatalogDrugFormFields({ form, disabled }: { form: CatalogDrugFor
           />
         </div>
       </DrugFormSectionCard>
-      <DrugFormSectionCard title='Nội dung tờ HDSD'>
+      {!hideLeafletSections && <DrugFormSectionCard title='Nội dung tờ HDSD'>
         <div className='grid gap-x-6 gap-y-3 @2xl:grid-cols-2'>
           {LEAFLET_SECTIONS.map(([name, label]) => (
             <TextInputField key={name} form={form} name={name} label={label} multiline disabled={disabled} />
           ))}
         </div>
-      </DrugFormSectionCard>
+      </DrugFormSectionCard>}
     </div>
   )
 }

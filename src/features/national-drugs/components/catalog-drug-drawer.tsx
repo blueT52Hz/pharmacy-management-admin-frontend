@@ -18,7 +18,9 @@ import {
   catalogDrugFormSchema, emptyCatalogDrugForm, fromCatalogDrugDetail, type CatalogDrugFormValues,
 } from './catalog-drug-form-schema'
 import { LeafletAttachDqgPanel } from './leaflet-attach-dqg-panel'
+import { LeafletExtractedInfo } from './leaflet-extracted-info'
 import { LeafletFormNotice } from './leaflet-form-notice'
+import { mergeLeafletFieldsIntoDrugForm } from './merge-leaflet-fields-into-drug-form'
 import { useCatalogDrugLeafletPrefill } from './use-catalog-drug-leaflet-prefill'
 import { useCatalogDrugSave, type CatalogDrugMode } from './use-catalog-drug-save'
 
@@ -79,7 +81,11 @@ export function CatalogDrugDrawer({
 
   // Chỉ gắn thì không đòi các trường bắt buộc của thuốc.
   const confirmAttach = () => {
-    if (target && !busy) void save.attachOnly(target.id, form.getValues())
+    if (!target || busy) return
+    // Form là thông tin thuốc đích: nội dung gắn vào là field trích từ tờ, không phải giá trị trên form.
+    const extracted = leaflet.draft?.form?.drug
+    const values = extracted ? mergeLeafletFieldsIntoDrugForm(emptyCatalogDrugForm(), extracted) : emptyCatalogDrugForm()
+    void save.attachOnly(target.id, values)
   }
   const onFormSubmit = (event: FormEvent) => {
     if (!attachOnly) return void form.handleSubmit(save.submit)(event)
@@ -99,7 +105,13 @@ export function CatalogDrugDrawer({
             onAttach={draftId && !target ? (drugId) => void save.attachOnly(drugId, form.getValues()) : undefined}
           />
         )}
-        <CatalogDrugFormFields form={form} disabled={save.pending} />
+        {attachOnly && leaflet.draft && <LeafletExtractedInfo draft={leaflet.draft} />}
+        <CatalogDrugFormFields
+          form={form}
+          disabled={save.pending}
+          infoReadOnly={attachOnly}
+          hideLeafletSections={attachOnly}
+        />
       </form>
     </Form>
   )

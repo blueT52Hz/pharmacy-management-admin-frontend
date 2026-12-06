@@ -12,8 +12,8 @@ type Props = { draft: DrugLeafletDraftDetail; mode: LeafletSaveMode; form: UseFo
 export function LeafletFormNotice({ draft, mode, form }: Props) {
   const registration = useWatch({ control: form.control, name: 'registrationNumber' })
   const target = draft.targetDrug
-  // Form `attach-update` bắt đầu từ số của thuốc nên so với số máy đọc được trên tờ.
-  const onLeaflet = draft.form?.drug.registrationNumber || registration
+  // Form `attach-update` bắt đầu từ số của thuốc; `attach` luôn là số của thuốc: chỉ so số máy đọc được trên tờ.
+  const onLeaflet = draft.form?.drug.registrationNumber || (mode === 'attach' ? '' : registration)
   const mismatch =
     !!target?.registrationNumber &&
     !!onLeaflet &&
@@ -25,7 +25,7 @@ export function LeafletFormNotice({ draft, mode, form }: Props) {
         <p>
           {mode === 'attach-update'
             ? `Cập nhật thuốc "${target.name}" theo tờ HDSD rồi gắn tờ vào thuốc.`
-            : `Gắn tờ HDSD vào thuốc "${target.name}". Thông tin thuốc giữ nguyên, form chỉ để kiểm tra nội dung tờ.`}
+            : `Gắn tờ HDSD vào thuốc "${target.name}". Thông tin thuốc giữ nguyên, phần dưới là nội dung đọc từ tờ để đối chiếu.`}
         </p>
       )}
       {mismatch && (
@@ -33,7 +33,11 @@ export function LeafletFormNotice({ draft, mode, form }: Props) {
           Số đăng ký trên tờ ({onLeaflet}) khác số của thuốc ({target?.registrationNumber}). Kiểm tra đúng tờ trước khi lưu.
         </p>
       )}
-      {!draft.form && <p className='text-muted-foreground'>Chưa có thông tin trích từ tờ HDSD, hãy điền tay.</p>}
+      {!draft.form && (
+        <p className='text-muted-foreground'>
+          {mode === 'attach' ? 'Chưa có thông tin trích từ tờ HDSD.' : 'Chưa có thông tin trích từ tờ HDSD, hãy điền tay.'}
+        </p>
+      )}
     </div>
   )
 }
