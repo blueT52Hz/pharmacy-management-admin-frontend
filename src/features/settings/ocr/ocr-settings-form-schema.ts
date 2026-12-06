@@ -44,6 +44,8 @@ export function ocrSettingsFormSchema(loadedBaseUrl: string) {
         maxImageMb: numeric(leafletUploadLimitsSchema.shape.maxImageMb),
         maxDocumentMb: numeric(leafletUploadLimitsSchema.shape.maxDocumentMb),
         maxPdfPages: numeric(leafletUploadLimitsSchema.shape.maxPdfPages),
+        maxImportLeaflets: numeric(leafletUploadLimitsSchema.shape.maxImportLeaflets),
+        maxImportMb: numeric(leafletUploadLimitsSchema.shape.maxImportMb),
       }),
       feedback: z.object({ minorEditThreshold: numeric(ocrFieldRules.minorEditThreshold, DECIMAL_TEXT) }),
     })
@@ -95,6 +97,8 @@ export function toOcrFormValues({
       maxImageMb: numberText(upload.maxImageMb),
       maxDocumentMb: numberText(upload.maxDocumentMb),
       maxPdfPages: numberText(upload.maxPdfPages),
+      maxImportLeaflets: numberText(upload.maxImportLeaflets),
+      maxImportMb: numberText(upload.maxImportMb),
     },
     feedback: { minorEditThreshold: numberText(feedback.minorEditThreshold) },
   }

@@ -6,10 +6,11 @@ import { SPECIAL_CONTROL_TYPE_OPTIONS } from '@/api/contract/special-control-typ
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { DrugFormSectionCard } from '@/features/drugs/components/drug-form-section-card'
+import { LEAFLET_SECTIONS, type CatalogTextName } from './catalog-drug-field-groups'
 import type { CatalogDrugFormValues } from './catalog-drug-form-schema'
 
 type CatalogDrugForm = UseFormReturn<CatalogDrugFormValues>
-type TextName = Exclude<keyof CatalogDrugFormValues, 'isPrescription' | 'specialControlType'>
+type TextName = CatalogTextName
 
 /** Ô chữ một dòng (`multiline` = ô nhiều dòng cho các mục nội dung tờ HDSD). Dấu * cho trường bắt buộc. */
 function TextInputField({ form, name, label, placeholder, required, multiline, disabled }: {
@@ -43,28 +44,31 @@ function TextInputField({ form, name, label, placeholder, required, multiline, d
   )
 }
 
-/** Các mục nội dung tờ HDSD (ô nhiều dòng), theo thứ tự thường gặp trên tờ hướng dẫn. */
-const LEAFLET_SECTIONS: [TextName, string][] = [
-  ['indications', 'Chỉ định'],
-  ['dosage', 'Liều dùng, cách dùng'],
-  ['contraindications', 'Chống chỉ định'],
-  ['sideEffects', 'Tác dụng không mong muốn'],
-  ['warnings', 'Thận trọng'],
-  ['interactions', 'Tương tác thuốc'],
-  ['pregnancyLactation', 'Phụ nữ có thai và cho con bú'],
-  ['overdose', 'Quá liều'],
-  ['storage', 'Bảo quản'],
-]
+type FieldsProps = {
+  form: CatalogDrugForm
+  disabled?: boolean
+  /** Thẻ "Thông tin thuốc" chỉ đọc, không dấu * (gắn tờ HDSD vào thuốc đã có). */
+  infoReadOnly?: boolean
+  /** Dòng ghi chú nhỏ dưới tiêu đề thẻ "Thông tin thuốc". */
+  infoNote?: string
+}
 
 /** Thân form thuốc tự thêm: thẻ "Thông tin thuốc" (lưới 4 cột như form hàng hoá) và thẻ "Nội dung tờ HDSD". */
-export function CatalogDrugFormFields({ form, disabled }: { form: CatalogDrugForm; disabled?: boolean }) {
+export function CatalogDrugFormFields({ form, disabled, infoReadOnly, infoNote }: FieldsProps) {
   const text = (name: TextName, label: string, extra?: { placeholder?: string; required?: boolean }) => (
-    <TextInputField form={form} name={name} label={label} disabled={disabled} {...extra} />
+    <TextInputField
+      form={form}
+      name={name}
+      label={label}
+      disabled={disabled || infoReadOnly}
+      {...extra}
+      required={extra?.required && !infoReadOnly}
+    />
   )
   return (
     // Số cột theo bề rộng khung chứa, không theo màn hình: khung form kéo hẹp được khi điền từ tờ HDSD.
     <div className='@container space-y-4'>
-      <DrugFormSectionCard title='Thông tin thuốc'>
+      <DrugFormSectionCard title='Thông tin thuốc' description={infoNote}>
         <div className='space-y-3'>
           <div className='grid items-start gap-x-6 gap-y-3 @md:grid-cols-2 @3xl:grid-cols-4'>
             {text('name', 'Tên thuốc', { required: true })}
@@ -84,7 +88,7 @@ export function CatalogDrugFormFields({ form, disabled }: { form: CatalogDrugFor
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Loại kiểm soát đặc biệt</FormLabel>
-                  <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))} disabled={disabled}>
+                  <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))} disabled={disabled || infoReadOnly}>
                     <FormControl>
                       <SelectTrigger className='w-full'>
                         <SelectValue />
@@ -110,7 +114,7 @@ export function CatalogDrugFormFields({ form, disabled }: { form: CatalogDrugFor
               <FormItem>
                 <div className='flex items-center gap-2'>
                   <FormControl>
-                    <Switch checked={field.value} onCheckedChange={field.onChange} disabled={disabled} />
+                    <Switch checked={field.value} onCheckedChange={field.onChange} disabled={disabled || infoReadOnly} />
                   </FormControl>
                   <FormLabel className='font-normal'>Thuốc kê đơn</FormLabel>
                 </div>

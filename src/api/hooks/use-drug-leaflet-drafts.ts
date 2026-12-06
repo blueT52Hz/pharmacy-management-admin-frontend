@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import {
-  drugLeafletDraftDetailSchema, drugLeafletDraftSummarySchema, leafletUploadLimitsSchema,
+  drugLeafletDraftDetailSchema, drugLeafletDraftSummarySchema, leafletImportResultSchema, leafletUploadLimitsSchema,
   type DrugLeafletDraftDetail, type DrugLeafletDraftSummary,
 } from '@/api/contract'
 import { api } from '@/api/client'
@@ -72,6 +72,28 @@ export function useCreateDrugLeafletDraft() {
         params: { targetDrugId },
       })
       return z.object({ id: z.string() }).parse(res.data)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [LEAFLET_DRAFTS_KEY] }),
+    onError: handledByCaller,
+  })
+}
+
+/**
+ * Nhập hàng loạt (multipart, trường `files`): 1 file ZIP, hoặc nhiều PDF/DOCX; mỗi thuốc một bản nháp chưa gắn thuốc.
+ * BE xử lý lần lượt nên có thể lâu. Lỗi từng thuốc nằm trong `items`, chỉ lỗi cả lô mới ném lỗi.
+ */
+export function useImportDrugLeafletDrafts() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (files: File[]) => {
+      const form = new FormData()
+      for (const file of files) form.append('files', file)
+      const res = await api.post('/drug-leaflet-draft/import', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        // BE tạo bản nháp lần lượt từng thuốc: không đặt hạn chờ như các API thường.
+        timeout: 0,
+      })
+      return leafletImportResultSchema.parse(res.data)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [LEAFLET_DRAFTS_KEY] }),
     onError: handledByCaller,

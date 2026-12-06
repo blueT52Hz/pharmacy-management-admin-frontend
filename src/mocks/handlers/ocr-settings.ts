@@ -20,7 +20,7 @@ let settings: OcrSettings = {
   },
   sectionSplit: { enabled: false, minFound: 3 },
   image: { maxSide: 2400, quality: 85 },
-  upload: { maxImages: 20, maxImageMb: 5, maxDocumentMb: 20, maxPdfPages: 30 },
+  upload: { maxImages: 20, maxImageMb: 5, maxDocumentMb: 20, maxPdfPages: 30, maxImportLeaflets: 20, maxImportMb: 100 },
   feedback: { minorEditThreshold: 0.9 },
 }
 

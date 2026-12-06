@@ -16,15 +16,24 @@ import { LeafletDraftRow } from './leaflet-draft-row'
 import { leafletErrorMessage } from './leaflet-error-message'
 import { useLeafletReadyToast } from './use-leaflet-ready-toast'
 
+type Props = {
+  onOpenDraft: (draftId: string) => void
+  /** Điều khiển từ ngoài (vd mở danh sách sau khi nhập hàng loạt); bỏ trống thì tự giữ trạng thái mở. */
+  listOpen?: boolean
+  onListOpenChange?: (open: boolean) => void
+}
+
 /**
  * Nút "Bản nháp HDSD (N)" + modal bảng danh sách; cũng là nơi theo dõi PROCESSING -> READY để báo toast.
  * `onOpenDraft`: sang màn đối chiếu của bản nháp.
  */
-export function LeafletDraftsButton({ onOpenDraft: openDraft }: { onOpenDraft: (draftId: string) => void }) {
+export function LeafletDraftsButton({ onOpenDraft: openDraft, listOpen: controlledOpen, onListOpenChange }: Props) {
   const { data: drafts } = useDrugLeafletDrafts()
   const retry = useRetryDrugLeafletDraft()
   const discard = useDiscardDrugLeafletDraft()
-  const [listOpen, setListOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const listOpen = controlledOpen ?? ownOpen
+  const setListOpen = onListOpenChange ?? setOwnOpen
   const [discarding, setDiscarding] = useState<DrugLeafletDraftSummary | null>(null)
 
   useLeafletReadyToast(drafts, openDraft)

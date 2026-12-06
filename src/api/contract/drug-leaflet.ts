@@ -43,11 +43,13 @@ export const LEAFLET_TEXT_MAX_LENGTH = 200_000
 
 export const BYTES_PER_MIB = 1024 * 1024
 const positiveInteger = z.number({ error: 'Nhập số nguyên' }).int('Nhập số nguyên').positive('Phải lớn hơn 0')
-export const leafletUploadLimitsSchema = z.strictObject({
+export const leafletUploadLimitsSchema = z.object({
   maxImages: positiveInteger.max(1_000, 'Tối đa 1000 ảnh'),
   maxImageMb: positiveInteger.max(Math.floor(Number.MAX_SAFE_INTEGER / BYTES_PER_MIB), 'Dung lượng quá lớn'),
   maxDocumentMb: positiveInteger.max(100, 'Tối đa 100 MiB'),
   maxPdfPages: positiveInteger.max(500, 'Tối đa 500 trang'),
+  maxImportLeaflets: positiveInteger.max(50, 'Tối đa 50 thuốc'),
+  maxImportMb: positiveInteger.max(100, 'Tối đa 100 MiB'),
 })
 export type LeafletUploadLimits = z.infer<typeof leafletUploadLimitsSchema>
 
@@ -68,6 +70,10 @@ export const drugLeafletDraftSummarySchema = z.object({
   /** ISO 8601 */
   createdAt: z.string(),
   createdBy: userRefSchema,
+  /** Tên thư mục/file nguồn khi nhập hàng loạt; null với bản nháp tải lẻ (thiếu ở dữ liệu cũ thì coi là null). */
+  sourceName: z.string().nullable().default(null),
+  /** READY nhưng không đọc được chữ nào (vd DOCX chỉ chứa ảnh). */
+  textEmpty: z.boolean().default(false),
 })
 export type DrugLeafletDraftSummary = z.infer<typeof drugLeafletDraftSummarySchema>
 
@@ -127,6 +133,26 @@ export const drugLeafletDraftDetailSchema = drugLeafletDraftSummarySchema.extend
     .default(null),
 })
 export type DrugLeafletDraftDetail = z.infer<typeof drugLeafletDraftDetailSchema>
+
+/** Kết quả `POST /drug-leaflet-draft/import`: mỗi thuốc/mục trong lô một dòng. */
+export const leafletImportItemSchema = z.object({
+  /** Đường dẫn thư mục (ảnh) hoặc đường dẫn file trong ZIP / tên file. */
+  source: z.string(),
+  kind: z.enum(['IMAGES', 'PDF', 'DOCX']).nullable(),
+  imageCount: z.number().int(),
+  status: z.enum(['CREATED', 'FAILED', 'SKIPPED']),
+  draftId: z.string().nullable(),
+  message: z.string().nullable(),
+})
+export type LeafletImportItem = z.infer<typeof leafletImportItemSchema>
+export const leafletImportResultSchema = z.object({
+  total: z.number().int(),
+  created: z.number().int(),
+  failed: z.number().int(),
+  skipped: z.number().int(),
+  items: z.array(leafletImportItemSchema),
+})
+export type LeafletImportResult = z.infer<typeof leafletImportResultSchema>
 
 /** Kết quả `PUT /drug-leaflet-draft/:id/text`: lưu bản đang sửa và so với bản raw. */
 export const leafletTextEvaluationSchema = z.object({

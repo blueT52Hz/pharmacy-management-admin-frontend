@@ -67,6 +67,8 @@ export const BE_ERROR_CODE_NAMES: Record<number, string> = {
   1617: 'DRUG_REGISTRATION_DUPLICATE_MANUAL',
   1618: 'DRUG_NOT_MANUAL',
   1619: 'DRUG_IN_USE',
+  // Nhập hàng loạt từ ZIP hoặc nhiều PDF/DOCX bị từ chối cả lô
+  1633: 'DRUG_LEAFLET_IMPORT_REJECTED',
   // Liên thông CSDL Dược (1641/1642 = luật R08 về mã đơn vị cơ bản)
   1620: 'DQG_LOGIN_FAILED',
   1621: 'DQG_CHAIN_ACCOUNT_EXISTS',
