@@ -6,20 +6,34 @@ import type { AssistantMention } from '../api/assistant-contract'
 import { useAssistantChatStore } from '../lib/assistant-chat-store'
 import { ASSISTANT_COMPOSER_ID } from '../lib/focus-assistant-composer'
 import { useComposerMenu } from '../lib/use-composer-menu'
+import type { ComposerMode } from '../lib/use-mention-items'
 import { AssistantComposerMenu, COMPOSER_MENU_ID, composerOptionId } from './assistant-composer-menu'
 
 /** Khớp giới hạn `question` ở BE (AssistantChatRequest). */
 const QUESTION_MAX_CHARS = 2000
 
 const TOOL_BUTTONS = [
-  { char: '@', label: 'Nhắc đến', hint: 'Nhắc đến thuốc trong giỏ hoặc khách hàng', Icon: AtSign },
-  { char: '/', label: 'Công cụ', hint: 'Gọi công cụ', Icon: SquareSlash },
+  { char: '@', label: 'Nhắc đến', Icon: AtSign },
+  { char: '/', label: 'Công cụ', Icon: SquareSlash },
 ] as const
+
+const MODE_TEXT: Record<ComposerMode, { mention: string; empty: string; emptyQuery: string }> = {
+  mock: {
+    mention: 'Nhắc đến thuốc trong giỏ hoặc khách hàng',
+    empty: 'Giỏ chưa có thuốc. Gõ tên hoặc SĐT để tìm khách hàng.',
+    emptyQuery: 'Không tìm thấy thuốc trong giỏ hay khách hàng phù hợp',
+  },
+  real: {
+    mention: 'Nhắc đến thuốc',
+    empty: 'Giỏ chưa có thuốc. Gõ tên thuốc để tìm.',
+    emptyQuery: 'Không tìm thấy thuốc phù hợp',
+  },
+}
 
 interface Props {
   busy: boolean
-  /** Có `@` nhắc đến và `/` công cụ hay không (RAG thật chưa hỗ trợ). */
-  toolsEnabled: boolean
+  /** `real`: chỉ `@` thuốc và các lệnh trợ lý thật hiểu. */
+  mode: ComposerMode
   onAsk: (question: string, mentions: AssistantMention[]) => void
   onStop: () => void
   /** Chưa gửi được (cuộc đang mở chưa tải xong); vẫn gõ được. */
@@ -28,18 +42,18 @@ interface Props {
 
 /**
  * Khung nhập câu hỏi, nút gửi nằm bên trong: Enter gửi, Shift+Enter xuống dòng; đang trả lời thì thành nút Dừng.
- * Khi `toolsEnabled`: gõ `@` để nhắc đến thuốc trong giỏ / khách hàng, `/` để gọi công cụ.
+ * Gõ `@` để nhắc đến thuốc (bản mẫu: cả khách hàng), `/` để gọi công cụ.
  */
-export function AssistantComposer({ busy, toolsEnabled, onAsk, onStop, disabled = false }: Props) {
+export function AssistantComposer({ busy, mode, onAsk, onStop, disabled = false }: Props) {
   const text = useAssistantChatStore((s) => s.draft)
   const setText = useAssistantChatStore((s) => s.setDraft)
   const mentions = useAssistantChatStore((s) => s.mentions)
   const clearMentions = useAssistantChatStore((s) => s.clearMentions)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const menu = useComposerMenu(inputRef, toolsEnabled)
+  const menu = useComposerMenu(inputRef, mode)
   // Chỉ tính những mục còn nằm trong chữ (người dùng có thể đã xoá tay).
-  const used = toolsEnabled ? mentions.filter((m) => text.includes(`@${m.label}`)) : []
-  const placeholder = toolsEnabled ? 'Hỏi hoặc tìm thuốc...' : 'Hỏi về thuốc...'
+  const used = mentions.filter((m) => (mode === 'mock' || m.type === 'drug') && text.includes(`@${m.label}`))
+  const placeholder = mode === 'mock' ? 'Hỏi hoặc tìm thuốc...' : 'Hỏi về thuốc, gõ @ hoặc /...'
 
   const submit = () => {
     if (busy || disabled || !text.trim()) return
@@ -79,9 +93,7 @@ export function AssistantComposer({ busy, toolsEnabled, onAsk, onStop, disabled 
     >
       {menu.open && (
         <AssistantComposerMenu items={menu.items} active={menu.active} onHover={menu.setActive} onPick={menu.pick}
-          emptyText={menu.trigger?.query
-            ? 'Không tìm thấy thuốc trong giỏ hay khách hàng phù hợp'
-            : 'Giỏ chưa có thuốc. Gõ tên hoặc SĐT để tìm khách hàng.'} />
+          emptyText={menu.trigger?.query ? MODE_TEXT[mode].emptyQuery : MODE_TEXT[mode].empty} />
       )}
       {used.length > 0 && (
         <div className='flex flex-wrap gap-1.5 px-1 pb-1.5'>
@@ -129,16 +141,19 @@ export function AssistantComposer({ busy, toolsEnabled, onAsk, onStop, disabled 
         className='placeholder:text-muted-foreground field-sizing-content block max-h-40 min-h-10 w-full resize-none bg-transparent px-2 py-1.5 text-[15px] leading-6 outline-none'
       />
       <div className='flex items-center gap-1'>
-        {toolsEnabled && TOOL_BUTTONS.map(({ char, label, hint, Icon }) => (
-          <Button key={char} type='button' variant='ghost' size='sm' title={hint} aria-label={hint}
-            className='text-muted-foreground hover:text-foreground h-9 gap-1.5 rounded-full px-3 text-xs font-medium active:scale-95'
-            // Giữ con trỏ trong ô nhập, nếu không danh sách đóng ngay khi bấm.
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => insertTrigger(char)}>
-            <Icon className='size-4' />
-            {label}
-          </Button>
-        ))}
+        {TOOL_BUTTONS.map(({ char, label, Icon }) => {
+          const hint = char === '@' ? MODE_TEXT[mode].mention : 'Gọi công cụ'
+          return (
+            <Button key={char} type='button' variant='ghost' size='sm' title={hint} aria-label={hint}
+              className='text-muted-foreground hover:text-foreground h-9 gap-1.5 rounded-full px-3 text-xs font-medium active:scale-95'
+              // Giữ con trỏ trong ô nhập, nếu không danh sách đóng ngay khi bấm.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => insertTrigger(char)}>
+              <Icon className='size-4' />
+              {label}
+            </Button>
+          )
+        })}
         {busy ? (
           <Button type='button' size='icon' className='bg-foreground text-background hover:bg-foreground/85 ms-auto size-9 rounded-full active:scale-95'
             onClick={onStop} aria-label='Dừng trả lời' title='Dừng'>

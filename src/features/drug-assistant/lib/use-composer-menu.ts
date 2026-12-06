@@ -1,12 +1,16 @@
 import { useState, type KeyboardEvent, type RefObject } from 'react'
 import { containsVi } from '@/lib/text'
+import { REAL_MODE_COMMANDS } from '../api/assistant-contract'
 import { useAssistantChatStore } from './assistant-chat-store'
 import { COMPOSER_COMMANDS } from './composer-commands'
 import { applyMenuItem, findTrigger, type ComposerMenuItem } from './composer-trigger'
-import { useMentionItems } from './use-mention-items'
+import { useMentionItems, type ComposerMode } from './use-mention-items'
 
-function commandItems(query: string): ComposerMenuItem[] {
-  return COMPOSER_COMMANDS.filter((c) => !query || containsVi(`${c.name} ${c.label}`, query)).map((c) => ({
+function commandItems(query: string, mode: ComposerMode): ComposerMenuItem[] {
+  const available = COMPOSER_COMMANDS.filter(
+    (c) => mode === 'mock' || REAL_MODE_COMMANDS.some((name) => name === c.name)
+  )
+  return available.filter((c) => !query || containsVi(`${c.name} ${c.label}`, query)).map((c) => ({
     key: `command-${c.name}`,
     group: 'Công cụ',
     label: c.usage,
@@ -16,7 +20,7 @@ function commandItems(query: string): ComposerMenuItem[] {
 }
 
 /** Điều khiển danh sách `@` / `/` của ô nhập; con trỏ vẫn nằm trong `textarea`. */
-export function useComposerMenu(inputRef: RefObject<HTMLTextAreaElement | null>, enabled: boolean) {
+export function useComposerMenu(inputRef: RefObject<HTMLTextAreaElement | null>, mode: ComposerMode) {
   const text = useAssistantChatStore((s) => s.draft)
   const setText = useAssistantChatStore((s) => s.setDraft)
   const mentions = useAssistantChatStore((s) => s.mentions)
@@ -26,9 +30,9 @@ export function useComposerMenu(inputRef: RefObject<HTMLTextAreaElement | null>,
   const [dismissed, setDismissed] = useState<string | null>(null)
   const [highlight, setHighlight] = useState({ key: '', index: 0 })
 
-  const trigger = enabled && focused ? findTrigger(text, caret, mentions) : null
-  const mentionItems = useMentionItems(trigger?.kind === '@' ? trigger.query : null)
-  const items = trigger?.kind === '/' ? commandItems(trigger.query) : mentionItems
+  const trigger = focused ? findTrigger(text, caret, mentions) : null
+  const mentionItems = useMentionItems(trigger?.kind === '@' ? trigger.query : null, mode)
+  const items = trigger?.kind === '/' ? commandItems(trigger.query, mode) : mentionItems
   const anchor = trigger ? `${trigger.kind}${trigger.start}` : null
   const open =
     !!trigger && dismissed !== anchor && (items.length > 0 || (trigger.kind === '@' && !trigger.query.includes(' ')))

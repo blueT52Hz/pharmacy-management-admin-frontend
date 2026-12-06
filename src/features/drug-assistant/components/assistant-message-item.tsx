@@ -9,6 +9,7 @@ import { useAssistantFeedback } from '../api/use-assistant-info'
 import { useChatHistoryStore, type AssistantMessage } from '../lib/chat-history-store'
 import { AssistantAnswerMarkdown } from './assistant-answer-markdown'
 import { AssistantSourceList } from './assistant-source-list'
+import { AssistantToolResults } from './assistant-tool-results'
 
 /** 👍/👎 - chỉ ở chế độ thật, dưới câu trả lời đã lưu xong (có `answerId` = id dòng trong lịch sử). */
 function FeedbackButtons({ message }: { message: AssistantMessage }) {
@@ -118,6 +119,7 @@ export function AssistantMessageItem({
           </span>
         </p>
       )}
+      <AssistantToolResults results={message.toolResults ?? []} />
       {!streaming && <AssistantSourceList sources={message.sources ?? []} />}
       {feedbackEnabled && message.status === 'done' && message.answerId && <FeedbackButtons message={message} />}
       </div>

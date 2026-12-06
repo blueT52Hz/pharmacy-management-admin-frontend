@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { NluFilters } from '@/api/contract'
 import { useAuthStore } from '@/stores/auth-store'
-import type { AssistantMention, AssistantRating, AssistantSource } from '../api/assistant-contract'
+import type { AssistantMention, AssistantRating, AssistantSource, AssistantToolResult } from '../api/assistant-contract'
 import { sampleConversations } from './chat-history-samples'
 
 /**
@@ -20,6 +20,8 @@ export interface AssistantMessage {
   /** Bước pipeline đang chạy (sự kiện `status`), xoá khi bắt đầu có chữ. */
   statusLabel?: string
   sources?: AssistantSource[]
+  /** Kết quả các công cụ AI đã gọi, theo thứ tự nhận. */
+  toolResults?: AssistantToolResult[]
   /** Có khi câu hỏi là tìm thuốc; bỏ chip thì sửa ngay ở đây. */
   drugFilters?: NluFilters
   /** Danh sách thuốc đề xuất (hiện lời dẫn + vài thuốc, không có chip lọc). */
