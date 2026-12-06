@@ -39,7 +39,7 @@ export interface AssistantTurn {
 }
 
 /** Lệnh `/` chế độ thật hiểu được (AI buộc dùng công cụ tương ứng). */
-export const REAL_MODE_COMMANDS = ['tuong-tac', 'ton-kho'] as const
+export const REAL_MODE_COMMANDS = ['tim-thuoc', 'tim-san-pham', 'tuong-tac', 'ton-kho'] as const
 export type AssistantCommand = (typeof REAL_MODE_COMMANDS)[number]
 
 /** Thuốc hoặc khách được nhắc đến bằng `@` trong câu hỏi. */

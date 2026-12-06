@@ -1,6 +1,7 @@
 /** Công cụ gọi bằng `/` trong câu hỏi. Lệnh được gửi nguyên văn, bên trả lời tự đọc. */
 export const COMPOSER_COMMANDS = [
-  { name: 'tim-thuoc', usage: '/tim-thuoc <mô tả>', label: 'Tìm thuốc theo mô tả' },
+  { name: 'tim-thuoc', usage: '/tim-thuoc <câu hỏi>', label: 'Tra thông tin thuốc' },
+  { name: 'tim-san-pham', usage: '/tim-san-pham <tên>', label: 'Tìm hàng trong nhà thuốc' },
   { name: 'de-xuat', usage: '/de-xuat', label: 'Đề xuất thuốc không kê đơn' },
   { name: 'tuong-tac', usage: '/tuong-tac', label: 'Kiểm tra tương tác trong giỏ' },
   { name: 'ton-kho', usage: '/ton-kho @thuốc', label: 'Xem tồn một thuốc' },
