@@ -42,6 +42,9 @@ export function runMockCommand(
       ? searchByDescription(args, categories)
       : text('Gõ mô tả sau lệnh, ví dụ `/tim-thuoc thuốc dạng viên còn hàng`.')
   }
+  if (name === 'tim-san-pham') {
+    return args ? searchByName(args) : text('Gõ tên hàng sau lệnh, ví dụ `/tim-san-pham paracetamol`.')
+  }
   if (name === 'ton-kho') {
     const drug = mentions?.find((m) => m.type === 'drug')?.label ?? args.replace(/^@/, '')
     return drug ? searchByName(drug) : text('Thêm tên thuốc sau lệnh, ví dụ gõ `/ton-kho @` rồi chọn thuốc.')
