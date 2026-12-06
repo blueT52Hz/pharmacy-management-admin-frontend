@@ -5,6 +5,7 @@ import { useCan } from '@/hooks/use-can'
 import { LeafletApprovalStatus } from './leaflet-approval-status'
 import { LeafletPane, LeafletSourcePane } from './leaflet-pane'
 import { LeafletResizableSplit } from './leaflet-resizable-split'
+import { DOCX_TEXT_EMPTY_HINT } from '../leaflet-text-empty-message'
 import { LeafletTextPane } from './leaflet-text-pane'
 import { useLeafletReview } from './use-leaflet-review'
 
@@ -35,6 +36,9 @@ export function LeafletReviewWorkspace({ draft, reload, onContinueToForm }: Prop
 
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-3'>
+      {draft.textEmpty && draft.fileKind === 'DOCX' && (
+        <p role='status' className='text-sm text-amber-700 dark:text-amber-400'>{DOCX_TEXT_EMPTY_HINT}</p>
+      )}
       {review.conflict && (
         <div role='alert' className='border-destructive/50 bg-destructive/10 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3'>
           <p className='text-sm'>
