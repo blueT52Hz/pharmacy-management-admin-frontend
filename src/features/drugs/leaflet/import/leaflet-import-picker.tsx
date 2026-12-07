@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react'
 import { File as FileIcon, FileArchive, FileText, Loader2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { BYTES_PER_MIB, type LeafletUploadLimits } from '@/api/contract'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { LeafletFileDropzone } from '../leaflet-file-dropzone'
 import { LeafletListPager } from '../leaflet-list-pager'
 import { usePagedList } from '../use-paged-list'
 import { LeafletImportPlanList } from './leaflet-import-plan-list'
@@ -25,8 +25,6 @@ const ACCEPT = '.zip,application/zip,.pdf,application/pdf,.docx,application/vnd.
 
 /** Khu chọn file của dialog nhập: hướng dẫn, ô chọn file (kéo-thả), giới hạn hiện hành và xem trước. */
 export function LeafletImportPicker({ limits, files, onFiles, plan, reading, error, disabled }: Props) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [dragging, setDragging] = useState(false)
   const paged = usePagedList(files, PAGE_SIZE)
 
   const take = (list: FileList | null) => {
@@ -47,44 +45,15 @@ export function LeafletImportPicker({ limits, files, onFiles, plan, reading, err
       </div>
 
       <div className='flex min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto lg:ps-1'>
-      <input
-        ref={inputRef}
-        type='file'
-        multiple
+      <LeafletFileDropzone
+        compact={files.length > 0}
         accept={ACCEPT}
-        className='hidden'
-        onChange={(e) => {
-          take(e.target.files)
-          // Đặt lại để chọn lại đúng file vừa chọn (sau khi xoá) vẫn kích hoạt onChange.
-          e.target.value = ''
-        }}
-      />
-      <button
-        type='button'
+        multiple
         disabled={disabled}
-        onClick={() => inputRef.current?.click()}
-        onDragOver={(e) => {
-          e.preventDefault()
-          if (!disabled) setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault()
-          setDragging(false)
-          if (!disabled) take(e.dataTransfer.files)
-        }}
-        className={cn(
-          'hover:border-primary/60 hover:bg-primary/5 flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed px-4 text-center text-sm transition-colors disabled:opacity-50',
-          files.length > 0 ? 'py-3' : 'py-10',
-          dragging && 'border-primary bg-primary/10',
-        )}
-      >
-        <FileArchive className='text-primary size-6' />
-        <span className='font-medium'>Kéo thả hoặc bấm để chọn ZIP, PDF, DOCX</span>
-        <span className='text-muted-foreground text-xs'>
-          Chọn nhiều lần được, file mới được thêm vào danh sách (file ở thư mục khác nhau cũng được)
-        </span>
-      </button>
+        title={files.length > 0 ? 'Thêm file - kéo thả hoặc bấm' : 'Kéo thả hoặc bấm để chọn file ZIP, PDF, DOCX'}
+        hint='Chọn nhiều lần được, file mới được thêm vào danh sách (file ở thư mục khác nhau cũng được)'
+        onFiles={take}
+      />
 
       {files.length > 0 && (
         <div className='space-y-2'>

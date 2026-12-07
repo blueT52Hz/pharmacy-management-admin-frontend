@@ -1,9 +1,8 @@
-import { useRef, useState } from 'react'
-import { FileArchive, FileSpreadsheet, Upload, X } from 'lucide-react'
+import { FileArchive, FileSpreadsheet, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { BYTES_PER_MIB } from '@/api/contract'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { LeafletFileDropzone } from '../leaflet-file-dropzone'
 
 type Props = { file: File | null; onFile: (file: File | null) => void; disabled: boolean }
 
@@ -13,9 +12,6 @@ const isZipName = (name: string) => /\.zip$/i.test(name)
 
 /** Khu chọn 1 file CSV/ZIP (bấm hoặc kéo thả); đã chọn thì hiện chip file có nút bỏ chọn. */
 export function LeafletTextImportPicker({ file, onFile, disabled }: Props) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [dragging, setDragging] = useState(false)
-
   const take = (list: FileList | null) => {
     if (!list || list.length === 0) return
     const picked = Array.from(list)
@@ -33,18 +29,6 @@ export function LeafletTextImportPicker({ file, onFile, disabled }: Props) {
 
   return (
     <div className='flex min-h-0 flex-1 flex-col'>
-      <input
-        ref={inputRef}
-        type='file'
-        accept={ACCEPT}
-        className='hidden'
-        aria-label='Chọn file CSV hoặc ZIP'
-        onChange={(e) => {
-          take(e.target.files)
-          // Đặt lại để chọn lại đúng file vừa bỏ vẫn kích hoạt onChange.
-          e.target.value = ''
-        }}
-      />
       {file ? (
         <div className='flex items-center gap-3 rounded-lg border px-3 py-2 text-sm'>
           {isCsv(file.name)
@@ -60,29 +44,14 @@ export function LeafletTextImportPicker({ file, onFile, disabled }: Props) {
           </Button>
         </div>
       ) : (
-        <button
-          type='button'
+        <LeafletFileDropzone
+          accept={ACCEPT}
           disabled={disabled}
-          onClick={() => inputRef.current?.click()}
-          onDragOver={(e) => {
-            e.preventDefault()
-            if (!disabled) setDragging(true)
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setDragging(false)
-            if (!disabled) take(e.dataTransfer.files)
-          }}
-          className={cn(
-            'hover:border-primary/60 hover:bg-primary/5 flex min-h-40 w-full flex-1 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm transition-colors disabled:opacity-50',
-            dragging && 'border-primary bg-primary/10',
-          )}
-        >
-          <Upload className='text-primary size-6' />
-          <span className='font-medium'>Kéo thả hoặc bấm để chọn file CSV hoặc ZIP</span>
-          <span className='text-muted-foreground text-xs'>Chọn 1 file .csv hoặc .zip chứa các file .txt</span>
-        </button>
+          ariaLabel='Chọn file CSV hoặc ZIP'
+          title='Kéo thả hoặc bấm để chọn file CSV hoặc ZIP'
+          hint='Chọn 1 file .csv hoặc .zip chứa các file .txt'
+          onFiles={take}
+        />
       )}
     </div>
   )
