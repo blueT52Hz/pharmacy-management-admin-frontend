@@ -37,7 +37,7 @@ export function LeafletImportStructure() {
           <Download className='size-4' /> Tải ZIP mẫu
         </Button>
       </div>
-      <div className='grid gap-3 sm:grid-cols-2 sm:items-start lg:grid-cols-1 xl:grid-cols-2'>
+      <div className='space-y-3'>
         <FolderTree nodes={TREE} />
         <ul className='text-muted-foreground space-y-1.5 text-xs'>
           {HINTS.map((h) => (
