@@ -86,9 +86,14 @@ export function LeafletTextImportFormat() {
               </tbody>
             </table>
           </div>
-          <p className='text-muted-foreground text-xs'>
-            UTF-8, dòng đầu là tiêu đề. Dùng CSV khi số đăng ký có / hoặc :
-          </p>
+          <ul className='text-muted-foreground list-disc space-y-1 ps-4 text-xs'>
+            <li>Lưu với mã hoá UTF-8, dòng đầu là tên cột.</li>
+            <li>
+              Số đăng ký có ký tự <code className='bg-muted rounded px-1'>/</code> hoặc{' '}
+              <code className='bg-muted rounded px-1'>:</code> (ví dụ VN-0599/12607050/1118) thì phải dùng CSV, vì không
+              đặt được làm tên file .txt.
+            </li>
+          </ul>
         </div>
 
         <div className='min-w-0 space-y-3 rounded-lg border p-3'>
