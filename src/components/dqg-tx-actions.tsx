@@ -13,13 +13,15 @@ type Props = {
   tx: DqgTransaction
   /** Có = hiện nút "Xem chi tiết" cho bản ghi đã hoàn tất. */
   onViewDetail?: () => void
+  /** Dùng trong bảng: ô nút Gửi/Kiểm tra có độ rộng cố định để "Xem chi tiết" thẳng hàng mọi dòng. */
+  aligned?: boolean
 }
 
 /**
  * Nút thao tác theo trạng thái: "Gửi" khi `not_sent` / `rejected` / `error` (cần `dqg:send`),
  * "Kiểm tra" khi `accepted` / `processing` (cũng cần `dqg:send`). Phiếu `skipped` (ngoài phạm vi liên thông) không gửi được ở mọi quyền. Gửi do người dùng bấm, không có gửi tự động.
  */
-export function DqgTxActions({ tx, onViewDetail }: Props) {
+export function DqgTxActions({ tx, onViewDetail, aligned = false }: Props) {
   const canSend = useCan('dqg:send')
   const send = useSendDqgTransaction()
   const check = useCheckDqgTransaction()
@@ -42,8 +44,8 @@ export function DqgTxActions({ tx, onViewDetail }: Props) {
   const sendable = tx.status === 'not_sent' || tx.status === 'rejected' || tx.status === 'error'
   const checkable = tx.status === 'accepted' || tx.status === 'processing'
 
-  return (
-    <div className='flex flex-wrap items-center gap-2'>
+  const primary = (
+    <>
       {canSend && sendable && (
         <Button size='sm' onClick={doSend} disabled={send.isPending}>
           {send.isPending ? 'Đang gửi...' : 'Gửi'}
@@ -54,11 +56,27 @@ export function DqgTxActions({ tx, onViewDetail }: Props) {
           {check.isPending ? 'Đang kiểm tra...' : 'Kiểm tra'}
         </Button>
       )}
-      {onViewDetail && (
-        <Button size='sm' variant='ghost' onClick={onViewDetail}>
-          Xem chi tiết
-        </Button>
-      )}
+    </>
+  )
+  const detail = onViewDetail && (
+    <Button size='sm' variant='ghost' onClick={onViewDetail}>
+      Xem chi tiết
+    </Button>
+  )
+
+  if (aligned) {
+    return (
+      <div className='flex items-center justify-end gap-2'>
+        <div className='flex w-36 shrink-0 justify-end'>{primary}</div>
+        {detail}
+      </div>
+    )
+  }
+
+  return (
+    <div className='flex flex-wrap items-center gap-2'>
+      {primary}
+      {detail}
     </div>
   )
 }
