@@ -74,7 +74,7 @@ export function LeafletTextImportDialog({ open, onOpenChange }: Props) {
         <DialogHeader className='px-6 pt-5 pb-3 text-start'>
           <DialogTitle>Nhập danh sách HDSD từ CSV / TXT</DialogTitle>
           <DialogDescription>
-            Mỗi dòng khớp đúng 1 thuốc theo số đăng ký thì tạo 1 phiên bản tờ HDSD đã gắn thuốc đó, không qua OCR hay duyệt.
+            Mỗi dòng khớp đúng 1 thuốc theo số đăng ký thì tạo 1 phiên bản tờ HDSD đã gắn thuốc đó.
           </DialogDescription>
         </DialogHeader>
 
