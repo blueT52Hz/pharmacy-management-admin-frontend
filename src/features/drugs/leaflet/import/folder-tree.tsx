@@ -2,7 +2,7 @@ import { File, FileImage, FileText, FileType, Folder, FolderOpen, type LucideIco
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
-export type FolderTreeKind = 'folder' | 'image' | 'pdf' | 'docx' | 'file'
+export type FolderTreeKind = 'folder' | 'image' | 'pdf' | 'docx' | 'txt' | 'file'
 
 export type FolderTreeNode = {
   name: string
@@ -19,6 +19,7 @@ const ICONS: Record<FolderTreeKind, { icon: LucideIcon; color: string }> = {
   image: { icon: FileImage, color: 'text-sky-500 dark:text-sky-400' },
   pdf: { icon: FileText, color: 'text-red-500 dark:text-red-400' },
   docx: { icon: FileType, color: 'text-blue-500 dark:text-blue-400' },
+  txt: { icon: FileText, color: 'text-emerald-600 dark:text-emerald-400' },
   file: { icon: File, color: 'text-muted-foreground' },
 }
 
