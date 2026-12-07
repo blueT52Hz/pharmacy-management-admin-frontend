@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { LeafletPagedRegion } from '../leaflet-paged-region'
 import { usePagedList } from '../use-paged-list'
 import { buildUnimportedReportCsv, downloadBlob } from './leaflet-text-import-csv-files'
-import { formatTextImportSource, parseTextImportSource } from './leaflet-text-import-source'
+import { parseTextImportSource } from './leaflet-text-import-source'
 
 type Tone = 'success' | 'muted' | 'warning' | 'danger'
 type Group = 'created' | 'unchanged' | 'skipped' | 'error'
@@ -90,7 +90,7 @@ export function LeafletTextImportResultView({ result }: { result: LeafletTextImp
   }
   // Tên file CSV/ZIP hiện 1 lần ở dòng tóm tắt thay vì lặp ở từng dòng.
   const first = result.items.length > 0 ? parseTextImportSource(result.items[0].source) : null
-  const fileName = first?.file ?? null
+  const fileName = first?.origin ?? null
   const unit = first?.kind === 'zip' ? 'file' : 'dòng'
   const hasUnimported = result.items.some((item) => item.status !== 'CREATED' && item.status !== 'UNCHANGED')
 
@@ -168,15 +168,18 @@ export function LeafletTextImportResultView({ result }: { result: LeafletTextImp
         <Table containerClassName='overflow-visible'>
           <TableHeader>
             <TableRow>
-              {['Dòng / File', 'Số đăng ký', 'Thuốc', 'Kết quả', 'Lý do'].map((h) => (
+              {['Dòng', 'File', 'Số đăng ký', 'Thuốc', 'Kết quả', 'Lý do'].map((h) => (
                 <TableHead key={h} className={HEAD}>{h}</TableHead>
               ))}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paged.pageItems.map((item, i) => (
+            {paged.pageItems.map((item, i) => {
+              const src = parseTextImportSource(item.source)
+              return (
               <TableRow key={`${paged.offset + i}-${item.source}`}>
-                <TableCell className='max-w-56 truncate' title={item.source}>{formatTextImportSource(item.source)}</TableCell>
+                <TableCell className='w-16 text-center tabular-nums'>{src.line ?? <span className='text-muted-foreground'>-</span>}</TableCell>
+                <TableCell className='max-w-56 truncate' title={item.source}>{src.file}</TableCell>
                 <TableCell className='tabular-nums'>{item.registrationNumber}</TableCell>
                 <TableCell className='max-w-64 whitespace-normal'>
                   <div className='truncate' title={item.name ?? undefined}>{item.name ?? '-'}</div>
@@ -191,7 +194,8 @@ export function LeafletTextImportResultView({ result }: { result: LeafletTextImp
                   {item.message ?? '-'}
                 </TableCell>
               </TableRow>
-            ))}
+              )
+            })}
           </TableBody>
         </Table>
       </LeafletPagedRegion>
