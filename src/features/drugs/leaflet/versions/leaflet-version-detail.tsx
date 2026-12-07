@@ -38,15 +38,17 @@ export function LeafletVersionDetailPanel({ versionId }: { versionId: string }) 
           </p>
           <p className='text-muted-foreground'>
             {version.method ? LEAFLET_METHOD_LABELS[version.method] : 'Không rõ cách trích'}
-            {version.engine ? ` (${version.engine})` : ''} - {version.rating} sao
-            {/* Bản dán text không có bản máy đọc: bỏ chỉ số so chuỗi (luôn 100%, vô nghĩa). */}
-            {!textOnly && (
+            {version.engine ? ` (${version.engine})` : ''}
+            {version.rating !== null && <> - {version.rating} sao</>}
+            {/* Bản dán text hoặc nhập từ file không có bản máy đọc: bỏ chỉ số so chuỗi (luôn 100%, vô nghĩa). */}
+            {!textOnly && version.textMetrics && (
               <>
                 {' '}- độ giống bản máy đọc {percent(version.textMetrics.similarity)}, CER{' '}
                 {percent(version.textMetrics.cer)}, WER {percent(version.textMetrics.wer)}
               </>
             )}
           </p>
+          {version.importSource && <p className='text-muted-foreground'>Nguồn: {version.importSource}</p>}
         </div>
         {version.isLatest && canCreate && (
           <Button size='sm' variant='outline' disabled={revise.isPending} onClick={startRevision}>

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
-import { drugLeafletDraftDetailSchema, leafletVersionDetailSchema, leafletVersionSummarySchema } from '@/api/contract'
+import {
+  drugLeafletDraftDetailSchema, leafletTextImportResultSchema, leafletVersionDetailSchema, leafletVersionSummarySchema,
+} from '@/api/contract'
 import { api } from '@/api/client'
 import { isLeafletImportEnabled, LEAFLET_DRAFTS_KEY } from './use-drug-leaflet-drafts'
 import { handledByCaller } from './use-rbac-invalidate'
@@ -25,6 +27,29 @@ export function useLeafletVersion(id: string | null) {
     queryKey: [VERSIONS_KEY, 'detail', id],
     enabled: isLeafletImportEnabled() && id !== null,
     queryFn: async () => leafletVersionDetailSchema.parse((await api.get(`/drug-leaflet-version/${id}`)).data),
+  })
+}
+
+/**
+ * Nhập text HDSD hàng loạt (multipart, trường `file`: 1 CSV hoặc 1 ZIP `.txt`). `dryRun = true` chỉ phân tích và khớp
+ * thuốc, không ghi. Lỗi từng dòng nằm trong `items`, chỉ lỗi cả file mới ném lỗi.
+ */
+export function useImportLeafletText() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ file, dryRun }: { file: File; dryRun: boolean }) => {
+      const form = new FormData()
+      form.append('file', file)
+      const res = await api.post('/drug-leaflet-version/import-text', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        params: { dryRun },
+        // BE ghi theo lô nên có thể lâu: không đặt hạn chờ như các API thường.
+        timeout: 0,
+      })
+      return leafletTextImportResultSchema.parse(res.data)
+    },
+    onSuccess: (result) => (result.dryRun ? undefined : qc.invalidateQueries({ queryKey: [VERSIONS_KEY] })),
+    onError: handledByCaller,
   })
 }
 
