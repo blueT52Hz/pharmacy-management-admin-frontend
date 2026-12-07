@@ -133,7 +133,7 @@ export function ReconcileRuns() {
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <div data-tour='reconcile-header'>
           <h2 className='text-2xl font-bold tracking-tight'>Đối soát doanh thu</h2>
-          <p className='text-muted-foreground'>Kiểm tra sổ tổng hợp doanh thu có khớp với hoá đơn gốc không.</p>
+          <p className='text-muted-foreground'>Kiểm tra sổ tổng hợp doanh thu của toàn chuỗi có khớp với hoá đơn gốc không.</p>
         </div>
         {!canView ? (
           <ForbiddenNotice what='đối soát doanh thu' />

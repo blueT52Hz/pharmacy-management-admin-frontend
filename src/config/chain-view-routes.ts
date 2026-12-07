@@ -53,6 +53,7 @@ export const CHAIN_VIEW_ROUTES: readonly ChainViewRoute[] = [
   { path: '/end-of-day-report', real: 'report' },
   { path: '/staff-report', real: 'report' },
   { path: '/supplier-report', real: 'report' },
+  '/reconcile-runs', // Đối soát doanh thu: BE luôn tính toàn chuỗi (không có tham số chi nhánh), chỉ ADMIN
   // Liên thông CSDL Dược — dữ liệu dùng chung cả chuỗi (không gửi branchId của chi nhánh làm việc)
   '/drug-sync', // Lịch sử đồng bộ thuốc + đơn vị (dialog chi tiết dùng state, không có route con)
   '/dqg-mapping', // Ghép mã thuốc / đơn vị
