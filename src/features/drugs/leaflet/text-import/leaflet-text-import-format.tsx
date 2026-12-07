@@ -42,7 +42,7 @@ function CardHead({ icon, title, action }: { icon: React.ReactNode; title: strin
 export function LeafletTextImportFormat() {
   return (
     <div className='space-y-2'>
-      <div className='grid gap-3 md:grid-cols-2 md:items-start'>
+      <div className='grid gap-3 sm:grid-cols-2 sm:items-start lg:grid-cols-1'>
         <div className='min-w-0 space-y-3 rounded-lg border p-3'>
           <CardHead
             icon={<FileSpreadsheet className='size-4 text-emerald-600 dark:text-emerald-400' aria-hidden />}

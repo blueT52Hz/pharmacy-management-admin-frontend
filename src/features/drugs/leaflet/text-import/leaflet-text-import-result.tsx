@@ -5,9 +5,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
-import { LeafletListPager } from '../leaflet-list-pager'
+import { LeafletPagedRegion } from '../leaflet-paged-region'
 import { usePagedList } from '../use-paged-list'
 import { buildUnimportedReportCsv, downloadBlob } from './leaflet-text-import-csv-files'
+import { formatTextImportSource, parseTextImportSource } from './leaflet-text-import-source'
 
 type Tone = 'success' | 'muted' | 'warning' | 'danger'
 type Group = 'created' | 'unchanged' | 'skipped' | 'error'
@@ -61,6 +62,7 @@ const statusLabel = (status: LeafletTextImportStatus, dryRun: boolean): string =
 type Filter = { group: Group | null; status: LeafletTextImportStatus | null }
 const NO_FILTER: Filter = { group: null, status: null }
 const PAGE_SIZE = 50
+const HEAD = 'bg-muted sticky top-0 z-10 shadow-[inset_0_-1px_0_var(--border)]'
 
 /** Kết quả chạy thử hoặc nhập thật: banner, thẻ số liệu (bấm để lọc), lọc theo trạng thái, bảng chi tiết, tải báo cáo. */
 export function LeafletTextImportResultView({ result }: { result: LeafletTextImportResult }) {
@@ -86,10 +88,15 @@ export function LeafletTextImportResultView({ result }: { result: LeafletTextImp
     setFilter(next)
     paged.setPage(1)
   }
+  // Tên file CSV/ZIP hiện 1 lần ở dòng tóm tắt thay vì lặp ở từng dòng.
+  const first = result.items.length > 0 ? parseTextImportSource(result.items[0].source) : null
+  const fileName = first?.file ?? null
+  const unit = first?.kind === 'zip' ? 'file' : 'dòng'
   const hasUnimported = result.items.some((item) => item.status !== 'CREATED' && item.status !== 'UNCHANGED')
 
   return (
-    <div className='space-y-3'>
+    <div className='flex min-h-0 flex-1 flex-col gap-3'>
+      <div className='shrink-0 space-y-3'>
       {result.dryRun ? (
         <div className='bg-muted/50 text-muted-foreground flex items-center gap-2 rounded-lg border px-3 py-2 text-sm'>
           <Info className='size-4 shrink-0 text-sky-500 dark:text-sky-400' aria-hidden />
@@ -127,7 +134,9 @@ export function LeafletTextImportResultView({ result }: { result: LeafletTextImp
       </div>
 
       <div className='flex flex-wrap items-center gap-1.5'>
-        <span className='text-muted-foreground text-xs'>Tổng {result.total} dòng.</span>
+        <span className='text-muted-foreground text-xs'>
+          {fileName ? `${fileName} - ${result.total} ${unit}.` : `Tổng ${result.total} ${unit}.`}
+        </span>
         {counts.filter(([, n]) => n > 0).map(([status, n]) => (
           <Button
             key={status}
@@ -153,34 +162,39 @@ export function LeafletTextImportResultView({ result }: { result: LeafletTextImp
         )}
       </div>
 
-      <div className='rounded-md border'>
-        <Table>
+      </div>
+
+      <LeafletPagedRegion paged={paged} pageSize={PAGE_SIZE}>
+        <Table containerClassName='overflow-visible'>
           <TableHeader>
             <TableRow>
-              {['Nguồn', 'Số đăng ký', 'Kết quả', 'Lý do'].map((h) => (
-                <TableHead key={h}>{h}</TableHead>
+              {['Dòng / File', 'Số đăng ký', 'Thuốc', 'Kết quả', 'Lý do'].map((h) => (
+                <TableHead key={h} className={HEAD}>{h}</TableHead>
               ))}
             </TableRow>
           </TableHeader>
           <TableBody>
             {paged.pageItems.map((item, i) => (
               <TableRow key={`${paged.offset + i}-${item.source}`}>
-                <TableCell className='max-w-48 truncate' title={item.source}>{item.source}</TableCell>
+                <TableCell className='max-w-56 truncate' title={item.source}>{formatTextImportSource(item.source)}</TableCell>
                 <TableCell className='tabular-nums'>{item.registrationNumber}</TableCell>
+                <TableCell className='max-w-64 whitespace-normal'>
+                  <div className='truncate' title={item.name ?? undefined}>{item.name ?? '-'}</div>
+                  {item.drugCode && <div className='text-muted-foreground text-xs'>{item.drugCode}</div>}
+                </TableCell>
                 <TableCell>
                   <Badge variant='outline' className={TONE_BADGE[STATUS_TONE[item.status]]}>
                     {statusLabel(item.status, result.dryRun)}
                   </Badge>
                 </TableCell>
                 <TableCell className='text-muted-foreground text-xs whitespace-normal'>
-                  {item.status === 'CREATED' && item.drugCode ? `Thuốc ${item.drugCode}` : (item.message ?? (item.drugCode ? `Thuốc ${item.drugCode}` : '-'))}
+                  {item.message ?? '-'}
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-      </div>
-      <LeafletListPager paged={paged} pageSize={PAGE_SIZE} />
+      </LeafletPagedRegion>
     </div>
   )
 }

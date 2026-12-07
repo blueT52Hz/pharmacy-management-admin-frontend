@@ -20,7 +20,7 @@ type Props = {
   disabled: boolean
 }
 
-const PAGE_SIZE = 10
+const PAGE_SIZE = 5
 const ACCEPT = '.zip,application/zip,.pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
 /** Khu chọn file của dialog nhập: hướng dẫn, ô chọn file (kéo-thả), giới hạn hiện hành và xem trước. */
@@ -40,10 +40,13 @@ export function LeafletImportPicker({ limits, files, onFiles, plan, reading, err
   const limitText = `Tối đa ${limits.maxImportLeaflets} thuốc và ${limits.maxImportLeaflets} file, tổng tối đa ${limits.maxImportMb} MiB, mỗi thuốc tối đa ${limits.maxImages} ảnh (${limits.maxImageMb} MiB mỗi ảnh), mỗi file PDF/DOCX tối đa ${limits.maxDocumentMb} MiB`
 
   return (
-    <div className='min-w-0 space-y-3'>
-      <LeafletImportStructure />
-      <p className='text-muted-foreground text-xs'>{limitText}</p>
+    <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto lg:grid lg:grid-cols-2 lg:grid-rows-1 lg:overflow-hidden'>
+      <div className='min-w-0 space-y-3 lg:min-h-0 lg:overflow-y-auto lg:pe-1'>
+        <LeafletImportStructure />
+        <p className='text-muted-foreground text-xs'>{limitText}</p>
+      </div>
 
+      <div className='flex min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto lg:ps-1'>
       <input
         ref={inputRef}
         type='file'
@@ -71,7 +74,8 @@ export function LeafletImportPicker({ limits, files, onFiles, plan, reading, err
           if (!disabled) take(e.dataTransfer.files)
         }}
         className={cn(
-          'hover:border-primary/60 hover:bg-primary/5 flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm transition-colors disabled:opacity-50',
+          'hover:border-primary/60 hover:bg-primary/5 flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed px-4 text-center text-sm transition-colors disabled:opacity-50',
+          files.length > 0 ? 'py-3' : 'py-10',
           dragging && 'border-primary bg-primary/10',
         )}
       >
@@ -84,13 +88,16 @@ export function LeafletImportPicker({ limits, files, onFiles, plan, reading, err
 
       {files.length > 0 && (
         <div className='space-y-2'>
-          <div className='flex items-center justify-between gap-2 text-sm'>
+          <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
             <p className='font-medium'>Đã chọn {files.length} file</p>
-            <Button type='button' variant='ghost' size='sm' disabled={disabled} onClick={() => onFiles([])}>
-              <X className='size-4' /> Xoá tất cả
-            </Button>
+            <div className='flex items-center gap-2'>
+              <LeafletListPager paged={paged} pageSize={PAGE_SIZE} className='px-0' />
+              <Button type='button' variant='ghost' size='sm' disabled={disabled} onClick={() => onFiles([])}>
+                <X className='size-4' /> Xoá tất cả
+              </Button>
+            </div>
           </div>
-          <ul className='divide-y rounded-md border text-sm'>
+          <ul className={cn('divide-y rounded-md border text-sm', paged.pageCount > 1 && 'h-[11.5rem]')}>
             {paged.pageItems.map((f, i) => (
               <li key={`${f.name}-${f.size}-${f.lastModified}`} className='flex items-center gap-2 px-3 py-1.5'>
                 {isZip(f.name) ? <FileArchive className='text-primary size-4 shrink-0' /> : /\.(pdf|docx)$/i.test(f.name) ? <FileText className='text-primary size-4 shrink-0' /> : <FileIcon className='size-4 shrink-0' />}
@@ -105,7 +112,6 @@ export function LeafletImportPicker({ limits, files, onFiles, plan, reading, err
               </li>
             ))}
           </ul>
-          <LeafletListPager paged={paged} pageSize={PAGE_SIZE} />
           {plan && (
             <p className='text-muted-foreground text-xs'>
               {plan.fileCount} file - {(plan.totalBytes / BYTES_PER_MIB).toFixed(1)} MiB / giới hạn {limits.maxImportMb} MiB -{' '}
@@ -127,6 +133,7 @@ export function LeafletImportPicker({ limits, files, onFiles, plan, reading, err
           {plan.blockers.map((b) => <p key={b} className='text-destructive text-sm'>{b}</p>)}
         </>
       )}
+      </div>
     </div>
   )
 }

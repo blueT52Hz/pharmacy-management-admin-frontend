@@ -1,6 +1,6 @@
 import type { LeafletImportItem, LeafletImportResult } from '@/api/contract'
 import { Badge } from '@/components/ui/badge'
-import { LeafletListPager } from '../leaflet-list-pager'
+import { LeafletPagedRegion } from '../leaflet-paged-region'
 import { usePagedList } from '../use-paged-list'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
@@ -11,27 +11,28 @@ const STATUS: Record<LeafletImportItem['status'], { label: string; variant: 'def
 }
 
 const PAGE_SIZE = 10
+const HEAD = 'bg-muted sticky top-0 z-10 shadow-[inset_0_-1px_0_var(--border)]'
 
 /** Kết quả sau khi gửi: tóm tắt và bảng theo `items`. */
 export function LeafletImportResultView({ result }: { result: LeafletImportResult }) {
   const paged = usePagedList(result.items, PAGE_SIZE)
   return (
-    <div className='space-y-3'>
-      <p className='text-sm font-medium'>
+    <div className='flex min-h-0 flex-1 flex-col gap-3'>
+      <p className='shrink-0 text-sm font-medium'>
         Đã tạo {result.created}, lỗi {result.failed}, bỏ qua {result.skipped}
       </p>
       {result.created > 0 && (
-        <p className='text-muted-foreground text-xs'>
+        <p className='text-muted-foreground shrink-0 text-xs'>
           Các bản nháp đang được đọc chữ, mở "Xem bản nháp" để đối chiếu, gán số đăng ký và duyệt từng thuốc.
         </p>
       )}
-      <div className='rounded-md border'>
-        <Table>
+      <LeafletPagedRegion paged={paged} pageSize={PAGE_SIZE}>
+        <Table containerClassName='overflow-visible'>
           <TableHeader>
             <TableRow>
-              <TableHead>Nguồn</TableHead>
-              <TableHead>Kết quả</TableHead>
-              <TableHead>Lý do</TableHead>
+              <TableHead className={HEAD}>Nguồn</TableHead>
+              <TableHead className={HEAD}>Kết quả</TableHead>
+              <TableHead className={HEAD}>Lý do</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -44,8 +45,7 @@ export function LeafletImportResultView({ result }: { result: LeafletImportResul
             ))}
           </TableBody>
         </Table>
-      </div>
-      <LeafletListPager paged={paged} pageSize={PAGE_SIZE} />
+      </LeafletPagedRegion>
     </div>
   )
 }

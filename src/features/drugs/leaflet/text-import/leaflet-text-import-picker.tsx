@@ -32,7 +32,7 @@ export function LeafletTextImportPicker({ file, onFile, disabled }: Props) {
   }
 
   return (
-    <div>
+    <div className='flex min-h-0 flex-1 flex-col'>
       <input
         ref={inputRef}
         type='file'
@@ -75,7 +75,7 @@ export function LeafletTextImportPicker({ file, onFile, disabled }: Props) {
             if (!disabled) take(e.dataTransfer.files)
           }}
           className={cn(
-            'hover:border-primary/60 hover:bg-primary/5 flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm transition-colors disabled:opacity-50',
+            'hover:border-primary/60 hover:bg-primary/5 flex min-h-40 w-full flex-1 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm transition-colors disabled:opacity-50',
             dragging && 'border-primary bg-primary/10',
           )}
         >

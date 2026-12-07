@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
-import { SCROLL_BODY, SCROLL_DIALOG_CONTENT } from '@/components/ui/scroll-layout'
+import { SCROLL_DIALOG_CONTENT } from '@/components/ui/scroll-layout'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { leafletErrorMessage } from '../leaflet-error-message'
 import { LeafletTextImportFormat } from './leaflet-text-import-format'
@@ -35,6 +35,12 @@ export function LeafletTextImportDialog({ open, onOpenChange }: Props) {
     if (!next && importText.isPending) return
     onOpenChange(next)
     if (!next) reset()
+  }
+
+  const changeFile = (f: File | null) => {
+    setFile(f)
+    // Đổi hoặc bỏ file thì kết quả kiểm tra cũ không còn đúng.
+    setResult(null)
   }
 
   const run = (dryRun: boolean) => {
@@ -70,7 +76,7 @@ export function LeafletTextImportDialog({ open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className={`${SCROLL_DIALOG_CONTENT} sm:max-w-3xl`}>
+      <DialogContent className={`${SCROLL_DIALOG_CONTENT} h-[90svh] sm:max-w-6xl`}>
         <DialogHeader className='px-6 pt-5 pb-3 text-start'>
           <DialogTitle>Nhập danh sách HDSD từ CSV / TXT</DialogTitle>
           <DialogDescription>
@@ -78,22 +84,26 @@ export function LeafletTextImportDialog({ open, onOpenChange }: Props) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className={`${SCROLL_BODY} space-y-3 px-6 pb-4`}>
-          {!done && (
+        <div className='relative flex min-h-0 flex-1 flex-col gap-3 px-6 pb-4'>
+          {result ? (
             <>
-              <LeafletTextImportFormat />
-              <LeafletTextImportPicker
-                file={file}
-                disabled={pending}
-                onFile={(f) => {
-                  setFile(f)
-                  // Đổi hoặc bỏ file thì kết quả kiểm tra cũ không còn đúng.
-                  setResult(null)
-                }}
-              />
+              {!done && (
+                <div className='flex shrink-0 flex-col'>
+                  <LeafletTextImportPicker file={file} disabled={pending} onFile={changeFile} />
+                </div>
+              )}
+              <LeafletTextImportResultView result={result} />
             </>
+          ) : (
+            <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto lg:grid lg:grid-cols-2 lg:grid-rows-1 lg:overflow-hidden'>
+              <div className='min-w-0 lg:min-h-0 lg:overflow-y-auto lg:pe-1'>
+                <LeafletTextImportFormat />
+              </div>
+              <div className='flex min-w-0 flex-col lg:min-h-0 lg:ps-1'>
+                <LeafletTextImportPicker file={file} disabled={pending} onFile={changeFile} />
+              </div>
+            </div>
           )}
-          {result && <LeafletTextImportResultView result={result} />}
         </div>
 
         <DialogFooter className='px-6 pb-5'>
