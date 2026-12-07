@@ -29,11 +29,11 @@ function TreeRow({ node }: { node: FolderTreeNode }) {
   const Icon = isOpenFolder ? FolderOpen : icon
   return (
     <li>
-      <div className='flex flex-wrap items-center gap-1.5 py-0.5'>
+      <div className='flex min-w-0 items-center gap-1.5 py-0.5'>
         <Icon className={cn('size-4 shrink-0', color)} aria-hidden />
-        <span className='font-medium'>{node.name}</span>
-        {node.badge && <Badge variant='secondary' className='px-1.5 py-0 text-[11px] font-normal'>{node.badge}</Badge>}
-        {node.note && <span className='text-muted-foreground text-xs italic'>{node.note}</span>}
+        <span className='min-w-0 truncate font-medium' title={node.name}>{node.name}</span>
+        {node.badge && <Badge variant='secondary' className='shrink-0 px-1.5 py-0 text-[11px] font-normal whitespace-nowrap'>{node.badge}</Badge>}
+        {node.note && <span className='text-muted-foreground min-w-0 truncate text-xs italic' title={node.note}>{node.note}</span>}
       </div>
       {node.children && node.children.length > 0 && <TreeList nodes={node.children} nested />}
     </li>
