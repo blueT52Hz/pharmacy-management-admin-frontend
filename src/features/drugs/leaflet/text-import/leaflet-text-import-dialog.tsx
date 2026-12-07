@@ -15,7 +15,7 @@ import { LeafletTextImportResultView } from './leaflet-text-import-result'
 type Props = { open: boolean; onOpenChange: (open: boolean) => void }
 
 /**
- * Nhập text HDSD hàng loạt: chọn 1 file CSV hoặc ZIP `.txt`, "Kiểm tra trước" (chạy thử, không ghi) rồi "Nhập".
+ * Nhập danh sách HDSD từ CSV / TXT: chọn 1 file CSV hoặc ZIP `.txt`, "Kiểm tra trước" (chạy thử, không ghi) rồi "Nhập".
  * Mỗi dòng khớp đúng 1 thuốc theo số đăng ký thì thành 1 version đã gắn thuốc.
  */
 export function LeafletTextImportDialog({ open, onOpenChange }: Props) {
@@ -57,7 +57,7 @@ export function LeafletTextImportDialog({ open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={`${SCROLL_DIALOG_CONTENT} sm:max-w-3xl`}>
         <DialogHeader className='px-6 pt-5 pb-3 text-start'>
-          <DialogTitle>Nhập text HDSD hàng loạt</DialogTitle>
+          <DialogTitle>Nhập danh sách HDSD từ CSV / TXT</DialogTitle>
           <DialogDescription>
             Mỗi dòng khớp đúng 1 thuốc theo số đăng ký thì tạo 1 phiên bản tờ HDSD đã gắn thuốc đó, không qua OCR hay duyệt.
           </DialogDescription>
