@@ -1,3 +1,4 @@
+import { strToU8, zipSync } from 'fflate'
 import type { LeafletTextImportResult } from '@/api/contract'
 
 /** BOM UTF-8 để Excel đọc đúng tiếng Việt. */
@@ -10,6 +11,14 @@ export const SAMPLE_TEXT_IMPORT_CSV =
   `${BOM}Tên thuốc,Số đăng ký,rawText\r\n` +
   `Forlax 4g,300100126124,"TỜ HƯỚNG DẪN SỬ DỤNG\n1. Thành phần: ..."\r\n` +
   `Thuốc ví dụ,VD-12345-19,Nội dung tờ hướng dẫn sử dụng trên một dòng\r\n`
+
+/** ZIP mẫu: mỗi file .txt là 1 thuốc, tên file là số đăng ký, nội dung là text tờ HDSD. */
+export function buildSampleTextImportZip(): Uint8Array {
+  return zipSync({
+    '300100126124.txt': strToU8('TỜ HƯỚNG DẪN SỬ DỤNG\n1. Thành phần: ...'),
+    '893110372725.txt': strToU8('Nội dung tờ hướng dẫn sử dụng trên một dòng'),
+  })
+}
 
 /** Báo cáo các dòng chưa tạo (không khớp, khớp nhiều, sai, lỗi...) để sửa và nhập lại. */
 export function buildUnimportedReportCsv(result: LeafletTextImportResult): Blob {

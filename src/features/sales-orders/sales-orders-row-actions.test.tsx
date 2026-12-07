@@ -48,8 +48,15 @@ describe('Hoá đơn bán — nút xem chi tiết', () => {
     expect(screen.getByRole('button', { name: 'Mở menu' }).elements()).toHaveLength(0)
   })
 
-  it('đơn hoàn tất có nút "..."', async () => {
+  it('đơn hoàn tất: nút thùng rác mở ngay hộp huỷ, không có "..."', async () => {
     const screen = await render(<DataTableRowActions row={rowOf('completed')} />)
+    expect(screen.getByRole('button', { name: 'Mở menu' }).elements()).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Huỷ hoá đơn' }))
+    expect(ctx.setOpen).toHaveBeenCalledWith('void')
+  })
+
+  it('đơn nháp vẫn có menu "..."', async () => {
+    const screen = await render(<DataTableRowActions row={rowOf('draft')} />)
     await expect.element(screen.getByRole('button', { name: 'Mở menu' })).toBeVisible()
   })
 })

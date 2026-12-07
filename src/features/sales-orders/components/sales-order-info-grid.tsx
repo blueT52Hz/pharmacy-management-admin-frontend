@@ -12,7 +12,7 @@ type Props = {
   customerPhone?: string
 }
 
-/** Khối thông tin chung dạng lưới 2 cột (1 cột trên màn hẹp): nhãn mờ + giá trị. */
+/** Khối thông tin chung dạng lưới 3 cột (2/1 cột trên màn hẹp): nhãn mờ + giá trị. */
 export function SalesOrderInfoGrid({
   order,
   be,
@@ -22,6 +22,7 @@ export function SalesOrderInfoGrid({
 }: Props) {
   const items: [string, ReactNode][] = [
     ['Thời điểm bán', formatDateTime(order.soldAt)],
+    ['Người lập', be ? order.staffName : undefined],
     ['Khách hàng', customerPhone ? `${customerLabel} (${customerPhone})` : customerLabel],
     [
       'Thanh toán',
@@ -35,10 +36,9 @@ export function SalesOrderInfoGrid({
         (order.priceBookName ?? 'Bảng giá chung')
       ),
     ],
-  ]
+  ].filter(([, v]) => v) as [string, ReactNode][]
   // Các trường dưới chỉ hiện ở đơn BE (như bản gốc); trống thì bỏ qua.
   const optional: [string, string | undefined][] = [
-    ['Người lập', order.staffName],
     ['Mã giao dịch', order.transactionCode],
     ['Mã đơn thuốc', order.prescriptionCode],
     ['Ngày kê đơn', isoToDisplay(order.prescribedAt ?? '')],
@@ -49,10 +49,10 @@ export function SalesOrderInfoGrid({
   if (be) for (const [k, v] of optional) if (v) items.push([k, v])
 
   return (
-    <dl className='grid gap-x-8 gap-y-3 rounded-md border p-4 text-sm sm:grid-cols-2'>
+    <dl className='bg-muted/30 grid gap-x-6 gap-y-2.5 rounded-md border px-4 py-3 text-sm sm:grid-cols-2 lg:grid-cols-3'>
       {items.map(([k, v]) => (
         <div key={k} className='min-w-0'>
-          <dt className='text-muted-foreground'>{k}</dt>
+          <dt className='text-muted-foreground text-xs'>{k}</dt>
           <dd className='font-medium break-words'>{v}</dd>
         </div>
       ))}

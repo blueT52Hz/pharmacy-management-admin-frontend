@@ -1,6 +1,6 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { type Row } from '@tanstack/react-table'
-import { Eye } from 'lucide-react'
+import { Eye, Trash2 } from 'lucide-react'
 import { DQG_LOCKED_TOOLTIP, isDqgLocked, type SalesOrderDetail } from '@/api/contract'
 import { isRealDomain } from '@/api/real-domains'
 import { useCan, useCanAccessAllBranches } from '@/hooks/use-can'
@@ -41,6 +41,14 @@ export function DataTableRowActions({ row }: Props) {
 
   const items = rowMenuItems({ status: order.status, canSell, canCancel, mine, voidState })
 
+  // Chỉ còn mục huỷ hoá đơn (đơn hoàn tất) -> nút thùng rác; đơn nháp còn Hoàn tất/Huỷ -> giữ menu "...".
+  const onlyVoid = items.voidItem && !items.complete && !items.cancel
+  const voidBlockedHint = isDqgLocked(order)
+    ? DQG_LOCKED_TOOLTIP
+    : voidState === 'too-old'
+      ? VOID_TOO_OLD_HINT
+      : null
+
   return (
     <div data-tour='sales-orders-row-actions' className='flex items-center justify-end gap-1'>
       <Tooltip>
@@ -58,8 +66,30 @@ export function DataTableRowActions({ row }: Props) {
         </TooltipTrigger>
         <TooltipContent>Xem chi tiết</TooltipContent>
       </Tooltip>
+      {/* Hoá đơn hoàn tất chỉ có mục huỷ: nút thùng rác bấm 1 lần mở hộp xác nhận. */}
+      {onlyVoid && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            {/* span để tooltip vẫn hiện khi nút bị disabled */}
+            <span tabIndex={voidBlockedHint ? 0 : undefined} aria-label={voidBlockedHint ? `Huỷ hoá đơn - ${voidBlockedHint}` : undefined}>
+              <Button
+                type='button'
+                variant='ghost'
+                size='icon'
+                className='hover:text-destructive size-8'
+                aria-label='Huỷ hoá đơn'
+                disabled={!!voidBlockedHint}
+                onClick={() => run('void')}
+              >
+                <Trash2 className='size-4' />
+              </Button>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{voidBlockedHint ?? 'Huỷ hoá đơn'}</TooltipContent>
+        </Tooltip>
+      )}
       {/* Không còn mục nào thì không render nút "..." (tránh menu rỗng). */}
-      {items.any && (
+      {items.any && !onlyVoid && (
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button
@@ -108,6 +138,8 @@ export function DataTableRowActions({ row }: Props) {
           </DropdownMenuContent>
         </DropdownMenu>
       )}
+      {/* Không có nút thứ hai (đơn đã huỷ, không quyền): giữ chỗ để nút mắt thẳng hàng giữa các dòng. */}
+      {!onlyVoid && !items.any && <span aria-hidden className='size-8 shrink-0' />}
     </div>
   )
 }

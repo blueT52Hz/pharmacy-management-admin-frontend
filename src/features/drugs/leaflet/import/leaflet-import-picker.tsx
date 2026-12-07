@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react'
 import { File as FileIcon, FileArchive, FileText, Loader2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { BYTES_PER_MIB, type LeafletUploadLimits } from '@/api/contract'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { LeafletFileDropzone } from '../leaflet-file-dropzone'
+import { ListPager } from '@/components/list-pager'
+import { usePagedList } from '@/hooks/use-paged-list'
 import { LeafletImportPlanList } from './leaflet-import-plan-list'
 import { LeafletImportStructure } from './leaflet-import-structure'
 import { filterPicked, isZip, mergePicked, type ImportPlan } from './plan-leaflet-import'
@@ -18,12 +20,12 @@ type Props = {
   disabled: boolean
 }
 
+const PAGE_SIZE = 5
 const ACCEPT = '.zip,application/zip,.pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
 /** Khu chọn file của dialog nhập: hướng dẫn, ô chọn file (kéo-thả), giới hạn hiện hành và xem trước. */
 export function LeafletImportPicker({ limits, files, onFiles, plan, reading, error, disabled }: Props) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [dragging, setDragging] = useState(false)
+  const paged = usePagedList(files, PAGE_SIZE)
 
   const take = (list: FileList | null) => {
     if (!list || list.length === 0) return
@@ -36,65 +38,43 @@ export function LeafletImportPicker({ limits, files, onFiles, plan, reading, err
   const limitText = `Tối đa ${limits.maxImportLeaflets} thuốc và ${limits.maxImportLeaflets} file, tổng tối đa ${limits.maxImportMb} MiB, mỗi thuốc tối đa ${limits.maxImages} ảnh (${limits.maxImageMb} MiB mỗi ảnh), mỗi file PDF/DOCX tối đa ${limits.maxDocumentMb} MiB`
 
   return (
-    <div className='min-w-0 space-y-3'>
-      <LeafletImportStructure />
-      <p className='text-muted-foreground text-xs'>{limitText}</p>
+    <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto lg:grid lg:grid-cols-2 lg:grid-rows-1 lg:overflow-hidden'>
+      <div className='min-w-0 space-y-3 lg:min-h-0 lg:overflow-y-auto lg:pe-1'>
+        <LeafletImportStructure />
+        <p className='text-muted-foreground text-xs'>{limitText}</p>
+      </div>
 
-      <input
-        ref={inputRef}
-        type='file'
-        multiple
+      <div className='flex min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto lg:ps-1'>
+      <LeafletFileDropzone
+        compact={files.length > 0}
         accept={ACCEPT}
-        className='hidden'
-        onChange={(e) => {
-          take(e.target.files)
-          // Đặt lại để chọn lại đúng file vừa chọn (sau khi xoá) vẫn kích hoạt onChange.
-          e.target.value = ''
-        }}
-      />
-      <button
-        type='button'
+        multiple
         disabled={disabled}
-        onClick={() => inputRef.current?.click()}
-        onDragOver={(e) => {
-          e.preventDefault()
-          if (!disabled) setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault()
-          setDragging(false)
-          if (!disabled) take(e.dataTransfer.files)
-        }}
-        className={cn(
-          'hover:border-primary/60 hover:bg-primary/5 flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm transition-colors disabled:opacity-50',
-          dragging && 'border-primary bg-primary/10',
-        )}
-      >
-        <FileArchive className='text-primary size-6' />
-        <span className='font-medium'>Kéo thả hoặc bấm để chọn ZIP, PDF, DOCX</span>
-        <span className='text-muted-foreground text-xs'>
-          Chọn nhiều lần được, file mới được thêm vào danh sách (file ở thư mục khác nhau cũng được)
-        </span>
-      </button>
+        title={files.length > 0 ? 'Thêm file - kéo thả hoặc bấm' : 'Kéo thả hoặc bấm để chọn file ZIP, PDF, DOCX'}
+        hint='Chọn nhiều lần được, file mới được thêm vào danh sách (file ở thư mục khác nhau cũng được)'
+        onFiles={take}
+      />
 
       {files.length > 0 && (
         <div className='space-y-2'>
-          <div className='flex items-center justify-between gap-2 text-sm'>
+          <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
             <p className='font-medium'>Đã chọn {files.length} file</p>
-            <Button type='button' variant='ghost' size='sm' disabled={disabled} onClick={() => onFiles([])}>
-              <X className='size-4' /> Xoá tất cả
-            </Button>
+            <div className='flex items-center gap-2'>
+              <ListPager paged={paged} pageSize={PAGE_SIZE} className='px-0' />
+              <Button type='button' variant='ghost' size='sm' disabled={disabled} onClick={() => onFiles([])}>
+                <X className='size-4' /> Xoá tất cả
+              </Button>
+            </div>
           </div>
-          <ul className='max-h-40 divide-y overflow-y-auto rounded-md border text-sm'>
-            {files.map((f, i) => (
+          <ul className={cn('divide-y rounded-md border text-sm', paged.pageCount > 1 && 'h-[11.5rem]')}>
+            {paged.pageItems.map((f, i) => (
               <li key={`${f.name}-${f.size}-${f.lastModified}`} className='flex items-center gap-2 px-3 py-1.5'>
                 {isZip(f.name) ? <FileArchive className='text-primary size-4 shrink-0' /> : /\.(pdf|docx)$/i.test(f.name) ? <FileText className='text-primary size-4 shrink-0' /> : <FileIcon className='size-4 shrink-0' />}
                 <span className='min-w-0 flex-1 truncate' title={f.name}>{f.name}</span>
                 <span className='text-muted-foreground shrink-0 text-xs'>{(f.size / BYTES_PER_MIB).toFixed(2)} MiB</span>
                 <Button
                   type='button' variant='ghost' size='icon' className='size-6' disabled={disabled}
-                  aria-label={`Xoá ${f.name}`} onClick={() => onFiles(files.filter((_, j) => j !== i))}
+                  aria-label={`Xoá ${f.name}`} onClick={() => onFiles(files.filter((_, j) => j !== paged.offset + i))}
                 >
                   <X className='size-4' />
                 </Button>
@@ -122,6 +102,7 @@ export function LeafletImportPicker({ limits, files, onFiles, plan, reading, err
           {plan.blockers.map((b) => <p key={b} className='text-destructive text-sm'>{b}</p>)}
         </>
       )}
+      </div>
     </div>
   )
 }
