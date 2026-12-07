@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
-import { SCROLL_BODY, SCROLL_DIALOG_CONTENT } from '@/components/ui/scroll-layout'
+import { SCROLL_DIALOG_CONTENT } from '@/components/ui/scroll-layout'
 import { leafletErrorMessage } from '../leaflet-error-message'
 import { LeafletUploadLimitsStatus } from '../leaflet-upload-limits-status'
 import { LeafletImportResultView } from './leaflet-import-result'
@@ -65,7 +65,7 @@ export function LeafletImportDialog({ open, onOpenChange, onViewDrafts }: Props)
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className={`${SCROLL_DIALOG_CONTENT} sm:max-w-2xl`}>
+      <DialogContent className={`${SCROLL_DIALOG_CONTENT} h-[90svh] sm:max-w-6xl`}>
         <DialogHeader className='px-6 pt-5 pb-3 text-start'>
           <DialogTitle>Nhập danh sách HDSD</DialogTitle>
           <DialogDescription>
@@ -73,7 +73,7 @@ export function LeafletImportDialog({ open, onOpenChange, onViewDrafts }: Props)
           </DialogDescription>
         </DialogHeader>
 
-        <div className={`${SCROLL_BODY} px-6 pb-4`}>
+        <div className='relative flex min-h-0 flex-1 flex-col px-6 pb-4'>
           {result ? (
             <LeafletImportResultView result={result} />
           ) : !limits ? (

@@ -98,7 +98,7 @@ export function SalesOrderDetailDialog({
         {order.interactionOverride && (
           <SalesOrderOverrideNotice override={order.interactionOverride} />
         )}
-        {be && <SalesOrderBeInfoRows order={order} />}
+        {be && <SalesOrderBeInfoRows order={order} section='notices' />}
 
         <div className='min-w-0 rounded-md border'>
           <Table className='text-sm'>
@@ -113,13 +113,18 @@ export function SalesOrderDetailDialog({
             <TableBody>
               {order.lines.map((line) => {
                 const drug = drugById.get(line.drugId)
+                // 1 lô duy nhất và SL lô = SL dòng thì không lặp "SL" ở dòng lô.
+                const showLotQty = !(
+                  line.allocations.length === 1 &&
+                  line.allocations[0].qtyInBase === line.qtyInBase
+                )
                 return (
                   <TableRow key={line.id} className='[&>td]:align-top'>
                     <TableCell className='whitespace-normal'>
                       <div className='font-medium'>
                         {line.drugName ?? drugName(line.drugId)}
                       </div>
-                      {line.forWhom && <div>Mua cho: {line.forWhom}</div>}
+                      {line.forWhom && <div className='text-sm'>Mua cho: {line.forWhom}</div>}
                       <div className='mt-1 space-y-0.5'>
                         {line.allocations.length === 0 ? (
                           <p className='text-muted-foreground'>
@@ -136,28 +141,33 @@ export function SalesOrderDetailDialog({
                             return (
                               <div
                                 key={a.id}
-                                className='flex flex-wrap items-center gap-x-2'
+                                className='text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-0.5 ps-3 text-xs'
                               >
-                                <span className='text-muted-foreground'>
-                                  {be ? lotHeading : 'Lô'}
-                                </span>
-                                <span className='font-mono font-medium'>
+                                <span>{be ? lotHeading : 'Lô'}</span>
+                                <span className='text-foreground font-mono font-medium'>
                                   {lot ? formatLotNumber(lot.lotNumber) : '...'}
                                 </span>
+                                <span aria-hidden>·</span>
                                 <span>
                                   HSD {lot ? formatIsoDate(lot.expDate) : '...'}
                                 </span>
                                 {lot && <ExpiryBadge expDate={lot.expDate} />}
-                                <span className='ms-auto'>
-                                  {drug
-                                    ? formatQuantity(
-                                        a.qtyInBase,
-                                        drug.conversions,
-                                        units,
-                                        drug.baseUnitId
-                                      )
-                                    : a.qtyInBase}
-                                </span>
+                                {showLotQty && (
+                                  <>
+                                    <span aria-hidden>·</span>
+                                    <span className='text-foreground tabular-nums'>
+                                      SL{' '}
+                                      {drug
+                                        ? formatQuantity(
+                                            a.qtyInBase,
+                                            drug.conversions,
+                                            units,
+                                            drug.baseUnitId
+                                          )
+                                        : a.qtyInBase}
+                                    </span>
+                                  </>
+                                )}
                               </div>
                             )
                           })
@@ -181,7 +191,7 @@ export function SalesOrderDetailDialog({
           </Table>
         </div>
 
-        <div className='ms-auto w-full max-w-xs space-y-1 text-sm'>
+        <div className='ms-auto w-full max-w-xs space-y-1 px-1 text-sm'>
           <dl className='space-y-1'>
             <div className='flex justify-between gap-4'>
               <dt className='text-muted-foreground'>Tạm tính</dt>
@@ -191,7 +201,7 @@ export function SalesOrderDetailDialog({
               <dt className='text-muted-foreground'>Giảm giá</dt>
               <dd className='tabular-nums'>- {formatMoney(order.discount)}</dd>
             </div>
-            <div className='flex justify-between gap-4 border-t pt-2 text-lg font-bold'>
+            <div className='flex justify-between gap-4 border-t pt-2 text-xl font-bold'>
               <dt>Tổng cộng</dt>
               <dd className='tabular-nums'>{formatMoney(order.total)}</dd>
             </div>
@@ -200,6 +210,8 @@ export function SalesOrderDetailDialog({
         {order.note && (
           <p className='text-muted-foreground text-sm'>Ghi chú: {order.note}</p>
         )}
+
+        {be && <SalesOrderBeInfoRows order={order} section='history' />}
 
         {/* R17: đơn BE không vào hàng đợi DQG (DQG giữ mock). */}
         {!be && <DqgStatusBlock docType='stock_out' docId={order.id} />}

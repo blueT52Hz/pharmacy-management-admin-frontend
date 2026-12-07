@@ -19,6 +19,10 @@ import { OrphanNotesTable } from './components/orphan-notes-table'
 /** Ngoài các tab danh mục: tra thuốc - thuốc và ghi chú mất liên kết. */
 type PageTab = CatalogTab | 'drug-pairs' | 'orphans'
 
+// Tab dạng pill: có viền + khoảng cách; tab đang chọn nền primary, tab thường hover đổi nền.
+const PILL =
+  'h-8 flex-none rounded-full border border-border bg-background px-3.5 text-muted-foreground hover:border-primary/40 hover:bg-accent hover:text-accent-foreground data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:font-semibold data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm dark:data-[state=active]:border-primary dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground'
+
 /**
  * Danh mục tương tác thuốc (quản trị): xem hoạt chất, 3 loại tương tác của dữ liệu DDInter và ánh xạ thuốc → hoạt chất,
  * thêm ghi chú cho từng dòng. Mọi vai đều xem được; chỉ vai có `interaction-note:update` (quản trị viên, quản lý chi nhánh) sửa ghi chú.
@@ -53,15 +57,20 @@ export function InteractionCatalog() {
         </div>
 
         <Tabs value={tab} onValueChange={(v) => setTab(v as PageTab)} className='min-h-0 flex-1 max-md:flex-none'>
-          <TabsList className='h-auto flex-wrap'>
+          <TabsList className='h-auto w-full flex-wrap justify-start gap-2 rounded-none bg-transparent p-0'>
             {CATALOG_TABS.map((t) => (
               <Fragment key={t.value}>
-                <TabsTrigger value={t.value}>{t.label}</TabsTrigger>
-                {t.value === 'mappings' && <TabsTrigger value='drug-pairs'>Thuốc - Thuốc</TabsTrigger>}
+                <TabsTrigger value={t.value} className={PILL}>{t.label}</TabsTrigger>
+                {t.value === 'mappings' && <TabsTrigger value='drug-pairs' className={PILL}>Thuốc - Thuốc</TabsTrigger>}
               </Fragment>
             ))}
             {/* Chỉ người sửa được ghi chú mới cần xem/xoá ghi chú mất liên kết. */}
-            {canEdit && <TabsTrigger value='orphans'>Ghi chú mất liên kết</TabsTrigger>}
+            {canEdit && (
+              <>
+                <span aria-hidden className='mx-1 hidden h-6 w-px bg-border lg:block' />
+                <TabsTrigger value='orphans' className={PILL}>Ghi chú mất liên kết</TabsTrigger>
+              </>
+            )}
           </TabsList>
           {/* Chỉ dựng tab đang mở: tab khác không gọi API và không giữ hàng nghìn dòng trong DOM. */}
           <div className='mt-2 flex min-h-0 flex-1 flex-col max-md:flex-none'>

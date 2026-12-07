@@ -82,9 +82,10 @@ export function dqgQueueColumns(
     },
     {
       id: 'actions',
-      header: '',
+      header: () => <span className='sr-only'>Thao tác</span>,
+      meta: { className: 'w-72 text-right' },
       cell: ({ row }) => (
-        <DqgTxActions tx={row.original} onViewDetail={() => onViewDetail(row.original)} />
+        <DqgTxActions aligned tx={row.original} onViewDetail={() => onViewDetail(row.original)} />
       ),
     },
   ]

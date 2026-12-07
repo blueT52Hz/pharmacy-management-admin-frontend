@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Check, X } from 'lucide-react'
 import type {
   LedgerDetailLine,
@@ -14,6 +15,7 @@ import {
 import { getApiError } from '@/lib/get-api-error'
 import { cn } from '@/lib/utils'
 import { useCanSeeCost } from '@/hooks/use-can'
+import { usePagedList } from '@/hooks/use-paged-list'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -24,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { ListPager } from '@/components/list-pager'
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n.toLocaleString('vi-VN')}`
 const deltaClass = (n: number) =>
@@ -99,6 +102,9 @@ function errorText(error: unknown): string {
 
 /** Phiếu rất nhiều dòng (vd. tồn đầu): chỉ dựng chừng này dòng đầu để không nặng trang. */
 const MAX_LINES = 200
+
+/** Số dòng mỗi trang của bảng con. Dòng đã tải hết một lần từ BE nên phân trang phía client. */
+const PAGE_SIZE = 20
 
 /**
  * Chi tiết một phiếu của sổ kho (mở ngay dưới dòng). Gọi `GET /stock/movements/documents/detail` khi component được
@@ -183,52 +189,13 @@ export function LedgerDocumentDetailPanel({
           {notes.length > 0 && (
             <p className='text-xs text-muted-foreground'>{notes.join(' · ')}</p>
           )}
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Hàng</TableHead>
-                <TableHead>Lô</TableHead>
-                <TableHead>HSD</TableHead>
-                {stockTake ? (
-                  <>
-                    <TableHead className='text-end'>Tồn hệ thống</TableHead>
-                    <TableHead className='text-end'>Thực đếm</TableHead>
-                    <TableHead className='text-end'>Chênh lệch</TableHead>
-                  </>
-                ) : (
-                  <>
-                    <TableHead className='text-end'>SL</TableHead>
-                    <TableHead
-                      className='text-end'
-                      title='Tồn của riêng lô sau giao dịch'
-                    >
-                      Tồn lô sau
-                    </TableHead>
-                  </>
-                )}
-                {canSeeCost && (
-                  <TableHead className='text-end'>Giá vốn/đv</TableHead>
-                )}
-                {showDqg && (
-                  <TableHead title='Dòng này có được gửi lên CSDL Dược không, nếu không thì vì sao'>
-                    Gửi CSDL
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {lines.map((l) => (
-                <DetailLine
-                  key={l.id}
-                  l={l}
-                  stockTake={stockTake}
-                  showCost={canSeeCost}
-                  showDqg={showDqg}
-                  docStatus={doc.dqg?.status}
-                />
-              ))}
-            </TableBody>
-          </Table>
+          <DetailTable
+            lines={lines}
+            stockTake={stockTake}
+            showCost={canSeeCost}
+            showDqg={showDqg}
+            docStatus={doc.dqg?.status}
+          />
         </>
       )
   }
@@ -245,6 +212,103 @@ export function LedgerDocumentDetailPanel({
         {doc.document.label} · {formatDateTime(doc.at)}
       </div>
       {body}
+    </div>
+  )
+}
+
+/**
+ * Bảng dòng của phiếu: `table-fixed` + `colgroup` để độ rộng cột ổn định, giống nhau giữa mọi loại phiếu (cột "Hàng"
+ * lấy phần còn lại, cột "Gửi CSDL" cho xuống dòng chứ không đẩy bảng). Phân trang phía client, 20 dòng/trang.
+ */
+function DetailTable({
+  lines,
+  stockTake,
+  showCost,
+  showDqg,
+  docStatus,
+}: {
+  lines: LedgerDetailLine[]
+  stockTake: boolean
+  showCost: boolean
+  showDqg: boolean
+  docStatus?: string
+}) {
+  const paged = usePagedList(lines, PAGE_SIZE)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const goPage = (p: number) => {
+    paged.setPage(p)
+    // Giữ đầu bảng con trong tầm nhìn, không nhảy cuộn của trang.
+    requestAnimationFrame(() =>
+      wrapRef.current?.scrollIntoView({ block: 'nearest' })
+    )
+  }
+  const numCol = 'w-28'
+  return (
+    <div ref={wrapRef} className='space-y-1'>
+      <Table className='w-full min-w-[1100px] table-fixed'>
+        <colgroup>
+          <col />
+          <col className='w-32' />
+          <col className='w-28' />
+          {stockTake ? (
+            <>
+              <col className={numCol} />
+              <col className={numCol} />
+              <col className={numCol} />
+            </>
+          ) : (
+            <>
+              <col className={numCol} />
+              <col className={numCol} />
+            </>
+          )}
+          {showCost && <col className='w-32' />}
+          {showDqg && <col className='w-60' />}
+        </colgroup>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Hàng</TableHead>
+            <TableHead>Lô</TableHead>
+            <TableHead>HSD</TableHead>
+            {stockTake ? (
+              <>
+                <TableHead className='text-end'>Tồn hệ thống</TableHead>
+                <TableHead className='text-end'>Thực đếm</TableHead>
+                <TableHead className='text-end'>Chênh lệch</TableHead>
+              </>
+            ) : (
+              <>
+                <TableHead className='text-end'>SL</TableHead>
+                <TableHead
+                  className='text-end'
+                  title='Tồn của riêng lô sau giao dịch'
+                >
+                  Tồn lô sau
+                </TableHead>
+              </>
+            )}
+            {showCost && <TableHead className='text-end'>Giá vốn/đv</TableHead>}
+            {showDqg && (
+              <TableHead title='Dòng này có được gửi lên CSDL Dược không, nếu không thì vì sao'>
+                Gửi CSDL
+              </TableHead>
+            )}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {paged.pageItems.map((l) => (
+            <DetailLine
+              key={l.id}
+              l={l}
+              stockTake={stockTake}
+              showCost={showCost}
+              showDqg={showDqg}
+              docStatus={docStatus}
+            />
+          ))}
+        </TableBody>
+      </Table>
+      <ListPager paged={{ ...paged, setPage: goPage }} pageSize={PAGE_SIZE} />
     </div>
   )
 }
@@ -288,7 +352,9 @@ function DetailLine({
           {l.product.code}
         </div>
       </TableCell>
-      <TableCell>{formatLotNumber(l.batch.batchNumber)}</TableCell>
+      <TableCell className='break-words'>
+        {formatLotNumber(l.batch.batchNumber)}
+      </TableCell>
       <TableCell className='whitespace-nowrap'>
         {l.batch.expiryDate
           ? formatIsoDate(l.batch.expiryDate.slice(0, 10))
@@ -332,7 +398,7 @@ function DetailLine({
         </TableCell>
       )}
       {showDqg && (
-        <TableCell>
+        <TableCell className='break-words whitespace-normal'>
           {l.dqgLine === null ? (
             <span className='text-muted-foreground'>-</span>
           ) : l.dqgLine.sent ? (
