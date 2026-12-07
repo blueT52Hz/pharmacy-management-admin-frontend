@@ -27,7 +27,7 @@ export function DqgTxTimeline({ tx }: { tx: DqgTransaction }) {
     return (
       <p className='text-muted-foreground flex items-center gap-2 text-sm'>
         <Circle className='size-4' />
-        Ngoài phạm vi liên thông, không gửi lên CSDL Dược
+        Không có dòng nào của phiếu gửi được lên CSDL Dược nên nằm ngoài phạm vi liên thông.
       </p>
     )
   }
