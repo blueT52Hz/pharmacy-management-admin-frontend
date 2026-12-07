@@ -1,4 +1,4 @@
-import { FolderUp, Plus } from 'lucide-react'
+import { FileText, FolderUp, Plus } from 'lucide-react'
 import { isLeafletImportEnabled } from '@/api/hooks/use-drug-leaflet-drafts'
 import { isRealDomain } from '@/api/real-domains'
 import { useCan } from '@/hooks/use-can'
@@ -12,7 +12,8 @@ import { useNationalDrugsContext } from './national-drugs-provider'
  */
 export function NationalDrugsPrimaryButtons() {
   const {
-    setOpen, setCurrentRow, setLeafletDraftId, openLeafletDraft, setImportOpen, draftsOpen, setDraftsOpen,
+    setOpen, setCurrentRow, setLeafletDraftId, openLeafletDraft, setImportOpen, setTextImportOpen, draftsOpen,
+    setDraftsOpen,
   } = useNationalDrugsContext()
   const canCreate = useCan('product:create')
   if (!canCreate || !isRealDomain('national-drug')) return null
@@ -23,6 +24,9 @@ export function NationalDrugsPrimaryButtons() {
           <LeafletDraftsButton onOpenDraft={openLeafletDraft} listOpen={draftsOpen} onListOpenChange={setDraftsOpen} />
           <Button variant='outline' size='sm' onClick={() => setImportOpen(true)}>
             <FolderUp className='size-4' /> Nhập danh sách HDSD
+          </Button>
+          <Button variant='outline' size='sm' onClick={() => setTextImportOpen(true)}>
+            <FileText className='size-4' /> Nhập text HDSD hàng loạt
           </Button>
         </>
       )}

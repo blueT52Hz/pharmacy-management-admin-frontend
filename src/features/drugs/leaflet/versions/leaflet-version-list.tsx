@@ -24,9 +24,13 @@ export function LeafletVersionList({ versions, selectedId, onSelect }: Props) {
             <span className='flex items-center gap-2 text-sm font-medium'>
               Phiên bản {v.version}
               {i === 0 && <Badge variant='secondary'>Đang dùng</Badge>}
-              <span className='ms-auto inline-flex items-center gap-0.5 tabular-nums' aria-label={`${v.rating} sao`}>
-                {v.rating} <Star className='size-3.5 fill-amber-400 text-amber-400' />
-              </span>
+              {v.rating === null ? (
+                <Badge variant='outline' className='ms-auto'>Nhập từ file</Badge>
+              ) : (
+                <span className='ms-auto inline-flex items-center gap-0.5 tabular-nums' aria-label={`${v.rating} sao`}>
+                  {v.rating} <Star className='size-3.5 fill-amber-400 text-amber-400' />
+                </span>
+              )}
             </span>
             <span className='text-muted-foreground block text-xs'>
               {formatDateTime(v.approvedAt)} - {v.approvedBy.name}

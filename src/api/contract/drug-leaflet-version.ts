@@ -10,9 +10,12 @@ export const leafletVersionSummarySchema = z.object({
   version: z.number().int(),
   fileKind: leafletFileKindSchema,
   method: leafletMethodSchema.nullable(),
-  rating: z.number().int(),
+  /** Null với version nhập từ file (chưa qua duyệt từng thuốc). */
+  rating: z.number().int().nullable(),
   errorTags: z.array(leafletErrorTagSchema),
-  textMetrics: z.object({ cer: z.number(), wer: z.number(), similarity: z.number() }),
+  textMetrics: z.object({ cer: z.number(), wer: z.number(), similarity: z.number() }).nullable(),
+  /** Nguồn nhập text hàng loạt (`<file>#dòng N` hoặc `<zip>/<tên>.txt`); null nếu duyệt qua bản nháp. */
+  importSource: z.string().nullable(),
   approvedBy: z.object({ id: z.string(), name: z.string() }),
   /** ISO 8601 */
   approvedAt: z.string(),
