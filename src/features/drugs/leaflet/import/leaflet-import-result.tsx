@@ -1,5 +1,7 @@
 import type { LeafletImportItem, LeafletImportResult } from '@/api/contract'
 import { Badge } from '@/components/ui/badge'
+import { LeafletListPager } from '../leaflet-list-pager'
+import { usePagedList } from '../use-paged-list'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 const STATUS: Record<LeafletImportItem['status'], { label: string; variant: 'default' | 'destructive' | 'secondary' }> = {
@@ -8,8 +10,11 @@ const STATUS: Record<LeafletImportItem['status'], { label: string; variant: 'def
   SKIPPED: { label: 'Bỏ qua', variant: 'secondary' },
 }
 
+const PAGE_SIZE = 10
+
 /** Kết quả sau khi gửi: tóm tắt và bảng theo `items`. */
 export function LeafletImportResultView({ result }: { result: LeafletImportResult }) {
+  const paged = usePagedList(result.items, PAGE_SIZE)
   return (
     <div className='space-y-3'>
       <p className='text-sm font-medium'>
@@ -20,7 +25,7 @@ export function LeafletImportResultView({ result }: { result: LeafletImportResul
           Các bản nháp đang được đọc chữ, mở "Xem bản nháp" để đối chiếu, gán số đăng ký và duyệt từng thuốc.
         </p>
       )}
-      <div className='max-h-72 overflow-auto rounded-md border'>
+      <div className='rounded-md border'>
         <Table>
           <TableHeader>
             <TableRow>
@@ -30,8 +35,8 @@ export function LeafletImportResultView({ result }: { result: LeafletImportResul
             </TableRow>
           </TableHeader>
           <TableBody>
-            {result.items.map((item, i) => (
-              <TableRow key={`${i}-${item.source}`}>
+            {paged.pageItems.map((item, i) => (
+              <TableRow key={`${paged.offset + i}-${item.source}`}>
                 <TableCell className='max-w-56 truncate' title={item.source}>{item.source}</TableCell>
                 <TableCell><Badge variant={STATUS[item.status].variant}>{STATUS[item.status].label}</Badge></TableCell>
                 <TableCell className='text-muted-foreground text-xs whitespace-normal'>{item.message ?? '-'}</TableCell>
@@ -40,6 +45,7 @@ export function LeafletImportResultView({ result }: { result: LeafletImportResul
           </TableBody>
         </Table>
       </div>
+      <LeafletListPager paged={paged} pageSize={PAGE_SIZE} />
     </div>
   )
 }

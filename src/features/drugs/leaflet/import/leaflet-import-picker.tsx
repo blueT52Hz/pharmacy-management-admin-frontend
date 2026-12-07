@@ -4,6 +4,8 @@ import { toast } from 'sonner'
 import { BYTES_PER_MIB, type LeafletUploadLimits } from '@/api/contract'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { LeafletListPager } from '../leaflet-list-pager'
+import { usePagedList } from '../use-paged-list'
 import { LeafletImportPlanList } from './leaflet-import-plan-list'
 import { LeafletImportStructure } from './leaflet-import-structure'
 import { filterPicked, isZip, mergePicked, type ImportPlan } from './plan-leaflet-import'
@@ -18,12 +20,14 @@ type Props = {
   disabled: boolean
 }
 
+const PAGE_SIZE = 10
 const ACCEPT = '.zip,application/zip,.pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
 /** Khu chọn file của dialog nhập: hướng dẫn, ô chọn file (kéo-thả), giới hạn hiện hành và xem trước. */
 export function LeafletImportPicker({ limits, files, onFiles, plan, reading, error, disabled }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
+  const paged = usePagedList(files, PAGE_SIZE)
 
   const take = (list: FileList | null) => {
     if (!list || list.length === 0) return
@@ -86,21 +90,22 @@ export function LeafletImportPicker({ limits, files, onFiles, plan, reading, err
               <X className='size-4' /> Xoá tất cả
             </Button>
           </div>
-          <ul className='max-h-40 divide-y overflow-y-auto rounded-md border text-sm'>
-            {files.map((f, i) => (
+          <ul className='divide-y rounded-md border text-sm'>
+            {paged.pageItems.map((f, i) => (
               <li key={`${f.name}-${f.size}-${f.lastModified}`} className='flex items-center gap-2 px-3 py-1.5'>
                 {isZip(f.name) ? <FileArchive className='text-primary size-4 shrink-0' /> : /\.(pdf|docx)$/i.test(f.name) ? <FileText className='text-primary size-4 shrink-0' /> : <FileIcon className='size-4 shrink-0' />}
                 <span className='min-w-0 flex-1 truncate' title={f.name}>{f.name}</span>
                 <span className='text-muted-foreground shrink-0 text-xs'>{(f.size / BYTES_PER_MIB).toFixed(2)} MiB</span>
                 <Button
                   type='button' variant='ghost' size='icon' className='size-6' disabled={disabled}
-                  aria-label={`Xoá ${f.name}`} onClick={() => onFiles(files.filter((_, j) => j !== i))}
+                  aria-label={`Xoá ${f.name}`} onClick={() => onFiles(files.filter((_, j) => j !== paged.offset + i))}
                 >
                   <X className='size-4' />
                 </Button>
               </li>
             ))}
           </ul>
+          <LeafletListPager paged={paged} pageSize={PAGE_SIZE} />
           {plan && (
             <p className='text-muted-foreground text-xs'>
               {plan.fileCount} file - {(plan.totalBytes / BYTES_PER_MIB).toFixed(1)} MiB / giới hạn {limits.maxImportMb} MiB -{' '}

@@ -5,6 +5,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import { LeafletListPager } from '../leaflet-list-pager'
+import { usePagedList } from '../use-paged-list'
 import { buildUnimportedReportCsv, downloadBlob } from './leaflet-text-import-csv-files'
 
 type Tone = 'success' | 'muted' | 'warning' | 'danger'
@@ -58,6 +60,7 @@ const statusLabel = (status: LeafletTextImportStatus, dryRun: boolean): string =
 
 type Filter = { group: Group | null; status: LeafletTextImportStatus | null }
 const NO_FILTER: Filter = { group: null, status: null }
+const PAGE_SIZE = 50
 
 /** Kết quả chạy thử hoặc nhập thật: banner, thẻ số liệu (bấm để lọc), lọc theo trạng thái, bảng chi tiết, tải báo cáo. */
 export function LeafletTextImportResultView({ result }: { result: LeafletTextImportResult }) {
@@ -78,6 +81,11 @@ export function LeafletTextImportResultView({ result }: { result: LeafletTextImp
   const items = result.items.filter((item) =>
     filter.status ? item.status === filter.status : filter.group ? GROUP_STATUSES[filter.group].includes(item.status) : true,
   )
+  const paged = usePagedList(items, PAGE_SIZE)
+  const applyFilter = (next: Filter) => {
+    setFilter(next)
+    paged.setPage(1)
+  }
   const hasUnimported = result.items.some((item) => item.status !== 'CREATED' && item.status !== 'UNCHANGED')
 
   return (
@@ -104,7 +112,7 @@ export function LeafletTextImportResultView({ result }: { result: LeafletTextImp
               key={group}
               type='button'
               aria-pressed={active}
-              onClick={() => setFilter(active ? NO_FILTER : { group, status: null })}
+              onClick={() => applyFilter(active ? NO_FILTER : { group, status: null })}
               className={cn(
                 'rounded-lg border-2 px-3 py-2 text-start transition-colors',
                 TONE_TILE[tone],
@@ -127,7 +135,7 @@ export function LeafletTextImportResultView({ result }: { result: LeafletTextImp
             size='sm'
             className='h-6 px-2 text-xs'
             variant={filter.status === status ? 'default' : 'outline'}
-            onClick={() => setFilter(filter.status === status ? NO_FILTER : { group: null, status })}
+            onClick={() => applyFilter(filter.status === status ? NO_FILTER : { group: null, status })}
           >
             {statusLabel(status, result.dryRun)}: {n}
           </Button>
@@ -146,17 +154,17 @@ export function LeafletTextImportResultView({ result }: { result: LeafletTextImp
       </div>
 
       <div className='rounded-md border'>
-        <Table containerClassName='max-h-72 overflow-y-auto'>
+        <Table>
           <TableHeader>
             <TableRow>
               {['Nguồn', 'Số đăng ký', 'Kết quả', 'Lý do'].map((h) => (
-                <TableHead key={h} className='bg-muted sticky top-0 z-10'>{h}</TableHead>
+                <TableHead key={h}>{h}</TableHead>
               ))}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {items.map((item, i) => (
-              <TableRow key={`${i}-${item.source}`}>
+            {paged.pageItems.map((item, i) => (
+              <TableRow key={`${paged.offset + i}-${item.source}`}>
                 <TableCell className='max-w-48 truncate' title={item.source}>{item.source}</TableCell>
                 <TableCell className='tabular-nums'>{item.registrationNumber}</TableCell>
                 <TableCell>
@@ -172,6 +180,7 @@ export function LeafletTextImportResultView({ result }: { result: LeafletTextImp
           </TableBody>
         </Table>
       </div>
+      <LeafletListPager paged={paged} pageSize={PAGE_SIZE} />
     </div>
   )
 }

@@ -1,5 +1,7 @@
 import { AlertTriangle, CheckCircle2, MinusCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { LeafletListPager } from '../leaflet-list-pager'
+import { usePagedList } from '../use-paged-list'
 import type { ImportPlan, PlanItem } from './plan-leaflet-import'
 
 const KIND_LABEL = { IMAGES: 'ảnh', PDF: 'PDF', DOCX: 'DOCX' } as const
@@ -16,7 +18,10 @@ const ICONS = {
 }
 
 /** Danh sách xem trước: "Phát hiện N thuốc" kèm mục lỗi/bỏ qua và lý do. */
+const PAGE_SIZE = 10
+
 export function LeafletImportPlanList({ plan }: { plan: ImportPlan }) {
+  const paged = usePagedList(plan.items, PAGE_SIZE)
   return (
     <div className='space-y-2'>
       <p className='text-sm font-medium'>
@@ -27,8 +32,8 @@ export function LeafletImportPlanList({ plan }: { plan: ImportPlan }) {
       {plan.errors > 0 && plan.count > 0 && (
         <p className='text-muted-foreground text-xs'>Mục lỗi sẽ bị bỏ qua khi tải lên, các thuốc hợp lệ vẫn được tạo.</p>
       )}
-      <ul className='max-h-64 divide-y overflow-y-auto rounded-md border text-sm'>
-        {plan.items.map((item) => (
+      <ul className='divide-y rounded-md border text-sm'>
+        {paged.pageItems.map((item) => (
           <li key={`${item.status}-${item.source}`} className='flex items-start gap-2 px-3 py-2'>
             {ICONS[item.status]}
             <div className='min-w-0 flex-1'>
@@ -43,6 +48,7 @@ export function LeafletImportPlanList({ plan }: { plan: ImportPlan }) {
           </li>
         ))}
       </ul>
+      <LeafletListPager paged={paged} pageSize={PAGE_SIZE} />
     </div>
   )
 }
