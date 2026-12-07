@@ -13,16 +13,23 @@ export type PagedList<T> = {
 }
 
 /** Cắt danh sách theo trang. Trang vượt phạm vi (do danh sách co lại) được kẹp ngay khi render. */
-export function usePagedList<T>(items: readonly T[], pageSize: number): PagedList<T> {
+export function usePagedList<T>(
+  items: readonly T[],
+  pageSize: number
+): PagedList<T> {
   const [requested, setRequested] = useState(1)
   const total = items.length
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
-  const clamp = (p: number) => Math.min(Math.max(1, Math.trunc(p) || 1), pageCount)
+  const clamp = (p: number) =>
+    Math.min(Math.max(1, Math.trunc(p) || 1), pageCount)
   const page = clamp(requested)
   const offset = (page - 1) * pageSize
   return {
     pageItems: items.slice(offset, offset + pageSize),
-    offset, page, pageCount, total,
+    offset,
+    page,
+    pageCount,
+    total,
     setPage: (p) => setRequested(clamp(p)),
   }
 }

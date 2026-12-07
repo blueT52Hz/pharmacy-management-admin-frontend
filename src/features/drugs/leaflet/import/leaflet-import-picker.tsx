@@ -4,8 +4,8 @@ import { BYTES_PER_MIB, type LeafletUploadLimits } from '@/api/contract'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { LeafletFileDropzone } from '../leaflet-file-dropzone'
-import { LeafletListPager } from '../leaflet-list-pager'
-import { usePagedList } from '../use-paged-list'
+import { ListPager } from '@/components/list-pager'
+import { usePagedList } from '@/hooks/use-paged-list'
 import { LeafletImportPlanList } from './leaflet-import-plan-list'
 import { LeafletImportStructure } from './leaflet-import-structure'
 import { filterPicked, isZip, mergePicked, type ImportPlan } from './plan-leaflet-import'
@@ -60,7 +60,7 @@ export function LeafletImportPicker({ limits, files, onFiles, plan, reading, err
           <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
             <p className='font-medium'>Đã chọn {files.length} file</p>
             <div className='flex items-center gap-2'>
-              <LeafletListPager paged={paged} pageSize={PAGE_SIZE} className='px-0' />
+              <ListPager paged={paged} pageSize={PAGE_SIZE} className='px-0' />
               <Button type='button' variant='ghost' size='sm' disabled={disabled} onClick={() => onFiles([])}>
                 <X className='size-4' /> Xoá tất cả
               </Button>

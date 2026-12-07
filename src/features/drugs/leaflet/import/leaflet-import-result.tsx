@@ -1,7 +1,7 @@
 import type { LeafletImportItem, LeafletImportResult } from '@/api/contract'
 import { Badge } from '@/components/ui/badge'
 import { LeafletPagedRegion } from '../leaflet-paged-region'
-import { usePagedList } from '../use-paged-list'
+import { usePagedList } from '@/hooks/use-paged-list'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 const STATUS: Record<LeafletImportItem['status'], { label: string; variant: 'default' | 'destructive' | 'secondary' }> = {

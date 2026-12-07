@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { LeafletPagedRegion } from '../leaflet-paged-region'
-import { usePagedList } from '../use-paged-list'
+import { usePagedList } from '@/hooks/use-paged-list'
 import { buildUnimportedReportCsv, downloadBlob } from './leaflet-text-import-csv-files'
 import { parseTextImportSource } from './leaflet-text-import-source'
 

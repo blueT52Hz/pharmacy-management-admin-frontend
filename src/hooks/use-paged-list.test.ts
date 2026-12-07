@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 import { act } from 'react'
-import { usePagedList } from './use-paged-list'
+import { usePagedList } from '@/hooks/use-paged-list'
 
 const nums = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
 

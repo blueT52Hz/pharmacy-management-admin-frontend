@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { LeafletListPager } from './leaflet-list-pager'
-import type { PagedList } from './use-paged-list'
+import { ListPager } from '@/components/list-pager'
+import type { PagedList } from '@/hooks/use-paged-list'
 
 type Props<T> = { paged: PagedList<T>; pageSize: number; children: ReactNode; className?: string }
 
@@ -21,7 +21,7 @@ export function LeafletPagedRegion<T>({ paged, pageSize, children, className }: 
   return (
     <div className={cn('flex min-h-64 min-w-0 flex-1 flex-col gap-2 lg:min-h-0', className)}>
       <div ref={scrollRef} className='min-h-0 flex-1 overflow-auto rounded-md border'>{children}</div>
-      <LeafletListPager paged={withReset} pageSize={pageSize} className='shrink-0' />
+      <ListPager paged={withReset} pageSize={pageSize} className='shrink-0' />
     </div>
   )
 }

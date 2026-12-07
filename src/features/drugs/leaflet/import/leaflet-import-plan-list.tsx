@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2, MinusCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { LeafletPagedRegion } from '../leaflet-paged-region'
-import { usePagedList } from '../use-paged-list'
+import { usePagedList } from '@/hooks/use-paged-list'
 import type { ImportPlan, PlanItem } from './plan-leaflet-import'
 
 const KIND_LABEL = { IMAGES: 'ảnh', PDF: 'PDF', DOCX: 'DOCX' } as const
