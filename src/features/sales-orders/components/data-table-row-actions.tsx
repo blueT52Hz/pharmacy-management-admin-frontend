@@ -138,6 +138,8 @@ export function DataTableRowActions({ row }: Props) {
           </DropdownMenuContent>
         </DropdownMenu>
       )}
+      {/* Không có nút thứ hai (đơn đã huỷ, không quyền): giữ chỗ để nút mắt thẳng hàng giữa các dòng. */}
+      {!onlyVoid && !items.any && <span aria-hidden className='size-8 shrink-0' />}
     </div>
   )
 }
