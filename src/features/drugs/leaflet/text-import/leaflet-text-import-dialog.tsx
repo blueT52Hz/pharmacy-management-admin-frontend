@@ -8,11 +8,11 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
 import { SCROLL_BODY, SCROLL_DIALOG_CONTENT } from '@/components/ui/scroll-layout'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { leafletErrorMessage } from '../leaflet-error-message'
 import { LeafletTextImportFormat } from './leaflet-text-import-format'
 import { LeafletTextImportPicker } from './leaflet-text-import-picker'
 import { LeafletTextImportResultView } from './leaflet-text-import-result'
-import { LeafletTextImportSteps } from './leaflet-text-import-steps'
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void }
 
@@ -52,6 +52,21 @@ export function LeafletTextImportDialog({ open, onOpenChange }: Props) {
   // Nút nào đang chạy: theo lần gửi hiện tại, không theo kết quả cũ.
   const runningDryRun = pending && importText.variables?.dryRun === true
   const runningImport = pending && importText.variables?.dryRun === false
+  // Gợi ý ở footer: chưa kiểm tra thì nhắc bấm "Kiểm tra trước"; đã kiểm tra mà không có dòng nào thì báo.
+  const hint = !file
+    ? null
+    : !checked
+      ? 'Bấm "Kiểm tra trước" để xem từng dòng sẽ khớp thuốc nào - chưa ghi gì.'
+      : result.created === 0
+        ? 'Không có dòng nào để nhập.'
+        : null
+  const importDisabled = !file || !checked || !result?.created || pending
+  const importButton = (
+    <Button disabled={importDisabled} onClick={() => run(false)}>
+      {runningImport ? <Loader2 className='size-4 animate-spin' /> : null}
+      {checked && result?.created ? `Nhập ${result.created} dòng` : 'Nhập'}
+    </Button>
+  )
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -64,7 +79,6 @@ export function LeafletTextImportDialog({ open, onOpenChange }: Props) {
         </DialogHeader>
 
         <div className={`${SCROLL_BODY} space-y-3 px-6 pb-4`}>
-          <LeafletTextImportSteps current={done ? 3 : checked ? 2 : file ? 1 : 0} />
           {!done && (
             <>
               <LeafletTextImportFormat />
@@ -90,15 +104,22 @@ export function LeafletTextImportDialog({ open, onOpenChange }: Props) {
             </>
           ) : (
             <>
+              {hint && <p className='text-xs text-muted-foreground sm:me-auto sm:self-center'>{hint}</p>}
               <Button variant='outline' disabled={pending} onClick={() => handleClose(false)}>Huỷ</Button>
               <Button variant='secondary' disabled={!file || pending} onClick={() => run(true)}>
                 {runningDryRun ? <Loader2 className='size-4 animate-spin' /> : null}
                 Kiểm tra trước
               </Button>
-              <Button disabled={!file || !checked || !result?.created || pending} onClick={() => run(false)}>
-                {runningImport ? <Loader2 className='size-4 animate-spin' /> : null}
-                {checked && result?.created ? `Nhập ${result.created} dòng` : 'Nhập'}
-              </Button>
+              {file && !checked && !pending ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span tabIndex={0}>{importButton}</span>
+                  </TooltipTrigger>
+                  <TooltipContent>Cần kiểm tra trước</TooltipContent>
+                </Tooltip>
+              ) : (
+                importButton
+              )}
             </>
           )}
         </DialogFooter>
