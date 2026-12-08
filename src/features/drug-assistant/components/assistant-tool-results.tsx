@@ -1,4 +1,5 @@
 import type { AssistantToolResult } from '../api/assistant-contract'
+import { AssistantCustomerHealthResult } from './assistant-customer-health-result'
 import { AssistantInteractionResult } from './assistant-interaction-result'
 import { AssistantStockResult } from './assistant-stock-result'
 
@@ -6,6 +7,7 @@ import { AssistantStockResult } from './assistant-stock-result'
 const VIEWS: Record<string, { title: string; View: (props: { data: unknown }) => React.ReactNode }> = {
   kiem_tra_tuong_tac: { title: 'Kiểm tra tương tác', View: AssistantInteractionResult },
   xem_ton_kho: { title: 'Tồn kho', View: AssistantStockResult },
+  xem_ho_so_khach: { title: 'Hồ sơ khách', View: AssistantCustomerHealthResult },
 }
 
 /** Khung dữ liệu gốc của các công cụ AI đã gọi, để người dùng đối chiếu với câu trả lời. */
