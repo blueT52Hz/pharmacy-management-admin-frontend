@@ -48,6 +48,8 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   const [added, setAdded] = useState<string[]>([])
   const [removed, setRemoved] = useState<string[]>([])
   const [drafts, setDrafts] = useState<Record<string, LotDraft>>({})
+  // Lô đã chốt bằng Enter / nhập Excel. Lô mới gõ nhưng chưa chốt vẫn nằm ở "Chưa kiểm" dù đã có số.
+  const [confirmedLots, setConfirmedLots] = useState<Set<string>>(() => new Set())
   const [note, setNote] = useState<string | null>(null)
   /** Mã phiếu tự gõ; null = giữ như server (phiếu mới: để trống = tự sinh). */
   const [code, setCode] = useState<string | null>(null)
@@ -66,6 +68,11 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   const savedByLot = new Map(
     serverLines.filter((l) => !removedSet.has(l.drugId)).map((l) => [l.lotId, savedDraftOf(l)])
   )
+  // Lô server đã có số = đã chốt từ trước; lô mới / lô server còn trống chỉ chốt khi Enter hoặc nhập Excel.
+  const savedConfirmed = new Set(
+    serverLines.filter((l) => !removedSet.has(l.drugId) && l.countedQty !== null).map((l) => l.lotId)
+  )
+  const isConfirmed = (lotId: string) => confirmedLots.has(lotId) || savedConfirmed.has(lotId)
 
   /** Mọi lô của một thuốc tại chi nhánh, kể cả tồn 0 (thuốc vừa thêm; đếm thực tế có thể ra hàng sổ ghi 0). */
   const stockLinesOf = (drugId: string): EditorLine[] =>
@@ -88,6 +95,12 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   const draftOf = (lotId: string): LotDraft => drafts[lotId] ?? savedByLot.get(lotId) ?? EMPTY_DRAFT
   const clearDrafts = (drugId: string) =>
     setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([lotId]) => !lines.some((l) => l.lotId === lotId && l.drugId === drugId))))
+  const clearConfirmed = (drugId: string) =>
+    setConfirmedLots((s) => {
+      const next = new Set(s)
+      for (const l of lines) if (l.drugId === drugId) next.delete(l.lotId)
+      return next
+    })
 
   const touch = (drugId: string) => {
     const name = lines.find((l) => l.drugId === drugId)?.drugName ?? stockRows.find((r) => r.drugId === drugId)?.drugName
@@ -111,6 +124,11 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
       setAdded((a) => [...a, ...fresh])
       // Thuốc server đã bỏ rồi thêm lại: số đếm cũ không còn nghĩa (sẽ chụp tồn lại).
       setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([lotId]) => !serverLines.some((l) => l.lotId === lotId && fresh.includes(l.drugId)))))
+      setConfirmedLots((s) => {
+        const next = new Set(s)
+        for (const id of fresh) for (const l of stockLinesOf(id)) next.delete(l.lotId)
+        return next
+      })
       setRecent((r) => [
         ...fresh.map((id) => ({ drugId: id, drugName: stockRows.find((x) => x.drugId === id)?.drugName ?? id })).reverse(),
         ...r.filter((x) => !fresh.includes(x.drugId)),
@@ -121,6 +139,7 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
 
   const removeDrug = (drugId: string) => {
     clearDrafts(drugId)
+    clearConfirmed(drugId)
     if (addedSet.has(drugId)) setAdded((a) => a.filter((x) => x !== drugId))
     else setRemoved((r) => (r.includes(drugId) ? r : [...r, drugId]))
     setRecent((r) => r.filter((x) => x.drugId !== drugId))
@@ -130,6 +149,21 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
     setDrafts((d) => ({ ...d, [lotId]: { ...draftOf(lotId), ...(d[lotId] ?? {}), ...patch } }))
     const drugId = lines.find((l) => l.lotId === lotId)?.drugId
     if (drugId) touch(drugId)
+  }
+
+  /**
+   * Enter trên ô Thực tế: chốt **cả thuốc** — mọi lô đã có số của thuốc đó được tính luôn, không bắt Enter từng
+   * lô. Lô còn trống vẫn ở Chưa kiểm, nên thuốc chỉ rời tab khi đã nhập đủ các lô cần đếm.
+   */
+  const confirmLot = (lotId: string) => {
+    const drugId = lines.find((l) => l.lotId === lotId)?.drugId
+    if (!drugId) return
+    setConfirmedLots((s) => {
+      const next = new Set(s)
+      for (const l of lines) if (l.drugId === drugId) next.add(l.lotId)
+      return next
+    })
+    touch(drugId)
   }
 
   /**
@@ -143,6 +177,12 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
     setDrafts((d) => {
       const next = { ...d }
       for (const e of entries) next[e.lotId] = { counted: String(e.counted), reason: e.reason || (keptReason.get(e.lotId) ?? '') }
+      return next
+    })
+    // Số từ Excel là số đã chốt — không bắt người dùng Enter lại từng dòng.
+    setConfirmedLots((s) => {
+      const next = new Set(s)
+      for (const e of entries) next.add(e.lotId)
       return next
     })
   }
@@ -191,6 +231,7 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
     setAdded([])
     setRemoved([])
     setDrafts({})
+    setConfirmedLots(new Set())
     setNote(null)
     setCode(null)
     setCountDate(null)
@@ -210,7 +251,7 @@ export function useStockCountEditor(count: StockCountDetail | undefined, branchI
   }
 
   return {
-    lines, draftOf, addDrugs, removeDrug, setLot, applyImport, stockRows, stockLoading, hasDrug: (id: string) => drugIds.has(id),
+    lines, draftOf, isConfirmed, addDrugs, removeDrug, setLot, confirmLot, applyImport, stockRows, stockLoading, hasDrug: (id: string) => drugIds.has(id),
     note: noteValue, setNote, reason: reasonValue, setReason, code: codeValue, setCode, countDate: dateValue, setCountDate,
     recent, dirty, toCreateInput, toUpdateInput, resetLocal, draftSnapshot, restoreDraft,
   }

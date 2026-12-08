@@ -37,6 +37,7 @@ import { Route as AuthenticatedPurchaseReturnsIndexRouteImport } from './routes/
 import { Route as AuthenticatedProductsIndexRouteImport } from './routes/_authenticated/products/index'
 import { Route as AuthenticatedPriceBookIndexRouteImport } from './routes/_authenticated/price-book/index'
 import { Route as AuthenticatedPosIndexRouteImport } from './routes/_authenticated/pos/index'
+import { Route as AuthenticatedOcrStatsIndexRouteImport } from './routes/_authenticated/ocr-stats/index'
 import { Route as AuthenticatedManufacturersIndexRouteImport } from './routes/_authenticated/manufacturers/index'
 import { Route as AuthenticatedInternalUsesIndexRouteImport } from './routes/_authenticated/internal-uses/index'
 import { Route as AuthenticatedInteractionCatalogIndexRouteImport } from './routes/_authenticated/interaction-catalog/index'
@@ -238,6 +239,12 @@ const AuthenticatedPosIndexRoute = AuthenticatedPosIndexRouteImport.update({
   path: '/pos/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedOcrStatsIndexRoute =
+  AuthenticatedOcrStatsIndexRouteImport.update({
+    id: '/ocr-stats/',
+    path: '/ocr-stats/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedManufacturersIndexRoute =
   AuthenticatedManufacturersIndexRouteImport.update({
     id: '/manufacturers/',
@@ -568,6 +575,7 @@ export interface FileRoutesByFullPath {
   '/interaction-catalog/': typeof AuthenticatedInteractionCatalogIndexRoute
   '/internal-uses/': typeof AuthenticatedInternalUsesIndexRoute
   '/manufacturers/': typeof AuthenticatedManufacturersIndexRoute
+  '/ocr-stats/': typeof AuthenticatedOcrStatsIndexRoute
   '/pos/': typeof AuthenticatedPosIndexRoute
   '/price-book/': typeof AuthenticatedPriceBookIndexRoute
   '/products/': typeof AuthenticatedProductsIndexRoute
@@ -642,6 +650,7 @@ export interface FileRoutesByTo {
   '/interaction-catalog': typeof AuthenticatedInteractionCatalogIndexRoute
   '/internal-uses': typeof AuthenticatedInternalUsesIndexRoute
   '/manufacturers': typeof AuthenticatedManufacturersIndexRoute
+  '/ocr-stats': typeof AuthenticatedOcrStatsIndexRoute
   '/pos': typeof AuthenticatedPosIndexRoute
   '/price-book': typeof AuthenticatedPriceBookIndexRoute
   '/products': typeof AuthenticatedProductsIndexRoute
@@ -719,6 +728,7 @@ export interface FileRoutesById {
   '/_authenticated/interaction-catalog/': typeof AuthenticatedInteractionCatalogIndexRoute
   '/_authenticated/internal-uses/': typeof AuthenticatedInternalUsesIndexRoute
   '/_authenticated/manufacturers/': typeof AuthenticatedManufacturersIndexRoute
+  '/_authenticated/ocr-stats/': typeof AuthenticatedOcrStatsIndexRoute
   '/_authenticated/pos/': typeof AuthenticatedPosIndexRoute
   '/_authenticated/price-book/': typeof AuthenticatedPriceBookIndexRoute
   '/_authenticated/products/': typeof AuthenticatedProductsIndexRoute
@@ -796,6 +806,7 @@ export interface FileRouteTypes {
     | '/interaction-catalog/'
     | '/internal-uses/'
     | '/manufacturers/'
+    | '/ocr-stats/'
     | '/pos/'
     | '/price-book/'
     | '/products/'
@@ -870,6 +881,7 @@ export interface FileRouteTypes {
     | '/interaction-catalog'
     | '/internal-uses'
     | '/manufacturers'
+    | '/ocr-stats'
     | '/pos'
     | '/price-book'
     | '/products'
@@ -946,6 +958,7 @@ export interface FileRouteTypes {
     | '/_authenticated/interaction-catalog/'
     | '/_authenticated/internal-uses/'
     | '/_authenticated/manufacturers/'
+    | '/_authenticated/ocr-stats/'
     | '/_authenticated/pos/'
     | '/_authenticated/price-book/'
     | '/_authenticated/products/'
@@ -1174,6 +1187,13 @@ declare module '@tanstack/react-router' {
       path: '/pos'
       fullPath: '/pos/'
       preLoaderRoute: typeof AuthenticatedPosIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ocr-stats/': {
+      id: '/_authenticated/ocr-stats/'
+      path: '/ocr-stats'
+      fullPath: '/ocr-stats/'
+      preLoaderRoute: typeof AuthenticatedOcrStatsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/manufacturers/': {
@@ -1573,6 +1593,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedInteractionCatalogIndexRoute: typeof AuthenticatedInteractionCatalogIndexRoute
   AuthenticatedInternalUsesIndexRoute: typeof AuthenticatedInternalUsesIndexRoute
   AuthenticatedManufacturersIndexRoute: typeof AuthenticatedManufacturersIndexRoute
+  AuthenticatedOcrStatsIndexRoute: typeof AuthenticatedOcrStatsIndexRoute
   AuthenticatedPosIndexRoute: typeof AuthenticatedPosIndexRoute
   AuthenticatedPriceBookIndexRoute: typeof AuthenticatedPriceBookIndexRoute
   AuthenticatedProductsIndexRoute: typeof AuthenticatedProductsIndexRoute
@@ -1634,6 +1655,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedInteractionCatalogIndexRoute,
   AuthenticatedInternalUsesIndexRoute: AuthenticatedInternalUsesIndexRoute,
   AuthenticatedManufacturersIndexRoute: AuthenticatedManufacturersIndexRoute,
+  AuthenticatedOcrStatsIndexRoute: AuthenticatedOcrStatsIndexRoute,
   AuthenticatedPosIndexRoute: AuthenticatedPosIndexRoute,
   AuthenticatedPriceBookIndexRoute: AuthenticatedPriceBookIndexRoute,
   AuthenticatedProductsIndexRoute: AuthenticatedProductsIndexRoute,

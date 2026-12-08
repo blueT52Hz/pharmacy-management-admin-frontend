@@ -15,6 +15,7 @@ export function buildOcrSettingsPatch(loaded: OcrSettings, values: OcrSettingsFo
   const patch = {
     engine: values.engine !== loaded.engine ? values.engine : undefined,
     vision: changedFields(values.vision, loaded.vision),
+    visionQuota: changedFields(values.visionQuota, loaded.visionQuota),
     extraction: changedFields(values.extraction, loaded.extraction),
     sectionSplit: changedFields(values.sectionSplit, loaded.sectionSplit),
     image: changedFields(values.image, loaded.image),

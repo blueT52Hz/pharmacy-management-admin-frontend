@@ -1,6 +1,12 @@
 import { TriangleAlert } from 'lucide-react'
 import { useFormContext, useWatch } from 'react-hook-form'
-import { OCR_ENGINES, OCR_ENGINE_LABELS, OCR_EXTRACTION_PROVIDERS, type OcrSettings } from '@/api/contract'
+import {
+  OCR_ENGINES,
+  OCR_ENGINE_LABELS,
+  OCR_EXTRACTION_PROVIDER_LABELS,
+  OCR_EXTRACTION_PROVIDERS,
+  type OcrSettings,
+} from '@/api/contract'
 import { Alert, AlertTitle } from '@/components/ui/alert'
 import { SettingsRow } from '../components/settings-row'
 import { OcrApiKeyField } from './ocr-api-key-field'
@@ -8,7 +14,10 @@ import { OcrSectionSplitSwitch, OcrSelectField, OcrTextField } from './ocr-form-
 import type { OcrSettingsFormValues } from './ocr-settings-form-schema'
 
 const ENGINE_OPTIONS = OCR_ENGINES.map((value) => ({ value, label: OCR_ENGINE_LABELS[value] }))
-const PROVIDER_OPTIONS = OCR_EXTRACTION_PROVIDERS.map((value) => ({ value, label: value }))
+const PROVIDER_OPTIONS = OCR_EXTRACTION_PROVIDERS.map((value) => ({
+  value,
+  label: OCR_EXTRACTION_PROVIDER_LABELS[value],
+}))
 
 type CardProps = { settings: OcrSettings; editing: boolean }
 
@@ -33,8 +42,48 @@ export function OcrRecognitionCard({ settings, editing }: CardProps) {
         inputMode='numeric'
         disabled={!editing}
       />
+      <OcrTextField
+        name='vision.pricePer1000Usd'
+        label='Đơn giá Vision'
+        unit='USD / 1.000 request'
+        inputMode='decimal'
+        disabled={!editing}
+      />
+      <OcrTextField
+        name='vision.freeImagesPerMonth'
+        label='Request miễn phí mỗi tháng'
+        unit='ảnh'
+        inputMode='numeric'
+        disabled={!editing}
+      />
       <OcrApiKeyField name='vision.apiKey' label='API key Vision' configured={configured} editing={editing} />
       {!configured && <MissingKeyWarning message='Chưa có key Vision: mọi lần đọc ảnh sẽ lỗi' />}
+    </SettingsRow>
+  )
+}
+
+/**
+ * Quỹ miễn phí là của cả hệ thống, trừ dần theo thứ tự. Khi bật theo dõi giữa tháng, người vận hành nhập số request
+ * Vision đã dùng thực tế (xem Google Cloud Console) để không tặng thêm 1.000 request đã dùng mất.
+ */
+export function OcrVisionQuotaCard({ settings, editing }: CardProps) {
+  const { month, freeLimit, usedImages, remainingFree } = settings.visionQuota
+  return (
+    <SettingsRow
+      title='Quỹ Request Vision tháng này'
+      desc={`Tháng ${month}: đã dùng ${usedImages}/${freeLimit} request miễn phí, còn ${remainingFree} request.`}
+    >
+      <OcrTextField
+        name='visionQuota.usedImages'
+        label='Request Vision đã dùng trong tháng'
+        unit='request'
+        inputMode='numeric'
+        disabled={!editing}
+      />
+      <p className='text-muted-foreground col-span-full text-xs'>
+        Nhập số request Vision đã dùng thực tế trong tháng (xem Google Cloud Console) ngay khi bật theo dõi; nhập sau
+        chỉ áp dụng cho các lượt kế tiếp. Hệ thống tự cộng thêm sau mỗi lượt OCR.
+      </p>
     </SettingsRow>
   )
 }

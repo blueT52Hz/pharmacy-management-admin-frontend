@@ -18,10 +18,16 @@ function expiryClass(ymd: string) {
   return ''
 }
 
-type LotProps = { lot: LotView; readOnly: boolean; onChange: (patch: Partial<LotDraft>) => void }
+type LotProps = {
+  lot: LotView
+  readOnly: boolean
+  onChange: (patch: Partial<LotDraft>) => void
+  /** Enter trên ô Thực tế: chốt lô để dòng được phân loại. */
+  onConfirm: () => void
+}
 
 /** Ô "Thực tế" của một lô: ô nhập (phiếu tạm) hoặc số (chỉ xem). */
-export function LotQtyCell({ lot, readOnly, onChange }: LotProps) {
+export function LotQtyCell({ lot, readOnly, onChange, onConfirm }: LotProps) {
   const { line, draft } = lot
   // Lô tồn 0 để trống: mặc định thực tế = 0 (khớp sổ sách), không bắt nhập.
   const zeroDefault = draft.counted === '' && line.systemQty === 0
@@ -39,6 +45,10 @@ export function LotQtyCell({ lot, readOnly, onChange }: LotProps) {
       onChange={(counted) => onChange({ counted })}
       placeholder={zeroDefault ? '0 (mặc định)' : undefined}
       emptyHint={!zeroDefault}
+      // Gõ dở "2" (để thành "20") không được đẩy dòng sang tab Lệch/Khớp trước khi rời ô.
+      commitOnBlur
+      // Rời ô chỉ lưu số; Enter mới chốt để dòng chuyển khỏi Chưa kiểm.
+      onEnter={onConfirm}
     />
   )
 }
@@ -72,8 +82,13 @@ export function LotReasonRow({ lot, readOnly, onChange }: LotProps) {
   )
 }
 
-/** Dòng lô (thụt dưới dòng thuốc) + hàng "Lý do lệch" khi lô lệch. */
-export function CountLotRows(props: LotProps) {
+type LotRowProps = LotProps & {
+  /** Chỉ nhóm đang Lệch mới hỏi lý do; nhóm còn Chưa kiểm thì chưa hiện. */
+  showReason: boolean
+}
+
+/** Dòng lô (thụt dưới dòng thuốc) + hàng "Lý do lệch" khi nhóm đã Lệch. */
+export function CountLotRows(props: LotRowProps) {
   const { line, diff } = props.lot
   const value = diff === null || line.unitCost === null ? null : diff * line.unitCost
   return (
@@ -97,7 +112,14 @@ export function CountLotRows(props: LotProps) {
         <TableCell className={cn('text-end tabular-nums', diffClass(diff))}>{formatDiff(diff)}</TableCell>
         <TableCell className={cn('text-end tabular-nums', diffClass(value))}>{fmtNum(value)}</TableCell>
       </TableRow>
-      <LotReasonRow {...props} />
+      {props.showReason && (
+        <LotReasonRow
+          lot={props.lot}
+          readOnly={props.readOnly}
+          onChange={props.onChange}
+          onConfirm={props.onConfirm}
+        />
+      )}
     </>
   )
 }

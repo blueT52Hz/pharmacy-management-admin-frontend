@@ -7,8 +7,11 @@ import { isHttpsUrl } from './ocr-base-url'
  * Engine: image OCR production chỉ có Google Vision, thêm 'local' khi image có cài OCR local.
  */
 export const OCR_ENGINES = ['vision'] as const
-export const OCR_EXTRACTION_PROVIDERS = ['deepseek'] as const
+export const OCR_EXTRACTION_PROVIDERS = ['openrouter'] as const
 export const OCR_ENGINE_LABELS: Record<(typeof OCR_ENGINES)[number], string> = { vision: 'Google Cloud Vision' }
+export const OCR_EXTRACTION_PROVIDER_LABELS: Record<(typeof OCR_EXTRACTION_PROVIDERS)[number], string> = {
+  openrouter: 'OpenRouter',
+}
 export const OCR_API_KEY_MAX_LENGTH = 500
 export const OCR_MODEL_MAX_LENGTH = 100
 export const OCR_MIN_TIMEOUT_SECONDS = 5
@@ -20,7 +23,18 @@ const stored = z.union([z.string(), z.number(), z.boolean()]).nullable()
 
 export const ocrSettingsSchema = z.object({
   engine: stored,
-  vision: z.object({ apiKeyConfigured: z.boolean(), timeoutSeconds: stored }),
+  vision: z.object({
+    apiKeyConfigured: z.boolean(),
+    timeoutSeconds: stored,
+    pricePer1000Usd: stored,
+    freeImagesPerMonth: stored,
+  }),
+  visionQuota: z.object({
+    month: z.string(),
+    freeLimit: z.number(),
+    usedImages: z.number(),
+    remainingFree: z.number(),
+  }),
   extraction: z.object({
     provider: stored,
     model: stored,
@@ -67,6 +81,12 @@ export const ocrFieldRules = {
   maxSide: wholeNumber.positive('Phải lớn hơn 0').max(OCR_MAX_IMAGE_SIDE, `Tối đa ${OCR_MAX_IMAGE_SIDE}`),
   quality: wholeNumber.min(1, 'Từ 1 đến 100').max(100, 'Từ 1 đến 100'),
   minorEditThreshold: z.number({ error: 'Nhập số' }).min(0, 'Từ 0 đến 1').max(1, 'Từ 0 đến 1'),
+  pricePer1000Usd: z
+    .number({ error: 'Nhập số' })
+    .min(0, 'Không được âm')
+    .max(1_000_000, 'Tối đa 1.000.000'),
+  freeImagesPerMonth: wholeNumber.min(0, 'Không được âm').max(1_000_000_000, 'Tối đa 1.000.000.000'),
+  quotaUsedImages: wholeNumber.min(0, 'Không được âm').max(1_000_000_000, 'Tối đa 1.000.000.000'),
 }
 
 const newApiKey = ocrFieldRules.apiKey.min(1, 'Nhập API key')
@@ -75,8 +95,14 @@ const newApiKey = ocrFieldRules.apiKey.min(1, 'Nhập API key')
 export const updateOcrSettingsSchema = z.strictObject({
   engine: ocrFieldRules.engine.optional(),
   vision: z
-    .strictObject({ apiKey: newApiKey.optional(), timeoutSeconds: ocrFieldRules.timeoutSeconds.optional() })
+    .strictObject({
+      apiKey: newApiKey.optional(),
+      timeoutSeconds: ocrFieldRules.timeoutSeconds.optional(),
+      pricePer1000Usd: ocrFieldRules.pricePer1000Usd.optional(),
+      freeImagesPerMonth: ocrFieldRules.freeImagesPerMonth.optional(),
+    })
     .optional(),
+  visionQuota: z.strictObject({ usedImages: ocrFieldRules.quotaUsedImages.optional() }).optional(),
   extraction: z
     .strictObject({
       provider: ocrFieldRules.provider.optional(),

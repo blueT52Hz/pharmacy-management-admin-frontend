@@ -13,6 +13,8 @@ type Props = {
   /** Thuốc vừa được chọn lại từ ô tìm — nháy sáng. */
   highlightId: string | null
   onLotChange: (lotId: string, patch: Partial<LotDraft>) => void
+  /** Enter trên ô Thực tế: chốt lô (dòng mới rời Chưa kiểm). */
+  onLotConfirm: (lotId: string) => void
   onRemove: (drugId: string) => void
   /** Nội dung khi phiếu chưa có hàng (khối nhập Excel kiểu KiotViet). */
   emptyContent?: ReactNode
@@ -21,7 +23,7 @@ type Props = {
 const HEAD = 'text-muted-foreground h-10 text-xs font-semibold'
 
 /** Bảng kiểm kho: mỗi thuốc một dòng tổng, các lô là dòng con để nhập "Thực tế". */
-export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, onRemove, emptyContent }: Props) {
+export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, onLotConfirm, onRemove, emptyContent }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const toggle = (id: string) =>
     setCollapsed((s) => {
@@ -101,7 +103,12 @@ export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, o
                   <TableCell className='text-end font-medium tabular-nums'>{fmtNum(g.systemQty)}</TableCell>
                   <TableCell className={cn('text-end font-medium tabular-nums', g.noLot && 'py-1')}>
                     {g.noLot ? (
-                      <LotQtyCell lot={g.lots[0]} readOnly={readOnly} onChange={(patch) => onLotChange(g.lots[0].line.lotId, patch)} />
+                      <LotQtyCell
+                        lot={g.lots[0]}
+                        readOnly={readOnly}
+                        onChange={(patch) => onLotChange(g.lots[0].line.lotId, patch)}
+                        onConfirm={() => onLotConfirm(g.lots[0].line.lotId)}
+                      />
                     ) : g.counted === null ? (
                       // Chưa đếm lô nào: gạch mờ, không giả làm một giá trị.
                       <span className='text-muted-foreground/50 font-normal'>-</span>
@@ -112,8 +119,14 @@ export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, o
                   <TableCell className={cn('text-end tabular-nums', diffClass(g.diff))}>{formatDiff(g.diff)}</TableCell>
                   <TableCell className={cn('text-end tabular-nums', diffClass(g.diffValue))}>{fmtNum(g.diffValue)}</TableCell>
                 </TableRow>
-                {g.noLot && (
-                  <LotReasonRow lot={g.lots[0]} readOnly={readOnly} onChange={(patch) => onLotChange(g.lots[0].line.lotId, patch)} />
+                {/* Lý do chỉ thuộc nhóm đã chốt xong và đang Lệch; nhóm còn Chưa kiểm thì chưa hỏi lý do. */}
+                {g.noLot && g.state === 'diff' && (
+                  <LotReasonRow
+                    lot={g.lots[0]}
+                    readOnly={readOnly}
+                    onChange={(patch) => onLotChange(g.lots[0].line.lotId, patch)}
+                    onConfirm={() => onLotConfirm(g.lots[0].line.lotId)}
+                  />
                 )}
                 {open && !g.noLot &&
                   g.lots.map((lot) => (
@@ -121,7 +134,9 @@ export function CountEditorTable({ groups, readOnly, highlightId, onLotChange, o
                       key={lot.line.lotId}
                       lot={lot}
                       readOnly={readOnly}
+                      showReason={g.state === 'diff'}
                       onChange={(patch) => onLotChange(lot.line.lotId, patch)}
+                      onConfirm={() => onLotConfirm(lot.line.lotId)}
                     />
                   ))}
               </Fragment>

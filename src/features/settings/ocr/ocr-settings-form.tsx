@@ -14,7 +14,7 @@ import { useSettingsEdit } from '../components/use-settings-edit'
 import { buildOcrSettingsPatch } from './build-ocr-settings-patch'
 import { OcrMockWarning } from './ocr-mock-warning'
 import { OCR_PAGE } from './ocr-page-meta'
-import { OcrExtractionCard, OcrProcessingCards, OcrRecognitionCard } from './ocr-settings-cards'
+import { OcrExtractionCard, OcrProcessingCards, OcrRecognitionCard, OcrVisionQuotaCard } from './ocr-settings-cards'
 import {
   ocrSettingsFormSchema,
   toOcrFormValues,
@@ -73,6 +73,7 @@ export function OcrSettingsForm({ settings }: { settings: OcrSettings }) {
         <form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit)}>
           <SettingsRows>
             <OcrRecognitionCard settings={settings} editing={edit.editing} />
+            <OcrVisionQuotaCard settings={settings} editing={edit.editing} />
             <OcrExtractionCard settings={settings} editing={edit.editing} />
             <OcrProcessingCards editing={edit.editing} />
           </SettingsRows>

@@ -8,6 +8,7 @@ vi.mock('@/api/hooks/use-doc-stock-rows', () => ({
 }))
 
 import { useDocStockRows } from '@/api/hooks/use-doc-stock-rows'
+import { groupByDrug } from './count-editor-groups'
 import { useStockCountEditor } from './use-stock-count-editor'
 
 const stock = (drugId: string, lotId: string, qty: number): StockRow => ({
@@ -45,6 +46,45 @@ describe('useStockCountEditor — lô tồn 0', () => {
     await act(() => { r = result.current.addDrugs(['nolot']) })
     expect(r).toEqual({ added: 0, noStock: ['nolot'] })
     expect(result.current.lines).toEqual([])
+  })
+
+  it('Enter chốt lô: trước là Chưa kiểm, sau chuyển Lệch', async () => {
+    rows.splice(0, rows.length, stock('a', 'l1', 20))
+    const { result, act } = await renderHook(() => useStockCountEditor(undefined, 'b1'))
+    await act(() => { result.current.addDrugs(['a']) })
+    await act(() => { result.current.setLot('l1', { counted: '2' }) })
+    const before = groupByDrug(result.current.lines, result.current.draftOf, result.current.isConfirmed)
+    expect(before[0].state).toBe('uncounted')
+
+    await act(() => { result.current.confirmLot('l1') })
+    const after = groupByDrug(result.current.lines, result.current.draftOf, result.current.isConfirmed)
+    expect(after[0]).toMatchObject({ state: 'diff', counted: 2, diff: -18 })
+  })
+
+  it('thuốc nhiều lô: chốt một lô vẫn Chưa kiểm, chốt đủ lô mới chuyển', async () => {
+    rows.splice(0, rows.length, stock('a', 'l1', 20), stock('a', 'l2', 5))
+    const { result, act } = await renderHook(() => useStockCountEditor(undefined, 'b1'))
+    await act(() => { result.current.addDrugs(['a']) })
+    await act(() => { result.current.setLot('l1', { counted: '20' }) })
+    await act(() => { result.current.confirmLot('l1') })
+    const oneLot = groupByDrug(result.current.lines, result.current.draftOf, result.current.isConfirmed)
+    expect(oneLot[0].state).toBe('uncounted')
+
+    await act(() => { result.current.setLot('l2', { counted: '5' }) })
+    await act(() => { result.current.confirmLot('l2') })
+    const allLots = groupByDrug(result.current.lines, result.current.draftOf, result.current.isConfirmed)
+    expect(allLots[0]).toMatchObject({ state: 'match', counted: 25 })
+  })
+
+  it('đã nhập đủ các lô rồi Enter một lô: chốt cả thuốc, không bắt Enter từng lô', async () => {
+    rows.splice(0, rows.length, stock('a', 'l1', 20), stock('a', 'l2', 5))
+    const { result, act } = await renderHook(() => useStockCountEditor(undefined, 'b1'))
+    await act(() => { result.current.addDrugs(['a']) })
+    await act(() => { result.current.setLot('l1', { counted: '20' }) })
+    await act(() => { result.current.setLot('l2', { counted: '5' }) })
+    await act(() => { result.current.confirmLot('l1') })
+    const groups = groupByDrug(result.current.lines, result.current.draftOf, result.current.isConfirmed)
+    expect(groups[0]).toMatchObject({ state: 'match', counted: 25 })
   })
 })
 
