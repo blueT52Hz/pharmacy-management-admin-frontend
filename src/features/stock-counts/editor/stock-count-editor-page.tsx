@@ -113,7 +113,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
     if (count && count.status !== 'draft' && dirty) resetLocal()
   }, [count, dirty, resetLocal])
 
-  const groups = groupByDrug(editor.lines, editor.draftOf)
+  const groups = groupByDrug(editor.lines, editor.draftOf, editor.isConfirmed)
   const counts = tabCounts(groups)
   const shown = tab === 'all' ? groups : groups.filter((g) => g.state === tab)
   const totalCounted = groups.reduce((s, g) => s + (g.counted ?? 0), 0)
@@ -180,6 +180,7 @@ function StockCountEditor({ count }: { count: StockCountDetail | undefined }) {
           readOnly={fieldsLocked}
           highlightId={highlight}
           onLotChange={editor.setLot}
+          onLotConfirm={editor.confirmLot}
           onRemove={editor.removeDrug}
           /* Chỉ khi phiếu thật sự trống — tab Lệch/Khớp trống thì hiện thông báo thường. */
           emptyContent={

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 
@@ -33,18 +33,47 @@ type Props = {
   zeroAsEmpty?: boolean
   /** Gọi khi rời ô (blur, gồm cả Enter nhảy ô) — để caller chuẩn hoá giá trị đã gõ xong. */
   onCommit?: () => void
+  /**
+   * Chỉ chốt `onChange` khi rời ô. Dùng cho màn mà mỗi lần đổi giá trị làm dòng đổi tab/state: gõ "2" trong khi
+   * định gõ "20" sẽ không bị đẩy sang tab khác giữa chừng.
+   */
+  commitOnBlur?: boolean
+  /** Enter trong ô: gọi trước khi nhảy ô kế tiếp (màn kiểm kho dùng để chốt lô). */
+  onEnter?: () => void
 }
 
 /**
  * Ô số lượng của chứng từ kho — chỗ thao tác nhiều nhất nên phải NHÌN RA NGAY:
  * luôn có viền + nền trắng; đang gõ = vòng sáng. Chỉ nhận chữ số.
  */
-export function DocQtyInput({ inputKey, value, onChange, ariaLabel, placeholder = 'Nhập SL', emptyHint = true, invalid, title, size = 'default', className, zeroAsEmpty, onCommit }: Props) {
+export function DocQtyInput({
+  inputKey,
+  value,
+  onChange,
+  ariaLabel,
+  placeholder = 'Nhập SL',
+  emptyHint = true,
+  invalid,
+  title,
+  size = 'default',
+  className,
+  zeroAsEmpty,
+  onCommit,
+  commitOnBlur = false,
+  onEnter,
+}: Props) {
   // Đang gõ: chữ số thô; rời ô: "1.500" khớp các cột số bên cạnh.
   const [focused, setFocused] = useState(false)
   // Chữ người dùng gõ gần nhất — phân biệt "0 mặc định" (ẩn) với "0 tự gõ" (hiện).
   const [typed, setTyped] = useState<string | null>(null)
-  const raw = zeroAsEmpty && value === '0' && typed !== '0' ? '' : value
+  // commitOnBlur: giữ số đang gõ ở đây, chưa đẩy lên cha cho tới khi rời ô.
+  const [draft, setDraft] = useState(value)
+  useEffect(() => {
+    if (!focused) setDraft(value)
+  }, [value, focused])
+
+  const current = commitOnBlur ? draft : value
+  const raw = zeroAsEmpty && current === '0' && typed !== '0' ? '' : current
   const shown = focused || raw === '' ? raw : Number(raw).toLocaleString('vi-VN')
   return (
     <Input
@@ -67,21 +96,27 @@ export function DocQtyInput({ inputKey, value, onChange, ariaLabel, placeholder 
       onChange={(e) => {
         const next = e.target.value.replace(/\D/g, '')
         setTyped(next)
-        onChange(next)
+        if (commitOnBlur) setDraft(next)
+        else onChange(next)
       }}
       onFocus={(e) => {
         setFocused(true)
+        if (commitOnBlur) setDraft(value)
         // Chọn hết sau khi React đổi "1.500" → "1500".
         const el = e.currentTarget
         requestAnimationFrame(() => el.select())
       }}
       onBlur={() => {
         setFocused(false)
+        if (commitOnBlur && draft !== value) onChange(draft)
         onCommit?.()
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
           e.preventDefault()
+          // commitOnBlur: chốt giá trị đang gõ trước khi báo Enter, để dòng được phân loại ngay.
+          if (commitOnBlur && draft !== value) onChange(draft)
+          onEnter?.()
           focusNextQtyInput(e.currentTarget)
         }
       }}
