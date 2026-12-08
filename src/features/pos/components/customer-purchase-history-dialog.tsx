@@ -1,210 +1,185 @@
 import { useState } from 'react'
-import { ArrowLeft, ChevronRight, HeartPulse, History, Receipt } from 'lucide-react'
-import { SALES_ORDER_STATUS_LABELS, type CustomerOrderItem, type SalesOrderStatus } from '@/api/contract'
+import { ChevronRight, Receipt } from 'lucide-react'
+import type { CustomerOrderItem } from '@/api/contract'
 import { useCustomerOrders } from '@/api/hooks/use-customers'
 import { useHealthRecords, useHealthRecordsEnabled } from '@/api/hooks/use-health-records'
 import { useSalesOrder } from '@/api/hooks/use-sales-orders'
+import { DataTablePagination } from '@/components/data-table/pagination'
+import { formatDocDateTime } from '@/components/stock-doc/format-doc-date-time'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatDateTime } from '@/lib/format-display'
+import { HealthRecordList } from '@/features/customers/components/health-record-list'
+import { useServerPaginationTable } from '@/features/interaction-catalog/components/use-server-pagination-table'
+import { SALES_ORDER_STATUS_CLASS, salesOrderStatusLabel } from '@/features/sales-orders/components/sales-orders-columns'
 import { money } from '@/lib/format-money'
 import { cn } from '@/lib/utils'
-import { formatVnDate, formatVnTime } from '@/lib/vn-time'
 
-const STATUS_STYLE: Record<SalesOrderStatus, string> = {
-  completed: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-  voided: 'border-red-200 bg-red-50 text-red-700',
-  draft: 'border-border bg-muted text-muted-foreground',
-}
+/** Phần mở rộng dưới dòng đơn: các dòng thuốc, rồi bệnh sử khách đã khai có hiệu lực lúc mua (nếu được xem bệnh sử). */
+function OrderExpanded({ customerId, order }: { customerId: string; order: CustomerOrderItem }) {
+  const { data: detail, isLoading, isError } = useSalesOrder(order.id)
+  const healthEnabled = useHealthRecordsEnabled()
+  const records = useHealthRecords(customerId)
+  // Bệnh sử có hiệu lực lúc mua: khai trước giờ lập đơn (hoặc khai kèm chính đơn này) và chưa bị đánh dấu "không còn đúng".
+  const soldAt = new Date(order.soldAt).getTime()
+  const declared = (records.data ?? []).filter(
+    (r) =>
+      (r.orderId === order.id || new Date(r.createdAt).getTime() <= soldAt) &&
+      (!r.invalidatedAt || new Date(r.invalidatedAt).getTime() > soldAt)
+  )
 
-function StatusBadge({ status }: { status: SalesOrderStatus }) {
-  return <Badge variant='outline' className={cn('font-medium', STATUS_STYLE[status])}>{SALES_ORDER_STATUS_LABELS[status]}</Badge>
-}
-
-/** Nhóm các đơn (đã sắp mới -> cũ) theo ngày mua, giữ thứ tự. */
-function groupByDay(items: CustomerOrderItem[]) {
-  const groups: { day: string; orders: CustomerOrderItem[] }[] = []
-  for (const order of items) {
-    const day = formatVnDate(order.soldAt)
-    const last = groups[groups.length - 1]
-    if (last?.day === day) last.orders.push(order)
-    else groups.push({ day, orders: [order] })
-  }
-  return groups
-}
-
-/** Ô ngày: số ngày to, tháng nhỏ bên dưới. `day` dạng dd/MM/yyyy. */
-function DayTile({ day }: { day: string }) {
-  const [dd, mm, yyyy] = day.split('/')
   return (
-    <div className='bg-primary/10 text-primary flex size-14 shrink-0 flex-col items-center justify-center rounded-xl leading-none'>
-      <span className='text-xl font-bold tabular-nums'>{dd}</span>
-      <span className='mt-1 text-[10px] font-medium'>Th{mm}/{yyyy?.slice(2)}</span>
+    <div className='border-l-primary space-y-4 border-l-2 px-4 py-3 text-sm'>
+      {isError ? (
+        <p className='text-destructive'>Không tải được chi tiết đơn</p>
+      ) : isLoading || !detail ? (
+        <Skeleton className='h-20' />
+      ) : (
+        <div className='bg-background overflow-auto rounded-md border'>
+          <table className='w-full text-sm'>
+            <thead className='bg-muted/50 text-muted-foreground text-xs'>
+              <tr className='[&>th]:px-3 [&>th]:py-2 [&>th]:text-start [&>th]:font-semibold'>
+                <th>Thuốc</th><th className='!text-end'>SL</th><th className='!text-end'>Thành tiền</th>
+              </tr>
+            </thead>
+            <tbody>
+              {detail.lines.map((l) => (
+                <tr key={l.id} className='border-t align-top [&>td]:px-3 [&>td]:py-2'>
+                  <td>
+                    <div className='font-medium'>{l.drugName ?? l.drugId}</div>
+                    {l.forWhom && <div className='text-muted-foreground text-xs'>Mua cho: {l.forWhom}</div>}
+                  </td>
+                  <td className='text-end whitespace-nowrap tabular-nums'>{l.qty} {l.unitName?.toLowerCase() ?? ''}</td>
+                  <td className='text-end font-medium tabular-nums'>{money(l.lineAmount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {healthEnabled && (
+        <div className='space-y-2'>
+          <p className='text-muted-foreground text-xs font-semibold'>Bệnh sử đã khai tại thời điểm mua</p>
+          {records.isLoading ? (
+            <Skeleton className='h-12' />
+          ) : declared.length === 0 ? (
+            <p className='text-muted-foreground'>Khách chưa khai bệnh sử trước lần mua này</p>
+          ) : (
+            <HealthRecordList records={declared} />
+          )}
+        </div>
+      )}
     </div>
   )
 }
 
-/** Danh sách các lần mua của khách: nhóm theo ngày mua, mỗi đơn một thẻ. Bấm một đơn để xem chi tiết. */
-function OrderList({ customerId, onPick }: { customerId: string; onPick: (order: CustomerOrderItem) => void }) {
+/** Thân modal: bảng hoá đơn của khách (phân trang), bấm một dòng để mở chi tiết ngay bên dưới; mặc định mở đơn mới nhất. */
+function HistoryBody({ customerId }: { customerId: string }) {
   const [page, setPage] = useState(1)
-  const { data, isLoading, isError, refetch } = useCustomerOrders(customerId, page)
+  // undefined = chưa chọn (mở đơn đầu trang), null = người dùng đã đóng hết.
+  const [openId, setOpenId] = useState<string | null | undefined>(undefined)
+  const { data, isLoading, isError, isPlaceholderData, refetch } = useCustomerOrders(customerId, page)
+  // Cùng DataTablePagination với các trang danh sách; cỡ trang do API cố định nên ẩn ô chọn số dòng.
+  const table = useServerPaginationTable({
+    page,
+    pageSize: data?.pageSize ?? 10,
+    pageCount: data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1,
+    locked: isPlaceholderData,
+    onChange: (next) => { setPage(next); setOpenId(undefined) },
+  })
   if (isError && !data)
     return (
-      <div className='py-10 text-center text-sm'>
+      <div className='py-8 text-center text-sm'>
         <p className='text-destructive'>Không tải được lịch sử mua hàng</p>
         <Button variant='link' size='sm' onClick={() => refetch()}>Thử lại</Button>
       </div>
     )
-  if (isLoading || !data)
-    return <div className='space-y-3'><Skeleton className='h-16 rounded-xl' /><Skeleton className='h-16 rounded-xl' /></div>
+  if (isLoading || !data) return <Skeleton className='h-40' />
   if (data.total === 0)
     return (
       <div className='text-muted-foreground flex flex-col items-center gap-2 py-12 text-sm'>
-        <Receipt className='size-8 opacity-40' />
+        <Receipt className='size-7 opacity-40' />
         Khách chưa có hoá đơn
       </div>
     )
-  const last = Math.ceil(data.total / data.pageSize)
+  const activeId = openId === undefined ? data.items[0].id : openId
+
   return (
-    <div className='space-y-4'>
-      <div className='space-y-4'>
-        {groupByDay(data.items).map((g) => (
-          <section key={g.day} className='flex gap-3'>
-            <DayTile day={g.day} />
-            <ul className='min-w-0 flex-1 space-y-2'>
-              {g.orders.map((o) => (
-                <li key={o.id}>
-                  <button type='button' onClick={() => onPick(o)}
-                    className='group hover:border-primary/40 hover:bg-accent/40 flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-start transition-all hover:shadow-sm'>
-                    <span className='min-w-0 flex-1'>
-                      <span className='block text-sm font-semibold'>{o.code}</span>
-                      <span className='text-muted-foreground block truncate text-xs'>
-                        {formatVnTime(o.soldAt)} - {o.branchName}
-                      </span>
-                    </span>
-                    {o.status !== 'completed' && <StatusBadge status={o.status} />}
-                    <span className='text-sm font-semibold tabular-nums'>{money(o.total)}</span>
-                    <ChevronRight className='text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5' />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+    <div className='@container/content flex min-h-0 flex-1 flex-col gap-3'>
+      {/* Vùng cuộn riêng: modal giữ cỡ cố định, chi tiết dài thì cuộn trong khung. */}
+      <div className='bg-background min-h-0 flex-1 overflow-auto rounded-md border'>
+        <table className='w-full text-sm'>
+          <thead className='bg-muted/50 text-muted-foreground text-xs'>
+            <tr className='[&>th]:px-3 [&>th]:py-2 [&>th]:text-start [&>th]:font-semibold'>
+              <th>Mã hoá đơn</th><th>Thời gian</th><th>Chi nhánh</th><th className='!text-end'>Tổng cộng</th><th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.items.map((o) => {
+              const open = o.id === activeId
+              return (
+                <OrderRows key={o.id} open={open} order={o} customerId={customerId}
+                  onToggle={() => setOpenId(open ? null : o.id)} />
+              )
+            })}
+          </tbody>
+        </table>
       </div>
-      {last > 1 && (
-        <div className='flex items-center justify-between border-t pt-3 text-sm'>
-          <span className='text-muted-foreground'>Trang {page}/{last} - {data.total} hoá đơn</span>
-          <div className='flex gap-2'>
-            <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => setPage(page - 1)}>Trước</Button>
-            <Button variant='outline' size='sm' disabled={page >= last} onClick={() => setPage(page + 1)}>Sau</Button>
-          </div>
-        </div>
-      )}
+      <DataTablePagination table={table} showPageSize={false} className='shrink-0 px-0' />
     </div>
   )
 }
 
-/** Chi tiết một đơn: các dòng thuốc và bệnh sử khách đã khai kèm đơn đó (nếu người dùng được xem bệnh sử). */
-function OrderDetail({ customerId, order, onBack }: { customerId: string; order: CustomerOrderItem; onBack: () => void }) {
-  const { data: detail, isLoading, isError } = useSalesOrder(order.id)
-  const healthEnabled = useHealthRecordsEnabled()
-  const records = useHealthRecords(customerId)
-  const declared = (records.data ?? []).filter((r) => r.orderId === order.id)
-
+/** Một hoá đơn = dòng tóm tắt + (khi mở) dòng chi tiết trải hết bề ngang bảng. */
+function OrderRows({ order: o, open, customerId, onToggle }: {
+  order: CustomerOrderItem
+  open: boolean
+  customerId: string
+  onToggle: () => void
+}) {
   return (
-    <div className='space-y-4 text-sm'>
-      <Button variant='ghost' size='sm' className='-ms-2' onClick={onBack}>
-        <ArrowLeft className='size-4' /> Danh sách ngày mua
-      </Button>
-
-      <div className='bg-muted/40 flex items-start justify-between gap-3 rounded-xl border p-4'>
-        <div className='space-y-1'>
-          <div className='flex items-center gap-2'>
-            <p className='text-base font-semibold'>{order.code}</p>
-            <StatusBadge status={order.status} />
-          </div>
-          <p className='text-muted-foreground text-xs'>
-            {formatVnDate(order.soldAt)} {formatVnTime(order.soldAt)} - {order.branchName}
-          </p>
-        </div>
-        <div className='text-end'>
-          <p className='text-muted-foreground text-xs'>Tổng cộng</p>
-          <p className='text-lg font-bold tabular-nums'>{money(order.total)}</p>
-        </div>
-      </div>
-
-      {isError ? (
-        <p className='text-destructive'>Không tải được chi tiết đơn</p>
-      ) : isLoading || !detail ? (
-        <Skeleton className='h-24 rounded-xl' />
-      ) : (
-        <ul className='divide-y rounded-xl border'>
-          {detail.lines.map((l) => (
-            <li key={l.id} className='flex items-center gap-3 px-4 py-2.5'>
-              <div className='min-w-0 flex-1'>
-                <p className='font-medium'>{l.drugName ?? l.drugId}</p>
-                {l.forWhom && <Badge variant='secondary' className='mt-1 font-normal'>Mua cho: {l.forWhom}</Badge>}
-              </div>
-              <span className='text-muted-foreground tabular-nums'>{l.qty} {l.unitName ?? ''}</span>
-              <span className='w-24 text-end font-medium tabular-nums'>{money(l.lineAmount)}</span>
-            </li>
-          ))}
-        </ul>
+    <>
+      <tr className={cn('cursor-pointer border-t transition-colors [&>td]:px-3 [&>td]:py-2', open ? 'bg-primary/5' : 'hover:bg-muted/50')}
+        onClick={onToggle}>
+        <td>
+          <button type='button' aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle() }}
+            className='text-primary focus-visible:ring-ring inline-flex items-center gap-1 rounded-sm font-medium focus-visible:ring-2 focus-visible:outline-none'>
+            <ChevronRight className={cn('size-4 transition-transform duration-150', open && 'rotate-90')} />
+            {o.code}
+          </button>
+        </td>
+        <td>{formatDocDateTime(o.soldAt)}</td>
+        <td>{o.branchName}</td>
+        <td className='text-end font-medium tabular-nums'>{money(o.total)}</td>
+        <td><Badge variant='outline' className={cn(SALES_ORDER_STATUS_CLASS[o.status])}>{salesOrderStatusLabel(o.status)}</Badge></td>
+      </tr>
+      {open && (
+        <tr>
+          <td colSpan={5} className='bg-muted/20 p-0'><OrderExpanded customerId={customerId} order={o} /></td>
+        </tr>
       )}
-
-      {healthEnabled && (
-        <section className='space-y-2'>
-          <h4 className='flex items-center gap-1.5 font-semibold'>
-            <HeartPulse className='text-primary size-4' /> Bệnh sử khai kèm đơn này
-          </h4>
-          {records.isLoading ? (
-            <Skeleton className='h-12 rounded-xl' />
-          ) : declared.length === 0 ? (
-            <p className='text-muted-foreground rounded-xl border border-dashed px-4 py-3'>Đơn này không có bệnh sử khai kèm</p>
-          ) : (
-            <ul className='space-y-2'>
-              {declared.map((r) => (
-                <li key={r.id} className='border-primary/60 bg-muted/30 rounded-lg border-l-2 py-2 pe-3 ps-3'>
-                  <div className='text-muted-foreground flex flex-wrap items-center gap-2 text-xs'>
-                    <Badge variant='secondary' className='font-normal'>Mua cho: {r.forWhom || 'Không ghi'}</Badge>
-                    <span>{formatDateTime(r.createdAt)}</span>
-                  </div>
-                  <p className='mt-1 whitespace-pre-wrap'>{r.content}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-    </div>
+    </>
   )
 }
 
-/** Modal "Lịch sử mua hàng" của khách đang chọn ở POS: danh sách ngày mua, bấm vào xem đơn và bệnh sử khai kèm. */
+/** Modal "Lịch sử mua hàng" của khách đang chọn ở POS: bảng hoá đơn, bấm dòng để xem thuốc và bệnh sử khai lúc mua. */
 export function CustomerPurchaseHistoryDialog({ customerId, customerName, open, onOpenChange }: {
   customerId: string
   customerName: string
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const [picked, setPicked] = useState<CustomerOrderItem | null>(null)
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) setPicked(null); onOpenChange(next) }}>
-      <DialogContent className='max-h-[85vh] max-w-2xl gap-5 overflow-y-auto p-6'>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className='flex h-160 max-h-[90vh] flex-col sm:max-w-4xl'>
         <DialogHeader>
-          <DialogTitle className='flex items-center gap-2'>
-            <span className='bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg'><History className='size-4' /></span>
-            Lịch sử mua hàng - {customerName}
-          </DialogTitle>
-          <DialogDescription>Chọn một ngày mua để xem chi tiết đơn và bệnh sử đã khai.</DialogDescription>
+          <DialogTitle className='text-xl'>Lịch sử mua hàng - {customerName}</DialogTitle>
+          <DialogDescription className='sr-only'>Danh sách hoá đơn, chi tiết đơn và bệnh sử đã khai</DialogDescription>
         </DialogHeader>
         {/* Chỉ dựng khi mở: không gọi API khi chưa ai bấm xem. */}
-        {open && (picked
-          ? <OrderDetail customerId={customerId} order={picked} onBack={() => setPicked(null)} />
-          : <OrderList customerId={customerId} onPick={setPicked} />)}
+        {open && <HistoryBody customerId={customerId} />}
       </DialogContent>
     </Dialog>
   )

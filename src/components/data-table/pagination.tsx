@@ -18,11 +18,14 @@ import {
 type DataTablePaginationProps<TData> = {
   table: Table<TData>
   className?: string
+  /** Ẩn ô "Số dòng mỗi trang" khi nguồn dữ liệu cố định cỡ trang. Mặc định hiện. */
+  showPageSize?: boolean
 }
 
 export function DataTablePagination<TData>({
   table,
   className,
+  showPageSize = true,
 }: DataTablePaginationProps<TData>) {
   const currentPage = table.getState().pagination.pageIndex + 1
   const totalPages = table.getPageCount()
@@ -42,7 +45,7 @@ export function DataTablePagination<TData>({
         <div className='flex min-w-25 items-center justify-center text-sm font-medium whitespace-nowrap @2xl/content:hidden'>
           Trang {currentPage} / {totalPages}
         </div>
-        <div className='flex items-center gap-2 @max-2xl/content:flex-row-reverse'>
+        <div className={cn('flex items-center gap-2 @max-2xl/content:flex-row-reverse', !showPageSize && 'hidden')}>
           <Select
             value={`${table.getState().pagination.pageSize}`}
             onValueChange={(value) => {
