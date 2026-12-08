@@ -10,11 +10,12 @@ import { requireAuth } from './auth'
 /** Giá trị seed của backend. Mock không lưu chuỗi API key, chỉ nhớ đã cấu hình hay chưa. */
 let settings: OcrSettings = {
   engine: 'vision',
-  vision: { apiKeyConfigured: false, timeoutSeconds: 60 },
+  vision: { apiKeyConfigured: false, timeoutSeconds: 60, pricePer1000Usd: 1.5, freeImagesPerMonth: 1000 },
+  visionQuota: { month: '2026-12', freeLimit: 1000, usedImages: 0, remainingFree: 1000 },
   extraction: {
-    provider: 'deepseek',
-    model: 'deepseek-chat',
-    baseUrl: 'https://api.deepseek.com',
+    provider: 'openrouter',
+    model: 'deepseek/deepseek-v4-flash',
+    baseUrl: 'https://openrouter.ai/api/v1',
     apiKeyConfigured: false,
     timeoutSeconds: 180,
   },
@@ -45,7 +46,7 @@ export const ocrSettingsHandlers = [
     // Không trả `issues` về: lỗi không được nhắc lại giá trị đã gửi.
     if (!parsed.success) return apiError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ')
 
-    const { engine, sectionSplit, image, upload, feedback } = parsed.data
+    const { engine, sectionSplit, image, upload, feedback, visionQuota } = parsed.data
     const visionPatch: NonNullable<UpdateOcrSettingsInput['vision']> = parsed.data.vision ?? {}
     const extractionPatch: NonNullable<UpdateOcrSettingsInput['extraction']> = parsed.data.extraction ?? {}
     const { apiKey: visionKey, ...visionValues } = visionPatch
@@ -55,13 +56,18 @@ export const ocrSettingsHandlers = [
       return apiError(400, 'VALIDATION_ERROR', 'Đổi URL API thì phải nhập lại API key')
     }
 
+    const nextVision = {
+      ...settings.vision,
+      ...visionValues,
+      apiKeyConfigured: settings.vision.apiKeyConfigured || visionKey !== undefined,
+    }
+    const freeLimit =
+      typeof nextVision.freeImagesPerMonth === 'number' ? nextVision.freeImagesPerMonth : settings.visionQuota.freeLimit
+    const usedImages = visionQuota?.usedImages ?? settings.visionQuota.usedImages
     settings = {
       engine: engine ?? settings.engine,
-      vision: {
-        ...settings.vision,
-        ...visionValues,
-        apiKeyConfigured: settings.vision.apiKeyConfigured || visionKey !== undefined,
-      },
+      vision: nextVision,
+      visionQuota: { ...settings.visionQuota, freeLimit, usedImages, remainingFree: Math.max(0, freeLimit - usedImages) },
       extraction: {
         ...settings.extraction,
         ...extractionValues,

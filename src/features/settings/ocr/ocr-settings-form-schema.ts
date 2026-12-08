@@ -23,7 +23,13 @@ export function ocrSettingsFormSchema(loadedBaseUrl: string) {
   return z
     .object({
       engine: oneOf(ocrFieldRules.engine, 'Chọn engine hợp lệ'),
-      vision: z.object({ apiKey: ocrFieldRules.apiKey, timeoutSeconds: numeric(ocrFieldRules.timeoutSeconds) }),
+      vision: z.object({
+        apiKey: ocrFieldRules.apiKey,
+        timeoutSeconds: numeric(ocrFieldRules.timeoutSeconds),
+        pricePer1000Usd: numeric(ocrFieldRules.pricePer1000Usd, DECIMAL_TEXT),
+        freeImagesPerMonth: numeric(ocrFieldRules.freeImagesPerMonth),
+      }),
+      visionQuota: z.object({ usedImages: numeric(ocrFieldRules.quotaUsedImages) }),
       extraction: z.object({
         provider: oneOf(ocrFieldRules.provider, 'Chọn provider hợp lệ'),
         model: ocrFieldRules.model,
@@ -71,6 +77,7 @@ const numberText = (value: OcrSettings['engine']) => (typeof value === 'string' 
 export function toOcrFormValues({
   engine,
   vision,
+  visionQuota,
   extraction,
   sectionSplit,
   image,
@@ -79,7 +86,13 @@ export function toOcrFormValues({
 }: OcrSettings): OcrSettingsFormValues {
   return {
     engine: text(engine),
-    vision: { apiKey: '', timeoutSeconds: numberText(vision.timeoutSeconds) },
+    vision: {
+      apiKey: '',
+      timeoutSeconds: numberText(vision.timeoutSeconds),
+      pricePer1000Usd: numberText(vision.pricePer1000Usd),
+      freeImagesPerMonth: numberText(vision.freeImagesPerMonth),
+    },
+    visionQuota: { usedImages: numberText(visionQuota.usedImages) },
     extraction: {
       provider: text(extraction.provider),
       model: text(extraction.model),

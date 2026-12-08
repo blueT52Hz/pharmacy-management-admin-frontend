@@ -7,6 +7,9 @@ import type { OcrSettingsFormValues } from './ocr-settings-form-schema'
 
 type TextFieldName =
   | 'vision.timeoutSeconds'
+  | 'vision.pricePer1000Usd'
+  | 'vision.freeImagesPerMonth'
+  | 'visionQuota.usedImages'
   | 'extraction.model'
   | 'extraction.baseUrl'
   | 'extraction.timeoutSeconds'
