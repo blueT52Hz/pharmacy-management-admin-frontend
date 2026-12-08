@@ -1,26 +1,19 @@
 import { z } from 'zod'
 
-const SEVERITY_LABEL: Record<string, string> = {
-  major: 'Nghiêm trọng',
-  moderate: 'Trung bình',
-  minor: 'Nhẹ',
-  unknown: 'Chưa rõ mức độ',
-}
-
-/** Khớp `CustomerHealthProfile` của BE (công cụ xem_ho_so_khach). Chỉ khai các trường khung này dùng. */
+/** Khớp `HoSoKhachChoAi` của BE (công cụ xem_ho_so_khach, tên trường tiếng Việt). Chỉ khai các trường khung này dùng. */
 const profileSchema = z.object({
-  customerCode: z.string(),
-  people: z.array(z.object({ forWhom: z.string() })),
-  drugDrug: z.array(
+  maKhach: z.string(),
+  nguoi: z.array(z.object({ muaCho: z.string() })),
+  tuongTacVoiThuocDaMua: z.array(
     z.object({
-      severity: z.string(),
-      cartProducts: z.array(z.object({ name: z.string() })),
-      pastProducts: z.array(z.object({ name: z.string(), lastBoughtAt: z.string() })),
-      samePerson: z.enum(['match', 'unclear']),
+      mucDo: z.string(),
+      thuocTrongGio: z.array(z.object({ ten: z.string() })),
+      thuocDaMua: z.array(z.object({ ten: z.string(), muaLanCuoi: z.string() })),
+      cungNguoi: z.string(),
     })
   ),
-  drugDisease: z.array(z.object({ productName: z.string(), diseases: z.array(z.object({ name: z.string() })) })),
-  notes: z.array(z.string()),
+  luuYThuocBenh: z.array(z.object({ tenThuoc: z.string(), benh: z.array(z.object({ ten: z.string() })) })),
+  ghiChu: z.array(z.string()),
 })
 
 /**
@@ -31,29 +24,26 @@ export function AssistantCustomerHealthResult({ data }: { data: unknown }) {
   // Data sai dạng (BE đổi, dòng lịch sử cũ) thì bỏ khung, không làm vỡ tin nhắn.
   const parsed = profileSchema.safeParse(data)
   if (!parsed.success) return null
-  const { customerCode, people, drugDrug, drugDisease, notes } = parsed.data
-  const diseaseCount = drugDisease.reduce((sum, item) => sum + item.diseases.length, 0)
+  const { maKhach, nguoi, tuongTacVoiThuocDaMua, luuYThuocBenh, ghiChu } = parsed.data
+  const diseaseCount = luuYThuocBenh.reduce((sum, item) => sum + item.benh.length, 0)
 
   return (
     <div className='space-y-1.5 rounded-md border p-3 text-xs'>
       <p className='font-medium'>
-        {customerCode} - {people.length} người, {drugDrug.length} tương tác với thuốc đã mua, {diseaseCount} lưu ý thuốc - bệnh
+        {maKhach} - {nguoi.length} người, {tuongTacVoiThuocDaMua.length} tương tác với thuốc đã mua, {diseaseCount} lưu ý thuốc - bệnh
       </p>
-      {drugDrug.length > 0 && (
+      {tuongTacVoiThuocDaMua.length > 0 && (
         <ul className='space-y-1'>
-          {drugDrug.map((item, index) => (
+          {tuongTacVoiThuocDaMua.map((item, index) => (
             <li key={index}>
-              <span className='font-medium'>{SEVERITY_LABEL[item.severity] ?? item.severity}:</span>{' '}
-              {item.cartProducts.map((p) => p.name).join(', ')} + {item.pastProducts.map((p) => `${p.name} (mua ${p.lastBoughtAt})`).join(', ')}
-              <span className='text-muted-foreground'>
-                {' '}
-                - {item.samePerson === 'match' ? 'cùng người' : 'chưa rõ cùng người'}
-              </span>
+              <span className='font-medium'>{item.mucDo.charAt(0).toUpperCase() + item.mucDo.slice(1)}:</span>{' '}
+              {item.thuocTrongGio.map((p) => p.ten).join(', ')} + {item.thuocDaMua.map((p) => `${p.ten} (mua ${p.muaLanCuoi})`).join(', ')}
+              <span className='text-muted-foreground'> - {item.cungNguoi}</span>
             </li>
           ))}
         </ul>
       )}
-      {notes.map((note) => (
+      {ghiChu.map((note) => (
         <p key={note} className='text-muted-foreground'>{note}</p>
       ))}
     </div>
