@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Plus, Search, UserRound, X } from 'lucide-react'
+import { History, Plus, Search, UserRound, X } from 'lucide-react'
 import type { Customer } from '@/api/contract'
 import { rememberPickedCustomer } from '@/api/hooks/customer-picked-cache'
 import { useCustomerPicker } from '@/api/hooks/use-customer-picker'
 import { useCustomers } from '@/api/hooks/use-customers'
+import { isRealDomain } from '@/api/real-domains'
 import { cn } from '@/lib/utils'
 import { CustomerFormDialog } from '@/features/customers/components/customer-form-dialog'
+import { CustomerPurchaseHistoryDialog } from './customer-purchase-history-dialog'
 
 /** id cố định để phím F4 focus vào ô tìm khách. */
 export const POS_CUSTOMER_SEARCH_ID = 'pos-customer-search'
@@ -30,6 +32,7 @@ export function CustomerCombobox({ value, onChange, disabled, inputId = POS_CUST
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const [createOpen, setCreateOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const qc = useQueryClient()
   const { matches, unlinkedIds } = useCustomerPicker(text)
   // KH đang chọn có thể đã ngừng hoạt động - vẫn hiện tên (tra từ danh sách không lọc; bản BE: khách đã chọn/tạo).
@@ -50,6 +53,16 @@ export function CustomerCombobox({ value, onChange, disabled, inputId = POS_CUST
       <div className='bg-muted flex h-[39px] items-center gap-2 rounded-md px-3 text-sm'>
         <UserRound className='text-muted-foreground size-4 shrink-0' />
         <span className='text-primary min-w-0 flex-1 truncate font-semibold'>{selected.name}</span>
+        {isRealDomain('customer') && (
+          <>
+            <button type='button' aria-label='Xem lịch sử mua hàng' title='Xem lịch sử mua hàng'
+              onClick={() => setHistoryOpen(true)}>
+              <History className='size-4' />
+            </button>
+            <CustomerPurchaseHistoryDialog customerId={selected.id} customerName={selected.name}
+              open={historyOpen} onOpenChange={setHistoryOpen} />
+          </>
+        )}
         {!disabled && (
           <button type='button' aria-label='Bỏ chọn khách hàng' onClick={() => onChange(undefined)}>
             <X className='size-4' />
