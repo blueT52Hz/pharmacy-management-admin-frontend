@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
+import { useCartStore } from '@/stores/cart-store'
 import type { AssistantMention, AssistantStream, AssistantTurn } from '../api/assistant-contract'
 import { assistantListKey } from '../api/assistant-history-api'
 import { AssistantRequestError } from '../api/assistant-stream-client'
@@ -74,6 +75,19 @@ export function useAssistantChat(stream: AssistantStream, { persist }: { persist
       useChatHistoryStore.getState().patch(replyId, update)
 
     try {
+      // Khách vừa được @ thành khách đang xem hồ sơ (giữ cho các lượt sau, tới khi đổi khách / hoá đơn / cuộc chat).
+      // Chỉ nhận khách đang là khách của hoá đơn mở: mention gõ ở hoá đơn khác không được áp sang giỏ này.
+      const cartCustomerId = useCartStore.getState().customerId
+      const mentionedCustomer = persist
+        ? mentions.find((m) => m.type === 'customer' && m.id === cartCustomerId)
+        : undefined
+      if (mentionedCustomer) {
+        useAssistantChatStore.getState().setActiveCustomer({
+          id: mentionedCustomer.id,
+          code: mentionedCustomer.code ?? '',
+          lookupPhone: mentionedCustomer.lookupPhone,
+        })
+      }
       const context = persist ? assistantRequestContext(question) : undefined
       for await (const event of stream({ question, history, mentions, ...context, ...saving }, controller.signal)) {
         // Có luồng trả về nghĩa là BE đã lưu câu hỏi.

@@ -24,7 +24,7 @@ const MODE_TEXT: Record<ComposerMode, { mention: string; empty: string; emptyQue
     emptyQuery: 'Không tìm thấy thuốc trong giỏ hay khách hàng phù hợp',
   },
   real: {
-    mention: 'Nhắc đến thuốc',
+    mention: 'Nhắc đến thuốc hoặc khách của hoá đơn',
     empty: 'Giỏ chưa có thuốc. Gõ tên thuốc để tìm.',
     emptyQuery: 'Không tìm thấy thuốc phù hợp',
   },
@@ -32,7 +32,7 @@ const MODE_TEXT: Record<ComposerMode, { mention: string; empty: string; emptyQue
 
 interface Props {
   busy: boolean
-  /** `real`: chỉ `@` thuốc và các lệnh trợ lý thật hiểu. */
+  /** `real`: `@` thuốc, `@` khách của hoá đơn và các lệnh trợ lý thật hiểu. */
   mode: ComposerMode
   onAsk: (question: string, mentions: AssistantMention[]) => void
   onStop: () => void
@@ -49,10 +49,12 @@ export function AssistantComposer({ busy, mode, onAsk, onStop, disabled = false 
   const setText = useAssistantChatStore((s) => s.setDraft)
   const mentions = useAssistantChatStore((s) => s.mentions)
   const clearMentions = useAssistantChatStore((s) => s.clearMentions)
+  const activeCustomer = useAssistantChatStore((s) => s.activeCustomer)
+  const clearActiveCustomer = useAssistantChatStore((s) => s.clearActiveCustomer)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const menu = useComposerMenu(inputRef, mode)
   // Chỉ tính những mục còn nằm trong chữ (người dùng có thể đã xoá tay).
-  const used = mentions.filter((m) => (mode === 'mock' || m.type === 'drug') && text.includes(`@${m.label}`))
+  const used = mentions.filter((m) => text.includes(`@${m.label}`))
   const placeholder = mode === 'mock' ? 'Hỏi hoặc tìm thuốc...' : 'Hỏi về thuốc, gõ @ hoặc /...'
 
   const submit = () => {
@@ -94,6 +96,18 @@ export function AssistantComposer({ busy, mode, onAsk, onStop, disabled = false 
       {menu.open && (
         <AssistantComposerMenu items={menu.items} active={menu.active} onHover={menu.setActive} onPick={menu.pick}
           emptyText={menu.trigger?.query ? MODE_TEXT[mode].emptyQuery : MODE_TEXT[mode].empty} />
+      )}
+      {mode === 'real' && activeCustomer && (
+        <div className='flex flex-wrap gap-1.5 px-1 pb-1.5'>
+          <Badge variant='outline' className='gap-1 rounded-full py-1 ps-2.5 pe-2'>
+            <UserRound className='size-3' />
+            Đang xem hồ sơ: {activeCustomer.code}
+            <button type='button' aria-label='Bỏ khách đang xem' className='hover:text-destructive'
+              onClick={clearActiveCustomer}>
+              <X className='size-3' />
+            </button>
+          </Badge>
+        </div>
       )}
       {used.length > 0 && (
         <div className='flex flex-wrap gap-1.5 px-1 pb-1.5'>
