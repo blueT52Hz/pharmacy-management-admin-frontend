@@ -13,13 +13,15 @@ const MAX_MENTIONS = 10
 const MAX_CART_ITEMS = 50
 const MENTION_LABEL_MAX_CHARS = 200
 
-/** Chỉ gửi mục thuốc: thông tin khách hàng không được đi sang AI. */
-function drugMentions(mentions: AssistantMention[] | undefined) {
-  const drugs = (mentions ?? [])
-    .filter((m) => m.type === 'drug')
+/**
+ * Mục thuốc và khách. Mục khách chỉ để BE thay tên khách trong câu hỏi bằng mã khách (tên, SĐT không sang AI);
+ * mã khách và SĐT tra cứu không nằm trong mục, SĐT chỉ đi qua trường `customer`.
+ */
+function chatMentions(mentions: AssistantMention[] | undefined) {
+  const items = (mentions ?? [])
     .slice(0, MAX_MENTIONS)
     .map((m) => ({ type: m.type, id: m.id, label: m.label.slice(0, MENTION_LABEL_MAX_CHARS) }))
-  return drugs.length ? drugs : undefined
+  return items.length ? items : undefined
 }
 
 /** Lỗi trước khi stream bắt đầu (BE từ chối, RAG tắt…) — `message` đã là câu tiếng Việt hiện được cho người dùng. */
@@ -64,9 +66,10 @@ function postChat(input: AssistantChatInput, signal: AbortSignal) {
   // BE từ chối trường lạ (`forbidNonWhitelisted`) nên dựng đúng từng trường; `undefined` tự rơi khỏi JSON.
   const body = {
     question,
-    history: input.history.map((turn) => ({ role: turn.role, content: turn.content, mentions: drugMentions(turn.mentions) })),
-    mentions: drugMentions(input.mentions),
+    history: input.history.map((turn) => ({ role: turn.role, content: turn.content, mentions: chatMentions(turn.mentions) })),
+    mentions: chatMentions(input.mentions),
     cart: input.cart?.length ? input.cart.slice(0, MAX_CART_ITEMS) : undefined,
+    customer: input.customer,
     command,
     topK,
     conversationId,

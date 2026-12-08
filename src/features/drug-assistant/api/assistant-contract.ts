@@ -48,6 +48,16 @@ export interface AssistantMention {
   id: string
   /** Tên đúng như trong câu hỏi, không kèm `@`. */
   label: string
+  /** Chỉ khách: mã khách (KH000123), hiện ở chip "Đang xem hồ sơ". Không gửi lên BE trong `mentions`. */
+  code?: string
+  /** Chỉ khách: SĐT tra cứu tại quầy khi khách chưa liên kết chi nhánh. Chỉ gửi qua `customer`. */
+  lookupPhone?: string
+}
+
+/** Khách đang xem hồ sơ trong chat; BE kiểm quyền xem ở mỗi lượt. */
+export interface AssistantCustomerRef {
+  id: string
+  lookupPhone?: string
 }
 
 export interface AssistantChatInput {
@@ -55,8 +65,10 @@ export interface AssistantChatInput {
   mentions?: AssistantMention[]
   /** Các lượt trước, cũ → mới, để trợ lý nhớ ngữ cảnh hội thoại. */
   history: AssistantTurn[]
-  /** Hàng trong giỏ đang mở. */
-  cart?: { productId: string }[]
+  /** Hàng trong giỏ đang mở, mỗi dòng giỏ một mục kèm nhãn "Mua cho". */
+  cart?: { productId: string; forWhom?: string }[]
+  /** Khách đang xem hồ sơ (cho công cụ xem hồ sơ khách). */
+  customer?: AssistantCustomerRef
   command?: AssistantCommand
   topK?: number
   /** Có khi lưu lịch sử ở BE: id cuộc trò chuyện và id dòng trả lời đều do FE sinh. */
