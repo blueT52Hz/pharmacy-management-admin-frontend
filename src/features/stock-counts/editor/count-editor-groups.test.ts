@@ -37,6 +37,30 @@ describe('Hoàn thành / tab với lô tồn 0', () => {
   })
 })
 
+describe('Lô gõ số nhưng chưa chốt (chưa Enter)', () => {
+  it('vẫn ở Chưa kiểm, chưa cộng vào tổng/lệch', () => {
+    const [g] = groupByDrug([line('l1', 20)], () => d('2'), () => false)
+    expect(g).toMatchObject({ state: 'uncounted', counted: null, diff: null, diffValue: null })
+    expect(g.lots[0]).toMatchObject({ counted: null, diff: null, pending: true })
+    expect(completionBlockers([g]).uncounted).toBe(1)
+  })
+
+  it('chốt rồi mới phân loại theo số đã gõ', () => {
+    const [g] = groupByDrug([line('l1', 20)], () => d('2'), () => true)
+    expect(g).toMatchObject({ state: 'diff', counted: 2, diff: -18 })
+  })
+
+  it('lô chưa nhập gì vẫn Chưa kiểm dù đã chốt', () => {
+    const [g] = groupByDrug([line('l1', 20)], () => d(''), () => true)
+    expect(g).toMatchObject({ state: 'uncounted', counted: null })
+  })
+
+  it('lô tồn 0 để trống, chưa chốt vẫn mặc định 0 = Khớp', () => {
+    const [g] = groupByDrug([line('l1', 0)], () => d(''), () => false)
+    expect(g).toMatchObject({ state: 'match', counted: 0, diff: 0 })
+  })
+})
+
 describe('Hiển thị số liệu khi lô tồn 0 để trống', () => {
   it('thuốc chỉ có lô tồn 0 trống → thực tế 0, chênh 0, Khớp', () => {
     const [g] = groupByDrug([line('l1', 0), line('l2', 0)], () => d(''))

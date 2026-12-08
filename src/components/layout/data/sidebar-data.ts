@@ -100,6 +100,7 @@ export const sidebarData: SidebarData = {
             { title: 'Nhà cung cấp', url: '/supplier-report', group: 'Báo cáo', permission: 'report:read' },
             { title: 'Nhân viên', url: '/staff-report', group: 'Báo cáo', permission: 'report:read' },
             { title: 'Chatbot AI', url: '/chatbot-stats', group: 'Báo cáo', permission: 'assistant-usage:read' },
+            { title: 'OCR', url: '/ocr-stats', group: 'Báo cáo', permission: 'ocr-usage:read' },
             soon('Tài chính', 'financial-report', 'Báo cáo'),
           ],
         },
