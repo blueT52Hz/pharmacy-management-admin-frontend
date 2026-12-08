@@ -1,3 +1,4 @@
+import { QRCodeSVG } from 'qrcode.react'
 import {
   PAYMENT_METHOD_LABELS,
   type SalesOrderDetail,
@@ -13,6 +14,8 @@ export type ReceiptBodyProps = {
   sellerName?: string
   drugName: (drugId: string) => string
   unitName: (unitId: string) => string
+  /** PHA-101: có thì in QR "hướng dẫn dùng thuốc" ở cuối hoá đơn. */
+  guidanceUrl?: string
 }
 
 const formatDateTime = (iso: string) => formatVnDateTime(iso, { seconds: true })
@@ -29,6 +32,7 @@ export function ReceiptBody({
   sellerName,
   drugName,
   unitName,
+  guidanceUrl,
 }: ReceiptBodyProps) {
   return (
     <div
@@ -117,6 +121,14 @@ export function ReceiptBody({
           </>
         )}
       </div>
+
+      {guidanceUrl && (
+        <div className='mt-3 flex flex-col items-center border-t border-dashed border-black pt-2'>
+          {/* Nền trắng và viền yên tĩnh (marginSize) để máy in nhiệt quét được. */}
+          <QRCodeSVG value={guidanceUrl} size={110} level='M' marginSize={2} bgColor='#ffffff' fgColor='#000000' />
+          <div className='mt-1 text-center'>Quét mã để xem hướng dẫn dùng thuốc</div>
+        </div>
+      )}
 
       <div className='mt-3 text-center'>Cảm ơn quý khách!</div>
     </div>

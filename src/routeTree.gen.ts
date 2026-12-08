@@ -83,6 +83,7 @@ import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenti
 import { Route as AuthenticatedDisposalsNewRouteImport } from './routes/_authenticated/disposals/new'
 import { Route as AuthenticatedDisposalsIdRouteImport } from './routes/_authenticated/disposals/$id'
 import { Route as AuthenticatedComingSoonFeatureRouteImport } from './routes/_authenticated/coming-soon/$feature'
+import { Route as publicGuidanceTokenRouteImport } from './routes/(public)/guidance.$token'
 import { Route as AuthenticatedDrugCatalogLeafletDraftIdRouteImport } from './routes/_authenticated/drug-catalog/leaflet.$draftId'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -513,6 +514,11 @@ const AuthenticatedComingSoonFeatureRoute =
     path: '/coming-soon/$feature',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const publicGuidanceTokenRoute = publicGuidanceTokenRouteImport.update({
+  id: '/(public)/guidance/$token',
+  path: '/guidance/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedDrugCatalogLeafletDraftIdRoute =
   AuthenticatedDrugCatalogLeafletDraftIdRouteImport.update({
     id: '/drug-catalog/leaflet/$draftId',
@@ -530,6 +536,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/guidance/$token': typeof publicGuidanceTokenRoute
   '/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
   '/disposals/$id': typeof AuthenticatedDisposalsIdRoute
   '/disposals/new': typeof AuthenticatedDisposalsNewRoute
@@ -605,6 +612,7 @@ export interface FileRoutesByTo {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/': typeof AuthenticatedIndexRoute
+  '/guidance/$token': typeof publicGuidanceTokenRoute
   '/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
   '/disposals/$id': typeof AuthenticatedDisposalsIdRoute
   '/disposals/new': typeof AuthenticatedDisposalsNewRoute
@@ -683,6 +691,7 @@ export interface FileRoutesById {
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/(public)/guidance/$token': typeof publicGuidanceTokenRoute
   '/_authenticated/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
   '/_authenticated/disposals/$id': typeof AuthenticatedDisposalsIdRoute
   '/_authenticated/disposals/new': typeof AuthenticatedDisposalsNewRoute
@@ -761,6 +770,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/guidance/$token'
     | '/coming-soon/$feature'
     | '/disposals/$id'
     | '/disposals/new'
@@ -836,6 +846,7 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/'
+    | '/guidance/$token'
     | '/coming-soon/$feature'
     | '/disposals/$id'
     | '/disposals/new'
@@ -913,6 +924,7 @@ export interface FileRouteTypes {
     | '/(errors)/500'
     | '/(errors)/503'
     | '/_authenticated/'
+    | '/(public)/guidance/$token'
     | '/_authenticated/coming-soon/$feature'
     | '/_authenticated/disposals/$id'
     | '/_authenticated/disposals/new'
@@ -989,6 +1001,7 @@ export interface RootRouteChildren {
   errors404Route: typeof errors404Route
   errors500Route: typeof errors500Route
   errors503Route: typeof errors503Route
+  publicGuidanceTokenRoute: typeof publicGuidanceTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1511,6 +1524,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedComingSoonFeatureRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/(public)/guidance/$token': {
+      id: '/(public)/guidance/$token'
+      path: '/guidance/$token'
+      fullPath: '/guidance/$token'
+      preLoaderRoute: typeof publicGuidanceTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/drug-catalog/leaflet/$draftId': {
       id: '/_authenticated/drug-catalog/leaflet/$draftId'
       path: '/drug-catalog/leaflet/$draftId'
@@ -1690,6 +1710,7 @@ const rootRouteChildren: RootRouteChildren = {
   errors404Route: errors404Route,
   errors500Route: errors500Route,
   errors503Route: errors503Route,
+  publicGuidanceTokenRoute: publicGuidanceTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -15,6 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useReceiptGuidance } from '../lib/use-receipt-guidance'
+import { GuidanceReviewPanel } from './guidance-review-panel'
 import { ReceiptBody } from './receipt-body'
 
 /**
@@ -43,6 +45,8 @@ export function ReceiptPrint({ order, open, onOpenChange }: Props) {
   const { data: customers } = useCustomers()
   const user = useAuthStore((s) => s.auth.user)
   const { data: users } = useUserLookup()
+  // PHA-101: duyệt hướng dẫn dùng thuốc + QR (hook phải gọi trước mọi `return` sớm).
+  const guidance = useReceiptGuidance(order, open)
 
   if (!order) return null
 
@@ -58,12 +62,13 @@ export function ReceiptPrint({ order, open, onOpenChange }: Props) {
       ?? (user?.id === order.createdBy ? user.fullName : undefined),
     drugName,
     unitName,
+    guidanceUrl: guidance.printUrl,
   }
 
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className='max-h-[90vh] max-w-sm overflow-y-auto'>
+        <DialogContent className={`max-h-[90vh] overflow-y-auto ${guidance.showPanel ? 'max-w-lg' : 'max-w-sm'}`}>
           <DialogHeader>
             <DialogTitle>Hoá đơn {order.code}</DialogTitle>
             <DialogDescription>Khổ giấy in nhiệt 80mm</DialogDescription>
@@ -71,11 +76,25 @@ export function ReceiptPrint({ order, open, onOpenChange }: Props) {
           <div className='overflow-x-auto rounded-md border'>
             <ReceiptBody {...props} />
           </div>
+          {guidance.loading && <p className='text-xs text-muted-foreground'>Đang dựng hướng dẫn dùng thuốc...</p>}
+          {guidance.loadFailed && (
+            <p className='text-xs text-destructive'>
+              Không dựng được hướng dẫn dùng thuốc. Nút In chỉ in hoá đơn, không kèm QR.
+            </p>
+          )}
+          {guidance.showPanel && guidance.draft && (
+            <GuidanceReviewPanel
+              state={guidance.draft}
+              onChange={guidance.setDraft}
+              branchName={branch?.name ?? 'Nhà thuốc'}
+              soldAt={order.soldAt}
+            />
+          )}
           <DialogFooter>
             <Button variant='outline' onClick={() => onOpenChange(false)}>
               Đóng
             </Button>
-            <Button onClick={() => window.print()}>
+            <Button onClick={guidance.print} disabled={guidance.saving}>
               <Printer className='me-2 size-4' /> In
             </Button>
           </DialogFooter>
