@@ -17,7 +17,6 @@ import { PosPaymentPanel } from './components/pos-payment-panel'
 import { POS_PRODUCT_SEARCH_ID, PosProductSearchBox } from './components/pos-product-search-box'
 import { PosSideTabs } from './components/pos-side-tabs'
 import { PosTransferQrDialog } from './components/pos-transfer-qr-dialog'
-import { PriceBookSelect } from './components/price-book-select'
 import { ReceiptPrint } from './components/receipt-print'
 import { useCheckout } from './lib/use-checkout'
 import { useControlledDrugAlert } from './lib/use-controlled-drug-alert'
@@ -194,12 +193,6 @@ export function Pos() {
             tabs={[['main', mode === 'quick' ? 'Thanh toán' : 'Hàng hóa'], ['chat', 'Chatbot']]}
             value={sideTab}
             onChange={setSideTab}
-            // Bảng giá quyết định giá trong giỏ nên thấy ở cả hai tab (điện thoại chọn trong hộp thanh toán).
-            trailing={mode === 'normal' ? (
-              <div className='max-md:hidden'>
-                <PriceBookSelect disabled={!sale.canSell} />
-              </div>
-            ) : undefined}
           />
           {/* Luôn mount, chỉ ẩn: giữ trang lưới, chữ đang gõ và dữ liệu đang nhập ở khung thanh toán. */}
           <div className={cn('flex min-h-0 flex-1 flex-col', sideTab !== 'main' && 'hidden')}>

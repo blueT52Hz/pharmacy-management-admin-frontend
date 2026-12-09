@@ -4,12 +4,11 @@ import { useDrugCatalog } from '@/hooks/use-drug-catalog'
 import { useBranchStore } from '@/stores/branch-store'
 import { useCartStore } from '@/stores/cart-store'
 import { beCartBlockers } from './be-cart-blockers'
-import { computeCartSubtotal, lineBlockedByBook } from './cart-subtotal'
+import { computeCartSubtotal } from './cart-subtotal'
 import { useCartAllocation } from './use-cart-allocation'
 import { useCartCompliance } from './use-cart-compliance'
 import { useInteractionGate } from './use-interaction-gate'
 import { useSelectedPaymentAccount } from './use-selected-payment-account'
-import { useSelectedPriceBook } from './use-selected-price-book'
 
 /**
  * Mọi thứ màn bán hàng tính MỘT lần cho hoá đơn đang mở: tiền, lô FEFO, tương tác,
@@ -29,14 +28,13 @@ export function usePosSale() {
   const payments = useCartStore((s) => s.payments)
   const prescription = useCartStore((s) => s.prescription)
   const { drugById, units } = useDrugCatalog()
-  const book = useSelectedPriceBook()
   const compliance = useCartCompliance()
   const allocation = useCartAllocation(branchId, canSell)
   const gate = useInteractionGate(lines)
   const transfer = useSelectedPaymentAccount()
   const isTransfer = beMode && !payments && paymentMethod === 'transfer'
 
-  const subtotal = computeCartSubtotal(lines, drugById, book)
+  const subtotal = computeCartSubtotal(lines, drugById)
   // Giảm theo %: tính lại mỗi khi tổng tiền hàng đổi (giống KiotViet).
   // BE: bán tại quầy không còn giảm giá tự do (lỗi bảo mật #6) → luôn 0, kể cả giá trị còn sót trong giỏ.
   const discount = beMode ? 0 : discountPct !== undefined ? Math.round((subtotal * discountPct) / 100) : discountVnd
@@ -58,9 +56,6 @@ export function usePosSale() {
     }
   }
   if (discount > subtotal) blockers.push('Giảm giá lớn hơn tổng tiền hàng')
-  if (book && lines.some((l) => lineBlockedByBook(drugById.get(l.drugId), l, book))) {
-    blockers.push(`Có hàng không có trong bảng giá "${book.name}" - xoá dòng đó hoặc đổi bảng giá`)
-  }
   if (compliance.controlledDrugs.length > 0) {
     if (!compliance.customer) blockers.push('Thuốc kiểm soát: bắt buộc chọn khách hàng')
     else if (!compliance.customerHasPhone) {
@@ -82,9 +77,9 @@ export function usePosSale() {
             : 'Chưa có tài khoản nhận tiền - cấu hình ở Cài đặt > Thanh toán'
       )
     }
-    // BE tự tính giá theo bảng giá, chỉ thu đủ một lần bằng một hình thức.
+    // BE tự tính giá theo giá chung, chỉ thu đủ một lần bằng một hình thức.
     if (lines.some((l) => l.salePrice !== undefined)) {
-      blockers.push('BE chưa hỗ trợ sửa giá trên dòng - bỏ giá đã sửa để bán theo bảng giá')
+      blockers.push('BE chưa hỗ trợ sửa giá trên dòng - bỏ giá đã sửa để bán theo giá chung')
     }
     if (payments) blockers.push('BE chỉ nhận một hình thức thanh toán cho mỗi hoá đơn')
     else if (paymentMethod === 'wallet') blockers.push('BE chưa hỗ trợ thanh toán bằng Ví')
@@ -100,7 +95,6 @@ export function usePosSale() {
     lines,
     drugById,
     units,
-    book,
     compliance,
     allocation,
     gate,

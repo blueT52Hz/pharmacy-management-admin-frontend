@@ -9,7 +9,7 @@ export interface CartLine {
   drugId: string
   unitId: string
   qty: number
-  /** Giá bán sau khi người bán sửa/giảm trên dòng; undefined = giá theo bảng giá. */
+  /** Giá bán sau khi người bán sửa/giảm trên dòng; undefined = giá chung của đơn vị. */
   salePrice?: number
   /** Ghi chú dòng (menu ⋮ → Ghi chú). */
   note?: string
@@ -28,7 +28,7 @@ export interface BePendingOrder {
     branchId: string; lines: CartLine[]; customerId?: string; note?: string
     /** `prescriptionKey` của đơn thuốc lúc lập/sửa đơn; bỏ trống = không có đơn thuốc. */
     rx?: string
-    discount: number; override?: InteractionOverrideInput; priceBookId?: string
+    discount: number; override?: InteractionOverrideInput
   }
   /** Đang chờ khách chuyển khoản: số tiền (tổng BE) và tài khoản đã in lên mã QR. Có thì màn bán hỏi đơn định kỳ. */
   transfer?: { total: number; account: ActivePaymentAccount }
@@ -77,8 +77,6 @@ export interface InvoiceTab {
 }
 
 interface CartState extends CartData {
-  /** Bảng giá đang chọn; undefined = Bảng giá chung. Dùng chung mọi tab. */
-  priceBookId?: string
   tabs: InvoiceTab[]
   activeTabId: number
   /** `separate`: nút ＋ trên dòng — thêm dòng con cùng hàng, không cộng dồn. */
@@ -93,7 +91,6 @@ interface CartState extends CartData {
   setNote: (v?: string) => void
   setCustomerPaid: (v?: number) => void
   setPrescription: (v?: SalePrescription) => void
-  setPriceBookId: (id?: string) => void
   /** Xoá trắng hoá đơn đang mở (giữ tab). */
   clear: () => void
   /** Mở tab hoá đơn mới và chuyển sang nó; trả id tab mới. */
@@ -135,7 +132,6 @@ let tabSeq = 1
  */
 export const useCartStore = create<CartState>()((set, get) => ({
   ...emptyData(),
-  priceBookId: undefined,
   tabs: [{ id: 1, no: 1, data: emptyData() }],
   activeTabId: 1,
   addLine: (line, opts) =>
@@ -165,8 +161,6 @@ export const useCartStore = create<CartState>()((set, get) => ({
   setNote: (note) => set({ note }),
   setCustomerPaid: (customerPaid) => set({ customerPaid, payments: undefined }),
   setPrescription: (prescription) => set({ prescription }),
-  setPriceBookId: (priceBookId) => set({ priceBookId }),
-  // Không đụng priceBookId → giữ bảng giá đang chọn qua các ca bán (giống KiotViet).
   clear: () => set(emptyData()),
   newTab: () => {
     const s = get()

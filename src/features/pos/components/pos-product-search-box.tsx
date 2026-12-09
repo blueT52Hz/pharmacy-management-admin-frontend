@@ -20,7 +20,6 @@ import {
 } from '../lib/pos-add-drug'
 import { posMoney } from '../lib/pos-format'
 import { usePosBarcodeScan } from '../lib/use-pos-barcode-scan'
-import { useSelectedPriceBook } from '../lib/use-selected-price-book'
 
 /** id cố định để phím F3 focus vào ô này. */
 export const POS_PRODUCT_SEARCH_ID = 'pos-product-search'
@@ -28,14 +27,13 @@ export const POS_PRODUCT_SEARCH_ID = 'pos-product-search'
 /**
  * Ô "Tìm hàng hóa (F3)" (thanh xanh ở Bán nhanh, đầu cột phải ở Bán thường): gõ tên/mã/hoạt chất (không cần dấu) hoặc
  * quét mã vạch. Enter thêm dòng đang chọn; mã quét khớp đúng thì thêm luôn (+1).
- * Chế độ BE: gợi ý từ `/order/pos-products` (giá theo bảng + tồn bán được), mã vạch tra BE.
+ * Chế độ BE: gợi ý từ `/order/pos-products` (giá chung + tồn bán được), mã vạch tra BE.
  */
 export function PosProductSearchBox({ disabled, variant = 'bar' }: { disabled?: boolean; variant?: 'bar' | 'panel' }) {
   // `panel`: nằm trong cột phải nền trắng → cần viền, kéo hết chiều ngang, dropdown căn mép phải để không tràn màn.
   const panel = variant === 'panel'
   const beMode = isRealDomain('sales-order')
   const branchId = useBranchStore((s) => s.selectedBranchId)
-  const book = useSelectedPriceBook()
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
@@ -51,10 +49,9 @@ export function PosProductSearchBox({ disabled, variant = 'bar' }: { disabled?: 
   const { data: posProducts } = usePosProducts({
     branchId,
     search: q,
-    priceBookId: book?.id,
     enabled: beMode && !!q,
   })
-  const onScanKeyDown = usePosBarcodeScan({ branchId, drugById, book, onScanned: () => setText('') })
+  const onScanKeyDown = usePosBarcodeScan({ branchId, drugById, onScanned: () => setText('') })
 
   const rows: PosSearchRow[] = useMemo(() => {
     if (!settled) return []
@@ -62,14 +59,14 @@ export function PosProductSearchBox({ disabled, variant = 'bar' }: { disabled?: 
       // Join theo product.id; SP chưa có trong danh mục của máy thì bỏ (không đổi được đơn vị).
       return (posProducts ?? []).flatMap((p) => {
         const drug = drugById.get(p.id)
-        return drug ? [toBeSearchRow(p, drug, book)] : []
+        return drug ? [toBeSearchRow(p, drug)] : []
       })
     }
     return (page?.items ?? []).map((d) => {
       const stock = sellable.get(d.id) ?? 0
-      return { drug: d, stock, price: displayPrice(d, book), reason: whyNotAddable(d, stock, book) }
+      return { drug: d, stock, price: displayPrice(d), reason: whyNotAddable(d, stock) }
     })
-  }, [settled, beMode, posProducts, page, drugById, sellable, book])
+  }, [settled, beMode, posProducts, page, drugById, sellable])
 
   const done = () => {
     setText('')
@@ -78,14 +75,14 @@ export function PosProductSearchBox({ disabled, variant = 'bar' }: { disabled?: 
   const pick = (index: number) => {
     const row = rows[index]
     if (beMode) {
-      if (row && addBeRowToCart(row, book)) done()
+      if (row && addBeRowToCart(row)) done()
       return
     }
     // Máy quét gõ xong là Enter ngay, chưa kịp hết debounce → so mã trên cả danh mục.
     const exact = matchExactCode([...drugById.values()], text)
     const target = exact ?? (row ? { drug: row.drug, unitId: undefined } : null)
     if (!target) return
-    if (addDrugToCart(target.drug, sellable.get(target.drug.id) ?? 0, book, target.unitId)) done()
+    if (addDrugToCart(target.drug, sellable.get(target.drug.id) ?? 0, target.unitId)) done()
   }
 
   return (
@@ -171,9 +168,7 @@ export function PosProductSearchBox({ disabled, variant = 'bar' }: { disabled?: 
                     {r.reason && <span className='text-destructive'> · {r.reason}</span>}
                   </span>
                 </span>
-                <span className='text-primary shrink-0 font-semibold'>
-                  {r.price === null ? '-' : posMoney(r.price)}
-                </span>
+                <span className='text-primary shrink-0 font-semibold'>{r.price === null ? '-' : posMoney(r.price)}</span>
               </button>
             ))
           )}

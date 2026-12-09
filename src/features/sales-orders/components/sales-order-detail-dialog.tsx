@@ -1,3 +1,4 @@
+import { lineBookLabel } from '@/lib/order-line-book'
 import { Printer } from 'lucide-react'
 import type { SalesOrderDetail } from '@/api/contract'
 import { useCustomers } from '@/api/hooks/use-customers'
@@ -124,6 +125,9 @@ export function SalesOrderDetailDialog({
                       <div className='font-medium'>
                         {line.drugName ?? drugName(line.drugId)}
                       </div>
+                      {lineBookLabel(order, line) && (
+                        <div className='text-muted-foreground text-xs'>{lineBookLabel(order, line)}</div>
+                      )}
                       {line.forWhom && <div className='text-sm'>Mua cho: {line.forWhom}</div>}
                       <div className='mt-1 space-y-0.5'>
                         {line.allocations.length === 0 ? (

@@ -6,12 +6,12 @@ import { PosMoneyInput } from './pos-money-input'
 
 
 type Props = {
-  /** Giá theo bảng giá. */
+  /** Giá chung của đơn vị. */
   listPrice: number
   /** Giá bán hiện tại của dòng. */
   price: number
   disabled?: boolean
-  /** undefined = về đúng giá bảng (bỏ sửa giá). */
+  /** undefined = về đúng giá chung (bỏ sửa giá). */
   onChange: (salePrice: number | undefined) => void
 }
 

@@ -3,7 +3,7 @@ import { toBeOrderHealthRecords } from './be-order-health-payload'
 
 /**
  * Payload đơn bán gửi BE. Chỉ trường DTO (`forbidNonWhitelisted` → 400). KHÔNG gửi giảm giá: BE bỏ
- * `discountAmount` ở bán tại quầy (lỗi bảo mật #6, 2026-11-05) → gửi là 400. ghi đè tương tác gửi dạng `interactionApprovalTokens` (các phiếu duyệt); gửi `priceBookId` (nếu có); KHÔNG gửi `paymentMethod, customerId, lines, drugId, unitId, qty`.
+ * `discountAmount` ở bán tại quầy (lỗi bảo mật #6, 2026-11-05) → gửi là 400. ghi đè tương tác gửi dạng `interactionApprovalTokens` (các phiếu duyệt); KHÔNG gửi `priceBookId` (hệ thống chỉ có giá chung), `paymentMethod, customerId, lines, drugId, unitId, qty`.
  * Lỗi nhập liệu ném `Error` tiếng Việt để caller hiện nguyên câu.
  */
 const MAX_LINES = 100
@@ -23,7 +23,6 @@ export interface BeOrderPayloadContext {
 
 export interface BeOrderCreateBody {
   branchId: string
-  priceBookId?: string
   /** `forWhom`: nhãn "Mua cho" của dòng (bỏ khi trống). */
   items: { productUnitId: string; quantity: number; forWhom?: string }[]
   customerPhone?: string
@@ -45,7 +44,7 @@ export type BeOrderLinesInput = Pick<CreateSalesOrderInput, 'lines' | 'prescript
 
 /**
  * Phần chung của lập đơn và thay dòng đơn PENDING: dòng (gộp trùng đơn vị), đơn thuốc, ghi đè tương tác.
- * Thay dòng chỉ gửi đúng phần này — khách, ghi chú, bảng giá, chi nhánh BE không nhận khi sửa (400).
+ * Thay dòng chỉ gửi đúng phần này — khách, ghi chú, chi nhánh BE không nhận khi sửa (400).
  */
 export function toBeOrderReplace(input: BeOrderLinesInput, ctx: BeOrderPayloadContext): BeOrderReplaceBody {
   if (input.lines.length > MAX_LINES) throw new Error(`BE chỉ nhận tối đa ${MAX_LINES} dòng hàng/đơn`)
@@ -97,7 +96,6 @@ export function toBeOrderCreate(input: CreateSalesOrderInput, ctx: BeOrderPayloa
     body.customerPhone = phone
     if (input.customerName?.trim()) body.customerName = input.customerName.trim()
   }
-  if (input.priceBookId) body.priceBookId = input.priceBookId
   if (input.note?.trim()) body.note = input.note.trim()
   // Bệnh sử khai trong đơn: chỉ gửi khi có bản; đồng ý chỉ gửi `true` (BE tự quyết có cần hay không).
   const records = toBeOrderHealthRecords(input.healthRecords)

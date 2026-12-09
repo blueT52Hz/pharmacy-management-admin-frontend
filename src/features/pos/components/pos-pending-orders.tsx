@@ -104,7 +104,7 @@ export function PosPendingOrders() {
       invoiceTabs.switchTab(opened.id)
       return
     }
-    // Tra khách của đơn TRƯỚC khi mở tab / nạp giỏ: không mở giỏ thiếu khách (sửa ghi chú/bảng giá sẽ huỷ đơn cũ
+    // Tra khách của đơn TRƯỚC khi mở tab / nạp giỏ: không mở giỏ thiếu khách (sửa ghi chú sẽ huỷ đơn cũ
     // và lập đơn khách lẻ). Đơn khách lẻ (không SĐT) mở bình thường.
     const phone = normalizeVnPhone(o.customerPhone)
     let customerId = phone ? customers?.find((c) => normalizeVnPhone(c.phone) === phone)?.id : undefined
@@ -127,9 +127,8 @@ export function PosPendingOrders() {
     // Sau lúc chờ mạng người dùng có thể đã đổi tab: đọc lại trạng thái giỏ rồi mới mở tab mới.
     const cur = useCartStore.getState()
     if (cur.lines.length > 0 || cur.bePending) invoiceTabs.newTab()
-    const { cart, priceBookId } = pendingOrderToCart(o, customerId)
+    const { cart } = pendingOrderToCart(o, customerId)
     useCartStore.setState(cart)
-    if (useCartStore.getState().priceBookId !== priceBookId) useCartStore.getState().setPriceBookId(priceBookId)
     toast.success(`Đã mở đơn ${o.code} vào giỏ - sửa xong bấm Thanh toán để thu (giữ nguyên mã đơn)`)
   }
 

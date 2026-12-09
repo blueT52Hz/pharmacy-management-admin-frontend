@@ -13,17 +13,17 @@ const order = {
 } as unknown as SalesOrderDetail
 
 describe('pendingOrderToCart (Mở đơn chờ vào giỏ)', () => {
-  it('nạp dòng, ghi chú, đơn thuốc, bảng giá; giữ đơn PENDING trên tab', () => {
-    const { cart, priceBookId } = pendingOrderToCart(order, 'c1')
+  it('nạp dòng (không có nguồn giá), ghi chú, đơn thuốc; giữ đơn PENDING trên tab', () => {
+    const { cart } = pendingOrderToCart(order, 'c1')
     expect(cart.lines).toEqual([
-      { drugId: 'd1', unitId: 'u-hop', qty: 2 },
-      { drugId: 'd2', unitId: 'u-vi', qty: 1 },
+      { drugId: 'd1', unitId: 'u-hop', qty: 2, forWhom: undefined },
+      { drugId: 'd2', unitId: 'u-vi', qty: 1, forWhom: undefined },
     ])
     expect(cart.customerId).toBe('c1')
     expect(cart.note).toBe('Khách quay lại')
     expect(cart.prescription).toEqual({ code: 'RX1', doctorName: 'BS An' })
-    expect(priceBookId).toBe('pb1')
-    expect(cart.bePending).toMatchObject({ id: 'o1', code: 'HD000123', snap: { branchId: 'b1', customerId: 'c1', priceBookId: 'pb1' } })
+    expect(cart.bePending).toMatchObject({ id: 'o1', code: 'HD000123', snap: { branchId: 'b1', customerId: 'c1' } })
+    expect(cart.bePending!.snap).not.toHaveProperty('priceBookId')
   })
 
   it('snap.lines khác giỏ → lần thanh toán đầu luôn thay dòng đơn cũ', () => {
