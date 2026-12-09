@@ -24,8 +24,8 @@ function EntryRow(props: {
   onText: (text: string) => void
 }) {
   return (
-    <div className='space-y-1 rounded-md border p-2'>
-      <label className='flex items-center gap-2 text-sm font-medium'>
+    <div className='space-y-2 rounded-lg bg-muted/40 p-3 transition-colors focus-within:bg-muted/60'>
+      <label className='flex cursor-pointer items-center gap-2 text-sm font-medium'>
         <Checkbox checked={!props.hidden} onCheckedChange={props.onToggle} />
         <span className={props.hidden ? 'text-muted-foreground line-through' : ''}>{props.label}</span>
         {props.edited && <span className='text-xs font-normal text-amber-600'>(đã sửa)</span>}
@@ -49,8 +49,8 @@ export function GuidanceReviewItem({ item, state, onChange }: Props) {
     onChange(editEntryText(state, id, section, index, text))
 
   return (
-    <div className='space-y-2 rounded-md border p-3'>
-      <label className='flex items-center gap-2 font-medium'>
+    <div className='space-y-3 rounded-xl border bg-card p-4 shadow-sm'>
+      <label className='flex cursor-pointer items-center gap-2 text-base font-semibold tracking-tight'>
         <Checkbox checked={!item.hidden} onCheckedChange={() => onChange(toggleItemHidden(state, id))} />
         <span className={item.hidden ? 'text-muted-foreground line-through' : ''}>{item.productName}</span>
       </label>
