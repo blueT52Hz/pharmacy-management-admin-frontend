@@ -43,6 +43,27 @@ export const SEVERITY_ICONS: Record<InteractionSeverity, LucideIcon> = {
   unknown: CircleHelp,
 }
 
+export function InteractionReviewItem({ warning }: { warning: InteractionWarning }) {
+  const Icon = SEVERITY_ICONS[warning.severity]
+  return (
+    <article className='space-y-2.5 px-4 py-4 [overflow-wrap:anywhere] sm:px-5'>
+      <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs'>
+        <span className={cn('inline-flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1 font-semibold', BADGE_CLASS[warning.severity])}>
+          <Icon aria-hidden strokeWidth={1.5} className='size-3.5' />
+          {INTERACTION_SEVERITY_LABELS[warning.severity]}
+        </span>
+        <span className='text-muted-foreground'>{INTERACTION_KIND_LABELS[warning.kind]}</span>
+      </div>
+      <h3 className='text-lg leading-snug font-semibold tracking-tight'>{warning.drugNames.join(' + ')}</h3>
+      <p className='text-sm leading-relaxed'>{warning.description}</p>
+      <p className='border-s-2 border-foreground/25 ps-3 text-sm leading-relaxed'>
+        <strong className='font-semibold'>Khuyến nghị: </strong>{warning.recommendation}
+      </p>
+      <p className='text-xs leading-relaxed text-muted-foreground'>Nguồn: {warning.reference} · {SOURCE_LABELS[warning.source]}</p>
+    </article>
+  )
+}
+
 export function InteractionWarningCard({
   warning: w,
   hideDrugNames = false,
