@@ -16,6 +16,8 @@ type Team = {
 type BaseNavItem = {
   /** Cần quyền này mới thấy mục. Bỏ trống = ai đăng nhập cũng thấy. */
   permission?: PermissionCode
+  /** Chỉ vai trò toàn chuỗi (ADMIN, SUPER_ADMIN: branchScope ALL) thấy mục. */
+  chainWideOnly?: boolean
   /** Màn hình nghiệp vụ không gắn quyền cụ thể: ẩn với superadmin (chỉ quản trị). */
   operational?: boolean
   title: string

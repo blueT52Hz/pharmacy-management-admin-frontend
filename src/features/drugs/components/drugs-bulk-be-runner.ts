@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import type { QueryClient } from '@tanstack/react-query'
+import { ROWS_KEY } from '@/api/hooks/use-price-books'
 import { beProductApi } from '@/api/hooks/use-products-be'
 import { getApiError } from '@/lib/get-api-error'
 
@@ -41,7 +42,7 @@ export async function runBeBulk(
     console.warn('[products] không đồng bộ được store mock sau thao tác hàng loạt', error)
   }
   await Promise.all(
-    ['drugs', 'stock', 'drug-detail', 'drug-categories', 'price-books'].map((k) => qc.invalidateQueries({ queryKey: [k] }))
+    ['drugs', 'stock', 'drug-detail', 'drug-categories', ...ROWS_KEY].map((k) => qc.invalidateQueries({ queryKey: [k] }))
   )
   return { succeeded: okIds.length, errors }
 }

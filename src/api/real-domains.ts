@@ -55,8 +55,8 @@ if (realDomains.has('stock') && !realDomains.has('goods-receipt')) {
   console.warn('[real-domains] `stock` thật nhưng thiếu `goods-receipt`: store mock (POS, editor kho) là tồn minh hoạ, không khớp BE')
 }
 
-if (realDomains.has('price-book') && !(realDomains.has('product') && realDomains.has('stock') && realDomains.has('sales-order'))) {
-  console.warn('[real-domains] `price-book` thật cần `product`, `stock`, `sales-order` thật: giá vốn/tồn đọc từ BE, đơn POS áp bảng ở BE')
+if (realDomains.has('price-book') && !realDomains.has('product')) {
+  console.warn('[real-domains] `price-book` thật (chỉ giá chung) cần `product` thật: giá chung là giá bán trong đơn vị của hàng hoá BE')
 }
 
 if (realDomains.has('report') && !realDomains.has('sales-order')) {

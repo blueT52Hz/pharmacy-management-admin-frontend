@@ -3,7 +3,6 @@ import { isRealDomain } from '@/api/real-domains'
 import { illustrativeInt } from '@/lib/illustrative-values'
 import { seedDqgNationalDrugs } from '@/mocks/seed/dqg-master-data'
 import { seedDrugCosts } from '@/mocks/seed/drug-costs'
-import { seedPriceBooks } from '@/mocks/seed/price-books'
 import { buildStock, type SeedLotSpec } from '@/mocks/seed/stock'
 import { store } from '@/mocks/store'
 
@@ -40,13 +39,6 @@ function specsFor(drugs: Drug[], branchIds: string[]): SeedLotSpec[] {
 const activeBranchIds = () =>
   store.branches.filter((b) => b.status === 'ACTIVE' && !b.deletedAt).map((b) => b.id)
 
-/** Bảng giá seed lại từ giá vốn hiện có (cầu nối kho BE cũng gọi sau khi thay `store.drugCosts`). */
-export function reseedPriceBooks(): void {
-  const prices = seedPriceBooks(store.drugs, store.drugUnitConversions, store.drugCosts)
-  store.priceBooks = prices.books
-  store.priceBookItems = prices.items
-}
-
 /**
  * Sinh lại toàn bộ dữ liệu phụ thuộc danh mục sau khi cầu nối thay thuốc/chi nhánh. Chứng từ giữ nguyên.
  * Tồn ở đây luôn là minh hoạ; khi `goods-receipt` thật, cầu nối kho (stock-bridge) ghi đè bằng tồn BE ngay
@@ -58,7 +50,6 @@ export function rebuildDerivedForCatalog(): void {
   store.stockLevels = stockLevels
   store.stockMovements = stockMovements
   store.drugCosts = seedDrugCosts(store.drugs, store.drugUnitConversions, store.stockLevels)
-  reseedPriceBooks()
   // Danh mục thuốc quốc gia mock dựng từ thuốc BE để màn DQG còn dữ liệu tra cứu; không liên kết sẵn.
   store.dqgNationalDrugs = seedDqgNationalDrugs(store.drugs.filter((d) => d.type === 'drug'))
 }
