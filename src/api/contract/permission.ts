@@ -115,7 +115,7 @@ export const PERMISSIONS = [
   { code: 'health-record:invalidate', label: 'Đánh dấu bệnh sử không còn đúng' },
   { code: 'supplier-debt:read', label: 'Xem công nợ nhà cung cấp' },
   { code: 'supplier-debt:write', label: 'Thanh toán, điều chỉnh công nợ nhà cung cấp' },
-  { code: 'price-book:update', label: 'Sửa giá bán, tạo / sửa / xoá bảng giá' },
+  { code: 'price-book:update', label: 'Sửa giá bán chung' },
   { code: 'report:read', label: 'Xem báo cáo' },
   { code: 'report:reconcile', label: 'Xem nhật ký và chạy đối soát doanh thu' },
   { code: 'assistant-usage:read', label: 'Xem thống kê chatbot' },

@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { focusAssistantComposer } from '@/features/drug-assistant'
 import { applyClientFilters, buildNluChips, toDrugsQuery } from '../lib/nlu-filters'
-import { useSelectedPriceBook } from '../lib/use-selected-price-book'
 import { DrugSearchResult } from './drug-search-result'
 
 /** Số thuốc tối đa mỗi câu trả lời; nhiều hơn thì báo rõ để không cắt âm thầm. */
@@ -34,7 +33,6 @@ export function PosAssistantDrugResults({ filters, onFiltersChange, recommended 
   const branchId = useBranchStore((s) => s.selectedBranchId)
   const canSell = useCan('order:create')
   const addLine = useCartStore((s) => s.addLine)
-  const book = useSelectedPriceBook()
   const { units } = useDrugCatalog()
   const { data: categories = [] } = useDrugCategories()
   const { data: page, isLoading, isError } = useDrugs(toDrugsQuery(filters))
@@ -109,7 +107,6 @@ export function PosAssistantDrugResults({ filters, onFiltersChange, recommended 
               canSell={canSell}
               onAdd={addLine}
               onAdded={focusAssistantComposer}
-              book={book}
             />
           ))}
         </div>

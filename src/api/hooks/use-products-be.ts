@@ -4,6 +4,7 @@ import { bePageSchema } from '@/api/contract'
 import type { BeProductPayload } from '@/api/adapters/be-product-payload'
 import { api } from '@/api/client'
 import { useAuthStore } from '@/stores/auth-store'
+import { ROWS_KEY } from './use-price-books'
 import { handledByCaller } from './use-rbac-invalidate'
 
 /**
@@ -58,7 +59,7 @@ export function useAfterWrite() {
       console.warn('[catalog-bridge] không đồng bộ được thuốc vào store mock', id, error)
     }
     await Promise.all(
-      ['drugs', 'drug-detail', 'stock', 'drug-categories', 'price-books'].map((k) =>
+      ['drugs', 'drug-detail', 'stock', 'drug-categories', ...ROWS_KEY].map((k) =>
         qc.invalidateQueries({ queryKey: [k] })
       )
     )

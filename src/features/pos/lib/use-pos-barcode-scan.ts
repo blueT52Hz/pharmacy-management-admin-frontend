@@ -3,7 +3,6 @@ import { toast } from 'sonner'
 import type { DrugWithUnits } from '@/api/contract'
 import { lookupPosBarcode } from '@/api/hooks/use-pos-products'
 import { getApiError } from '@/lib/get-api-error'
-import type { PriceBookRef } from '@/lib/pricing'
 import { useCartStore } from '@/stores/cart-store'
 
 type Params = {
@@ -11,8 +10,6 @@ type Params = {
   drugById: Map<string, DrugWithUnits>
   /** Gọi sau khi thêm xong để xoá ô tìm. */
   onScanned: () => void
-  /** Bảng giá đang chọn (BE trả bookPrice/outOfBook). */
-  book?: PriceBookRef & { id: string; name: string }
 }
 
 const BARCODE_PATTERN = /^\d{8,14}$/
@@ -22,7 +19,7 @@ const BARCODE_PATTERN = /^\d{8,14}$/
  * `matchedUnitId` → thêm 1 đơn vị đó vào giỏ. Không khớp / hết hàng → toast, không thêm.
  * Trả về handler gắn vào `onKeyDown` của ô tìm.
  */
-export function usePosBarcodeScan({ branchId, drugById, onScanned, book }: Params) {
+export function usePosBarcodeScan({ branchId, drugById, onScanned }: Params) {
   const addLine = useCartStore((s) => s.addLine)
 
   return useCallback(
@@ -33,21 +30,12 @@ export function usePosBarcodeScan({ branchId, drugById, onScanned, book }: Param
       if (!BARCODE_PATTERN.test(code)) return
       e.preventDefault()
       try {
-        const hit = await lookupPosBarcode(branchId, code, book?.id)
+        const hit = await lookupPosBarcode(branchId, code)
         const unit = hit?.units.find((u) => u.id === hit.matchedUnitId)
         if (!hit || !unit) return
         if (unit.sellableQuantity < 1) {
           toast.error(`${hit.name} (${unit.unitName}) đã hết hàng`)
           return
-        }
-        if (book && unit.outOfBook) {
-          if (book.outOfBookPolicy === 'block') {
-            toast.error(`${hit.name} không có trong bảng giá "${book.name}"`)
-            return
-          }
-          if (book.outOfBookPolicy === 'warn') {
-            toast.warning(`${hit.name} không có trong bảng giá "${book.name}", bán theo giá chung`)
-          }
         }
         // id đơn vị BE = id quy đổi FE → tra unitId của giỏ.
         const unitId = drugById.get(hit.id)?.conversions.find((c) => c.id === unit.id)?.unitId
@@ -62,6 +50,6 @@ export function usePosBarcodeScan({ branchId, drugById, onScanned, book }: Param
         toast.error(getApiError(err)?.message ?? 'Không tra được mã vạch')
       }
     },
-    [branchId, drugById, addLine, onScanned, book]
+    [branchId, drugById, addLine, onScanned]
   )
 }

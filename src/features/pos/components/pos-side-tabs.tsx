@@ -5,7 +5,7 @@ type Props<T extends string> = {
   tabs: readonly (readonly [T, string])[]
   value: T
   onChange: (value: T) => void
-  /** Phần phụ nằm cuối hàng tab (vd ô Bảng giá). */
+  /** Phần phụ nằm cuối hàng tab . */
   trailing?: ReactNode
 }
 

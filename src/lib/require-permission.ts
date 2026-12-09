@@ -1,7 +1,7 @@
 import { redirect } from '@tanstack/react-router'
 import type { PermissionCode } from '@/api/contract'
 import { useAuthStore } from '@/stores/auth-store'
-import { can } from './authz'
+import { can, canAccessAllBranches } from './authz'
 
 /** Dùng làm `beforeLoad` của route: thiếu quyền → trang 403 chung. */
 export function requirePermission(perm: PermissionCode) {
@@ -19,5 +19,16 @@ export function requirePermission(perm: PermissionCode) {
 export function redirectSuperAdmin() {
   if (useAuthStore.getState().auth.session?.isSuperAdmin) {
     throw redirect({ to: '/users' })
+  }
+}
+
+/** Cùng luật với `requirePermission` nhưng chỉ cho vai trò toàn chuỗi (ADMIN, SUPER_ADMIN) vào; vai trò khác → trang 403. */
+export function requireChainWide(perm: PermissionCode) {
+  const needPermission = requirePermission(perm)
+  return () => {
+    needPermission()
+    if (!canAccessAllBranches(useAuthStore.getState().auth.session)) {
+      throw redirect({ to: '/errors/$error', params: { error: 'forbidden' } })
+    }
   }
 }

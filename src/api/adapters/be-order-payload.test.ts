@@ -22,6 +22,11 @@ describe('toBeOrderReplace', () => {
     })
   })
 
+  it('không gửi priceBookId ở dòng nào (hệ thống chỉ có giá chung)', () => {
+    const body = toBeOrderReplace({ lines: [line('d1', 'u1', 1), line('d2', 'u2', 2)] }, ctx)
+    expect(JSON.stringify(body)).not.toContain('priceBook')
+  })
+
   it('báo lỗi khi thiếu đơn vị BE', () => {
     expect(toBeOrderReplace({ lines: [line('d1', 'u1', 1)] }, ctx)).toEqual({
       items: [{ productUnitId: 'd1:u1', quantity: 1 }],
@@ -71,7 +76,7 @@ describe('toBeOrderCreate', () => {
     expect(body).not.toHaveProperty('discountAmount')
   })
 
-  it('vẫn gửi chi nhánh, khách, ghi chú, bảng giá cùng phần dòng', () => {
+  it('vẫn gửi chi nhánh, khách, ghi chú cùng phần dòng, không gửi priceBookId', () => {
     const body = toBeOrderCreate(
       {
         branchId: 'b1',
@@ -81,7 +86,6 @@ describe('toBeOrderCreate', () => {
         customerPhone: '+84 912 345 678',
         customerName: ' Lan ',
         note: ' gấp ',
-        priceBookId: 'pb1',
       },
       ctx
     )
@@ -91,7 +95,7 @@ describe('toBeOrderCreate', () => {
       customerPhone: '0912345678',
       customerName: 'Lan',
       note: 'gấp',
-      priceBookId: 'pb1',
     })
+    expect(JSON.stringify(body)).not.toContain('priceBook')
   })
 })

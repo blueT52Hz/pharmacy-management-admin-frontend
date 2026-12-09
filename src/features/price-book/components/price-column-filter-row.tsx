@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Column } from '@tanstack/react-table'
-import type { PriceRow } from '@/api/contract'
+import type { PriceTableRow } from '../group-price-rows'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
@@ -46,7 +46,7 @@ const FILTERS: Partial<Record<string, { field: 'code' | 'name'; placeholder: str
 }
 
 /** Hàng tìm dưới tiêu đề bảng (như KiotViet): "Tìm mã hàng" / "Tìm tên hàng", cột khác để trống. */
-export function PriceColumnFilterRow({ columns }: { columns: Column<PriceRow>[] }) {
+export function PriceColumnFilterRow({ columns }: { columns: Column<PriceTableRow>[] }) {
   return (
     <TableRow className='hover:bg-transparent'>
       {columns.map((col) => {

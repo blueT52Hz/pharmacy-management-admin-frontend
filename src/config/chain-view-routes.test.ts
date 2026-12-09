@@ -17,7 +17,9 @@ describe('isChainViewRoute', () => {
       '/_authenticated/branch-products/', '/_authenticated/goods-receipts/', '/_authenticated/stock-counts/',
       '/_authenticated/sales-orders/', '/_authenticated/settings/account', '/_authenticated/',
       '/_authenticated/reports/', '/_authenticated/end-of-day-report/', '/_authenticated/staff-report/',
-      '/_authenticated/supplier-report/', '/_authenticated/interaction-catalog/', '/_authenticated/interaction-catalog/feedback'])
+      '/_authenticated/supplier-report/', '/_authenticated/interaction-catalog/', '/_authenticated/interaction-catalog/feedback',
+      // Thiết lập giá: giá chung toàn hệ thống, không dùng chi nhánh làm việc.
+      '/_authenticated/price-book/'])
       expect(isChainViewRoute(id, undefined, allReal), id).toBe(true)
   })
 
@@ -30,7 +32,7 @@ describe('isChainViewRoute', () => {
   it('màn ghi / editor / POS bị chặn', () => {
     for (const id of ['/_authenticated/pos/', '/_authenticated/goods-receipts/new',
       '/_authenticated/goods-receipts/$id', '/_authenticated/stock-counts/new', '/_authenticated/stock-transfers/',
-      '/_authenticated/price-book/', '/_authenticated/customers/'])
+      '/_authenticated/customers/'])
       expect(isChainViewRoute(id, undefined, allReal), id).toBe(false)
   })
 

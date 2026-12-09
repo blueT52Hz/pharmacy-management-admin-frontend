@@ -15,8 +15,7 @@ export function useCartApprovals(check: InteractionCheck, realMode: boolean): Ca
   const pendingTokens = useCartStore((s) => {
     const snap = s.bePending?.snap
     const unchanged =
-      snap && snap.lines === s.lines && snap.customerId === s.customerId && snap.note === s.note &&
-      snap.priceBookId === s.priceBookId
+      snap && snap.lines === s.lines && snap.customerId === s.customerId && snap.note === s.note
     return unchanged ? snap.override?.approvalTokens : undefined
   })
   const patch = useCartStore((s) => s.patch)

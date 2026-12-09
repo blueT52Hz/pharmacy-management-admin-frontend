@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Check, ImageIcon, Plus } from 'lucide-react'
-import { toast } from 'sonner'
 import type { DrugWithUnits, Unit } from '@/api/contract'
-import { resolveBookPrice, type PriceBookRef } from '@/lib/pricing'
+import { resolveSellPrice } from '@/lib/pricing'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
+import { defaultSaleUnitId } from '../lib/pos-add-drug'
 import { posMoney } from '../lib/pos-format'
 import { tileColor } from '../lib/pos-tile-colors'
 
@@ -22,12 +22,10 @@ type Props = {
   onAdd: (line: { drugId: string; unitId: string; qty: number }) => void
   /** Gọi sau khi thêm để trả focus về ô tìm (gõ thuốc kế tiếp). */
   onAdded: () => void
-  /** Bảng giá đang chọn; undefined = Bảng giá chung. */
-  book?: PriceBookRef & { name: string }
 }
 
 /** Một dòng thuốc (ảnh, tên, giá): bấm là vào giỏ 1 đơn vị; số lượng và đơn vị chỉnh ở giỏ hàng. */
-export function DrugSearchResult({ drug, index, units,sellableQty, canSell, onAdd, onAdded, book }: Props) {
+export function DrugSearchResult({ drug, index, units, sellableQty, canSell, onAdd, onAdded }: Props) {
   const [justAdded, setJustAdded] = useState(0)
   // Link ảnh hỏng thì quay về ô trống, không để biểu tượng ảnh vỡ.
   const [imageFailed, setImageFailed] = useState(false)
@@ -38,28 +36,19 @@ export function DrugSearchResult({ drug, index, units,sellableQty, canSell, onAd
     return () => clearTimeout(timer)
   }, [justAdded])
 
-  const priceOf = (id: string) => resolveBookPrice(drug.conversions, drug.id, id, book)
-  // Ưu tiên đơn vị gốc; đơn vị gốc không bán được thì lấy đơn vị bán lẻ đầu tiên có giá.
-  const unitId = [drug.baseUnitId, ...drug.conversions.map((c) => c.unitId)].find((id) => {
-    if (!drug.conversions.some((c) => c.unitId === id && c.allowLooseSale)) return false
-    const priced = priceOf(id)
-    return !!priced && priced.price !== null
-  })
-  const priced = unitId ? priceOf(unitId) : undefined
+  // Giá chung của đơn vị sẽ thêm khi bấm. Ưu tiên đơn vị gốc; đơn vị gốc không bán được thì lấy đơn vị bán lẻ đầu tiên.
+  const unitId = defaultSaleUnitId(drug)
+  const price = unitId ? resolveSellPrice(drug.conversions, unitId) : null
   const unitName = units.find((u) => u.id === unitId)?.name
 
   // Dòng không bấm được phải nói lý do, nếu không người bán tưởng là lỗi hiển thị.
-  const blockedReason =
-    book && !unitId ? 'Không có trong bảng giá' : sellableQty <= 0 ? 'Hết hàng' : undefined
+  const blockedReason = sellableQty <= 0 ? 'Hết hàng' : undefined
   const disabled = !!blockedReason || !canSell || !unitId
 
   const add = () => {
     if (disabled || !unitId) return
     onAdd({ drugId: drug.id, unitId, qty: 1 })
     setJustAdded((n) => n + 1)
-    if (priced?.outOfBook && book?.outOfBookPolicy === 'warn') {
-      toast.warning(`${drug.name} không có trong bảng giá "${book.name}", bán theo giá chung`)
-    }
     onAdded()
   }
 
@@ -92,7 +81,7 @@ export function DrugSearchResult({ drug, index, units,sellableQty, canSell, onAd
       </span>
 
       <span className={cn('shrink-0 whitespace-nowrap tabular-nums', disabled && 'opacity-55')}>
-        <span className='text-[15px] font-semibold'>{priced?.price == null ? '-' : posMoney(priced.price)}</span>
+        <span className='text-[15px] font-semibold'>{price === null ? '-' : posMoney(price)}</span>
         {unitName && <span className='text-muted-foreground ms-1 text-xs'>/{unitName.toLowerCase()}</span>}
       </span>
 

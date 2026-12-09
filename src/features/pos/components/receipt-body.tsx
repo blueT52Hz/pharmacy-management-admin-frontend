@@ -1,3 +1,4 @@
+import { lineBookLabel } from '@/lib/order-line-book'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   PAYMENT_METHOD_LABELS,
@@ -84,6 +85,7 @@ export function ReceiptBody({
               </span>
               <span>{formatMoney(l.lineAmount)}</span>
             </div>
+            {lineBookLabel(order, l) && <div>{lineBookLabel(order, l)}</div>}
             {l.note && <div className='italic'>{l.note}</div>}
           </div>
         ))}

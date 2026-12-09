@@ -107,6 +107,9 @@ export const salesOrderLineSchema = z.object({
   note: z.string().optional(),
   /** Nhãn "Mua cho" của dòng (chỉ BE có). */
   forWhom: z.string().optional(),
+  /** Chỉ đọc: bảng giá đã cho giá dòng của đơn CŨ (id + tên chụp lại); đơn mới = null/thiếu. */
+  priceBookId: idSchema.nullish(),
+  priceBookName: z.string().nullish(),
 })
 export type SalesOrderLine= z.infer<typeof salesOrderLineSchema>
 
@@ -138,7 +141,7 @@ export const salesOrderSchema = z.object({
   createdBy: idSchema,
   /** Có khi dược sĩ ghi đè cảnh báo major lúc bán. */
   interactionOverride: interactionOverrideSchema.optional(),
-  /** Bảng giá dùng lúc bán; tên chụp lại để hoá đơn cũ vẫn đúng khi bảng bị xoá/đổi tên. */
+  /** Chỉ đọc: bảng giá dùng lúc bán của đơn CŨ (tên chụp lại); đơn mới không có. */
   priceBookId: idSchema.optional(),
   priceBookName: z.string().optional(),
   /** Trường chỉ BE có (đợt 7); mock bỏ qua. */
@@ -177,7 +180,7 @@ export const salesOrderLineInputSchema = z.object({
   drugId: idSchema,
   unitId: idSchema,
   qty: z.number().positive('Số lượng phải lớn hơn 0'),
-  /** Giá bán người bán sửa/giảm trên dòng; thiếu = giá theo bảng giá. */
+  /** Giá bán người bán sửa/giảm trên dòng; thiếu = giá chung của đơn vị. */
   salePrice: z.number().nonnegative('Giá bán không được âm').optional(),
   note: z.string().optional(),
   /** Nhãn "Mua cho" (≤ 50 ký tự, gõ tự do); trống = không gắn nhãn. Chỉ chế độ BE gửi. */
@@ -201,7 +204,6 @@ export const createSalesOrderSchema = z.object({
   channel: salesChannelSchema.optional(),
   payments: z.array(salePaymentSchema).optional(),
   note: z.string().optional(),
-  priceBookId: idSchema.optional(),
   /** Không có byUserId/at — server tự điền từ người đăng nhập. */
   interactionOverride: interactionOverrideInputSchema.optional(),
   /** Chỉ chế độ BE: bệnh sử khai ngay trong đơn (tối đa 10) + đồng ý lưu thông tin sức khoẻ. */
@@ -233,7 +235,5 @@ export type AllocationPreview = z.infer<typeof allocationPreviewSchema>
 export const previewAllocationRequestSchema = z.object({
   branchId: idSchema,
   lines: z.array(salesOrderLineInputSchema).min(1),
-  /** Chỉ chế độ BE: tính giá theo bảng (preview trả bookPrice/outOfBook); mock bỏ qua. */
-  priceBookId: idSchema.optional(),
 })
 export type PreviewAllocationRequest = z.infer<typeof previewAllocationRequestSchema>
