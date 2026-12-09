@@ -1,6 +1,6 @@
 import type {
   AdministrationRoute, AuditLog, Customer, CustomerAddress, CustomerGroup, DqgNationalDrug, DqgNationalUnit, Drug,
-  DrugCost, DrugUnitConversion, PriceBook, PriceBookItem,
+  DrugCost, DrugUnitConversion,
   GoodsReceipt, GoodsReceiptLine, Lot, StockLevel, StockMovement,
   SalesOrder, SalesOrderAllocation, SalesOrderLine,
   StockCount, StockCountLine, StockTransfer, StockTransferLine,
@@ -30,7 +30,6 @@ import { seedDrugCosts } from './seed/drug-costs'
 import { seedDrugs } from './seed/drugs'
 import { seedGoods } from './seed/goods'
 import { seedInternalUseTypes } from './seed/internal-use-types'
-import { seedPriceBooks } from './seed/price-books'
 import { seedRoles, type StoredRole } from './seed/roles'
 import { seedInteractionPairs, type InteractionPair } from './seed/drug-interactions'
 import { seedStock } from './seed/stock'
@@ -74,9 +73,6 @@ export interface MockStore {
   drugUnitConversions: DrugUnitConversion[]
   /** Giá vốn bình quân theo (chi nhánh, hàng). Chỉ sửa qua applyPurchaseCost(). */
   drugCosts: DrugCost[]
-  /** Bảng giá riêng (không có itemCount — tính lúc trả API). Bảng giá chung = conversions[].sellPrice. */
-  priceBooks: Omit<PriceBook, 'itemCount'>[]
-  priceBookItems: PriceBookItem[]
   suppliers: Supplier[]
   /** Nhóm nhà cung cấp. Supplier.groupId trỏ vào đây. */
   supplierGroups: SupplierGroup[]
@@ -145,7 +141,6 @@ const defaultStoreSettings = (): StoreSettings => ({
 export const store: MockStore = {
   branches: [], users: [], roles: [], passwords: {}, units: [], branchProducts: [],
   drugCategories: [], routes: [], locations: [], drugs: [], manufacturers: [], drugUnitConversions: [], drugCosts: [],
-  priceBooks: [], priceBookItems: [],
   suppliers: [], supplierGroups: [], supplierPayments: [], supplierDebtAdjustments: [], customers: [],
   customerGroups: [], customerAddresses: [],
   lots: [], stockLevels: [], stockMovements: [],
@@ -223,10 +218,6 @@ export function resetStore(): void {
   store.dqgNationalDrugs = seedDqgNationalDrugs(store.drugs.filter((d) => d.type === 'drug'))
   linkSeedDrugsToNational(store.drugs, store.dqgNationalDrugs, ['d-001', 'd-002', 'd-003', 'd-004'])
   store.drugCosts = seedDrugCosts(store.drugs, store.drugUnitConversions, store.stockLevels)
-  // Sau giá vốn: bảng "Giá sỉ" tính từ giá vốn.
-  const priceSeed = seedPriceBooks(store.drugs, store.drugUnitConversions, store.drugCosts)
-  store.priceBooks = priceSeed.books
-  store.priceBookItems = priceSeed.items
   store.dqgNationalUnits = seedDqgNationalUnits()
   // Không seed chứng từ liên thông: bản ghi sinh ra khi xác nhận chứng từ.
   store.dqgTransactions = []

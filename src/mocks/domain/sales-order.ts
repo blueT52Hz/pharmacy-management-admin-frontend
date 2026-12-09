@@ -1,5 +1,5 @@
 import type { SalesOrder, SalesOrderAllocation } from '@/api/contract'
-import { resolveBookPrice, type PriceBookRef } from '@/lib/pricing'
+import { resolveSellPrice } from '@/lib/pricing'
 import { store } from '@/mocks/store'
 import {
   allocateFefo,
@@ -11,7 +11,7 @@ import { recordMovement } from './stock'
 
 let allocSeq = 9000
 
-/** Tính qtyInBase, đơn giá (theo bảng giá nếu có) và thành tiền cho một dòng bán. */
+/** Tính qtyInBase, đơn giá (giá chung) và thành tiền cho một dòng bán. */
 export function computeSalesLine(
   input: {
     drugId: string
@@ -19,8 +19,7 @@ export function computeSalesLine(
     qty: number
     /** Giá người bán sửa/giảm trên dòng (popup Đơn giá → Giảm giá → Giá bán). */
     salePrice?: number
-  },
-  book?: PriceBookRef
+  }
 ): { qtyInBase: number; unitPrice: number; lineAmount: number; listPrice?: number } | { error: string } {
   const convs = store.drugUnitConversions.filter((c) => c.drugId === input.drugId)
   const conv = convs.find((c) => c.unitId === input.unitId)
@@ -29,10 +28,10 @@ export function computeSalesLine(
     return { error: 'Thuốc này không được bán ở đơn vị đã chọn' }
   }
 
-  const priced = resolveBookPrice(convs, input.drugId, input.unitId, book)
-  if (priced === null) return { error: 'Thuốc chưa có giá bán ở đơn vị này' }
-  if (priced.price === null) return { error: 'hàng không có trong bảng giá đã chọn' }
-  // Sửa giá trên dòng: unitPrice là giá bán thực, listPrice giữ giá bảng để báo cáo thấy phần giảm.
+  const general = resolveSellPrice(convs, input.unitId)
+  if (general === null) return { error: 'Thuốc chưa có giá bán ở đơn vị này' }
+  const priced = { price: general }
+  // Sửa giá trên dòng: unitPrice là giá bán thực, listPrice giữ giá chung để báo cáo thấy phần giảm.
   const overridden = input.salePrice !== undefined && input.salePrice !== priced.price
   const unitPrice = overridden ? (input.salePrice as number) : priced.price
 

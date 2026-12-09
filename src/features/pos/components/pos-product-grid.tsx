@@ -8,7 +8,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { addDrugToCart, displayPrice, whyNotAddable } from '../lib/pos-add-drug'
 import { posMoney } from '../lib/pos-format'
 import { tileColor } from '../lib/pos-tile-colors'
-import { useSelectedPriceBook } from '../lib/use-selected-price-book'
 
 type Props = {
   items: DrugListItem[]
@@ -22,7 +21,6 @@ type Props = {
 /** Danh sách hàng của Bán thường: bấm ô để thêm 1 vào hoá đơn. */
 export function PosProductGrid({ items, isLoading, view, showImages, disabled }: Props) {
   const branchId = useBranchStore((s) => s.selectedBranchId)
-  const book = useSelectedPriceBook()
   // F8: tồn đọc thẳng BE (tự làm mới 30 giây / khi quay lại tab), không dùng bản chụp lúc đăng nhập.
   const { data: live } = useLiveStockByDrug(branchId)
   const sellable = useMemo(() => live?.sellable ?? new Map<string, number>(), [live])
@@ -39,15 +37,15 @@ export function PosProductGrid({ items, isLoading, view, showImages, disabled }:
     <div className={cn('grid auto-rows-min gap-x-4', view === 'grid' ? 'grid-cols-2 gap-y-[22px] max-md:grid-cols-1 max-md:gap-y-1 xl:grid-cols-3' : 'grid-cols-1 gap-y-1')}>
       {items.map((d, i) => {
         const stock = sellable.get(d.id) ?? 0
-        const reason = whyNotAddable(d, stock, book)
-        const price = displayPrice(d, book)
+        const reason = whyNotAddable(d, stock)
+        const price = displayPrice(d)
         return (
           <button
             key={d.id}
             type='button'
             disabled={disabled}
             title={`${d.name} - Tồn: ${stock}${reason ? ` - ${reason}` : ''}`}
-            onClick={() => addDrugToCart(d, stock, book)}
+            onClick={() => addDrugToCart(d, stock)}
             className={cn(
               'hover:border-primary flex items-center gap-3 rounded-md border border-transparent p-1 text-start max-md:min-h-14 max-md:justify-between max-md:active:bg-accent',
               view === 'list' && 'justify-between',

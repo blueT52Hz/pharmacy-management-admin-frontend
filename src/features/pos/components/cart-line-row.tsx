@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import type { AllocationPreview, DrugWithUnits, Unit } from '@/api/contract'
-import type { PriceBookRef } from '@/lib/pricing'
 import { formatQuantity } from '@/lib/unit-conversion'
 import { cn } from '@/lib/utils'
 import { isRealDomain } from '@/api/real-domains'
@@ -30,7 +29,6 @@ type Props = {
   preview?: AllocationPreview
   showHint: boolean
   disabled?: boolean
-  book?: PriceBookRef & { name: string }
   /** 'normal' (Bán thường): 2 hàng/dòng; 'quick' (Bán nhanh): 1 hàng/dòng. */
   layout: 'normal' | 'quick'
   active: boolean
@@ -40,7 +38,7 @@ type Props = {
 }
 
 /** Một dòng hoá đơn kiểu KiotViet: STT · xoá · mã · tên · SL · đơn giá · thành tiền · ＋ · ⋮ */
-export function CartLineRow({ index, stt, line, drug, units, preview, showHint, disabled, book, layout, active, onActivate, noteInFooter }: Props) {
+export function CartLineRow({ index, stt, line, drug, units, preview, showHint, disabled, layout, active, onActivate, noteInFooter }: Props) {
   const updateLine = useCartStore((s) => s.updateLine)
   const removeLine = useCartStore((s) => s.removeLine)
   const addLine = useCartStore((s) => s.addLine)
@@ -53,9 +51,12 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
 
   const sub = stt === undefined
   const sellable = (drug?.conversions ?? []).filter((c) => c.allowLooseSale)
-  const p = linePrice(drug, line, book)
+  const p = linePrice(drug, line)
   const formatQty = (base: number) =>
     drug ? formatQuantity(base, drug.conversions, units, drug.baseUnitId) : String(base)
+
+  // Đổi đơn vị: giá sửa tay không còn đúng → về giá chung của đơn vị mới.
+  const changeUnit = (unitId: string) => updateLine(index, { unitId, salePrice: undefined })
 
   const trash = (
     <button type='button' aria-label='Xoá hàng hóa' disabled={disabled} onClick={() => removeLine(index)}
@@ -73,8 +74,7 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
   )
   const unit = sellable.length > 1 ? (
     <Select value={line.unitId} disabled={disabled}
-      // Đổi đơn vị thì giá sửa tay không còn đúng → về giá bảng.
-      onValueChange={(unitId) => updateLine(index, { unitId, salePrice: undefined })}>
+      onValueChange={changeUnit}>
       <SelectTrigger size='sm' className={cn('shrink-0', CART_COL.unit)} aria-label='Đơn vị'><SelectValue /></SelectTrigger>
       <SelectContent>
         {sellable.map((c) => (
@@ -91,11 +91,11 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
   const qty = (
     <PosQtyStepper qty={line.qty} showSteppers={active} disabled={disabled} onChange={(n) => updateLine(index, { qty: n })} />
   )
-  // BE: giá dòng theo bảng giá BE, không sửa/giảm tay (BE chỉ nhận đơn vị + số lượng; lỗi bảo mật #6).
+  // BE: giá dòng là giá chung của đơn vị, không sửa/giảm tay (BE chỉ nhận đơn vị + số lượng; lỗi bảo mật #6).
   const price = isRealDomain('sales-order') ? (
     <span className={cn('shrink-0 text-end text-sm tabular-nums', CART_COL.price)}>{posMoney(p.price)}</span>
   ) : (
-    <PosLinePricePopover listPrice={p.listPrice} price={p.price} disabled={disabled || p.blocked}
+    <PosLinePricePopover listPrice={p.listPrice} price={p.price} disabled={disabled}
       onChange={(salePrice) => updateLine(index, { salePrice })} />
   )
   const amount = <span className={cn('shrink-0 text-end font-semibold tabular-nums', CART_COL.amount)}>{posMoney(line.qty * p.price)}</span>
@@ -149,8 +149,6 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
         {layout === 'quick' && <div className='md:hidden'>{forWhom('w-28')}</div>}
         {showHint && <AllocationHint preview={preview} formatQty={formatQty} />}
         {!noteInFooter && <PosLineNoteInput index={index} disabled={disabled} />}
-        {p.blocked && <p className='text-destructive text-xs font-medium'>Không có trong bảng giá "{book?.name}"</p>}
-        {!p.blocked && p.outOfBook && <p className='text-muted-foreground text-xs'>Không có trong bảng giá - bán theo giá chung</p>}
       </div>
       </div>
 

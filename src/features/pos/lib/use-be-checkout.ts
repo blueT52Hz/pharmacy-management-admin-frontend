@@ -25,7 +25,6 @@ import { needsHealthConsent } from '@/features/customers/components/health-recor
 import { useCartCompliance } from './use-cart-compliance'
 import { usePosHealthContext } from './use-pos-health-context'
 import { useSelectedPaymentAccount } from './use-selected-payment-account'
-import { useSelectedPriceBook } from './use-selected-price-book'
 import { useTransferWatch } from './use-transfer-watch'
 
 /**
@@ -58,15 +57,14 @@ function cartStillMatches(p: Pending): boolean {
     p.snap.lines === cart.lines &&
     p.snap.customerId === cart.customerId &&
     p.snap.note === cart.note &&
-    p.snap.rx === prescriptionKey(cart.prescription) &&
-    p.snap.priceBookId === cart.priceBookId
+    p.snap.rx === prescriptionKey(cart.prescription)
   )
 }
 
 /**
  * Checkout BE: tạo đơn PENDING (giữ hàng) → thu tiền (design Phần B bước 1–6).
  * - R7: giỏ đổi sau khi có đơn PENDING → chỉ đổi dòng/đơn thuốc/giảm giá/ghi đè thì thay dòng đơn cũ
- *   (`PUT /order/:id/items`, giữ mã đơn); đổi chi nhánh/khách/ghi chú/bảng giá (BE không sửa được) → huỷ cũ, tạo mới.
+ *   (`PUT /order/:id/items`, giữ mã đơn); đổi chi nhánh/khách/ghi chú (BE không sửa được) → huỷ cũ, tạo mới.
  * - 1700 (thiếu hàng) khi lập/thay dòng → `onInsufficientStock` để giỏ xem trước lô lại, tô đỏ dòng thiếu.
  * - R8: tổng BE ≠ tạm tính → dừng, người bán bấm lại mới thu.
  * - Thu lỗi → giữ PENDING, cho thử lại hoặc huỷ; 1701 → đơn đã hết hạn/bị huỷ, bỏ pending.
@@ -93,7 +91,6 @@ export function useBeCheckout({
   const cart = useCartStore()
   const { drugById } = useDrugCatalog()
   const { customer } = useCartCompliance()
-  const book = useSelectedPriceBook()
   const queryClient = useQueryClient()
   const createOrder = useCreateSalesOrder()
   const completeOrder = useCompleteSalesOrder()
@@ -140,8 +137,7 @@ export function useBeCheckout({
     p.snap.note === cart.note &&
     p.snap.rx === prescriptionKey(f.prescription) &&
     p.snap.discount === f.discount &&
-    sameOverride(p.snap.override, interactionOverride) &&
-    p.snap.priceBookId === cart.priceBookId
+    sameOverride(p.snap.override, interactionOverride)
 
   /** Đơn đã kết thúc bán: webhook và nút xác nhận tay có thể cùng báo về, chỉ xử lý một lần. */
   const finished = useRef(new Set<string>())
@@ -214,20 +210,18 @@ export function useBeCheckout({
     rx: prescriptionKey(f.prescription),
     discount: f.discount,
     override: interactionOverride,
-    priceBookId: cart.priceBookId,
   })
 
-  /** BE chỉ thay được dòng, đơn thuốc, giảm giá, ghi đè; chi nhánh/khách/ghi chú/bảng giá đổi thì phải lập đơn mới. */
+  /** BE chỉ thay được dòng, đơn thuốc, giảm giá, ghi đè; chi nhánh/khách/ghi chú đổi thì phải lập đơn mới. */
   const replaceable = (p: Pending) =>
     !hasUnsentDrafts() &&
     p.snap.branchId === branchId &&
     p.snap.customerId === cart.customerId &&
-    p.snap.note === cart.note &&
-    p.snap.priceBookId === cart.priceBookId
+    p.snap.note === cart.note
 
   /** R8: giá BE đổi so với tạm tính (trừ giảm giá) → dừng; lần bấm sau khớp pending nên đi thẳng bước thu. */
   const stopIfPriceChanged = (total: number, f: BeCheckoutFields) => {
-    const expected = computeCartSubtotal(cart.lines, drugById, book) - f.discount
+    const expected = computeCartSubtotal(cart.lines, drugById) - f.discount
     if (Math.round(total) === Math.round(expected)) return false
     setFailure({
       message: `Giá BE đã đổi: tổng ${formatMoney(total)} (tạm tính ${formatMoney(expected)}) - bấm THANH TOÁN lần nữa để thu`,
@@ -236,15 +230,10 @@ export function useBeCheckout({
     return true
   }
 
-  /** Lỗi lập/thay dòng đơn: 1700/1801/1602/1706/1802 (nguyên câu BE) hoặc lỗi nhập liệu cục bộ (Error thường). */
+  /** Lỗi lập/thay dòng đơn: 1700/1801/1602/1706 (nguyên câu BE) hoặc lỗi nhập liệu cục bộ (Error thường). */
   const reportOrderError = (error: unknown, fallback: string) => {
-    const code = getApiError(error)?.code
-    // 1802: bảng giá vừa hết hiệu lực/bị tắt/xoá → về Bảng giá chung, giỏ tính lại giá, người bán xem rồi bấm lại.
-    if (code === 'PRICE_BOOK_UNAVAILABLE') {
-      cart.setPriceBookId(undefined)
-      queryClient.invalidateQueries({ queryKey: ['price-books', 'applicable'] })
-      toast.warning('Bảng giá không còn áp dụng - đã chuyển về Bảng giá chung, kiểm tra lại giỏ rồi hoàn tất')
-    }
+    const apiError = getApiError(error)
+    const code = apiError?.code
     // 1805: phiếu duyệt hết hạn/không còn hợp lệ → bỏ phiếu hỏng của hoá đơn, các cặp đó về "chưa duyệt".
     if (code === 'INTERACTION_APPROVAL_INVALID') {
       cart.patch({ interactionApprovals: dropRejectedApprovals(useCartStore.getState().interactionApprovals ?? []) })
@@ -341,7 +330,6 @@ export function useBeCheckout({
         discount: f.discount,
         interactionOverride,
         note: cart.note,
-        priceBookId: cart.priceBookId,
         // Adapter đổi doctorName → prescriberName, bỏ trường trống (mọi trường tuỳ chọn).
         prescription: f.prescription,
         lines: cart.lines,

@@ -111,7 +111,6 @@ export function CartPanel({ sale, layout, onRequestApproval, onPickGoods }: Prop
                   preview={allocation.previews?.[i]}
                   showHint={!allocation.error}
                   disabled={!canSell}
-                  book={sale.book}
                   layout={layout}
                   active={activeIndex === i}
                   onActivate={() => setActiveIndex(i)}

@@ -21,7 +21,6 @@ import { PosPaymentLineList } from './pos-payment-line-list'
 import { PosPaymentMethodTabs } from './pos-payment-method-tabs'
 import { PosPrescriptionFields } from './pos-prescription-fields'
 import { PosTransferAccountSelect } from './pos-transfer-account-select'
-import { PriceBookSelect } from './price-book-select'
 
 type Props = {
   sale: PosSale
@@ -54,7 +53,7 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
   const disabled = !sale.canSell
   const hasLines = sale.lines.length > 0
 
-  /** Thông tin hoá đơn: khách, người bán, bảng giá, hàng (hộp thanh toán), đơn thuốc. */
+  /** Thông tin hoá đơn: khách, người bán, hàng (hộp thanh toán), đơn thuốc. */
   const info = (
     <>
       <section className='space-y-3'>
@@ -63,10 +62,6 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
             inputId={inDialog ? POS_PAYMENT_CUSTOMER_SEARCH_ID : undefined} />
         </div>
         <PosPaymentHeader disabled={disabled} />
-        {/* Bán thường: từ md chọn bảng giá ở hàng công cụ ngoài màn bán (giá trong giỏ đổi theo), điện thoại vẫn chọn ở đây. */}
-        <div className={cn(inDialog && 'md:hidden')}>
-          <Row label='Bảng giá'><PriceBookSelect disabled={disabled} /></Row>
-        </div>
       </section>
       {inDialog && (
         <section className='border-t pt-2'>

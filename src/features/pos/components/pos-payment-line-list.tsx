@@ -12,7 +12,7 @@ export function PosPaymentLineList({ sale }: { sale: PosSale }) {
       {sale.lines.map((line, i) => {
         const drug = sale.drugById.get(line.drugId)
         const unit = sale.units.find((u) => u.id === line.unitId)?.name
-        const { price } = linePrice(drug, line, sale.book)
+        const { price } = linePrice(drug, line)
         return (
           <li key={`${i}-${line.unitId}`} className='flex items-baseline gap-3 py-2'>
             <div className='min-w-0 flex-1'>

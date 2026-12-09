@@ -2,7 +2,6 @@ import { z } from 'zod'
 import type { DrugCost, Lot, StockLevel, StockMovement } from '@/api/contract'
 import { fetchAllBePages } from '@/api/hooks/be-fetch-all-pages'
 import { store } from '@/mocks/store'
-import { reseedPriceBooks } from './catalog-bridge-derived'
 import { bridgeMfgDate, defaultLotOf, isBridgeNoLot, toDateOnly } from './stock-bridge-lot'
 
 /**
@@ -96,5 +95,4 @@ export async function loadBeStockIntoStore(isAbandoned: () => boolean = () => fa
   store.stockLevels = [...levels.values()]
   store.stockMovements = movements
   store.drugCosts = costs
-  reseedPriceBooks()
 }

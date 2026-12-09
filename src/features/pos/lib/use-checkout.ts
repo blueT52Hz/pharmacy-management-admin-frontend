@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { CreateSalesOrderInput, InteractionOverrideInput, SalesOrderDetail } from '@/api/contract'
 import {
@@ -48,7 +47,6 @@ const beFields = (discount: number): BeCheckoutFields => {
 export function useCheckout({ interactionOverride, onCompleted, onPaidKeptCart, onInsufficientStock }: Options) {
   const beMode = isRealDomain('sales-order')
   const branchId = useBranchStore((s) => s.selectedBranchId)
-  const queryClient = useQueryClient()
   const createOrder = useCreateSalesOrder()
   const completeOrder = useCompleteSalesOrder()
   const be = useBeCheckout({ interactionOverride, onSuccess: onCompleted, onPaidKeptCart, onInsufficientStock })
@@ -75,7 +73,6 @@ export function useCheckout({ interactionOverride, onCompleted, onPaidKeptCart, 
       customerId: cart.customerId,
       paymentMethod: cart.paymentMethod,
       note: cart.note,
-      priceBookId: cart.priceBookId,
       interactionOverride,
     }
     // Nháp cũ chỉ dùng lại được khi cùng tab và giỏ không đổi gì kể từ lúc tạo.
@@ -97,12 +94,6 @@ export function useCheckout({ interactionOverride, onCompleted, onPaidKeptCart, 
           setDraft(current)
         } catch (error) {
           const apiError = getApiError(error)
-          // Bảng giá vừa hết hiệu lực/bị tắt: về Bảng giá chung, giỏ tính lại giá, người bán xem rồi bấm lại.
-          if (apiError?.code === 'PRICE_BOOK_UNAVAILABLE') {
-            cart.setPriceBookId(undefined)
-            queryClient.invalidateQueries({ queryKey: ['price-books', 'applicable'] })
-            toast.warning('Bảng giá không còn áp dụng - đã chuyển về Bảng giá chung, kiểm tra lại giỏ rồi thanh toán')
-          }
           setFailure({ message: apiError?.message ?? 'Không tạo được hoá đơn', code: apiError?.code })
           return false
         }

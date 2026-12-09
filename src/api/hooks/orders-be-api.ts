@@ -87,7 +87,7 @@ export async function beCreatePosOrder(input: CreateSalesOrderInput): Promise<Be
 
 /**
  * Thay toàn bộ dòng đơn PENDING (`PUT /order/:id/items`): BE nhả phần đang giữ rồi chọn lô FEFO lại, giữ nguyên mã đơn,
- * khách, ghi chú, bảng giá. Thiếu hàng → 1700 và đơn giữ nguyên dòng cũ. Trả detail BE thô.
+ * khách, ghi chú. Thiếu hàng → 1700 và đơn giữ nguyên dòng cũ. Trả detail BE thô.
  */
 export async function beReplaceOrderItems(id: string, input: BeOrderLinesInput): Promise<BeOrderDetail> {
   const ctx = await buildProductUnitResolver(input.lines)
@@ -205,7 +205,6 @@ export async function bePreviewAllocation(input: PreviewAllocationRequest): Prom
   })
   const res = bePreviewSchema.parse((await api.post('/order/preview-allocation', {
     branchId: input.branchId,
-    priceBookId: input.priceBookId,
     items: rows,
   })).data)
   return splitPreviewToLines(input.lines, groupOf, res)
@@ -215,7 +214,6 @@ export interface BePosProductsParams {
   branchId: string
   search?: string
   barcode?: string
-  priceBookId?: string
   limit?: number
 }
 
@@ -224,7 +222,7 @@ export async function bePosProducts(p: BePosProductsParams): Promise<{ items: Be
   const res = bePageSchema(bePosProductSchema).parse(
     (
       await api.get('/order/pos-products', {
-        params: { branchId: p.branchId, search: p.search?.trim() || undefined, barcode: p.barcode?.trim() || undefined, priceBookId: p.priceBookId, limit: p.limit ?? 20 },
+        params: { branchId: p.branchId, search: p.search?.trim() || undefined, barcode: p.barcode?.trim() || undefined, limit: p.limit ?? 20 },
       })
     ).data
   )

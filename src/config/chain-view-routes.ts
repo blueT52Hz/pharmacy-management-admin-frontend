@@ -5,10 +5,11 @@ export type ChainViewRoute = string | { path: string; real: MockDomain | readonl
 
 /**
  * Màn HỖ TRỢ chế độ "Toàn chuỗi" — khai báo DUY NHẤT ở đây. Màn không có trong danh sách bị `ChainViewGate` chặn
- * (bắt chọn chi nhánh trước khi render), nên màn ghi / màn chưa kiểm không bao giờ ngầm dùng chi nhánh làm việc.
+ * (bắt chọn chi nhánh trước khi render), nên màn ghi ngầm dùng chi nhánh làm việc không bao giờ lọt.
  *
- * Điều kiện vào danh sách: màn chỉ XEM ở chế độ toàn chuỗi, có phân trang ở BE, đọc được khi không gửi `branchId`
- * (BE: ADMIN không gửi → toàn chuỗi, `scopedBranchFilter`), và dữ liệu theo chi nhánh có cột/nhãn Chi nhánh.
+ * Điều kiện vào danh sách: màn đọc được khi không gửi `branchId` (BE: ADMIN không gửi → toàn chuỗi,
+ * `scopedBranchFilter`; Thiết lập giá chỉ có giá chung, không phụ thuộc chi nhánh),
+ * hoặc dữ liệu theo chi nhánh có cột/nhãn Chi nhánh. Màn ghi không có ngữ cảnh chi nhánh tường minh vẫn bị chặn.
  * Đường dẫn = route id bỏ `/_authenticated` và dấu `/` cuối; `/*` = mọi route con. Mục có `real` chỉ bật khi domain
  * đó đã chạy BE thật (chế độ mock lọc theo chi nhánh làm việc ở client → chặn).
  */
@@ -32,6 +33,8 @@ export const CHAIN_VIEW_ROUTES: readonly ChainViewRoute[] = [
   '/security-events',
   '/settings',
   '/settings/*',
+  // Thiết lập giá: giá chung toàn hệ thống (chỉ admin), không phụ thuộc chi nhánh làm việc.
+  '/price-book',
   // Danh sách phiếu (BE phân trang, không gửi branchId, cột Chi nhánh đầu bảng)
   { path: '/goods-receipts', real: 'goods-receipt' },
   { path: '/purchase-returns', real: 'purchase-return' },
