@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { api } from '@/api/client'
 import { useAuthStore } from '@/stores/auth-store'
 import type { Conversation } from '../lib/chat-history-store'
-import { assistantSourceSchema, assistantToolResultSchema } from './assistant-contract'
+import { assistantSourceSchema, assistantToolDebugSchema, assistantToolResultSchema } from './assistant-contract'
 
 /** Lịch sử trò chuyện lưu ở BE (`/assistant/conversations`). Khoá cache có chủ tài khoản: đổi người không lẫn. */
 
@@ -28,6 +28,7 @@ const messageSchema = z.object({
   sources: z.array(assistantSourceSchema).default([]),
   // Một dòng cũ sai dạng không được làm hỏng cả cuộc trò chuyện.
   toolResults: z.array(assistantToolResultSchema).default([]).catch([]),
+  debugTrace: z.array(assistantToolDebugSchema).default([]).catch([]),
   rating: z.enum(['up', 'down']).nullish(),
 })
 const detailSchema = summarySchema.extend({ messages: z.array(messageSchema) })
@@ -49,6 +50,7 @@ function toConversation(detail: z.infer<typeof detailSchema>, ownerId: string): 
       error: m.error ?? undefined,
       sources: m.sources,
       toolResults: m.toolResults,
+      debugTrace: m.debugTrace,
       rating: m.rating ?? undefined,
       // Chỉ câu trả lời đã hoàn tất mới đánh giá được; id đánh giá chính là id dòng trong DB.
       answerId: m.role === 'assistant' && m.status === 'done' ? m.id : undefined,

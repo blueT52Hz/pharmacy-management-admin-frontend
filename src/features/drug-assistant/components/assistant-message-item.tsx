@@ -8,6 +8,7 @@ import { KNOWLEDGE_REPLY } from '../api/assistant-mock-stream'
 import { useAssistantFeedback } from '../api/use-assistant-info'
 import { useChatHistoryStore, type AssistantMessage } from '../lib/chat-history-store'
 import { AssistantAnswerMarkdown } from './assistant-answer-markdown'
+import { AssistantDebugTrace } from './assistant-debug-trace'
 import { AssistantSourceList } from './assistant-source-list'
 import type { RenderSuggestedDrugs } from './assistant-suggested-drugs-result'
 import { AssistantToolResults } from './assistant-tool-results'
@@ -84,6 +85,7 @@ export function AssistantMessageItem({
         <Bot className='size-5' />
       </span>
       <div className='min-w-0 flex-1 pt-2'>
+      <AssistantDebugTrace entries={message.debugTrace ?? []} />
       {/* Câu tìm thuốc: danh sách tự nói số kết quả theo bộ lọc hiện tại, không hiện câu diễn giải lúc hỏi. */}
       {drugResults && !message.recommended ? (
         !streaming && drugResults

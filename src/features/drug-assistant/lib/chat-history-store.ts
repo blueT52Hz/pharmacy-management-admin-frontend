@@ -1,7 +1,13 @@
 import { create } from 'zustand'
 import type { NluFilters } from '@/api/contract'
 import { useAuthStore } from '@/stores/auth-store'
-import type { AssistantMention, AssistantRating, AssistantSource, AssistantToolResult } from '../api/assistant-contract'
+import type {
+  AssistantMention,
+  AssistantRating,
+  AssistantSource,
+  AssistantToolDebug,
+  AssistantToolResult,
+} from '../api/assistant-contract'
 import { sampleConversations } from './chat-history-samples'
 
 /**
@@ -22,6 +28,8 @@ export interface AssistantMessage {
   sources?: AssistantSource[]
   /** Kết quả các công cụ AI đã gọi, theo thứ tự nhận. */
   toolResults?: AssistantToolResult[]
+  /** Vết gọi công cụ; chỉ có với super admin. */
+  debugTrace?: AssistantToolDebug[]
   /** Có khi câu hỏi là tìm thuốc; bỏ chip thì sửa ngay ở đây. */
   drugFilters?: NluFilters
   /** Danh sách thuốc đề xuất (hiện lời dẫn + vài thuốc, không có chip lọc). */

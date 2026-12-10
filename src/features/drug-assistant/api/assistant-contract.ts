@@ -98,6 +98,17 @@ export const assistantToolResultSchema = z.object({
 })
 export type AssistantToolResult = z.infer<typeof assistantToolResultSchema>
 
+/** Vết một lời gọi công cụ; chỉ super admin nhận được. */
+export const assistantToolDebugSchema = z.object({
+  callId: z.string(),
+  name: z.string(),
+  arguments: z.string().default(''),
+  result: z.string().default(''),
+  refused: z.boolean().default(false),
+  truncated: z.boolean().default(false),
+})
+export type AssistantToolDebug = z.infer<typeof assistantToolDebugSchema>
+
 /** Câu hỏi là yêu cầu tìm thuốc: trợ lý trả BỘ LỌC, FE tự áp vào danh mục để tồn/giá chỉ có một nguồn. */
 const drugSearchData = z.object({ filters: nluFiltersSchema, recommended: z.boolean().optional() })
 
@@ -109,6 +120,7 @@ export type AssistantStreamEvent =
   | ({ type: 'error' } & z.infer<typeof errorData>)
   | ({ type: 'tool-start' } & z.infer<typeof toolStartData>)
   | ({ type: 'tool-result' } & AssistantToolResult)
+  | ({ type: 'tool-debug' } & AssistantToolDebug)
   | { type: 'drug-search'; filters: NluFilters; recommended?: boolean }
 
 /** Nguồn câu trả lời: stream SSE thật và bản mock cùng một chữ ký. */
@@ -123,6 +135,7 @@ const EVENT_SCHEMAS = {
   'drug-search': drugSearchData,
   'tool-start': toolStartData,
   'tool-result': assistantToolResultSchema,
+  'tool-debug': assistantToolDebugSchema,
 }
 type AssistantEventName = keyof typeof EVENT_SCHEMAS
 
