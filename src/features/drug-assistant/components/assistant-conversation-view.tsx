@@ -17,6 +17,7 @@ import { useAssistantChat } from '../lib/use-assistant-chat'
 import { useServerConversation } from '../lib/use-server-conversation'
 import { AssistantComposer } from './assistant-composer'
 import { AssistantMessageItem } from './assistant-message-item'
+import type { RenderSuggestedDrugs } from './assistant-suggested-drugs-result'
 import { AssistantSuggestions } from './assistant-suggestions'
 
 /** Cách đáy bao nhiêu px thì vẫn coi là "đang ở cuối" và tự cuộn theo chữ mới. */
@@ -37,7 +38,13 @@ export type RenderDrugResults = (
 ) => ReactNode
 
 /** Màn hội thoại: thanh tiêu đề, tin nhắn (hoặc màn trống canh giữa) và khung nhập. */
-export function AssistantConversationView({ renderDrugResults }: { renderDrugResults: RenderDrugResults }) {
+export function AssistantConversationView({
+  renderDrugResults,
+  renderSuggestedDrugs,
+}: {
+  renderDrugResults: RenderDrugResults
+  renderSuggestedDrugs: RenderSuggestedDrugs
+}) {
   const { data: categories } = useDrugCategories()
   const mockAnswers = useAssistantMockPreferenceStore((s) => s.mockAnswers)
   const info = useAssistantInfo(!mockAnswers)
@@ -138,7 +145,7 @@ export function AssistantConversationView({ renderDrugResults }: { renderDrugRes
                 : undefined
               return (
                 <AssistantMessageItem key={m.id} message={m} feedbackEnabled={!mockAnswers} onRetry={retry}
-                  drugResults={drugResults} />
+                  drugResults={drugResults} renderSuggestedDrugs={renderSuggestedDrugs} />
               )
             })}
           </div>

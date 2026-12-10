@@ -9,6 +9,7 @@ import { useAssistantFeedback } from '../api/use-assistant-info'
 import { useChatHistoryStore, type AssistantMessage } from '../lib/chat-history-store'
 import { AssistantAnswerMarkdown } from './assistant-answer-markdown'
 import { AssistantSourceList } from './assistant-source-list'
+import type { RenderSuggestedDrugs } from './assistant-suggested-drugs-result'
 import { AssistantToolResults } from './assistant-tool-results'
 
 /** 👍/👎 - chỉ ở chế độ thật, dưới câu trả lời đã lưu xong (có `answerId` = id dòng trong lịch sử). */
@@ -55,6 +56,7 @@ export function AssistantMessageItem({
   feedbackEnabled,
   onRetry,
   drugResults,
+  renderSuggestedDrugs,
 }: {
   message: AssistantMessage
   feedbackEnabled: boolean
@@ -62,6 +64,7 @@ export function AssistantMessageItem({
   onRetry?: () => void
   /** Thẻ thuốc của câu trả lời tìm thuốc. */
   drugResults?: ReactNode
+  renderSuggestedDrugs: RenderSuggestedDrugs
 }) {
   if (message.role === 'user') {
     return (
@@ -119,7 +122,7 @@ export function AssistantMessageItem({
           </span>
         </p>
       )}
-      <AssistantToolResults results={message.toolResults ?? []} />
+      <AssistantToolResults results={message.toolResults ?? []} renderSuggestedDrugs={renderSuggestedDrugs} />
       {!streaming && <AssistantSourceList sources={message.sources ?? []} />}
       {feedbackEnabled && message.status === 'done' && message.answerId && <FeedbackButtons message={message} />}
       </div>
