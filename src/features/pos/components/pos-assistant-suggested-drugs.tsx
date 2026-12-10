@@ -53,7 +53,7 @@ export function PosAssistantSuggestedDrugs({ items }: { items: SuggestedDrugItem
   )
 
   if (drugs.length === 0) {
-    return <p className='text-muted-foreground text-xs'>Nhà thuốc không còn thuốc phù hợp.</p>
+    return <p className='text-muted-foreground text-xs'>Không có sản phẩm phù hợp để hiển thị tại chi nhánh đang chọn.</p>
   }
 
   return (
