@@ -8,6 +8,7 @@ import { CheckoutDialog } from './components/checkout-dialog'
 import { InteractionOverrideDialog } from './components/interaction-override-dialog'
 import { PharmacistApprovalDialog } from './components/pharmacist-approval-dialog'
 import { PosAssistantDrugResults } from './components/pos-assistant-drug-results'
+import { PosAssistantSuggestedDrugs } from './components/pos-assistant-suggested-drugs'
 import { PosBranchMenu } from './components/pos-branch-menu'
 import { PosInvoiceTabs } from './components/pos-invoice-tabs'
 import { PosModeBar } from './components/pos-mode-bar'
@@ -213,6 +214,7 @@ export function Pos() {
               renderDrugResults={(filters, onChange, recommended) => (
                 <PosAssistantDrugResults filters={filters} onFiltersChange={onChange} recommended={recommended} />
               )}
+              renderSuggestedDrugs={(items) => <PosAssistantSuggestedDrugs items={items} />}
             />
           )}
         </aside>
