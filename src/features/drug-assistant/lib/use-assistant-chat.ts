@@ -104,6 +104,10 @@ export function useAssistantChat(stream: AssistantStream, { persist }: { persist
           const { type: _type, ...result } = event
           patch((m) => ({ toolResults: [...(m.toolResults ?? []), result] }))
         }
+        else if (event.type === 'tool-debug') {
+          const { type: _type, ...entry } = event
+          patch((m) => ({ debugTrace: [...(m.debugTrace ?? []), entry] }))
+        }
         else if (event.type === 'done') {
           patch(() => ({ status: 'done', answerId: persist ? undefined : event.answerId, statusLabel: undefined }))
         }
