@@ -1,14 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
-const get = vi.hoisted(() => vi.fn())
-vi.mock('@/api/client', () => ({ api: { get }, BASE_URL: '' }))
-vi.mock('@/stores/auth-store', () => ({
-  useAuthStore: (sel: (s: unknown) => unknown) => sel({ auth: { session: { user: {} } } }),
-}))
-
+// `@/api/client` và auth-store đã được test-setup (MSW handlers) nạp trước file test nên `vi.mock` không có tác dụng
+// ở browser mode: giả lập bằng spyOn lên instance `api` và set session trên store thật.
+import { api } from '@/api/client'
+import { useAuthStore } from '@/stores/auth-store'
 import { fetchBranchProductSearch, useBranchProductSearch } from './use-branch-product-search'
 
 const hit = {
@@ -20,7 +18,18 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>
 )
 
+const get = vi.spyOn(api, 'get')
+
 describe('useBranchProductSearch', () => {
+  beforeEach(() => {
+    get.mockReset()
+    useAuthStore.setState((s) => ({ auth: { ...s.auth, session: { user: {} } as never } }))
+  })
+  afterEach(() => {
+    get.mockReset()
+    useAuthStore.setState((s) => ({ auth: { ...s.auth, session: null } }))
+  })
+
   it('gọi API với scope/q/branchId/limit và parse response', async () => {
     get.mockResolvedValueOnce({ data: { hits: [hit], limit: 20, hasMore: false, branchId: 'b1', scope: 'chain' } })
     const { result } = await renderHook(() => useBranchProductSearch({ branchId: 'b1', scope: 'chain', q: 'n' }), { wrapper })

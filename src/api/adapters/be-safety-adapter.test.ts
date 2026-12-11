@@ -15,6 +15,8 @@ const raw = {
       description: '',
       management: 'Avoid combination.',
       summary: 'Nghiêm trọng: Verzenio + Humira (Abemaciclib – Adalimumab)',
+      activeProductIds: ['p1', 'p2'],
+      approvalKey: 'ddi:DDInter27:DDInter7|p1,p2',
     },
     {
       id: 'dup:DDInter14',
@@ -28,6 +30,8 @@ const raw = {
       description: '',
       management: '',
       summary: 'Trùng hoạt chất Acetaminophen: Panadol + Panadol Extra',
+      activeProductIds: ['p3', 'p4'],
+      approvalKey: 'dup:DDInter14|p3,p4',
     },
   ],
   hasMajor: true,
@@ -52,6 +56,8 @@ describe('fromBeSafetyCheck', () => {
       recommendation: 'Avoid combination.',
       reference: 'DDInter 2.0',
       source: 'knowledge_base',
+      activeDrugIds: ['p1', 'p2'],
+      approvalKey: 'ddi:DDInter27:DDInter7|p1,p2',
     })
     expect(result.warnings[1]).toMatchObject({ kind: 'duplicate_ingredient', severity: 'moderate' })
     expect(result.unchecked).toEqual([{ drugId: 'p5', drugName: 'Thuốc X', reason: 'Chưa có trong CSDL tương tác' }])
