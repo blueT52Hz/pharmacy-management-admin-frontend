@@ -5,6 +5,7 @@ import { specialControlTypeName, type NationalDrugRow } from '@/api/contract'
 import { useCan } from '@/hooks/use-can'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { LEAFLET_LEVEL_BADGE_CLASS, LEAFLET_LEVEL_LABELS } from '../leaflet-filter'
 import { NationalDrugRowActions } from './national-drug-row-actions'
 
 /** Nút "Thêm vào hàng hóa": chuyển sang /products, nơi drawer tạo thuốc tự mở và điền sẵn từ DQG. */
@@ -60,6 +61,19 @@ export const nationalDrugsColumns: ColumnDef<NationalDrugRow>[] = [
         {row.original.source === 'MANUAL' && <Badge variant='secondary'>Tự thêm</Badge>}
       </span>
     ),
+  },
+  {
+    id: 'leafletLevel',
+    header: 'HDSD',
+    meta: { label: 'HDSD' },
+    cell: ({ row }) => {
+      const level = row.original.leafletLevel ?? 'NONE'
+      return (
+        <Badge variant='outline' className={LEAFLET_LEVEL_BADGE_CLASS[level]}>
+          {LEAFLET_LEVEL_LABELS[level]}
+        </Badge>
+      )
+    },
   },
   { accessorKey: 'activeIngredient', header: 'Hoạt chất', meta: { label: 'Hoạt chất' } },
   { accessorKey: 'strength', header: 'Hàm lượng', meta: { label: 'Hàm lượng' } },

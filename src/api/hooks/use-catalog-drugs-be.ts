@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
-import { bePageSchema, specialControlTypeSchema } from '@/api/contract'
+import { bePageSchema, leafletLevelSchema, specialControlTypeSchema } from '@/api/contract'
 import { api } from '@/api/client'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 
@@ -28,14 +28,38 @@ export const beCatalogDrugSchema = z.object({
   indications: z.string().nullish(),
   dosage: z.string().nullish(),
   storage: z.string().nullish(),
+  /** Cấp độ HDSD: EXTRACTED = đã trích trường, ATTACHED = đã gắn HDSD, NONE = chưa có. BE cũ không trả → NONE. */
+  leafletLevel: leafletLevelSchema.catch('NONE').default('NONE'),
+  /** Đơn vị tính theo thứ tự (position). BE cũ không trả → []. */
+  units: z
+    .array(z.object({ position: z.number(), code: z.string(), name: z.string(), gtin: z.string().nullish() }))
+    .default([]),
+  /** Quy cách đóng gói trích từ tờ HDSD (cột "Quy cách" của danh sách). */
+  leafletPackagingSpec: z.string().nullish(),
   /** Sản phẩm đã tạo từ thuốc này — mỗi quy cách một sản phẩm. */
   products: z
-    .array(z.object({ id: z.string(), code: z.string(), name: z.string(), packagingSpec: z.string().nullish() }))
+    .array(
+      z.object({
+        id: z.string(),
+        code: z.string(),
+        name: z.string(),
+        packagingSpec: z.string().nullish(),
+        /** Trạng thái hàng hoá (ACTIVE/INACTIVE) — chỉ ngăn chi tiết dùng; BE cũ không trả. */
+        status: z.string().nullish(),
+      })
+    )
     .default([]),
   /** `packagings` = số quy cách đóng gói CSDL Dược có cho thuốc; 0 → thuốc không gửi được lên CSDL (BE thiếu thì bỏ qua). */
   _count: z.object({ packagings: z.number() }).nullish(),
 })
 export type BeCatalogDrug = z.infer<typeof beCatalogDrugSchema>
+
+/** 12 trường tờ HDSD trả ở chi tiết thuốc (theo thứ tự hiển thị). */
+export const LEAFLET_FIELD_KEYS = [
+  'dosageFormText', 'packagingSpec', 'indications', 'contraindications', 'dosage', 'sideEffects',
+  'warnings', 'storage', 'interactions', 'pregnancyLactation', 'overdose', 'shelfLife',
+] as const
+export type LeafletFieldKey = (typeof LEAFLET_FIELD_KEYS)[number]
 
 export const beCatalogDrugPageSchema = bePageSchema(beCatalogDrugSchema)
 const pageSchema = beCatalogDrugPageSchema
@@ -51,6 +75,22 @@ export const beCatalogDrugDetailSchema = beCatalogDrugSchema.extend({
   overdose: z.string().nullish(),
   shelfLife: z.string().nullish(),
   drugGroup: z.string().nullish(),
+  /** Ngày đăng ký / hết hạn đăng ký (ISO ngày hoặc giờ), số đăng ký cũ. */
+  registeredAt: z.string().nullish(),
+  registrationExpiresAt: z.string().nullish(),
+  oldRegistrationNumber: z.string().nullish(),
+  /** ACTIVE / INACTIVE. */
+  status: z.string().nullish(),
+  syncedAt: z.string().nullish(),
+  /** Dữ liệu từ version HDSD cao nhất có trường đã trích; null = chưa gắn version nào. */
+  leaflet: z
+    .object({
+      version: z.number().nullish(),
+      attachedAt: z.string().nullish(),
+      fields: z.object(Object.fromEntries(LEAFLET_FIELD_KEYS.map((k) => [k, z.string().nullish()])) as Record<LeafletFieldKey, z.ZodOptional<z.ZodNullable<z.ZodString>>>),
+    })
+    .nullish()
+    .transform((v) => v ?? null),
 })
 export type BeCatalogDrugDetail = z.infer<typeof beCatalogDrugDetailSchema>
 

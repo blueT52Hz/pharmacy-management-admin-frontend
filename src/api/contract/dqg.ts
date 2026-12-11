@@ -159,6 +159,10 @@ export const dqgNationalDrugSchema = z.object({
 })
 export type DqgNationalDrug= z.infer<typeof dqgNationalDrugSchema>
 
+/** Cấp độ HDSD của thuốc trong danh mục: đã trích trường > đã gắn HDSD > chưa có. */
+export const leafletLevelSchema = z.enum(['EXTRACTED', 'ATTACHED', 'NONE'])
+export type LeafletLevel = z.infer<typeof leafletLevelSchema>
+
 /** Dòng màn tra cứu danh mục Dược quốc gia: linkedDrugId = hàng của ta đã gắn mã này. */
 export const nationalDrugRowSchema = dqgNationalDrugSchema.extend({
   linkedDrugId: z.string().optional(),
@@ -168,6 +172,8 @@ export const nationalDrugRowSchema = dqgNationalDrugSchema.extend({
   drugId: z.string().optional(),
   /** Loại kiểm soát đặc biệt 0..6 (BE `GET /drug`); mock không có. */
   specialControlType: z.number().int().min(0).max(6).optional(),
+  /** Cấp độ HDSD (cột "HDSD"); mock/BE cũ không trả thì coi như chưa có. */
+  leafletLevel: leafletLevelSchema.optional(),
 })
 export type NationalDrugRow = z.infer<typeof nationalDrugRowSchema>
 
