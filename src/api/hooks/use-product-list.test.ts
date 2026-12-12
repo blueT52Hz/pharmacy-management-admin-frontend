@@ -1,15 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Nguồn (BE/mock) truyền tường minh: real-domains đã nạp từ test-setup (MSW) nên không vi.mock được.
-vi.mock('@/api/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/client')>()),
-  api: { get: vi.fn() },
-}))
-
+// Nguồn (BE/mock) truyền tường minh. `@/api/client` đã được test-setup (MSW handlers) nạp trước file test nên
+// `vi.mock` không có tác dụng ở browser mode: giả lập bằng spyOn lên chính instance `api`.
 import { api } from '@/api/client'
 import { fetchAllProductPages, fetchProductListPage, withoutBranchParams } from './use-product-list'
 
-const get = vi.mocked(api.get)
+const get = vi.spyOn(api, 'get')
 const emptyBe = { hits: [], total: 0, page: 1, totalPages: 0, limit: 15 }
 const emptyMock = { items: [], total: 0, page: 1, pageSize: 15, totalPages: 0 }
 
@@ -50,6 +46,8 @@ describe('fetchProductListPage — chọn nguồn theo domain', () => {
     expect(res.summary).toBeUndefined()
   })
 })
+
+afterAll(() => get.mockRestore())
 
 describe('withoutBranchParams', () => {
   it('bỏ sắp xếp theo tồn/giá vốn', () => {

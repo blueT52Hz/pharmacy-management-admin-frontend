@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table'
-import type { DrugSourceFilter, NationalDrugRow, NationalSearchField } from '@/api/contract'
+import type { DrugSourceFilter, LeafletLevel, NationalDrugRow, NationalSearchField } from '@/api/contract'
 import { useNationalDrugRows } from '@/api/hooks/use-national-drugs'
 import { isRealDomain } from '@/api/real-domains'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -15,7 +18,10 @@ import {
 import { DataTablePagination, FIXED_TABLE_FRAME_CLASS, STICKY_TABLE_HEADER_CLASS } from '@/components/data-table'
 import { DataTableViewOptions } from '@/components/data-table/view-options'
 import { usePersistedColumnVisibility } from '@/features/drugs/components/use-persisted-column-visibility'
+import { shouldOpenRowDetail } from '../catalog-drug-detail-view'
+import { isLeafletFilterActive, LEAFLET_LEVEL_LABELS, leafletQueryFromUrl } from '../leaflet-filter'
 import { NATIONAL_DRUGS_DEFAULT_HIDDEN_COLUMNS, nationalDrugsColumns as columns } from './national-drugs-columns'
+import { CatalogDrugDetailDialog } from './catalog-drug-detail-dialog'
 import { NationalDrugsExportButton } from './national-drugs-export-button'
 import { NationalDrugsPrimaryButtons } from './national-drugs-primary-buttons'
 import { NationalDrugsSyncButton } from './national-drugs-sync-button'
@@ -39,10 +45,13 @@ const SOURCE_LABELS: Record<DrugSourceFilter | 'all', string> = {
 }
 
 export function NationalDrugsTable() {
+  const [detailId, setDetailId] = useState<string | null>(null)
   const search = route.useSearch()
   const navigate = route.useNavigate()
   const field: NationalSearchField = search.searchField ?? 'name'
   const source = search.source
+  const leafletQuery = leafletQueryFromUrl(search)
+  const filtersActive = isLeafletFilterActive(search) || !!source
   const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility(
     'national-drugs-columns',
     NATIONAL_DRUGS_DEFAULT_HIDDEN_COLUMNS,
@@ -67,6 +76,7 @@ export function NationalDrugsTable() {
     q: globalFilter ?? '',
     searchField: field,
     source,
+    ...leafletQuery,
     // pageIndex đếm từ 0, API đếm từ 1.
     page: pagination.pageIndex + 1,
     pageSize: pagination.pageSize,
@@ -139,10 +149,54 @@ export function NationalDrugsTable() {
             ))}
           </SelectContent>
         </Select>}
+        <div data-tour='national-drugs-leaflet-filter' className='flex flex-wrap items-center gap-2'>
+          <Select
+            value={search.leafletLevel ?? 'all'}
+            onValueChange={(v) =>
+              navigate({
+                search: (prev) => ({ ...prev, leafletLevel: v === 'all' ? undefined : (v as LeafletLevel), page: undefined }),
+                replace: true,
+              })
+            }
+          >
+            <SelectTrigger size='sm' className='w-40' aria-label='Lọc theo HDSD'><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value='all'>HDSD: Tất cả</SelectItem>
+              {(Object.entries(LEAFLET_LEVEL_LABELS) as [LeafletLevel, string][]).map(([v, l]) => (
+                <SelectItem key={v} value={v}>{l}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className='flex items-center gap-2'>
+            <Switch
+              id='leaflet-priority'
+              checked={leafletQuery.leafletPriority}
+              onCheckedChange={(on) =>
+                // Bật là mặc định → không ghi URL; chỉ ghi `false` khi tắt.
+                navigate({ search: (prev) => ({ ...prev, leafletPriority: on ? undefined : false, page: undefined }), replace: true })
+              }
+            />
+            <Label htmlFor='leaflet-priority' className='text-sm font-normal'>Xếp thuốc đã có HDSD lên đầu</Label>
+          </div>
+          {filtersActive && (
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={() =>
+                navigate({
+                  search: (prev) => ({ ...prev, source: undefined, leafletPriority: undefined, leafletLevel: undefined, page: undefined }),
+                  replace: true,
+                })
+              }
+            >
+              Bỏ lọc
+            </Button>
+          )}
+        </div>
         <div className='ms-auto flex flex-wrap items-center gap-2'>
           <NationalDrugsPrimaryButtons />
           <NationalDrugsSyncButton />
-          <NationalDrugsExportButton query={{ q: globalFilter ?? '', searchField: field, source }} />
+          <NationalDrugsExportButton query={{ q: globalFilter ?? '', searchField: field, source, ...leafletQuery }} />
           <DataTableViewOptions table={table} />
         </div>
       </div>
@@ -169,7 +223,22 @@ export function NationalDrugsTable() {
               ))
             ) : table.getRowModel().rows.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id}>
+                <TableRow
+                  key={row.id}
+                  tabIndex={0}
+                  className='cursor-pointer'
+                  aria-label={`Xem chi tiết ${row.original.name}`}
+                  onClick={(e) => {
+                    if (shouldOpenRowDetail(e.target, e.currentTarget)) setDetailId(row.original.drugId ?? row.original.nationalDrugId)
+                  }}
+                  onKeyDown={(e) => {
+                    // Chỉ khi chính dòng đang focus, để Enter/Space trên nút bên trong vẫn làm việc của nút.
+                    if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
+                      e.preventDefault()
+                      setDetailId(row.original.drugId ?? row.original.nationalDrugId)
+                    }
+                  }}
+                >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
                   ))}
@@ -186,6 +255,7 @@ export function NationalDrugsTable() {
         </Table>
       </div>
       <DataTablePagination table={table} className='mt-auto' />
+      <CatalogDrugDetailDialog drugId={detailId} onClose={() => setDetailId(null)} />
     </div>
   )
 }

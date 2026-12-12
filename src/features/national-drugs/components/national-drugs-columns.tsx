@@ -5,6 +5,7 @@ import { specialControlTypeName, type NationalDrugRow } from '@/api/contract'
 import { useCan } from '@/hooks/use-can'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { LEAFLET_LEVEL_BADGE_CLASS, LEAFLET_LEVEL_LABELS } from '../leaflet-filter'
 import { NationalDrugRowActions } from './national-drug-row-actions'
 
 /** Nút "Thêm vào hàng hóa": chuyển sang /products, nơi drawer tạo thuốc tự mở và điền sẵn từ DQG. */
@@ -31,6 +32,16 @@ function AddToProductsButton({ row }: { row: NationalDrugRow }) {
 
 /** Ô trống: gạch ngang mờ để không tranh chú ý với dữ liệu thật. */
 const orDash = (v?: string) => v || <span className='text-muted-foreground/60'>-</span>
+
+/** Chữ dài (hoạt chất, hàm lượng) cắt "…" để bảng không tràn; rê chuột xem đủ, bấm dòng xem trong hộp thoại. */
+const truncated = (v?: string) =>
+  v ? (
+    <span className='block max-w-48 truncate' title={v}>
+      {v}
+    </span>
+  ) : (
+    orDash(v)
+  )
 
 /** Giống KiotViet: mặc định ẩn SĐK, Hãng SX, Nước SX — bật lại qua nút "Hiển thị". */
 export const NATIONAL_DRUGS_DEFAULT_HIDDEN_COLUMNS: VisibilityState = {
@@ -61,8 +72,18 @@ export const nationalDrugsColumns: ColumnDef<NationalDrugRow>[] = [
       </span>
     ),
   },
-  { accessorKey: 'activeIngredient', header: 'Hoạt chất', meta: { label: 'Hoạt chất' } },
-  { accessorKey: 'strength', header: 'Hàm lượng', meta: { label: 'Hàm lượng' } },
+  {
+    accessorKey: 'activeIngredient',
+    header: 'Hoạt chất',
+    meta: { label: 'Hoạt chất' },
+    cell: ({ row }) => truncated(row.original.activeIngredient),
+  },
+  {
+    accessorKey: 'strength',
+    header: 'Hàm lượng',
+    meta: { label: 'Hàm lượng' },
+    cell: ({ row }) => truncated(row.original.strength),
+  },
   { accessorKey: 'registrationNumber', header: 'Số đăng ký', meta: { label: 'Số đăng ký' } },
   {
     accessorKey: 'manufacturerName',
@@ -114,6 +135,19 @@ export const nationalDrugsColumns: ColumnDef<NationalDrugRow>[] = [
       ) : (
         <AddToProductsButton row={row.original} />
       ),
+  },
+  {
+    id: 'leafletLevel',
+    header: 'HDSD',
+    meta: { label: 'HDSD' },
+    cell: ({ row }) => {
+      const level = row.original.leafletLevel ?? 'NONE'
+      return (
+        <Badge variant='outline' className={LEAFLET_LEVEL_BADGE_CLASS[level]}>
+          {LEAFLET_LEVEL_LABELS[level]}
+        </Badge>
+      )
+    },
   },
   {
     id: 'actions',
