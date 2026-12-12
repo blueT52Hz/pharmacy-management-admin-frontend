@@ -36,6 +36,7 @@ export function ocrSettingsFormSchema(loadedBaseUrl: string) {
         baseUrl: ocrFieldRules.baseUrl,
         apiKey: ocrFieldRules.apiKey,
         timeoutSeconds: numeric(ocrFieldRules.timeoutSeconds),
+        maxTokens: numeric(ocrFieldRules.maxTokens),
       }),
       sectionSplit: z.object({
         enabled: z
@@ -99,6 +100,7 @@ export function toOcrFormValues({
       baseUrl: text(extraction.baseUrl),
       apiKey: '',
       timeoutSeconds: numberText(extraction.timeoutSeconds),
+      maxTokens: numberText(extraction.maxTokens),
     },
     sectionSplit: {
       enabled: typeof sectionSplit.enabled === 'boolean' ? sectionSplit.enabled : null,

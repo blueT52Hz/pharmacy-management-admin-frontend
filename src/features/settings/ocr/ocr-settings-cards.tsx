@@ -105,6 +105,14 @@ export function OcrExtractionCard({ settings, editing }: CardProps) {
         inputMode='numeric'
         disabled={!editing}
       />
+      <OcrTextField
+        name='extraction.maxTokens'
+        label='Số token tối đa khi trích trường'
+        unit='token'
+        hint='Giới hạn độ dài câu trả lời của mô hình khi trích trường. Tờ HDSD dài cần số lớn hơn.'
+        inputMode='numeric'
+        disabled={!editing}
+      />
       <OcrApiKeyField
         name='extraction.apiKey'
         label='API key trích xuất'
