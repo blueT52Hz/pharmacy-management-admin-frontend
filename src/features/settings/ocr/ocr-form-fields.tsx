@@ -1,5 +1,5 @@
 import { useFormContext } from 'react-hook-form'
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
@@ -13,6 +13,7 @@ type TextFieldName =
   | 'extraction.model'
   | 'extraction.baseUrl'
   | 'extraction.timeoutSeconds'
+  | 'extraction.maxTokens'
   | 'sectionSplit.minFound'
   | 'image.maxSide'
   | 'image.quality'
@@ -24,10 +25,11 @@ type TextFieldName =
   | 'upload.maxImportMb'
   | 'feedback.minorEditThreshold'
 
-export function OcrTextField({ name, label, unit, inputMode, disabled }: {
+export function OcrTextField({ name, label, unit, hint, inputMode, disabled }: {
   name: TextFieldName
   label: string
   unit?: string
+  hint?: string
   inputMode?: 'numeric' | 'decimal' | 'url'
   disabled: boolean
 }) {
@@ -45,6 +47,7 @@ export function OcrTextField({ name, label, unit, inputMode, disabled }: {
             </FormControl>
             {unit && <span className='shrink-0 text-sm text-muted-foreground'>{unit}</span>}
           </div>
+          {hint && <FormDescription>{hint}</FormDescription>}
           <FormMessage />
         </FormItem>
       )}

@@ -1,12 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError, type AxiosResponse } from 'axios'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 
-const h = vi.hoisted(() => ({ put: vi.fn() }))
-vi.mock('@/api/client', () => ({ api: { put: h.put, get: vi.fn(), post: vi.fn(), delete: vi.fn() } }))
-
+// `@/api/client` đã được test-setup (MSW handlers) nạp trước file test nên `vi.mock` không có tác dụng ở browser
+// mode: giả lập bằng spyOn lên instance `api`.
+import { api } from '@/api/client'
 import { useUpdateDqgChainAccount } from './use-dqg-connections'
 
 function Save() {
@@ -19,7 +19,7 @@ function Save() {
 }
 
 async function run(rejection: unknown) {
-  h.put.mockRejectedValue(rejection)
+  vi.spyOn(api, 'put').mockRejectedValue(rejection)
   const client = new QueryClient()
   const spy = vi.spyOn(client, 'invalidateQueries')
   const s = await render(
@@ -32,6 +32,8 @@ async function run(rejection: unknown) {
 }
 
 describe('useUpdateDqgChainAccount onError', () => {
+  afterEach(() => vi.restoreAllMocks())
+
   it('lỗi có code BE (vd 1629) → tải lại danh sách kết nối', async () => {
     const err = new AxiosError('x', undefined, undefined, undefined, {
       status: 422,

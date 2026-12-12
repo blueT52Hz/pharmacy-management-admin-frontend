@@ -18,6 +18,7 @@ let settings: OcrSettings = {
     baseUrl: 'https://openrouter.ai/api/v1',
     apiKeyConfigured: false,
     timeoutSeconds: 180,
+    maxTokens: 16000,
   },
   sectionSplit: { enabled: false, minFound: 3 },
   image: { maxSide: 2400, quality: 85 },

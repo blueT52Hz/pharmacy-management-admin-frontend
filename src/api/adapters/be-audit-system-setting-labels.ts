@@ -8,6 +8,7 @@ export const BE_AUDIT_SYSTEM_SETTING_FIELD_LABELS: Record<string, string> = {
   'extraction.baseUrl': 'URL API trích xuất',
   'extraction.apiKey': 'API key trích xuất',
   'extraction.timeoutSeconds': 'Timeout trích xuất (giây)',
+  'extraction.maxTokens': 'Số token tối đa khi trích trường',
   'sectionSplit.enabled': 'Tách đoạn theo tiêu đề',
   'sectionSplit.minFound': 'Số tiêu đề tối thiểu',
   'image.maxSide': 'Cạnh ảnh tối đa (px)',
