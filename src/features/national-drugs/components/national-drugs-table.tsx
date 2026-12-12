@@ -21,7 +21,7 @@ import { usePersistedColumnVisibility } from '@/features/drugs/components/use-pe
 import { shouldOpenRowDetail } from '../catalog-drug-detail-view'
 import { isLeafletFilterActive, LEAFLET_LEVEL_LABELS, leafletQueryFromUrl } from '../leaflet-filter'
 import { NATIONAL_DRUGS_DEFAULT_HIDDEN_COLUMNS, nationalDrugsColumns as columns } from './national-drugs-columns'
-import { CatalogDrugDetailSheet } from './catalog-drug-detail-sheet'
+import { CatalogDrugDetailDialog } from './catalog-drug-detail-dialog'
 import { NationalDrugsExportButton } from './national-drugs-export-button'
 import { NationalDrugsPrimaryButtons } from './national-drugs-primary-buttons'
 import { NationalDrugsSyncButton } from './national-drugs-sync-button'
@@ -255,7 +255,7 @@ export function NationalDrugsTable() {
         </Table>
       </div>
       <DataTablePagination table={table} className='mt-auto' />
-      <CatalogDrugDetailSheet drugId={detailId} onClose={() => setDetailId(null)} />
+      <CatalogDrugDetailDialog drugId={detailId} onClose={() => setDetailId(null)} />
     </div>
   )
 }

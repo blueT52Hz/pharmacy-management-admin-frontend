@@ -6,12 +6,13 @@ import {
 } from '@/api/hooks/use-catalog-drugs-be'
 import { Badge } from '@/components/ui/badge'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { SCROLL_BODY, SCROLL_DIALOG_CONTENT } from '@/components/ui/scroll-layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -61,7 +62,7 @@ export function CatalogDrugDetailBody({ drug }: { drug: BeCatalogDrugDetail }) {
   return (
     <div className='space-y-6'>
       <Section title='Thông tin chung'>
-        <dl className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+        <dl className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'>
           <Info label='Mã DQG'>{orDash(drug.code)}</Info>
           <Info label='Tên thuốc'>{orDash(drug.name)}</Info>
           <Info label='Số đăng ký'>{orDash(drug.registrationNumber)}</Info>
@@ -205,19 +206,19 @@ type Props = {
   onClose: () => void
 }
 
-/** Ngăn xem chi tiết thuốc danh mục (chỉ đọc). Chỉ tải `GET /drug/:id` khi mở. */
-export function CatalogDrugDetailSheet({ drugId, onClose }: Props) {
+/** Hộp thoại xem chi tiết thuốc danh mục (chỉ đọc). Chỉ tải `GET /drug/:id` khi mở. */
+export function CatalogDrugDetailDialog({ drugId, onClose }: Props) {
   const detail = useCatalogDrugDetail(drugId)
   return (
-    <Sheet open={drugId !== null} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className='flex w-full flex-col gap-0 sm:max-w-2xl'>
-        <SheetHeader className='border-b'>
-          <SheetTitle>{detail.data?.name ?? 'Chi tiết thuốc'}</SheetTitle>
-          <SheetDescription>
+    <Dialog open={drugId !== null} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className={`${SCROLL_DIALOG_CONTENT} h-[92svh] rounded-xl sm:max-w-[min(72rem,calc(100vw-2rem))]`}>
+        <DialogHeader className='border-b px-6 pt-5 pb-3 text-start'>
+          <DialogTitle className='pe-6'>{detail.data?.name ?? 'Chi tiết thuốc'}</DialogTitle>
+          <DialogDescription>
             Thông tin thuốc trong danh mục (chỉ xem).
-          </SheetDescription>
-        </SheetHeader>
-        <div className='min-h-0 flex-1 overflow-y-auto p-4'>
+          </DialogDescription>
+        </DialogHeader>
+        <div className={`${SCROLL_BODY} px-6 py-4`}>
           {detail.isLoading ? (
             <div role='status' aria-label='Đang tải' className='space-y-3'>
               {Array.from({ length: 8 }).map((_, i) => (
@@ -234,7 +235,7 @@ export function CatalogDrugDetailSheet({ drugId, onClose }: Props) {
             <CatalogDrugDetailBody drug={detail.data} />
           ) : null}
         </div>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -5,8 +5,8 @@ import { beCatalogDrugDetailSchema } from '@/api/hooks/use-catalog-drugs-be'
 import { LEAFLET_FIELD_LABELS } from '../catalog-drug-detail-view'
 import {
   CatalogDrugDetailBody,
-  CatalogDrugDetailSheet,
-} from './catalog-drug-detail-sheet'
+  CatalogDrugDetailDialog,
+} from './catalog-drug-detail-dialog'
 
 const hook = vi.hoisted(() => ({ result: {} as Record<string, unknown> }))
 vi.mock('@/api/hooks/use-catalog-drugs-be', async (orig) => ({
@@ -109,23 +109,23 @@ describe('CatalogDrugDetailBody', () => {
   })
 })
 
-describe('CatalogDrugDetailSheet', () => {
+describe('CatalogDrugDetailDialog', () => {
   it('đang tải → skeleton; lỗi → thông báo + thử lại', async () => {
     hook.result = { isLoading: true }
-    await render(<CatalogDrugDetailSheet drugId='d1' onClose={() => {}} />)
+    await render(<CatalogDrugDetailDialog drugId='d1' onClose={() => {}} />)
     await expect.element(page.getByRole('status')).toBeInTheDocument()
   })
   it('lỗi gọi refetch khi bấm Thử lại', async () => {
     const refetch = vi.fn()
     hook.result = { isError: true, error: new Error('x'), refetch }
-    await render(<CatalogDrugDetailSheet drugId='d1' onClose={() => {}} />)
+    await render(<CatalogDrugDetailDialog drugId='d1' onClose={() => {}} />)
     await userEvent.click(page.getByRole('button', { name: /Thử lại/ }))
     expect(refetch).toHaveBeenCalled()
   })
   it('Esc đóng ngăn', async () => {
     hook.result = { data: parse({}) }
     const onClose = vi.fn()
-    await render(<CatalogDrugDetailSheet drugId='d1' onClose={onClose} />)
+    await render(<CatalogDrugDetailDialog drugId='d1' onClose={onClose} />)
     await expect.element(page.getByText('Thông tin chung')).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
     expect(onClose).toHaveBeenCalled()
