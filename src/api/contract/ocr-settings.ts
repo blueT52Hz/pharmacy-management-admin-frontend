@@ -17,6 +17,9 @@ export const OCR_MODEL_MAX_LENGTH = 100
 export const OCR_MIN_TIMEOUT_SECONDS = 5
 export const OCR_MAX_TIMEOUT_SECONDS = 3600
 export const OCR_MAX_IMAGE_SIDE = 16383
+export const OCR_MIN_EXTRACTION_MAX_TOKENS = 4000
+export const OCR_MAX_EXTRACTION_MAX_TOKENS = 64000
+export const OCR_DEFAULT_EXTRACTION_MAX_TOKENS = 16000
 
 /** Giá trị đọc ra: nới lỏng để giá trị sai luật trong DB không làm vỡ màn hình, form báo lỗi đúng ô để sửa. */
 const stored = z.union([z.string(), z.number(), z.boolean()]).nullable()
@@ -41,6 +44,8 @@ export const ocrSettingsSchema = z.object({
     baseUrl: stored,
     apiKeyConfigured: z.boolean(),
     timeoutSeconds: stored,
+    /** BE cũ chưa trả trường này: hiện mặc định. */
+    maxTokens: stored.default(OCR_DEFAULT_EXTRACTION_MAX_TOKENS),
   }),
   sectionSplit: z.object({ enabled: stored, minFound: stored }),
   image: z.object({ maxSide: stored, quality: stored }),
@@ -76,6 +81,9 @@ export const ocrFieldRules = {
     .max(OCR_MODEL_MAX_LENGTH, `Tên model tối đa ${OCR_MODEL_MAX_LENGTH} ký tự`),
   baseUrl: z.string({ error: 'Nhập URL API' }).trim().refine(isHttpsUrl, 'Nhập URL bắt đầu bằng https://'),
   timeoutSeconds,
+  maxTokens: wholeNumber
+    .min(OCR_MIN_EXTRACTION_MAX_TOKENS, `Tối thiểu ${OCR_MIN_EXTRACTION_MAX_TOKENS} token`)
+    .max(OCR_MAX_EXTRACTION_MAX_TOKENS, `Tối đa ${OCR_MAX_EXTRACTION_MAX_TOKENS} token`),
   enabled: z.boolean({ error: 'Chọn bật hoặc tắt' }),
   minFound: wholeNumber.min(1, 'Tối thiểu 1'),
   maxSide: wholeNumber.positive('Phải lớn hơn 0').max(OCR_MAX_IMAGE_SIDE, `Tối đa ${OCR_MAX_IMAGE_SIDE}`),
@@ -110,6 +118,7 @@ export const updateOcrSettingsSchema = z.strictObject({
       baseUrl: ocrFieldRules.baseUrl.optional(),
       apiKey: newApiKey.optional(),
       timeoutSeconds: ocrFieldRules.timeoutSeconds.optional(),
+      maxTokens: ocrFieldRules.maxTokens.optional(),
     })
     .optional(),
   sectionSplit: z

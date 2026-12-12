@@ -8,7 +8,7 @@ const settings = {
   engine: 'vision',
   vision: { apiKeyConfigured: true, timeoutSeconds: 60, pricePer1000Usd: 1.5, freeImagesPerMonth: 1000 },
   visionQuota: { month: '2026-12', freeLimit: 1000, usedImages: 0, remainingFree: 1000 },
-  extraction: { provider: 'openrouter', model: 'model', baseUrl, apiKeyConfigured: true, timeoutSeconds: 180 },
+  extraction: { provider: 'openrouter', model: 'model', baseUrl, apiKeyConfigured: true, timeoutSeconds: 180, maxTokens: 16000 },
   sectionSplit: { enabled: false, minFound: 3 },
   image: { maxSide: 2400, quality: 85 },
   upload: { maxImages: 20, maxImageMb: 5, maxDocumentMb: 20, maxPdfPages: 30, maxImportLeaflets: 20, maxImportMb: 100 },
