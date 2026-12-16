@@ -2,7 +2,7 @@ import { AxiosError } from 'axios'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Loader2, LogIn } from 'lucide-react'
+import { ArrowRight, Loader2, LockKeyhole, UserRound } from 'lucide-react'
 import { loginRequestSchema, type LoginRequest } from '@/api/contract'
 import { NoAdminAccessError, useLogin } from '@/api/hooks/use-auth'
 import { getApiError } from '@/lib/get-api-error'
@@ -62,7 +62,7 @@ export function UserAuthForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('grid gap-3', className)}
+        className={cn('grid gap-4', className)}
         {...props}
       >
         <FormField
@@ -71,9 +71,19 @@ export function UserAuthForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Tên đăng nhập</FormLabel>
-              <FormControl>
-                <Input placeholder='duocsi1' autoComplete='username' {...field} />
-              </FormControl>
+              <div className='auth-field group relative'>
+                <UserRound
+                  aria-hidden
+                  className='pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-ring'
+                />
+                <FormControl>
+                  <Input
+                    placeholder='duocsi1'
+                    autoComplete='username'
+                    {...field}
+                  />
+                </FormControl>
+              </div>
               <FormMessage />
             </FormItem>
           )}
@@ -82,24 +92,44 @@ export function UserAuthForm({
           control={form.control}
           name='password'
           render={({ field }) => (
-            <FormItem className='relative'>
+            <FormItem>
               <FormLabel>Mật khẩu</FormLabel>
-              <FormControl>
-                <PasswordInput placeholder='********' {...field} />
-              </FormControl>
+              <div className='auth-field group relative'>
+                <LockKeyhole
+                  aria-hidden
+                  className='pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-ring'
+                />
+                <FormControl>
+                  <PasswordInput
+                    placeholder='********'
+                    autoComplete='current-password'
+                    {...field}
+                  />
+                </FormControl>
+              </div>
               <FormMessage />
               <Link
                 to='/forgot-password'
-                className='absolute inset-e-0 -top-0.5 text-sm font-medium text-muted-foreground hover:opacity-75'
+                className='justify-self-end text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
               >
                 Quên mật khẩu?
               </Link>
             </FormItem>
           )}
         />
-        <Button className='mt-2' disabled={login.isPending}>
-          {login.isPending ? <Loader2 className='animate-spin' /> : <LogIn />}
+        <Button
+          className='auth-submit group relative mt-1 text-base'
+          disabled={login.isPending}
+        >
           Đăng nhập
+          {/* Mũi tên nằm trong ô riêng sát mép phải, trượt nhẹ khi rê chuột */}
+          <span className='absolute inset-e-1.5 flex size-9 items-center justify-center rounded-[0.625rem] bg-white/15'>
+            {login.isPending ? (
+              <Loader2 className='animate-spin' />
+            ) : (
+              <ArrowRight className='transition-transform group-hover:translate-x-0.5' />
+            )}
+          </span>
         </Button>
       </form>
     </Form>
