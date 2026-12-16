@@ -51,17 +51,21 @@ export function CartLinesHeader({ layout }: { layout: 'normal' | 'quick' }) {
 }
 
 /**
- * Ô số lượng gạch chân kiểu KiotViet; nút − + chỉ hiện khi dòng đang chọn.
+ * Ô số lượng: − số + trong một khung cùng kiểu ô ĐVT, tồn là dòng phụ bên dưới.
  * Giữ chuỗi đang gõ ("2." hay rỗng) tách khỏi số trong giỏ: chỉ ghi khi > 0.
  */
 export function PosQtyStepper({
   qty,
-  showSteppers,
+  stock,
+  short,
   disabled,
   onChange,
 }: {
   qty: number
-  showSteppers: boolean
+  /** Tồn bán được theo đơn vị đang chọn; undefined = chưa tải được. */
+  stock?: number
+  /** Dòng đang thiếu hàng: tô đỏ khung và số tồn (chi tiết thiếu bao nhiêu do AllocationHint nói). */
+  short?: boolean
   disabled?: boolean
   onChange: (qty: number) => void
 }) {
@@ -74,33 +78,47 @@ export function PosQtyStepper({
   const step = (d: number) => qty + d > 0 && onChange(qty + d)
 
   return (
-    <div className={cn('flex shrink-0 items-center gap-1', CART_COL.qty)}>
-      <StepButton hidden={!showSteppers} disabled={disabled || qty <= 1} onClick={() => step(-1)} label='Giảm 1'>
-        <Minus className='size-3.5' />
-      </StepButton>
-      <input
-        inputMode='decimal'
-        aria-label='Số lượng'
-        disabled={disabled}
-        value={text}
-        onFocus={(e) => e.currentTarget.select()}
-        onChange={(e) => {
-          setText(e.target.value)
-          const n = Number(e.target.value.replace(',', '.'))
-          if (Number.isFinite(n) && n > 0) onChange(n)
-        }}
-        onBlur={() => setText(String(qty))}
-        className='focus:border-primary w-14 border-b bg-transparent text-center text-sm tabular-nums outline-none max-md:w-10 max-md:text-base'
-      />
-      <StepButton hidden={!showSteppers} disabled={disabled} onClick={() => step(1)} label='Tăng 1'>
-        <Plus className='size-3.5' />
-      </StepButton>
+    <div className={cn('relative shrink-0', CART_COL.qty, stock !== undefined && 'max-md:mb-5')}>
+      <div className={cn(
+        'border-input bg-background focus-within:border-primary focus-within:ring-primary/30 flex h-8 items-center overflow-hidden rounded-md border focus-within:ring-2 max-md:h-9',
+        short && 'border-destructive focus-within:border-destructive focus-within:ring-destructive/30'
+      )}>
+        <StepButton disabled={disabled || qty <= 1} onClick={() => step(-1)} label='Giảm 1'>
+          <Minus className='size-3.5' />
+        </StepButton>
+        <input
+          inputMode='decimal'
+          aria-label='Số lượng'
+          aria-invalid={short || undefined}
+          disabled={disabled}
+          value={text}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => {
+            setText(e.target.value)
+            const n = Number(e.target.value.replace(',', '.'))
+            if (Number.isFinite(n) && n > 0) onChange(n)
+          }}
+          onBlur={() => setText(String(qty))}
+          className='h-full w-full min-w-0 bg-transparent text-center text-sm font-medium tabular-nums outline-none max-md:w-10 max-md:text-base'
+        />
+        <StepButton disabled={disabled} onClick={() => step(1)} label='Tăng 1'>
+          <Plus className='size-3.5' />
+        </StepButton>
+      </div>
+      {/* Đặt tuyệt đối để khung số lượng vẫn thẳng hàng với các ô khác; hàng chừa sẵn chỗ bên dưới. */}
+      {stock !== undefined && (
+        <span className={cn(
+          'absolute inset-x-0 top-full mt-1 text-center text-xs leading-4 whitespace-nowrap tabular-nums',
+          short ? 'text-destructive font-medium' : 'text-muted-foreground'
+        )}>
+          Tồn: {stock}
+        </span>
+      )}
     </div>
   )
 }
 
-function StepButton({ hidden, label, children, ...rest }: {
-  hidden: boolean
+function StepButton({ label, children, ...rest }: {
   label: string
   disabled?: boolean
   onClick: () => void
@@ -110,12 +128,7 @@ function StepButton({ hidden, label, children, ...rest }: {
     <button
       type='button'
       aria-label={label}
-      tabIndex={hidden ? -1 : 0}
-      className={cn(
-        'bg-muted hover:bg-accent grid size-6 place-items-center rounded-full disabled:opacity-40 max-md:size-8',
-        // Cảm ứng: luôn hiện − + để chạm được, không cần "chọn dòng" trước.
-        hidden && 'invisible max-md:visible'
-      )}
+      className='text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:bg-accent grid h-full w-8 shrink-0 place-items-center outline-none disabled:pointer-events-none disabled:opacity-40'
       {...rest}
     >
       {children}
