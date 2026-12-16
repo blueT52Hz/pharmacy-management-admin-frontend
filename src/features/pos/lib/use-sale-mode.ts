@@ -1,27 +1,9 @@
-import { useState } from 'react'
-
 export type SaleMode = 'quick' | 'normal'
 
-const KEY = 'pos_sale_mode'
-
-function readMode(): SaleMode {
-  try {
-    return localStorage.getItem(KEY) === 'quick' ? 'quick' : 'normal'
-  } catch {
-    return 'normal'
-  }
-}
-
-/** Chế độ Bán nhanh / Bán thường — nhớ lựa chọn lần trước trên máy này như KiotViet. */
-export function useSaleMode() {
-  const [mode, setModeState] = useState<SaleMode>(readMode)
-  const setMode = (m: SaleMode) => {
-    setModeState(m)
-    try {
-      localStorage.setItem(KEY, m)
-    } catch {
-      // Trình duyệt chặn lưu trữ: vẫn đổi chế độ, chỉ không nhớ qua lần sau.
-    }
-  }
-  return [mode, setMode] as const
+/**
+ * PHA-166: POS chỉ còn Bán thường, không cho chuyển chế độ (lựa chọn "Bán nhanh" đã lưu trên máy cũ bị bỏ qua).
+ * Kiểu trả về giữ cả `quick` để phần giao diện Bán nhanh còn lại vẫn biên dịch, muốn bật lại chỉ sửa ở đây.
+ */
+export function useSaleMode(): SaleMode {
+  return 'normal'
 }
