@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Filter, Image as ImageOn, ImageOff, LayoutGr
 import { useDrugCategories } from '@/api/hooks/use-drug-categories'
 import { useDrugs } from '@/api/hooks/use-drugs'
 import { cn } from '@/lib/utils'
+import { useCartStore } from '@/stores/cart-store'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -30,6 +31,7 @@ type Props = {
  * Ô tìm khách (F4) nằm đầu cột giỏ hàng bên trái (`CartPanel`).
  */
 export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, onPay }: Props) {
+  const invoiceNo = useCartStore((s) => s.tabs.find((tab) => tab.id === s.activeTabId)?.no)
   const [page, setPage] = useState(1)
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [view, setView] = useState<'grid' | 'list'>('grid')
@@ -105,15 +107,14 @@ export function PosNormalSalePanel({ sale, checkout, payOpen, onPayOpenChange, o
 
       <Dialog open={payOpen} onOpenChange={(o) => !checkout.busy && onPayOpenChange(o)}>
         <DialogContent
-          // Cao vừa nội dung (tối thiểu 36rem để không giật khi mở đơn thuốc); điện thoại phủ kín màn.
-          className='flex flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl md:min-h-[min(36rem,calc(100dvh-2rem))] max-md:h-dvh max-md:max-h-dvh max-md:max-w-full max-md:rounded-none'
+          className='flex flex-col gap-0 overflow-hidden rounded-2xl p-0 md:max-h-[85dvh] md:max-w-[min(56rem,calc(100%-2rem))] max-md:h-dvh max-md:max-h-dvh max-md:max-w-full max-md:rounded-none'
           style={POS_THEME}
           // Không tự focus ô tìm khách: danh sách gợi ý sẽ bật ra mỗi lần mở.
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           <header className='border-b px-6 py-3 pe-12 max-md:px-4'>
             <DialogTitle className='text-lg font-semibold'>Thanh toán</DialogTitle>
-            <DialogDescription className='text-xs'>Hoá đơn đang mở · {sale.lines.length} mặt hàng</DialogDescription>
+            <DialogDescription className='text-xs'>Hóa đơn {invoiceNo} · {sale.lines.length} mặt hàng</DialogDescription>
           </header>
           <PosPaymentPanel sale={sale} checkout={checkout} onPay={onPay} variant='dialog' className='flex-1' />
         </DialogContent>

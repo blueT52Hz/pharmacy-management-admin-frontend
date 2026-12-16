@@ -203,7 +203,7 @@ export function Pos() {
               <PosNormalSalePanel
                 sale={sale}
                 checkout={checkout}
-                payOpen={payOpen}
+                payOpen={payOpen && !confirmOpen}
                 onPayOpenChange={setPayOpen}
                 onPay={pay}
               />
