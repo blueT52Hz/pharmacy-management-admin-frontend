@@ -44,3 +44,9 @@ export function getSettingsStorage(page: SettingsPageId): SettingsStorage {
   if (page === 'appearance') return 'browser'
   return PAGE_DOMAINS[page].some(isUsingMock) ? 'mock' : 'database'
 }
+
+/** Đường dẫn là màn Cài đặt đang chạy dữ liệu giả - các menu dùng để ẩn mục đó đi. */
+export function isMockSettingsUrl(url: string): boolean {
+  if (!url.startsWith('/settings/')) return false
+  return getSettingsStorage(url.slice('/settings/'.length) as SettingsPageId) === 'mock'
+}
