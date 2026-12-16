@@ -66,13 +66,17 @@ export function ReceiptPrint({ order, open, onOpenChange }: Props) {
     guidanceUrl: guidance.printUrl,
   }
 
+  // Tính cả lúc đang tải / tải lỗi để hộp thoại không đổi bề rộng khi dữ liệu về.
+  const showSide = guidance.loading || guidance.loadFailed || guidance.showPanel
+  const withQr = guidance.showPanel && Boolean(guidance.draft?.qrEnabled)
+
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
           className={cn(
             'flex h-[min(88dvh,820px)] flex-col gap-0 overflow-hidden p-0',
-            guidance.showPanel ? 'sm:max-w-5xl' : 'sm:max-w-md'
+            showSide ? 'sm:max-w-5xl' : 'sm:max-w-md'
           )}
         >
           <DialogHeader className='border-b py-4 ps-5 pe-14 text-start'>
@@ -82,21 +86,22 @@ export function ReceiptPrint({ order, open, onOpenChange }: Props) {
             </DialogDescription>
           </DialogHeader>
 
+          {/* Màn hẹp: cuộn cả khối. Màn rộng: hai cột cuộn riêng. */}
           <div
             className={cn(
-              'grid min-h-0 flex-1',
-              guidance.showPanel && 'lg:grid-cols-[minmax(320px,380px)_1fr]'
+              'min-h-0 flex-1 overflow-y-auto',
+              showSide && 'lg:grid lg:grid-cols-[minmax(320px,380px)_1fr] lg:grid-rows-1 lg:overflow-hidden'
             )}
           >
             {/* Bản xem trước hoá đơn: tờ giấy nổi trên nền xám nhạt. */}
-            <div className='min-h-0 overflow-y-auto bg-muted/50 p-6'>
+            <div className='min-h-0 bg-muted/50 p-6 lg:overflow-y-auto'>
               <div className='mx-auto w-fit max-w-full overflow-x-auto rounded-sm bg-white shadow-[0_8px_30px_-12px_rgba(15,23,42,0.35)] ring-1 ring-black/5'>
-                <ReceiptBody {...props} />
+                <ReceiptBody {...props} qrPlaceholder={withQr} />
               </div>
             </div>
 
-            {(guidance.loading || guidance.loadFailed || (guidance.showPanel && guidance.draft)) && (
-              <div className='min-h-0 space-y-4 overflow-y-auto border-t p-6 lg:border-s lg:border-t-0'>
+            {showSide && (
+              <div className='min-h-0 space-y-4 border-t p-5 lg:overflow-y-auto lg:border-s lg:border-t-0'>
                 {guidance.loading && (
                   <p className='text-sm text-muted-foreground'>Đang dựng hướng dẫn dùng thuốc...</p>
                 )}
@@ -122,7 +127,7 @@ export function ReceiptPrint({ order, open, onOpenChange }: Props) {
               Đóng
             </Button>
             <Button onClick={guidance.print} disabled={guidance.saving} className='min-w-28'>
-              <Printer className='me-2 size-4' /> {guidance.saving ? 'Đang lưu...' : 'In'}
+              <Printer className='me-2 size-4' /> {guidance.saving ? 'Đang lưu...' : withQr ? 'In kèm QR' : 'In'}
             </Button>
           </DialogFooter>
         </DialogContent>
