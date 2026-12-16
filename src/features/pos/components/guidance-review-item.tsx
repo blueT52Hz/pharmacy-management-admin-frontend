@@ -1,12 +1,13 @@
 import type { GuidanceItem } from '@/api/contract'
+import { cn } from '@/lib/utils'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Textarea } from '@/components/ui/textarea'
 import type { GuidanceDraftState, GuidanceSection } from '../lib/guidance-draft-state'
 import {
   editEntryText,
   toggleEntryHidden,
   toggleItemHidden,
 } from '../lib/guidance-draft-state'
+import { GuidanceReviewEntry } from './guidance-review-entry'
 
 type Props = {
   item: GuidanceItem
@@ -14,98 +15,75 @@ type Props = {
   onChange: (next: GuidanceDraftState) => void
 }
 
-/** Một dòng chỉnh được: hộp "hiện trên trang khách" + ô sửa chữ. */
-function EntryRow(props: {
-  label: string
-  text: string
-  hidden: boolean
-  edited: boolean
-  onToggle: () => void
-  onText: (text: string) => void
-}) {
-  return (
-    <div className='space-y-2 rounded-lg bg-muted/40 p-3 transition-colors focus-within:bg-muted/60'>
-      <label className='flex cursor-pointer items-center gap-2 text-sm font-medium'>
-        <Checkbox checked={!props.hidden} onCheckedChange={props.onToggle} />
-        <span className={props.hidden ? 'text-muted-foreground line-through' : ''}>{props.label}</span>
-        {props.edited && <span className='text-xs font-normal text-amber-600'>(đã sửa)</span>}
-      </label>
-      <Textarea
-        value={props.text}
-        disabled={props.hidden}
-        rows={2}
-        maxLength={2000}
-        onChange={(e) => props.onText(e.target.value)}
-      />
-    </div>
-  )
+/** Danh sách phẳng các mục của một thuốc, giữ đúng thứ tự: liều, tương tác thuốc, bệnh lý, thức ăn. */
+function listEntries(item: GuidanceItem) {
+  const dosage = item.dosage
+    ? [{ ...item.dosage, section: 'dosage' as GuidanceSection, index: 0, label: 'Liều dùng' }]
+    : []
+  return [
+    ...dosage,
+    ...item.pairInteractions.map((e, index) => ({
+      ...e,
+      section: 'pairInteractions' as GuidanceSection,
+      index,
+      label: `Tương tác với ${e.otherProductName}`,
+    })),
+    ...item.diseaseWarnings.map((e, index) => ({
+      ...e,
+      section: 'diseaseWarnings' as GuidanceSection,
+      index,
+      label: `Bệnh lý: ${e.diseaseName}`,
+    })),
+    ...item.foodWarnings.map((e, index) => ({
+      ...e,
+      section: 'foodWarnings' as GuidanceSection,
+      index,
+      label: `Thức ăn: ${e.foodName}`,
+    })),
+  ]
 }
 
-/** Panel chỉnh một thuốc: ẩn cả thuốc, hoặc ẩn / sửa từng mục (liều, tương tác thuốc, bệnh, thức ăn). */
+/** Một thuốc: ẩn cả thuốc, hoặc ẩn / sửa từng mục. */
 export function GuidanceReviewItem({ item, state, onChange }: Props) {
   const id = item.orderItemId
-  const toggle = (section: GuidanceSection, index = 0) => onChange(toggleEntryHidden(state, id, section, index))
-  const edit = (section: GuidanceSection, index: number, text: string) =>
-    onChange(editEntryText(state, id, section, index, text))
+  const entries = listEntries(item)
+  const shown = item.hidden ? 0 : entries.filter((e) => !e.hidden).length
 
   return (
-    <div className='space-y-3 rounded-xl border bg-card p-4 shadow-sm'>
-      <label className='flex cursor-pointer items-center gap-2 text-base font-semibold tracking-tight'>
+    <div className='rounded-xl border bg-card'>
+      <label className='flex cursor-pointer items-center gap-3 px-4 py-3'>
         <Checkbox checked={!item.hidden} onCheckedChange={() => onChange(toggleItemHidden(state, id))} />
-        <span className={item.hidden ? 'text-muted-foreground line-through' : ''}>{item.productName}</span>
+        <span
+          className={cn(
+            'min-w-0 flex-1 font-semibold tracking-tight',
+            item.hidden && 'text-muted-foreground line-through'
+          )}
+        >
+          {item.productName}
+        </span>
+        {entries.length > 0 && (
+          <span className='shrink-0 text-xs tabular-nums text-muted-foreground'>
+            {shown}/{entries.length} mục hiện
+          </span>
+        )}
       </label>
 
       {!item.hidden && (
-        <div className='space-y-2 ps-6'>
-          {item.dosage && (
-            <EntryRow
-              label='Liều dùng'
-              text={item.dosage.text}
-              hidden={item.dosage.hidden}
-              edited={item.dosage.edited}
-              onToggle={() => toggle('dosage')}
-              onText={(text) => edit('dosage', 0, text)}
+        <div className='divide-y border-t px-4'>
+          {entries.map((e) => (
+            <GuidanceReviewEntry
+              key={`${e.section}-${e.index}`}
+              label={e.label}
+              text={e.text}
+              hidden={e.hidden}
+              edited={e.edited}
+              onToggle={() => onChange(toggleEntryHidden(state, id, e.section, e.index))}
+              onText={(text) => onChange(editEntryText(state, id, e.section, e.index, text))}
             />
+          ))}
+          {!entries.length && (
+            <p className='py-3 text-xs text-muted-foreground'>Chưa có dữ liệu hướng dẫn cho sản phẩm này.</p>
           )}
-          {item.pairInteractions.map((e, i) => (
-            <EntryRow
-              key={`pair-${i}`}
-              label={`Tương tác với ${e.otherProductName}`}
-              text={e.text}
-              hidden={e.hidden}
-              edited={e.edited}
-              onToggle={() => toggle('pairInteractions', i)}
-              onText={(text) => edit('pairInteractions', i, text)}
-            />
-          ))}
-          {item.diseaseWarnings.map((e, i) => (
-            <EntryRow
-              key={`disease-${i}`}
-              label={`Bệnh lý: ${e.diseaseName}`}
-              text={e.text}
-              hidden={e.hidden}
-              edited={e.edited}
-              onToggle={() => toggle('diseaseWarnings', i)}
-              onText={(text) => edit('diseaseWarnings', i, text)}
-            />
-          ))}
-          {item.foodWarnings.map((e, i) => (
-            <EntryRow
-              key={`food-${i}`}
-              label={`Thức ăn: ${e.foodName}`}
-              text={e.text}
-              hidden={e.hidden}
-              edited={e.edited}
-              onToggle={() => toggle('foodWarnings', i)}
-              onText={(text) => edit('foodWarnings', i, text)}
-            />
-          ))}
-          {!item.dosage &&
-            !item.pairInteractions.length &&
-            !item.diseaseWarnings.length &&
-            !item.foodWarnings.length && (
-              <p className='text-xs text-muted-foreground'>Chưa có dữ liệu hướng dẫn cho sản phẩm này.</p>
-            )}
         </div>
       )}
     </div>

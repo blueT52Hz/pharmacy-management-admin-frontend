@@ -52,6 +52,12 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
   const split = inDialog && !isMobile
   const disabled = !sale.canSell
   const hasLines = sale.lines.length > 0
+  const cash = !sale.payments && paymentMethod === 'cash'
+  const paidLabel = inDialog && cash ? 'Tiền khách đưa' : 'Khách thanh toán'
+  const suggestions = cash ? cashSuggestions(sale.total) : []
+  const amounts = inDialog && cash && sale.total > 0 && suggestions[0] !== sale.total
+    ? [sale.total, ...suggestions]
+    : suggestions
 
   /** Thông tin hoá đơn: khách, người bán, hàng (hộp thanh toán), đơn thuốc. */
   const info = (
@@ -80,6 +86,16 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
         />
       </section>
     </>
+  )
+
+  const balance = hasLines && (sale.change > 0 || sale.debt > 0) && (
+    <div aria-live='polite' className={cn(inDialog && 'text-sm font-medium', sale.debt > 0 && 'text-primary')}>
+      <Row label={sale.change > 0 ? 'Tiền thừa trả khách' : 'Tính vào công nợ'}>
+        <span className={cn('tabular-nums', inDialog && 'text-xl font-semibold')}>
+          {sale.change > 0 ? posMoney(sale.change) : `- ${posMoney(sale.debt)}`}
+        </span>
+      </Row>
+    </div>
   )
 
   /** Tiền: tổng hàng, hình thức, khách đưa, tiền thừa / công nợ. */
@@ -136,38 +152,39 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
         )}
 
         {!isTransfer && (
-          <Row label='Khách thanh toán'>
+          <Row label={paidLabel}>
             {sale.payments ? (
               <button type='button' className='w-36 border-b py-1 text-end text-lg tabular-nums' onClick={() => setMultiOpen(true)}>
                 {posMoney(sale.paid)}
               </button>
             ) : (
-              // Ô trống = khách trả đủ (paid = customerPaid ?? total) → tổng tiền hiện mờ; gõ "0" = nợ hết.
-              <PosMoneyInput id='pos-customer-paid' aria-label='Khách thanh toán' className='w-40 text-lg'
+              <PosMoneyInput id='pos-customer-paid' aria-label={paidLabel}
+                className={inDialog
+                  ? 'bg-background placeholder:text-foreground focus:ring-primary/15 h-11 w-1/2 min-w-0 rounded-lg border px-3 text-xl font-semibold focus:ring-3'
+                  : 'w-40 text-lg'}
                 allowEmpty placeholder={posMoney(sale.total)}
                 value={customerPaid} disabled={disabled} onValueChange={setCustomerPaid} />
             )}
           </Row>
         )}
 
-        {!sale.payments && paymentMethod === 'cash' && sale.total > 0 && (
-          <div className='grid grid-cols-4 gap-2'>
-            {cashSuggestions(sale.total).map((v) => (
-              <button key={v} type='button' disabled={disabled} onClick={() => setCustomerPaid(v)}
+        {amounts.length > 0 && (
+          <div className={cn('grid gap-2', inDialog ? 'grid-cols-3' : 'grid-cols-4')}>
+            {amounts.map((v) => (
+              <button key={v} type='button' disabled={disabled} aria-pressed={sale.paid === v}
+                onClick={() => setCustomerPaid(v)}
                 className={cn(
                   'bg-background hover:bg-muted rounded-md border py-1.5 tabular-nums transition-colors active:translate-y-px disabled:opacity-50',
+                  inDialog && 'focus-visible:ring-ring min-h-10 rounded-lg text-[clamp(0.75rem,3.5vw,0.875rem)] font-medium focus-visible:ring-2',
                   sale.paid === v && 'border-primary text-primary bg-primary/5'
                 )}>
-                {posMoney(v)}
+                {inDialog && v === sale.total ? 'Trả đủ' : posMoney(v)}
               </button>
             ))}
           </div>
         )}
 
-        {hasLines && sale.change > 0 && <Row label='Tiền thừa trả khách'><span className='tabular-nums'>{posMoney(sale.change)}</span></Row>}
-        {hasLines && sale.debt > 0 && (
-          <Row label={<span className='text-primary'>Tính vào công nợ</span>}><span className='tabular-nums'>- {posMoney(sale.debt)}</span></Row>
-        )}
+        {!inDialog && balance}
       </section>
     </>
   )
@@ -176,15 +193,16 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
     <footer className='shrink-0 space-y-3 border-t pt-4'>
       <div className='flex items-baseline justify-between gap-4'>
         <span className='font-medium'>Khách cần trả</span>
-        <span className='text-primary text-2xl font-semibold tracking-tight tabular-nums'>{posMoney(sale.total)}</span>
+        <span className={cn('text-primary font-semibold tracking-tight tabular-nums', inDialog ? 'text-[1.75rem] leading-tight' : 'text-2xl')}>{posMoney(sale.total)}</span>
       </div>
+      {inDialog && balance}
       <CheckoutFailureAlert checkout={checkout} discount={sale.discount} />
       {hasLines && sale.blockers.length > 0 && (
         <ul className='text-destructive space-y-0.5 text-xs'>
           {sale.blockers.map((b) => <li key={b}>• {b}</li>)}
         </ul>
       )}
-      <Button size='lg' data-tour='pos-pay-button' className='h-14 w-full rounded-xl text-lg font-medium uppercase'
+      <Button size='lg' data-tour='pos-pay-button' className={cn('h-14 w-full rounded-xl text-lg font-medium', inDialog ? 'font-semibold' : 'uppercase')}
         disabled={disabled || checkout.busy} onClick={onPay}>
         {checkout.busy ? 'Đang xử lý...' : 'Thanh toán'}
       </Button>
@@ -197,7 +215,7 @@ export function PosPaymentPanel({ sale, checkout, onPay, variant, className }: P
   return (
     <>
       {split ? (
-        <div className={cn('grid min-h-0 grid-cols-[minmax(0,1fr)_27rem] grid-rows-[minmax(0,1fr)]', className)}>
+        <div className={cn('grid min-h-0 grid-cols-[minmax(0,1fr)_min(52%,27rem)] grid-rows-[minmax(0,1fr)]', className)}>
           <div className={cn(scroll, 'px-6 pt-4')}>{info}</div>
           {/* Cột tiền: nền khác nhẹ ngăn hai cột; bỏ vạch kẻ đầu cột. */}
           <div className='bg-muted/30 flex min-h-0 flex-col border-s px-6 pt-4 pb-6'>

@@ -17,6 +17,8 @@ export type ReceiptBodyProps = {
   unitName: (unitId: string) => string
   /** PHA-101: có thì in QR "hướng dẫn dùng thuốc" ở cuối hoá đơn. */
   guidanceUrl?: string
+  /** Chỉ dùng cho bản xem trước: giữ chỗ QR khi mã chưa được tạo (mã tạo lúc bấm In). */
+  qrPlaceholder?: boolean
 }
 
 const formatDateTime = (iso: string) => formatVnDateTime(iso, { seconds: true })
@@ -34,6 +36,7 @@ export function ReceiptBody({
   drugName,
   unitName,
   guidanceUrl,
+  qrPlaceholder,
 }: ReceiptBodyProps) {
   return (
     <div
@@ -128,6 +131,15 @@ export function ReceiptBody({
         <div className='mt-3 flex flex-col items-center border-t border-dashed border-black pt-2'>
           {/* Nền trắng và viền yên tĩnh (marginSize) để máy in nhiệt quét được. */}
           <QRCodeSVG value={guidanceUrl} size={110} level='M' marginSize={2} bgColor='#ffffff' fgColor='#000000' />
+          <div className='mt-1 text-center'>Quét mã để xem hướng dẫn dùng thuốc</div>
+        </div>
+      )}
+
+      {!guidanceUrl && qrPlaceholder && (
+        <div className='mt-3 flex flex-col items-center border-t border-dashed border-black pt-2'>
+          <div className='flex size-[110px] items-center justify-center border border-dashed border-neutral-400 p-2 text-center text-neutral-500'>
+            Mã QR tạo khi bấm In
+          </div>
           <div className='mt-1 text-center'>Quét mã để xem hướng dẫn dùng thuốc</div>
         </div>
       )}
