@@ -1,0 +1,54 @@
+/* Chuyển động của hình hero trang đăng nhập. Chỉ dùng transform để chạy trên GPU. */
+@media (prefers-reduced-motion: no-preference) {
+  .auth-hero-float {
+    animation: auth-hero-float 8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+
+  .auth-hero-float-slow {
+    animation: auth-hero-float 11s cubic-bezier(0.45, 0, 0.55, 1) -4s infinite;
+  }
+
+  .auth-hero-orbit {
+    animation: auth-hero-orbit 48s linear infinite;
+  }
+
+  .auth-ecg-pulse {
+    animation: auth-ecg-pulse 6s linear infinite;
+  }
+}
+
+/* Một đoạn sáng ngắn chạy dọc đường nhịp tim (pathLength = 1000). */
+.auth-ecg-pulse {
+  stroke-dasharray: 90 1000;
+  stroke-dashoffset: 90;
+}
+
+@keyframes auth-ecg-pulse {
+  to {
+    stroke-dashoffset: -1000;
+  }
+}
+
+/* Xoay/trượt quanh tâm của chính phần tử SVG, không phải gốc toạ độ của khung. */
+.auth-hero-float,
+.auth-hero-float-slow,
+.auth-hero-orbit {
+  transform-box: view-box;
+  transform-origin: 240px 240px;
+}
+
+@keyframes auth-hero-float {
+  0%,
+  100% {
+    transform: translateY(-8px);
+  }
+  50% {
+    transform: translateY(10px);
+  }
+}
+
+@keyframes auth-hero-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}

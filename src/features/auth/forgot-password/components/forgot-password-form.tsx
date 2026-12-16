@@ -67,13 +67,19 @@ export function ForgotPasswordForm({
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input placeholder='name@example.com' {...field} />
+                <Input
+                  placeholder='name@example.com'
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <Button className='mt-2' disabled={isLoading}>
+        <Button
+          className='auth-submit mt-2 text-base'
+          disabled={isLoading}
+        >
           Tiếp tục
           {isLoading ? <Loader2 className='animate-spin' /> : <ArrowRight />}
         </Button>
