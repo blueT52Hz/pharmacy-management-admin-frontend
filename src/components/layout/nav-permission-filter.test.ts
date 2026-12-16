@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { PermissionCode, Session } from '@/api/contract'
 import { sidebarData } from './data/sidebar-data'
 import { filterNavItemsByPermission } from './nav-permission-filter'
@@ -44,6 +44,9 @@ describe('mục "Sắp có"', () => {
   })
 
   it('mục thật cùng tên vẫn hiện', () => {
+    // Tắt mock: khi chạy dữ liệu giả, màn Cài đặt này bị ẩn khỏi menu.
+    vi.stubEnv('VITE_ENABLE_MOCKS', 'false')
     expect(urls(mk('ALL'))).toContain('/settings/products')
+    vi.unstubAllEnvs()
   })
 })

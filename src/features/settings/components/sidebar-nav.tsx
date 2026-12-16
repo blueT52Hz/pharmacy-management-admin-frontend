@@ -12,7 +12,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { SETTINGS_STORAGE_LABELS, getSettingsStorage, type SettingsPageId } from './settings-storage-status'
+import {
+  SETTINGS_STORAGE_LABELS,
+  getSettingsStorage,
+  isMockSettingsUrl,
+  type SettingsPageId,
+} from './settings-storage-status'
 
 type SidebarNavProps = React.HTMLAttributes<HTMLElement> & {
   items: {
@@ -40,7 +45,10 @@ function StorageDot({ page }: { page: SettingsPageId }) {
 
 export function SidebarNav({ className, items: allItems, ...props }: SidebarNavProps) {
   const session = useSession()
-  const items = allItems.filter((item) => !item.permission || can(session, item.permission))
+  // Ẩn mục người dùng không có quyền và mục đang chạy dữ liệu giả (chưa lưu vào DB).
+  const items = allItems.filter(
+    (item) => !isMockSettingsUrl(item.href) && (!item.permission || can(session, item.permission))
+  )
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [val, setVal] = useState(pathname ?? '/settings')
