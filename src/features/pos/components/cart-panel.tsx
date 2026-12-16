@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { Pencil, Plus, ScanBarcode } from 'lucide-react'
 import type { InteractionWarning } from '@/api/contract'
 import { useDrugSafetyNotes } from '@/api/hooks/use-drug-safety-notes'
+import { useLiveStockByDrug } from '@/api/hooks/use-live-stock'
 import { Button } from '@/components/ui/button'
 import { summarizeDrugLine } from '../lib/line-interaction-summary'
 import { posMoney } from '../lib/pos-format'
 import { cn } from '@/lib/utils'
+import { useBranchStore } from '@/stores/branch-store'
 import { useCartStore } from '@/stores/cart-store'
 import type { PosSale } from '../lib/use-pos-sale'
 import { CartLineRow } from './cart-line-row'
@@ -52,6 +54,8 @@ export function CartPanel({ sale, layout, onRequestApproval, onPickGoods }: Prop
   const [detail, setDetail] = useState<DetailTarget | null>(null)
   const notes = useDrugSafetyNotes(lines.map((l) => l.drugId))
   const detailNotes = detail ? notes.data?.get(detail.drugId) : undefined
+  const branchId = useBranchStore((s) => s.selectedBranchId)
+  const { data: liveStock } = useLiveStockByDrug(branchId)
 
   return (
     <div className='flex h-full min-h-0 flex-col gap-3'>
@@ -112,9 +116,9 @@ export function CartPanel({ sale, layout, onRequestApproval, onPickGoods }: Prop
                   showHint={!allocation.error}
                   disabled={!canSell}
                   layout={layout}
-                  active={activeIndex === i}
                   onActivate={() => setActiveIndex(i)}
                   noteInFooter={k === g.indexes.length - 1}
+                  sellableBaseQty={liveStock ? (liveStock.sellable.get(g.drugId) ?? 0) : undefined}
                 />
               ))}
               <InteractionLineBadges

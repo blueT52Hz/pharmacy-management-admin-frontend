@@ -33,18 +33,21 @@ function FeedbackButtons({ message }: { message: AssistantMessage }) {
     <div className='mt-1 flex gap-0.5'>
       {(['up', 'down'] as const).map((rating) => {
         const Icon = rating === 'up' ? ThumbsUp : ThumbsDown
+        const selected = message.rating === rating
         return (
           <Button
             key={rating}
             type='button'
             variant='ghost'
             size='icon'
-            className={cn('size-6', message.rating === rating && 'text-primary')}
+            // Đã đánh giá thì cả hai nút bị khoá: giữ nút được chọn rõ nét, chỉ nút còn lại mờ đi.
+            className={cn('size-6', selected && 'text-primary disabled:opacity-100')}
+            aria-pressed={selected}
             disabled={!!message.rating || feedback.isPending}
             onClick={() => rate(rating)}
             aria-label={rating === 'up' ? 'Câu trả lời hữu ích' : 'Câu trả lời chưa tốt'}
           >
-            <Icon className='size-3.5' />
+            <Icon className={cn('size-3.5', selected && 'fill-current')} />
           </Button>
         )
       })}

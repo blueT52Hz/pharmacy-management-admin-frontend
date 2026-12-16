@@ -31,14 +31,15 @@ type Props = {
   disabled?: boolean
   /** 'normal' (Bán thường): 2 hàng/dòng; 'quick' (Bán nhanh): 1 hàng/dòng. */
   layout: 'normal' | 'quick'
-  active: boolean
   onActivate: () => void
   /** Dòng cuối của thẻ hàng: ô ghi chú nằm ở hàng nhãn dưới thẻ (cart-panel). */
   noteInFooter?: boolean
+  /** Tồn bán được của mặt hàng (đơn vị gốc); undefined = chưa tải được. */
+  sellableBaseQty?: number
 }
 
 /** Một dòng hoá đơn kiểu KiotViet: STT · xoá · mã · tên · SL · đơn giá · thành tiền · ＋ · ⋮ */
-export function CartLineRow({ index, stt, line, drug, units, preview, showHint, disabled, layout, active, onActivate, noteInFooter }: Props) {
+export function CartLineRow({ index, stt, line, drug, units, preview, showHint, disabled, layout, onActivate, noteInFooter, sellableBaseQty }: Props) {
   const updateLine = useCartStore((s) => s.updateLine)
   const removeLine = useCartStore((s) => s.removeLine)
   const addLine = useCartStore((s) => s.addLine)
@@ -88,8 +89,12 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
       <span className='truncate'>{units.find((u) => u.id === line.unitId)?.name}</span>
     </span>
   )
+  // Số lượng đang nhập theo đơn vị của dòng nên tồn cũng quy về đơn vị đó (làm tròn xuống).
+  const factor = drug?.conversions.find((c) => c.unitId === line.unitId)?.factor
+  const stock = sellableBaseQty !== undefined && factor ? Math.floor(sellableBaseQty / factor) : undefined
   const qty = (
-    <PosQtyStepper qty={line.qty} showSteppers={active} disabled={disabled} onChange={(n) => updateLine(index, { qty: n })} />
+    <PosQtyStepper qty={line.qty} stock={stock} short={(preview?.shortfall ?? 0) > 0} disabled={disabled}
+      onChange={(n) => updateLine(index, { qty: n })} />
   )
   // BE: giá dòng là giá chung của đơn vị, không sửa/giảm tay (BE chỉ nhận đơn vị + số lượng; lỗi bảo mật #6).
   const price = isRealDomain('sales-order') ? (
@@ -134,7 +139,7 @@ export function CartLineRow({ index, stt, line, drug, units, preview, showHint, 
         </div>
       )}
       {/* Máy tính: cả Bán nhanh và Bán thường dùng chung một hàng bảng (STT · xoá · mã · tên · ĐVT · SL · đơn giá · thành tiền · ＋ ⋮). */}
-      <div className={cn('flex items-center gap-4', layout === 'normal' && 'max-md:hidden')}>
+      <div className={cn('flex items-center gap-4', stock !== undefined && 'md:pb-4', layout === 'normal' && 'max-md:hidden')}>
         <span className={cn('shrink-0 text-sm', CART_COL.stt)}>{stt}</span>
         {trash}
         <span className={cn('shrink-0 text-sm', CART_COL.code)}>{!sub && drug?.code}</span>

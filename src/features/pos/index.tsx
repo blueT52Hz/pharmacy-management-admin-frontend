@@ -11,9 +11,7 @@ import { PosAssistantDrugResults } from './components/pos-assistant-drug-results
 import { PosAssistantSuggestedDrugs } from './components/pos-assistant-suggested-drugs'
 import { PosBranchMenu } from './components/pos-branch-menu'
 import { PosInvoiceTabs } from './components/pos-invoice-tabs'
-import { PosModeBar } from './components/pos-mode-bar'
 import { PosNormalSalePanel } from './components/pos-normal-sale-panel'
-import { PosPendingOrders } from './components/pos-pending-orders'
 import { PosPaymentPanel } from './components/pos-payment-panel'
 import { POS_PRODUCT_SEARCH_ID, PosProductSearchBox } from './components/pos-product-search-box'
 import { PosSideTabs } from './components/pos-side-tabs'
@@ -28,10 +26,10 @@ import { usePosHotkeys } from './lib/use-pos-hotkeys'
 import { usePosSale } from './lib/use-pos-sale'
 import { useSaleMode } from './lib/use-sale-mode'
 
-/** Màn bán hàng toàn trang kiểu KiotViet: Bán nhanh / Bán thường, nhiều tab hoá đơn. */
+/** Màn bán hàng toàn trang kiểu KiotViet: Bán thường, nhiều tab hoá đơn. */
 export function Pos() {
   usePosTheme()
-  const [mode, setMode] = useSaleMode()
+  const mode = useSaleMode()
   const sale = usePosSale()
   useControlledDrugAlert()
   const resetPatient = usePatientContextStore((s) => s.reset)
@@ -141,7 +139,6 @@ export function Pos() {
         )}
         <PosInvoiceTabs />
         <div className='ms-auto flex shrink-0 items-center gap-1 self-center'>
-          <PosPendingOrders />
           <PosBranchMenu />
         </div>
       </header>
@@ -232,8 +229,6 @@ export function Pos() {
           </button>
         </div>
       )}
-
-      <PosModeBar mode={mode} onChange={setMode} />
 
       <CheckoutDialog open={confirmOpen} onOpenChange={setConfirmOpen} sale={sale} checkout={checkout} />
       <PosTransferQrDialog checkout={checkout} />
