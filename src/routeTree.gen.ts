@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as publicGuidancePreviewRouteImport } from './routes/(public)/guidance-preview'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
@@ -94,6 +95,11 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const publicGuidancePreviewRoute = publicGuidancePreviewRouteImport.update({
+  id: '/(public)/guidance-preview',
+  path: '/guidance-preview',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const errors503Route = errors503RouteImport.update({
   id: '/(errors)/503',
@@ -536,6 +542,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/guidance-preview': typeof publicGuidancePreviewRoute
   '/guidance/$token': typeof publicGuidanceTokenRoute
   '/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
   '/disposals/$id': typeof AuthenticatedDisposalsIdRoute
@@ -611,6 +618,7 @@ export interface FileRoutesByTo {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/guidance-preview': typeof publicGuidancePreviewRoute
   '/': typeof AuthenticatedIndexRoute
   '/guidance/$token': typeof publicGuidanceTokenRoute
   '/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
@@ -690,6 +698,7 @@ export interface FileRoutesById {
   '/(errors)/404': typeof errors404Route
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
+  '/(public)/guidance-preview': typeof publicGuidancePreviewRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/(public)/guidance/$token': typeof publicGuidanceTokenRoute
   '/_authenticated/coming-soon/$feature': typeof AuthenticatedComingSoonFeatureRoute
@@ -770,6 +779,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/guidance-preview'
     | '/guidance/$token'
     | '/coming-soon/$feature'
     | '/disposals/$id'
@@ -845,6 +855,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/guidance-preview'
     | '/'
     | '/guidance/$token'
     | '/coming-soon/$feature'
@@ -923,6 +934,7 @@ export interface FileRouteTypes {
     | '/(errors)/404'
     | '/(errors)/500'
     | '/(errors)/503'
+    | '/(public)/guidance-preview'
     | '/_authenticated/'
     | '/(public)/guidance/$token'
     | '/_authenticated/coming-soon/$feature'
@@ -1001,6 +1013,7 @@ export interface RootRouteChildren {
   errors404Route: typeof errors404Route
   errors500Route: typeof errors500Route
   errors503Route: typeof errors503Route
+  publicGuidancePreviewRoute: typeof publicGuidancePreviewRoute
   publicGuidanceTokenRoute: typeof publicGuidanceTokenRoute
 }
 
@@ -1019,6 +1032,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/(public)/guidance-preview': {
+      id: '/(public)/guidance-preview'
+      path: '/guidance-preview'
+      fullPath: '/guidance-preview'
+      preLoaderRoute: typeof publicGuidancePreviewRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/(errors)/503': {
       id: '/(errors)/503'
@@ -1710,6 +1730,7 @@ const rootRouteChildren: RootRouteChildren = {
   errors404Route: errors404Route,
   errors500Route: errors500Route,
   errors503Route: errors503Route,
+  publicGuidancePreviewRoute: publicGuidancePreviewRoute,
   publicGuidanceTokenRoute: publicGuidanceTokenRoute,
 }
 export const routeTree = rootRouteImport
