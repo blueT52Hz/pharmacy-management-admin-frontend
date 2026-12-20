@@ -352,7 +352,8 @@ function DetailLine({
           {l.product.code}
         </div>
       </TableCell>
-      <TableCell className='break-words'>
+      {/* TableCell mặc định whitespace-nowrap; bảng table-fixed nên mã lô dài (MAU261209-SP0024) phải được phép ngắt giữa chừng, không thì tràn sang cột HSD. */}
+      <TableCell className='break-all whitespace-normal'>
         {formatLotNumber(l.batch.batchNumber)}
       </TableCell>
       <TableCell className='whitespace-nowrap'>
