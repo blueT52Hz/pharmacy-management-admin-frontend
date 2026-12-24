@@ -1,6 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
-import { DQG_CONNECTION_TYPE_LABELS, type DqgBranchConnection } from '@/api/contract'
+import {
+  DQG_CONNECTION_TYPE_LABELS,
+  type DqgBranchConnection,
+  type DqgConnectionStatus,
+} from '@/api/contract'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatDateTime } from '@/features/dqg-queue/components/dqg-queue-columns'
@@ -11,9 +15,23 @@ export type DqgConnectionsColumnsActions = {
   canManage: boolean
   /** Chưa có tài khoản chuỗi: khoá nút Kết nối, kèm gợi ý. */
   chainAccountMissing: boolean
+  /** Tài khoản chuỗi đăng nhập lỗi: các chi nhánh dùng nó không gửi được phiếu. */
+  chainLoginFailed: boolean
   onConnect: (row: DqgBranchConnection) => void
   onEdit: (row: DqgBranchConnection) => void
   onDisconnect: (row: DqgBranchConnection) => void
+}
+
+/**
+ * Cột Trạng thái chỉ cho biết chi nhánh đã kết nối hay chưa; phiếu lỗi / thuốc chưa ghép nằm ở cột Ghi chú. Ngoại lệ:
+ * đăng nhập tài khoản lỗi thì vẫn báo đỏ vì không gửi được gì.
+ */
+function badgeStatusOf(
+  r: DqgBranchConnection,
+  chainLoginFailed: boolean
+): DqgConnectionStatus {
+  if (r.status === 'not_connected') return 'not_connected'
+  return chainLoginFailed && r.connectionType === 'chain' ? 'sync_error' : 'connected'
 }
 
 /** Cột theo KiotViet: Chi nhánh | Tài khoản | Loại | Trạng thái | Ghi chú | Thao tác. */
@@ -49,7 +67,9 @@ export function dqgConnectionsColumns(
     {
       id: 'status',
       header: 'Trạng thái',
-      cell: ({ row }) => <DqgConnectionStatusBadge status={row.original.status} />,
+      cell: ({ row: { original: r } }) => (
+        <DqgConnectionStatusBadge status={badgeStatusOf(r, a.chainLoginFailed)} />
+      ),
     },
     {
       id: 'note',
@@ -60,6 +80,14 @@ export function dqgConnectionsColumns(
             <p className='text-destructive line-clamp-3 text-xs break-words' title={r.lastError}>
               {r.lastError}
             </p>
+          )}
+          {r.status === 'needs_mapping' && (
+            <Link
+              to='/dqg-mapping'
+              className='block text-sm text-amber-700 underline-offset-4 hover:underline dark:text-amber-400'
+            >
+              Còn thuốc chưa ghép mã →
+            </Link>
           )}
           {r.errorCount > 0 ? (
             <Link

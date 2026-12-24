@@ -53,6 +53,40 @@ describe('DqgConnectionsTable', () => {
     const s = await render(<DqgConnectionsTable data={data({ chainAccount: null })} isLoading={false} />)
     await expect.element(s.getByRole('button', { name: 'Kết nối', exact: true })).toBeDisabled()
   })
+  it('cột Trạng thái chỉ nói về kết nối: chi nhánh có phiếu lỗi / thuốc chưa ghép vẫn "Đã kết nối"', async () => {
+    const items = [
+      row({ branchId: 'e', branchName: 'CN lỗi phiếu', status: 'sync_error', connectionType: 'chain', errorCount: 1, lastError: 'Mã phiếu đã tồn tại' }),
+      row({ branchId: 'm', branchName: 'CN chưa ghép', status: 'needs_mapping', connectionType: 'chain' }),
+    ]
+    const s = await render(<DqgConnectionsTable data={data({ items })} isLoading={false} />)
+    await expect.element(s.getByText('CN lỗi phiếu')).toBeInTheDocument()
+    expect(s.getByRole('cell', { name: 'Đã kết nối', exact: true }).elements()).toHaveLength(2)
+    expect(s.getByRole('cell', { name: 'Đồng bộ lỗi', exact: true }).query()).toBeNull()
+    await expect.element(s.getByRole('link', { name: '1 giao dịch lỗi →' })).toBeInTheDocument()
+    await expect.element(s.getByRole('link', { name: 'Còn thuốc chưa ghép mã →' })).toHaveAttribute('href', '/dqg-mapping')
+  })
+
+  it('tab Đã kết nối gồm mọi chi nhánh đã kết nối; tab cảnh báo vẫn lọc riêng', async () => {
+    const items = [
+      row(),
+      row({ branchId: 'e', branchName: 'CN lỗi phiếu', status: 'sync_error', errorCount: 1 }),
+      row({ branchId: 'm', branchName: 'CN chưa ghép', status: 'needs_mapping' }),
+    ]
+    const s = await render(<DqgConnectionsTable data={data({ items })} isLoading={false} />)
+    await expect.element(s.getByRole('tab', { name: 'Đồng bộ lỗi (1)' })).toBeInTheDocument()
+    await expect.element(s.getByRole('tab', { name: 'Chưa liên kết thuốc (1)' })).toBeInTheDocument()
+    await userEvent.click(s.getByRole('tab', { name: 'Đã kết nối (2)' }))
+    await expect.element(s.getByText('CN lỗi phiếu')).toBeInTheDocument()
+    await expect.element(s.getByText('CN chưa ghép')).toBeInTheDocument()
+    expect(s.getByText('Chi nhánh 2').query()).toBeNull()
+  })
+
+  it('tài khoản chuỗi đăng nhập lỗi: chi nhánh dùng tài khoản đó vẫn báo đỏ', async () => {
+    const items = [row({ branchId: 'e', branchName: 'CN A', status: 'sync_error', connectionType: 'chain' })]
+    const failed = { ...account, status: 'LOGIN_FAILED' as const }
+    const s = await render(<DqgConnectionsTable data={data({ items, chainAccount: failed })} isLoading={false} />)
+    await expect.element(s.getByRole('cell', { name: 'Đồng bộ lỗi', exact: true })).toBeInTheDocument()
+  })
 })
 
 describe('DqgChainAccountLine', () => {
