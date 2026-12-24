@@ -26,6 +26,13 @@ type Tab = 'all' | DqgConnectionStatus
 const TABS: Tab[] = ['all', 'not_connected', 'needs_mapping', 'sync_error', 'connected']
 const EMPTY: DqgBranchConnection[] = []
 
+/** "Đã kết nối" gồm cả chi nhánh đang có cảnh báo; hai tab cảnh báo lọc theo đúng trạng thái BE trả. */
+const inTab = (r: DqgBranchConnection, t: Tab) => {
+  if (t === 'all') return true
+  if (t === 'connected') return r.status !== 'not_connected'
+  return r.status === t
+}
+
 type Props = { data: DqgConnectionList | undefined; isLoading: boolean }
 
 /** Tabs lọc theo trạng thái (client) + bảng chi nhánh + điều phối các dialog. */
@@ -39,23 +46,21 @@ export function DqgConnectionsTable({ data, isLoading }: Props) {
   const items = data?.items ?? EMPTY
   const canManage = data?.canManage ?? false
   const chainAccountMissing = !data?.chainAccount
-  const rows = useMemo(
-    () => (tab === 'all' ? items : items.filter((r) => r.status === tab)),
-    [items, tab]
-  )
-  const countOf = (t: Tab) =>
-    t === 'all' ? items.length : items.filter((r) => r.status === t).length
+  const chainLoginFailed = data?.chainAccount?.status === 'LOGIN_FAILED'
+  const rows = useMemo(() => items.filter((r) => inTab(r, tab)), [items, tab])
+  const countOf = (t: Tab) => items.filter((r) => inTab(r, t)).length
 
   const columns = useMemo(
     () =>
       dqgConnectionsColumns({
         canManage,
         chainAccountMissing,
+        chainLoginFailed,
         onConnect: setEditing,
         onEdit: setEditing,
         onDisconnect: setDisconnecting,
       }),
-    [canManage, chainAccountMissing]
+    [canManage, chainAccountMissing, chainLoginFailed]
   )
 
   // eslint-disable-next-line react-hooks/incompatible-library
